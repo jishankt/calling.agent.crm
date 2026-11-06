@@ -8,7 +8,7 @@ from jose import jwt
 import os
 import re
 
-SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:admin@localhost:5432/KyleCrm")
+SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:1234@localhost:5432/KyleCrm")
 database = Database(SQLALCHEMY_DATABASE_URL)
 
 SECRET_KEY = "your-secret-key-keep-it-hidden"
@@ -51,6 +51,36 @@ def create_all_tables_in_all_schemas():
                 "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_access_token TEXT",
                 "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_token_expiry TIMESTAMP WITH TIME ZONE",
                 "ALTER TABLE purchase_receipt_items ADD COLUMN IF NOT EXISTS warehouse VARCHAR",
+                "ALTER TABLE purchase_receipt_items ADD COLUMN IF NOT EXISTS batch_no VARCHAR(140)",
+                "ALTER TABLE purchase_receipt_items ADD COLUMN IF NOT EXISTS serial_no TEXT",
+                "ALTER TABLE purchase_receipt_items ADD COLUMN IF NOT EXISTS expiry_date DATE",
+                "ALTER TABLE purchase_receipt_items ADD COLUMN IF NOT EXISTS manufacturing_date DATE",
+                f'ALTER TABLE "{schema}".purchase_receipt_items ADD COLUMN IF NOT EXISTS warehouse VARCHAR',
+                f'ALTER TABLE "{schema}".purchase_receipt_items ADD COLUMN IF NOT EXISTS batch_no VARCHAR(140)',
+                f'ALTER TABLE "{schema}".purchase_receipt_items ADD COLUMN IF NOT EXISTS serial_no TEXT',
+                f'ALTER TABLE "{schema}".purchase_receipt_items ADD COLUMN IF NOT EXISTS expiry_date DATE',
+                f'ALTER TABLE "{schema}".purchase_receipt_items ADD COLUMN IF NOT EXISTS manufacturing_date DATE',
+                f'ALTER TABLE "{schema}".sales_orders ADD COLUMN IF NOT EXISTS customer_address VARCHAR',
+                "ALTER TABLE sales_orders ADD COLUMN IF NOT EXISTS customer_address VARCHAR",
+                f'ALTER TABLE "{schema}".purchase_receipts ADD COLUMN IF NOT EXISTS rejected_warehouse VARCHAR',
+                "ALTER TABLE purchase_receipts ADD COLUMN IF NOT EXISTS rejected_warehouse VARCHAR",
+                f'ALTER TABLE "{schema}".stock_ledger_entries ADD COLUMN IF NOT EXISTS batch_no VARCHAR(140)',
+                f'ALTER TABLE "{schema}".stock_ledger_entries ADD COLUMN IF NOT EXISTS serial_no TEXT',
+                f'ALTER TABLE "{schema}".stock_ledger_entries ADD COLUMN IF NOT EXISTS company VARCHAR',
+                f'ALTER TABLE "{schema}".stock_ledger_entries ADD COLUMN IF NOT EXISTS project VARCHAR',
+                f'ALTER TABLE "{schema}".stock_ledger_entries ADD COLUMN IF NOT EXISTS is_cancelled BOOLEAN DEFAULT FALSE',
+                f'ALTER TABLE "{schema}".stock_ledger_entries ADD COLUMN IF NOT EXISTS incoming_rate NUMERIC(15, 4) DEFAULT 0.0',
+                f'ALTER TABLE "{schema}".stock_ledger_entries ADD COLUMN IF NOT EXISTS stock_value NUMERIC(15, 2) DEFAULT 0.0',
+                f'ALTER TABLE "{schema}".stock_ledger_entries ADD COLUMN IF NOT EXISTS stock_value_difference NUMERIC(15, 2) DEFAULT 0.0',
+                f'ALTER TABLE "{schema}".stock_ledger_entries ADD COLUMN IF NOT EXISTS posting_time VARCHAR',
+                f'ALTER TABLE "{schema}".stock_ledger_entries ADD COLUMN IF NOT EXISTS created_by VARCHAR',
+                f'ALTER TABLE "{schema}".stock_balances ADD COLUMN IF NOT EXISTS company VARCHAR',
+                "ALTER TABLE stock_ledger_entries ADD COLUMN IF NOT EXISTS batch_no VARCHAR(140)",
+                "ALTER TABLE stock_ledger_entries ADD COLUMN IF NOT EXISTS serial_no TEXT",
+                "ALTER TABLE stock_ledger_entries ADD COLUMN IF NOT EXISTS company VARCHAR",
+                "ALTER TABLE stock_ledger_entries ADD COLUMN IF NOT EXISTS project VARCHAR",
+                "ALTER TABLE stock_ledger_entries ADD COLUMN IF NOT EXISTS is_cancelled BOOLEAN DEFAULT FALSE",
+                "ALTER TABLE stock_balances ADD COLUMN IF NOT EXISTS company VARCHAR",
                 "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS item_naming_by VARCHAR DEFAULT 'Item Code'",
                 "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS default_warehouse VARCHAR",
                 "ALTER TABLE stock_settings ADD COLUMN IF NOT EXISTS default_item_group VARCHAR",
@@ -82,6 +112,26 @@ def create_all_tables_in_all_schemas():
                     conn.execute(text(query))
                 except Exception as ex:
                     print(f"[Database Schema Migration Warning] {query}: {ex}")
+
+            # Auto-sync any model columns that are missing from PostgreSQL tables in this schema
+            for table_name, table in models.Base.metadata.tables.items():
+                try:
+                    table_exists = conn.execute(text(
+                        f"SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_schema = '{schema}' AND table_name = '{table_name}')"
+                    )).scalar()
+                    if not table_exists:
+                        continue
+                    existing_cols_rows = conn.execute(text(
+                        f"SELECT column_name FROM information_schema.columns WHERE table_schema = '{schema}' AND table_name = '{table_name}'"
+                    )).fetchall()
+                    existing_cols = {row[0] for row in existing_cols_rows}
+                    for col in table.columns:
+                        if col.name not in existing_cols:
+                            compiled_type = col.type.compile(engine.dialect)
+                            conn.execute(text(f'ALTER TABLE "{schema}"."{table_name}" ADD COLUMN IF NOT EXISTS "{col.name}" {compiled_type} NULL'))
+                            existing_cols.add(col.name)
+                except Exception as table_err:
+                    pass
             
 def get_db(request: Request = None):
     db = SessionLocal()

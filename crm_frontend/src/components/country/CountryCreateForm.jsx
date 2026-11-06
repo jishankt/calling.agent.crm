@@ -1,597 +1,1918 @@
-﻿import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
+  X,
+  Building2,
   Globe,
-  Clock,
+  MapPin,
+  Briefcase,
   Calendar,
-  Hash,
-  ChevronLeft,
-  Save,
+  ShieldCheck,
+  FileText,
   Info,
-  X
+  Plus,
+  Search
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-export default function CountryCreateForm({ isOpen, onClose, onSuccess }) {
-  const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState({
-    country_name: "",
-    date_format: "dd-mm-yyyy",
-    time_format: "HH:mm:ss",
-    time_zones: "",
-    phone_code: "",
-    code: ""
+// Import the modal components
+import CountryCreateForm from "../country/CountryCreateForm";
+import CurrencyCreateForm from "../currency/CurrencyCreateForm";
+
+const INITIAL_FORM = {
+  company_name: "", abbr: "", default_currency: "", country: "",
+  is_group: false, default_holiday_list: "", default_letter_head: "",
+  tax_id: "", domain: "", date_of_establishment: "", parent_company_id: "",
+  registration_details: "", allow_lead_distribution: false, lead_distribution_type: ""
+};
+
+const css = `
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  /* ================================================================
+     THEME TOKENS: LIGHT THEME (DEFAULT)
+     ================================================================ */
+  .pl-form-shell {
+    --pl-bg: #f8fafc;
+    --pl-header-bg: #ffffff;
+    --pl-header-border: #e2e8f0;
+    --pl-card-bg: #ffffff;
+    --pl-card-border: #e2e8f0;
+    --pl-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    --pl-card-title-color: #0f172a;
+    --pl-text: #0f172a;
+    --pl-text-muted: #64748b;
+    --pl-field-label: #475569;
+    --pl-input-bg: #ffffff;
+    --pl-input-border: #cbd5e1;
+    --pl-input-text: #0f172a;
+    --pl-scrollbar-thumb: #cbd5e1;
+
+    background: var(--pl-bg);
+    min-height: calc(100vh - 72px);
+    display: flex;
+    flex-direction: column;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--pl-text);
+    font-size: 13.5px;
+  }
+
+  /* ================================================================
+     THEME TOKENS: DARK THEME
+     ================================================================ */
+  html[data-theme="dark"] .pl-form-shell,
+  [data-theme="dark"] .pl-form-shell {
+    --pl-bg: #0b0f19;
+    --pl-header-bg: #111726;
+    --pl-header-border: #1e293b;
+    --pl-card-bg: #111726;
+    --pl-card-border: #1e293b;
+    --pl-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    --pl-card-title-color: #ffffff;
+    --pl-text: #f1f5f9;
+    --pl-text-muted: #94a3b8;
+    --pl-field-label: #94a3b8;
+    --pl-input-bg: #0b0e17;
+    --pl-input-border: #263445;
+    --pl-input-text: #ffffff;
+    --pl-scrollbar-thumb: #334155;
+  }
+
+  /* Header (Matching CountryCreateForm & CreatePickList) */
+  .pl-form-shell .clp-header,
+  .pl-form-shell .pl-header {
+    height: 48px !important;
+    min-height: 48px !important;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0 24px;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-shrink: 0;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+  }
+  html[data-theme="dark"] .pl-form-shell .clp-header,
+  [data-theme="dark"] .pl-form-shell .clp-header,
+  html[data-theme="dark"] .pl-form-shell .pl-header,
+  [data-theme="dark"] .pl-form-shell .pl-header {
+    background: #0D141D;
+    border-color: #263445;
+  }
+
+  .pl-form-shell .clp-header-left,
+  .pl-form-shell .pl-header-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    width: auto !important;
+  }
+
+  .uiverse-back-btn {
+    position: relative;
+    height: 28px !important;
+    min-height: 28px !important;
+    width: 94px !important;
+    min-width: 94px !important;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    padding-right: 10px !important;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+  }
+  .uiverse-back-btn:hover {
+    border-color: #2563eb;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+  }
+  .uiverse-back-btn .green-box,
+  .uiverse-back-btn .back-arrow-box {
+    position: absolute;
+    left: 2.5px;
+    top: 2.5px;
+    height: 21px;
+    width: 21px;
+    background: #2563eb;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 4.5px;
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 1;
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+  .uiverse-back-btn:hover .green-box,
+  .uiverse-back-btn:hover .back-arrow-box {
+    width: calc(100% - 5px);
+    background: #2563eb;
+  }
+  .uiverse-back-btn .back-arrow-icon {
+    width: 11px;
+    height: 11px;
+    fill: #ffffff;
+    stroke: none;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn .btn-label {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: #1e293b;
+    z-index: 10;
+    transition: color 0.3s ease;
+    user-select: none;
+    position: relative;
+    pointer-events: none;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap !important;
+    display: inline-block !important;
+    line-height: 1 !important;
+  }
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] .uiverse-back-btn,
+  [data-theme="dark"] .uiverse-back-btn {
+    background: #111A24;
+    border-color: #263445;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover,
+  [data-theme="dark"] .uiverse-back-btn:hover {
+    border-color: #00A878;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25);
+  }
+  html[data-theme="dark"] .uiverse-back-btn .green-box,
+  [data-theme="dark"] .uiverse-back-btn .green-box,
+  html[data-theme="dark"] .uiverse-back-btn .back-arrow-box,
+  [data-theme="dark"] .uiverse-back-btn .back-arrow-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  html[data-theme="dark"] .uiverse-back-btn:hover .back-arrow-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .back-arrow-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn .btn-label,
+  [data-theme="dark"] .uiverse-back-btn .btn-label {
+    color: #CBD5E1;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .btn-label,
+  [data-theme="dark"] .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+
+  .clp-title-row, .pl-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .clp-title, .pl-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: 'DM Sans', sans-serif;
+  }
+  html[data-theme="dark"] .clp-title,
+  [data-theme="dark"] .clp-title,
+  html[data-theme="dark"] .pl-title,
+  [data-theme="dark"] .pl-title {
+    color: #ffffff;
+  }
+
+  .clp-status-pill, .pl-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 9999px;
+    font-size: 9.5px;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .clp-status-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #10b981;
+    flex-shrink: 0;
+  }
+  .clp-status-dot.not-saved {
+    background: #f59e0b;
+  }
+  html[data-theme="dark"] .clp-status-pill,
+  [data-theme="dark"] .clp-status-pill,
+  html[data-theme="dark"] .pl-status-pill,
+  [data-theme="dark"] .pl-status-pill {
+    background: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
+  }
+
+  .pl-form-shell .clp-header-actions,
+  .pl-form-shell .pl-header-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+    width: auto !important;
+    margin-left: auto !important;
+  }
+
+  /* 3D Primary Button */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    position: relative;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.5);
+    box-shadow: -0.1em -0.1em 0.1em -0.05em rgba(5, 5, 5, 0.18), 0.025em 0.025em 0.05em 0 rgba(5, 5, 5, 0.08);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%);
+    filter: blur(0.0125em);
+    opacity: 0.15;
+    mix-blend-mode: multiply;
+  }
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+    box-shadow: 0 0.04em 0.04em -0.01em rgba(5, 5, 5, 0.7), 0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.35), 0.1em 0.2em 0.08em -0.01em rgba(5, 5, 5, 0.18);
+  }
+  .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25);
+  }
+  .primary-btn-3d .button-inner {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 11px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    background-image: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 6px);
+  }
+  .primary-btn-3d:hover .button-inner {
+    clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 6px);
+  }
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+    font-size: 11px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap !important;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
+  }
+  .primary-btn-3d:hover .button-inner span {
+    transform: scale(0.975);
+  }
+  .primary-btn-3d:active .button-inner {
+    transform: scale(0.975);
+  }
+
+  .clp-save-btn-compact .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+  }
+  .clp-save-btn-compact .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    font-weight: 600 !important;
+  }
+
+  /* Blue 3D in Light Mode */
+  html[data-theme="light"] .clp-save-btn-compact,
+  [data-theme="light"] .clp-save-btn-compact,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact {
+    background-color: rgba(37, 99, 235, 0.25) !important;
+    box-shadow: -0.08em -0.08em 0.08em -0.04em rgba(37, 99, 235, 0.2), 0.025em 0.025em 0.05em 0 rgba(15, 23, 42, 0.12) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-outer,
+  [data-theme="light"] .clp-save-btn-compact .button-outer,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-outer {
+    box-shadow: 0 0.03em 0.03em -0.01em rgba(30, 58, 138, 0.35), 0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.25), 0.08em 0.15em 0.08em -0.01em rgba(37, 99, 235, 0.15) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact:hover .button-outer,
+  [data-theme="light"] .clp-save-btn-compact:hover .button-outer,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.6), 0 0 0 0 rgba(30, 58, 138, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner,
+  [data-theme="light"] .clp-save-btn-compact .button-inner,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow: 0 1px 4px rgba(37, 99, 235, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 1px rgba(15, 23, 42, 0.18) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner span,
+  [data-theme="light"] .clp-save-btn-compact .button-inner span,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important;
+    font-weight: 600 !important;
+  }
+
+  /* Form Body & Unified Container */
+  .pl-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+  }
+  .pl-body::-webkit-scrollbar { width: 6px; }
+  .pl-body::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
+
+  .pl-form-container {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    box-shadow: var(--pl-card-shadow);
+  }
+
+  .card-header,
+  .pl-section-header {
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-header-left,
+  .pl-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pl-section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    margin: 0 0 16px 0;
+    font-family: 'DM Sans', sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  .card-header-left .pl-section-title,
+  .pl-section-header-left .pl-section-title {
+    margin: 0 !important;
+  }
+
+  .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #eff6ff !important;
+    color: #2563eb !important;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(37, 99, 235, 0.25) !important;
+    flex-shrink: 0;
+  }
+
+  [data-theme="dark"] .clp-section-number-badge,
+  html[data-theme="dark"] .clp-section-number-badge {
+    background: rgba(0, 168, 120, 0.15) !important;
+    color: #34d399 !important;
+    border: 1px solid rgba(0, 168, 120, 0.3) !important;
+  }
+
+  .pl-section-divider {
+    border-top: 1px solid var(--pl-card-border);
+    margin: 22px 0;
+  }
+
+  .pl-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 36px;
+    row-gap: 16px;
+  }
+
+  @media (max-width: 768px) {
+    .pl-grid-2 { grid-template-columns: 1fr !important; column-gap: 0 !important; }
+    .pl-body { padding: 14px; }
+    .pl-form-container { padding: 16px 14px; }
+  }
+
+  .pl-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .pl-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .pl-field-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--pl-field-label);
+  }
+  .pl-field-label .req {
+    color: #ef4444;
+    margin-left: 2px;
+  }
+
+  .pl-input, .pl-select, .pl-textarea {
+    background: var(--pl-input-bg);
+    border: 1px solid var(--pl-input-border);
+    border-radius: 7px;
+    padding: 0 10px;
+    color: var(--pl-input-text);
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+  }
+  .pl-input, .pl-select {
+    height: 32px;
+  }
+  .pl-textarea {
+    padding: 8px 10px;
+    resize: vertical;
+    min-height: 84px;
+    line-height: 1.5;
+  }
+
+  /* Focus Glow: Green in Dark Theme, Blue in Light Theme */
+  .pl-input:focus,
+  .pl-select:focus,
+  .pl-textarea:focus,
+  html[data-theme="dark"] .pl-input:focus,
+  html[data-theme="dark"] .pl-select:focus,
+  html[data-theme="dark"] .pl-textarea:focus,
+  [data-theme="dark"] .pl-input:focus,
+  [data-theme="dark"] .pl-select:focus,
+  [data-theme="dark"] .pl-textarea:focus,
+  html:not([data-theme="light"]) .pl-input:focus,
+  html:not([data-theme="light"]) .pl-select:focus,
+  html:not([data-theme="light"]) .pl-textarea:focus,
+  :root:not([data-theme="light"]) .pl-input:focus,
+  :root:not([data-theme="light"]) .pl-select:focus,
+  :root:not([data-theme="light"]) .pl-textarea:focus {
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.25) !important;
+    outline: none !important;
+  }
+
+  html[data-theme="light"] .pl-input:focus,
+  html[data-theme="light"] .pl-select:focus,
+  html[data-theme="light"] .pl-textarea:focus,
+  [data-theme="light"] .pl-input:focus,
+  [data-theme="light"] .pl-select:focus,
+  [data-theme="light"] .pl-textarea:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+    outline: none !important;
+  }
+  .pl-select option { background: var(--pl-input-bg); color: var(--pl-input-text); }
+
+  .pl-field-hint {
+    font-size: 11px;
+    color: var(--pl-text-muted);
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+
+  /* Checkbox styling */
+  .pl-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+    margin-top: 4px;
+  }
+  .pl-checkbox-input {
+    width: 16px;
+    height: 16px;
+    accent-color: #2563eb;
+    cursor: pointer;
+    margin: 0;
+  }
+  html[data-theme="dark"] .pl-checkbox-input,
+  [data-theme="dark"] .pl-checkbox-input,
+  html:not([data-theme="light"]) .pl-checkbox-input,
+  :root:not([data-theme="light"]) .pl-checkbox-input {
+    accent-color: #00A878 !important;
+  }
+  html[data-theme="light"] .pl-checkbox-input,
+  [data-theme="light"] .pl-checkbox-input {
+    accent-color: #2563eb !important;
+  }
+  .pl-checkbox-text {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--pl-text);
+  }
+
+  /* Dropdown sub-actions and item styling */
+  .pl-dropdown-create-btn {
+    padding: 8px 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #2563eb;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .pl-dropdown-create-btn:hover {
+    background: rgba(37, 99, 235, 0.06);
+  }
+  html[data-theme="dark"] .pl-dropdown-create-btn,
+  [data-theme="dark"] .pl-dropdown-create-btn,
+  html:not([data-theme="light"]) .pl-dropdown-create-btn,
+  :root:not([data-theme="light"]) .pl-dropdown-create-btn {
+    color: #00A878 !important;
+  }
+  html[data-theme="dark"] .pl-dropdown-create-btn:hover,
+  [data-theme="dark"] .pl-dropdown-create-btn:hover,
+  html:not([data-theme="light"]) .pl-dropdown-create-btn:hover,
+  :root:not([data-theme="light"]) .pl-dropdown-create-btn:hover {
+    background: rgba(0, 168, 120, 0.08) !important;
+  }
+  html[data-theme="light"] .pl-dropdown-create-btn,
+  [data-theme="light"] .pl-dropdown-create-btn {
+    color: #2563eb !important;
+  }
+  html[data-theme="light"] .pl-dropdown-create-btn:hover,
+  [data-theme="light"] .pl-dropdown-create-btn:hover {
+    background: rgba(37, 99, 235, 0.06) !important;
+  }
+
+  .pl-dropdown-item {
+    padding: 8px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--pl-text);
+    transition: background-color 0.12s;
+  }
+  .pl-dropdown-item:hover {
+    background: rgba(0, 0, 0, 0.04);
+  }
+  html[data-theme="dark"] .pl-dropdown-item:hover,
+  [data-theme="dark"] .pl-dropdown-item:hover {
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .pl-dropdown-item.is-selected {
+    color: #2563eb;
+    font-weight: 600;
+    background: rgba(37, 99, 235, 0.08);
+  }
+  html[data-theme="dark"] .pl-dropdown-item.is-selected,
+  [data-theme="dark"] .pl-dropdown-item.is-selected,
+  html:not([data-theme="light"]) .pl-dropdown-item.is-selected,
+  :root:not([data-theme="light"]) .pl-dropdown-item.is-selected {
+    color: #00A878 !important;
+    background: rgba(0, 168, 120, 0.08) !important;
+  }
+  html[data-theme="light"] .pl-dropdown-item.is-selected,
+  [data-theme="light"] .pl-dropdown-item.is-selected {
+    color: #2563eb !important;
+    background: rgba(37, 99, 235, 0.08) !important;
+  }
+
+  .pl-accent-link {
+    font-weight: 600;
+    color: #2563eb;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .pl-accent-link:hover {
+    text-decoration: underline;
+  }
+  html[data-theme="dark"] .pl-accent-link,
+  [data-theme="dark"] .pl-accent-link,
+  html:not([data-theme="light"]) .pl-accent-link,
+  :root:not([data-theme="light"]) .pl-accent-link {
+    color: #00A878 !important;
+  }
+  html[data-theme="light"] .pl-accent-link,
+  [data-theme="light"] .pl-accent-link {
+    color: #2563eb !important;
+  }
+
+  /* Modal Overlay when rendered as modal */
+  .company-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+    animation: fadeIn 0.18s ease-out;
+  }
+  .company-modal-container {
+    width: 100%;
+    max-width: 1040px;
+    max-height: 92vh;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .company-modal-container .pl-form-shell {
+    min-height: auto;
+    max-height: 92vh;
+  }
+
+  .company-sub-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1100;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Responsive Header Single Line */
+  @media (max-width: 768px) {
+    .pl-form-shell .clp-header,
+    .pl-form-shell .pl-header {
+      height: 48px !important;
+      min-height: 48px !important;
+      padding: 0 12px !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+    }
+    .pl-form-shell .clp-header-left,
+    .pl-form-shell .pl-header-left {
+      width: auto !important;
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      gap: 8px !important;
+      justify-content: flex-start !important;
+    }
+    .pl-form-shell .clp-title-row,
+    .pl-form-shell .pl-title-row {
+      width: auto !important;
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      gap: 6px !important;
+    }
+    .pl-form-shell .uiverse-back-btn {
+      width: 82px !important;
+      min-width: 82px !important;
+      height: 28px !important;
+      padding-right: 8px !important;
+    }
+    .pl-form-shell .uiverse-back-btn .btn-label {
+      font-size: 10px !important;
+    }
+    .pl-form-shell .clp-title,
+    .pl-form-shell .pl-title {
+      font-size: 13px !important;
+      max-width: 140px !important;
+    }
+    .pl-form-shell .clp-status-pill,
+    .pl-form-shell .pl-status-pill {
+      padding: 2px 5px !important;
+      font-size: 8.5px !important;
+      gap: 4px !important;
+    }
+    .pl-form-shell .clp-header-actions,
+    .pl-form-shell .pl-header-actions {
+      width: auto !important;
+      justify-content: flex-end !important;
+      flex-shrink: 0 !important;
+      margin-left: auto !important;
+    }
+    .pl-form-shell .primary-btn-3d {
+      flex: none !important;
+      width: auto !important;
+    }
+    .pl-form-shell .clp-save-btn-compact .button-inner {
+      height: 27px !important;
+      min-height: 27px !important;
+      padding: 0 9px !important;
+    }
+    .pl-form-shell .clp-save-btn-compact .button-inner span {
+      font-size: 10.5px !important;
+      gap: 4px !important;
+    }
+  }
+
+  @media (max-width: 440px) {
+    .pl-form-shell .clp-header,
+    .pl-form-shell .pl-header {
+      padding: 0 8px !important;
+      gap: 6px !important;
+    }
+    .pl-form-shell .clp-header-left,
+    .pl-form-shell .pl-header-left {
+      gap: 6px !important;
+    }
+    .pl-form-shell .clp-title-row,
+    .pl-form-shell .pl-title-row {
+      gap: 5px !important;
+    }
+    .pl-form-shell .uiverse-back-btn {
+      width: 78px !important;
+      min-width: 78px !important;
+      height: 27px !important;
+      padding-right: 6px !important;
+    }
+    .pl-form-shell .clp-title,
+    .pl-form-shell .pl-title {
+      font-size: 12.5px !important;
+      max-width: 105px !important;
+    }
+    .pl-form-shell .clp-status-pill,
+    .pl-form-shell .pl-status-pill {
+      padding: 2px 4px !important;
+      font-size: 8px !important;
+    }
+    .pl-form-shell .clp-save-btn-compact .button-inner {
+      padding: 0 8px !important;
+    }
+    .pl-form-shell .clp-save-btn-compact .button-inner span {
+      font-size: 10px !important;
+    }
+  }
+`;
+
+// --- ADVANCED SEARCH MODAL ---
+function AdvancedSearchModal({ title, options, onSelect, onClose }) {
+  const [pattern, setPattern] = useState("");
+
+  const filtered = (options || []).filter(opt => {
+    if (!pattern.trim()) return true;
+    const p = pattern.toLowerCase();
+    const clean = p.replace(/%/g, "");
+    const isStart = p.startsWith("%");
+    const isEnd = p.endsWith("%");
+    const s = opt.toString().toLowerCase();
+    if (isStart && isEnd) return s.includes(clean);
+    if (isStart) return s.endsWith(clean);
+    if (isEnd) return s.startsWith(clean);
+    return s.includes(clean);
   });
 
-  const handleChange = (field, value) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+  return (
+    <div className="company-sub-modal-overlay" onClick={onClose}>
+      <div
+        onClick={e => e.stopPropagation()}
+        style={{
+          background: "var(--pl-card-bg)",
+          color: "var(--pl-text)",
+          border: "1px solid var(--pl-card-border)",
+          borderRadius: 14,
+          width: 580,
+          maxWidth: "92vw",
+          maxHeight: "80vh",
+          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column",
+          boxShadow: "0 25px 50px rgba(0,0,0,0.35)"
+        }}
+      >
+        <div style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "16px 20px",
+          borderBottom: "1px solid var(--pl-card-border)"
+        }}>
+          <h4 style={{ margin: 0, fontFamily: "DM Sans, sans-serif", fontSize: 16, fontWeight: 700 }}>
+            Advanced Search — {title}
+          </h4>
+          <button
+            onClick={onClose}
+            style={{
+              background: "transparent",
+              border: "none",
+              color: "var(--pl-text-muted)",
+              cursor: "pointer",
+              padding: "4px"
+            }}
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div style={{ padding: "16px 20px", flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+          <div style={{ marginBottom: 12 }}>
+            <input
+              type="text"
+              className="pl-input"
+              placeholder='e.g., %tech%, %corp, or term'
+              value={pattern}
+              onChange={e => setPattern(e.target.value)}
+              autoFocus
+            />
+            <div style={{ fontSize: 11, color: "var(--pl-text-muted)", marginTop: 6 }}>
+              Tip: % = wildcard. Tech% = starts with, %Corp = ends with, %Sol% = contains
+            </div>
+          </div>
+
+          <div style={{
+            flex: 1,
+            overflowY: "auto",
+            border: "1px solid var(--pl-card-border)",
+            borderRadius: 8,
+            marginBottom: 16
+          }}>
+            {filtered.length > 0 ? filtered.map(opt => (
+              <div
+                key={opt}
+                onClick={() => { onSelect(opt); onClose(); }}
+                style={{
+                  padding: "10px 14px",
+                  cursor: "pointer",
+                  borderBottom: "1px solid var(--pl-card-border)",
+                  fontSize: 13,
+                  transition: "background 0.15s"
+                }}
+                onMouseEnter={e => e.currentTarget.style.background = "rgba(0, 168, 120, 0.08)"}
+                onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+              >
+                {opt}
+              </div>
+            )) : (
+              <div style={{ padding: 30, textAlign: "center", color: "var(--pl-text-muted)", fontSize: 12 }}>
+                No results found
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+            <button
+              onClick={onClose}
+              style={{
+                padding: "6px 16px",
+                borderRadius: "6px",
+                fontSize: "12px",
+                fontWeight: 600,
+                background: "var(--pl-input-bg)",
+                border: "1px solid var(--pl-input-border)",
+                color: "var(--pl-text)",
+                cursor: "pointer"
+              }}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- TYPEABLE SEARCHABLE SELECT SUB-COMPONENT ---
+function SearchableSelect({
+  options = [],
+  value,
+  onChange,
+  placeholder,
+  entityName,
+  onCreateNew,
+  onAdvancedSearch,
+  onNavigateToDetail,
+  canNavigate = false,
+  loading = false,
+  label = "",
+  required = false,
+  disabled = false
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [inputValue, setInputValue] = useState(value != null ? String(value) : "");
+  const dropdownRef = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    setInputValue(value != null ? String(value) : "");
+  }, [value]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const safeOptions = Array.isArray(options) ? options : [];
+  const filteredOptions = safeOptions.filter(opt => {
+    if (!opt) return false;
+    const str = typeof opt === "string" ? opt : (opt.label || opt.value || "");
+    return str.toLowerCase().includes(String(inputValue || "").toLowerCase());
+  });
+
+  const handleInputChange = (e) => {
+    const val = e.target.value;
+    setInputValue(val);
+    onChange(val);
+    if (!isOpen) setIsOpen(true);
   };
 
-  const handleSubmit = async () => {
-    if (!formData.country_name) {
-      alert("Country Name is required");
+  const handleSelectOption = (opt) => {
+    const optValue = typeof opt === "string" ? opt : (opt.value ?? opt.label ?? "");
+    setInputValue(optValue);
+    onChange(optValue);
+    setIsOpen(false);
+  };
+
+  return (
+    <div className="pl-field-group">
+      {label && (
+        <label className="pl-field-label">
+          {label} {required && <span className="req">*</span>}
+        </label>
+      )}
+      <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+        <div style={{ position: "relative", flex: 1 }} ref={dropdownRef}>
+          <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+            <input
+              ref={inputRef}
+              type="text"
+              className="pl-input"
+              value={inputValue}
+              onChange={handleInputChange}
+              onFocus={() => !disabled && !loading && setIsOpen(true)}
+              onClick={() => !disabled && !loading && setIsOpen(true)}
+              placeholder={loading ? "Loading..." : (placeholder || "Type or select...")}
+              disabled={disabled || loading}
+              style={{
+                paddingRight: "28px",
+                cursor: disabled ? "not-allowed" : "text"
+              }}
+              autoComplete="off"
+            />
+            <div
+              onClick={() => {
+                if (!disabled && !loading) {
+                  setIsOpen(!isOpen);
+                  inputRef.current?.focus();
+                }
+              }}
+              style={{
+                position: "absolute",
+                right: 8,
+                top: "50%",
+                transform: "translateY(-50%)",
+                cursor: disabled ? "not-allowed" : "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: "2px",
+                color: "var(--pl-text-muted)",
+                pointerEvents: "auto"
+              }}
+              title="Toggle list"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                style={{
+                  transform: isOpen ? "rotate(180deg)" : "none",
+                  transition: "transform 0.15s"
+                }}
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </div>
+          </div>
+
+          {isOpen && !disabled && (
+            <div
+              style={{
+                position: "absolute",
+                top: "calc(100% + 4px)",
+                left: 0,
+                right: 0,
+                background: "var(--pl-card-bg)",
+                border: "1px solid var(--pl-card-border)",
+                borderRadius: "8px",
+                boxShadow: "0 8px 24px rgba(0, 0, 0, 0.25)",
+                zIndex: 9999,
+                overflow: "hidden"
+              }}
+            >
+              <div style={{ maxHeight: "200px", overflowY: "auto" }}>
+                {filteredOptions.length > 0 ? (
+                  filteredOptions.map((option, idx) => {
+                    const optLabel = typeof option === "string" ? option : (option.label || option.value || "");
+                    const isSelected = optLabel === inputValue;
+                    return (
+                      <div
+                        key={idx}
+                        className={`pl-dropdown-item ${isSelected ? "is-selected" : ""}`}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          handleSelectOption(option);
+                        }}
+                      >
+                        {optLabel}
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div style={{ padding: "10px 12px", textAlign: "center", fontSize: "11.5px", color: "var(--pl-text-muted)" }}>
+                    No matching options
+                  </div>
+                )}
+              </div>
+
+              {(onCreateNew || onAdvancedSearch) && (
+                <div style={{ borderTop: "1px solid var(--pl-card-border)", background: "rgba(0, 0, 0, 0.02)" }}>
+                  {onCreateNew && (
+                    <div
+                      className="pl-dropdown-create-btn"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        onCreateNew();
+                        setIsOpen(false);
+                      }}
+                    >
+                      <Plus size={13} />
+                      Create New {entityName}
+                    </div>
+                  )}
+                  {onAdvancedSearch && (
+                    <div
+                      style={{
+                        padding: "8px 12px",
+                        fontSize: "11.5px",
+                        fontWeight: 500,
+                        color: "var(--pl-text-muted)",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        borderTop: onCreateNew ? "1px solid var(--pl-card-border)" : "none"
+                      }}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        onAdvancedSearch();
+                        setIsOpen(false);
+                      }}
+                    >
+                      <Search size={13} />
+                      Advanced Search
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {canNavigate && onNavigateToDetail && value && (
+          <button
+            type="button"
+            onClick={onNavigateToDetail}
+            style={{
+              height: "32px",
+              width: "32px",
+              padding: 0,
+              border: "1px solid var(--pl-input-border)",
+              borderRadius: "7px",
+              background: "var(--pl-input-bg)",
+              color: "var(--pl-text-muted)",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0
+            }}
+            title={`View ${value} details`}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// --- MAIN COMPONENT ---
+export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSuccess, initialData, isEditing }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [formData, setFormData] = useState(INITIAL_FORM);
+  const [loading, setLoading] = useState(false);
+  const [coaNote, setCoaNote] = useState(null);
+
+  // Standalone page vs modal overlay detection
+  const isPageMode = location.pathname === '/companies/new' || isOpen === undefined;
+  const isModalMode = !isPageMode && isOpen !== undefined;
+
+  // Advanced search state
+  const [activeAdvSearch, setActiveAdvSearch] = useState(null);
+  const [advSearchOptions, setAdvSearchOptions] = useState([]);
+  const [advSearchField, setAdvSearchField] = useState("");
+
+  // Modal states for create new child entities
+  const [showCreateCountryModal, setShowCreateCountryModal] = useState(false);
+  const [showCreateCurrencyModal, setShowCreateCurrencyModal] = useState(false);
+
+  // Data arrays from backend
+  const [companiesRaw, setCompaniesRaw] = useState([]);
+  const [countriesRaw, setCountriesRaw] = useState([]);
+  const [currenciesRaw, setCurrenciesRaw] = useState([]);
+
+  // Save form state before navigating away
+  const saveModalState = () => {
+    sessionStorage.setItem('companyModalFormData', JSON.stringify(formData));
+    sessionStorage.setItem('companyModalIsOpen', 'true');
+    sessionStorage.setItem('navigatingFromCompanyModal', 'true');
+  };
+
+  useEffect(() => {
+    const navigatingBack = sessionStorage.getItem('navigatingFromCompanyModal') === 'true';
+    const savedFormData = sessionStorage.getItem('companyModalFormData');
+
+    if (navigatingBack && savedFormData) {
+      try {
+        const parsedData = JSON.parse(savedFormData);
+        setFormData(parsedData);
+        sessionStorage.removeItem('navigatingFromCompanyModal');
+        sessionStorage.removeItem('companyModalFormData');
+        sessionStorage.removeItem('companyModalIsOpen');
+      } catch (err) {
+        console.error("Error restoring form data:", err);
+      }
+    } else {
+      setFormData(initialData || INITIAL_FORM);
+    }
+    fetchParentCompanies();
+    fetchCountries();
+    fetchCurrencies();
+  }, [isOpen, initialData]);
+
+  const fetchParentCompanies = async () => {
+    try {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/companies?limit=500`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCompaniesRaw(data);
+      }
+    } catch (e) { console.error(e); }
+  };
+
+  const fetchCountries = async () => {
+    try {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/countries?limit=500`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCountriesRaw(data);
+      }
+    } catch (e) { console.error("Error fetching countries", e); }
+  };
+
+  const fetchCurrencies = async () => {
+    try {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/currencies?limit=500`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCurrenciesRaw(data.filter(c => c.enabled));
+      }
+    } catch (e) { console.error("Error fetching currencies", e); }
+  };
+
+  const refreshCountries = async () => {
+    try {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/countries?limit=500`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCountriesRaw(data);
+        return data;
+      }
+    } catch (e) { console.error("Error refreshing countries", e); }
+    return [];
+  };
+
+  const refreshCurrencies = async () => {
+    try {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/currencies?limit=500`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCurrenciesRaw(data.filter(c => c.enabled));
+        return data;
+      }
+    } catch (e) { console.error("Error refreshing currencies", e); }
+    return [];
+  };
+
+  // Helper Lookups
+  const getParentCompanyName = (id) => {
+    if (!id) return "";
+    const found = companiesRaw.find(c => c.id === id);
+    return found ? found.company_name : id;
+  };
+
+  const getParentCompanyId = (name) => {
+    if (!name) return "";
+    const found = companiesRaw.find(c => c.company_name === name);
+    return found ? found.id : "";
+  };
+
+  const handleChange = (field, value) => setFormData(prev => ({ ...prev, [field]: value }));
+
+  const handleAdvancedSearch = (field, optionsList) => {
+    setAdvSearchField(field);
+    setAdvSearchOptions(optionsList);
+    setActiveAdvSearch(true);
+  };
+
+  const handleBack = () => {
+    if (isPageMode) {
+      navigate('/companies');
+    } else if (onClose) {
+      onClose();
+    } else {
+      navigate(-1);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+
+    if (!formData.company_name?.trim()) {
+      alert("Company Name is required");
+      return;
+    }
+    if (!formData.abbr?.trim()) {
+      alert("Abbreviation is required");
+      return;
+    }
+    if (!formData.country?.trim()) {
+      alert("Country is required");
+      return;
+    }
+    if (!formData.default_currency?.trim()) {
+      alert("Default Currency is required");
       return;
     }
 
     setLoading(true);
+
+    const payload = { ...formData };
+    if (!payload.date_of_establishment) payload.date_of_establishment = null;
+    if (!payload.parent_company_id) payload.parent_company_id = null;
+
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/countries`, {
-        method: 'POST',
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const url = isEditing ? `${API_BASE_URL}/companies/${initialData.id}` : `${API_BASE_URL}/companies`;
+      const method = isEditing ? 'PUT' : 'POST';
+
+      const response = await fetch(url, {
+        method,
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(payload),
       });
 
-      // AFTER
       if (response.ok) {
-        const saved = await response.json();
-        if (onSuccess) onSuccess(saved.country_name || formData.country_name);
-        else navigate('/countries');
-        onClose();
+        const savedData = await response.json();
+        if (onSubmit) onSubmit(savedData);
+        if (onSuccess) onSuccess(savedData);
+        if (!isEditing) setFormData(INITIAL_FORM);
+
+        if (savedData.coa_note) {
+          setCoaNote(savedData.coa_note);
+          setTimeout(() => {
+            setCoaNote(null);
+            handleBack();
+          }, 3500);
+        } else {
+          handleBack();
+        }
       } else {
-        const error = await response.json();
-        alert(error.detail || "Failed to create country");
+        const err = await response.json().catch(() => ({}));
+        alert(err.detail || "Error saving company");
       }
     } catch (error) {
-      console.error(error);
-      alert("An error occurred");
+      console.error("Save company error:", error);
+      alert("Error saving company");
     } finally {
       setLoading(false);
     }
   };
 
-  if (!isOpen) return null;
+  if (!isPageMode && !isOpen) return null;
 
-  return (
-    <>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
-
-        *, *::before, *::after { box-sizing: border-box; }
-
-        .country-overlay {
-          position: fixed;
-          inset: 0;
-          background: rgba(15, 14, 30, 0.55);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1000;
-          backdrop-filter: blur(5px);
-        }
-
-        .country-modal {
-          background: #f5f4fb;
-          width: 100%;
-          height: 100%;
-          display: flex;
-          flex-direction: column;
-          overflow: hidden;
-          font-family: 'DM Sans', sans-serif;
-          animation: countrySlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        @keyframes countrySlide {
-          from { opacity: 0; transform: translateY(14px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Header */
-        .country-header {
-          height: 68px;
-          padding: 0 32px;
-          border-bottom: 1px solid #e4e2f0;
-          background: #fff;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          flex-shrink: 0;
-        }
-
-        .country-header-left {
-          display: flex;
-          align-items: center;
-          gap: 14px;
-        }
-
-        .country-header-icon {
-          width: 36px;
-          height: 36px;
-          border-radius: 10px;
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .country-header-icon svg {
-          width: 18px;
-          height: 18px;
-          stroke: #fff;
-          stroke-width: 2;
-        }
-
-        .country-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 18px;
-          font-weight: 600;
-          color: #1c1b2e;
-          margin: 0;
-        }
-
-        .country-subtitle {
-          font-size: 12px;
-          color: #9b98b8;
-          margin-left: 8px;
-          font-weight: 400;
-        }
-
-        .country-close {
-          width: 34px;
-          height: 34px;
-          border-radius: 8px;
-          background: #f5f4fb;
-          border: 1px solid #e4e2f0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          font-size: 20px;
-          color: #7a788e;
-          transition: all 0.15s;
-        }
-
-        .country-close:hover {
-          background: #edeaf8;
-          color: #1c1b2e;
-          border-color: #c0bde0;
-        }
-
-        /* body - Full width */
-        .country-body {
-          flex: 1;
-          overflow-y: auto;
-          padding: 28px 32px;
-          scroll-behavior: smooth;
-        }
-
-        .country-body::-webkit-scrollbar {
-          width: 6px;
-        }
-        .country-body::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .country-body::-webkit-scrollbar-thumb {
-          background: #d0cde8;
-          border-radius: 10px;
-        }
-
-        /* Cards - Full width */
-        .country-card {
-          background: #fff;
-          border: 1px solid #e4e2f0;
-          border-radius: 16px;
-          overflow: hidden;
-          margin-bottom: 24px;
-          width: 100%;
-        }
-
-        .country-card-header {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 18px 24px;
-          border-bottom: 1px solid #f0eef8;
-          background: #fefefe;
-        }
-
-        .country-card-number {
-          width: 28px;
-          height: 28px;
-          border-radius: 8px;
-          background: #0e8a66;
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-          font-size: 12px;
-          font-weight: 700;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .country-card-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 13px;
-          font-weight: 600;
-          color: #1c1b2e;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
-
-        .country-card-body {
-          padding: 24px;
-        }
-
-        /* Form elements - Full width grid */
-        .country-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 24px;
-        }
-
-        .country-group {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-
-        .country-group-full {
-          grid-column: span 3;
-        }
-
-        .country-group-half {
-          grid-column: span 2;
-        }
-
-        .country-label {
-          font-size: 11.5px;
-          font-weight: 600;
-          color: #6b6884;
-          text-transform: uppercase;
-          letter-spacing: 0.4px;
-        }
-
-        .country-label-required::after {
-          content: ' *';
-          color: #e74c3c;
-        }
-
-        .country-input,
-        .country-select,
-        .country-textarea {
-          height: 44px;
-          padding: 0 14px;
-          border: 1.5px solid #e4e2f0;
-          border-radius: 10px;
-          font-size: 14px;
-          font-family: 'DM Sans', sans-serif;
-          color: #1c1b2e;
-          background: #fff;
-          outline: none;
-          transition: all 0.15s;
-          width: 100%;
-        }
-
-        .country-textarea {
-          height: auto;
-          padding: 12px 14px;
-          resize: vertical;
-          min-height: 120px;
-        }
-
-        .country-input:focus,
-        .country-select:focus,
-        .country-textarea:focus {
-          border-color: #0e8a66;
-          box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
-        }
-
-        .country-input::placeholder,
-        .country-textarea::placeholder {
-          color: #b5b3c8;
-        }
-
-        .country-hint {
-          font-size: 11px;
-          color: #9b98b8;
-          margin-top: 4px;
-        }
-
-        /* Info card */
-        .country-info-card {
-          background: #fff;
-          border: 1px solid #e4e2f0;
-          border-radius: 16px;
-          overflow: hidden;
-          margin-bottom: 24px;
-          width: 100%;
-        }
-
-        .country-info-body {
-          padding: 20px 24px;
-          display: flex;
-          align-items: flex-start;
-          gap: 12px;
-          background: #faf9fd;
-        }
-
-        .country-info-icon {
-          color: #0e8a66;
-          flex-shrink: 0;
-          margin-top: 2px;
-        }
-
-        .country-info-text {
-          font-size: 13px;
-          color: #6b6884;
-          line-height: 1.5;
-        }
-
-        /* Footer */
-        .country-footer {
-          padding: 18px 32px;
-          border-top: 1px solid #e4e2f0;
-          background: #fff;
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          gap: 12px;
-          flex-shrink: 0;
-        }
-
-        .country-btn {
-          height: 44px;
-          padding: 0 28px;
-          border-radius: 10px;
-          font-size: 13.5px;
-          font-weight: 600;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          transition: all 0.15s;
-          font-family: 'DM Sans', sans-serif;
-          border: none;
-        }
-
-        .country-btn-secondary {
-          background: #fff;
-          border: 1.5px solid #e4e2f0;
-          color: #6b6884;
-        }
-
-        .country-btn-secondary:hover {
-          background: #f5f4fb;
-          border-color: #c0bde0;
-          color: #1c1b2e;
-        }
-
-        .country-btn-primary {
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-        }
-
-        .country-btn-primary:hover:not(:disabled) {
-          opacity: 0.92;
-          transform: translateY(-1px);
-        }
-
-        .country-btn-primary:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-
-        .country-spinner {
-          width: 18px;
-          height: 18px;
-          border: 2px solid rgba(255, 255, 255, 0.3);
-          border-top-color: white;
-          border-radius: 50%;
-          animation: spin 0.6s linear infinite;
-        }
-
-        /* Responsive */
-        @media (max-width: 1024px) {
-          .country-grid {
-            grid-template-columns: repeat(2, 1fr);
-            gap: 20px;
-          }
-          .country-group-full {
-            grid-column: span 2;
-          }
-          .country-group-half {
-            grid-column: span 2;
-          }
-        }
-
-        @media (max-width: 768px) {
-          .country-header {
-            padding: 0 20px;
-          }
-          .country-body {
-            padding: 20px;
-          }
-          .country-footer {
-            padding: 16px 20px;
-            flex-direction: column-reverse;
-          }
-          .country-btn {
-            width: 100%;
-            justify-content: center;
-          }
-          .country-grid {
-            grid-template-columns: 1fr;
-            gap: 16px;
-          }
-          .country-group-full,
-          .country-group-half {
-            grid-column: span 1;
-          }
-        }
-      `}</style>
-
-      <div className="country-overlay" onClick={onClose}>
-        <div className="country-modal" onClick={e => e.stopPropagation()}>
-          {/* Header */}
-          <div className="country-header">
-            <div className="country-header-left">
-              <div className="country-header-icon">
-                <Globe size={18} />
-              </div>
-              <h2 className="country-title">
-                New Country
-                <span className="country-subtitle">— Establish international regional standards</span>
-              </h2>
-            </div>
-            <button className="country-close" onClick={onClose}>—</button>
-          </div>
-
-          {/* body - Full width content */}
-          <div className="country-body">
-            {/* Card 1: Identity & Region */}
-            <div className="country-card">
-              <div className="country-card-header">
-                <div className="country-card-number">1</div>
-                <div className="country-card-title">Identity & Region</div>
-              </div>
-              <div className="country-card-body">
-                <div className="country-grid">
-                  <div className="country-group country-group-full">
-                    <label className="country-label country-label-required">Country Name</label>
-                    <input
-                      type="text"
-                      className="country-input"
-                      value={formData.country_name}
-                      onChange={e => handleChange("country_name", e.target.value)}
-                      placeholder="e.g., United States"
-                    />
-                  </div>
-                  <div className="country-group">
-                    <label className="country-label">ISO Code</label>
-                    <input
-                      type="text"
-                      className="country-input"
-                      value={formData.code}
-                      onChange={e => handleChange("code", e.target.value.toLowerCase())}
-                      placeholder="e.g., us"
-                    />
-                    <div className="country-hint">Two-letter country code</div>
-                  </div>
-                  <div className="country-group">
-                    <label className="country-label">Phone Code</label>
-                    <input
-                      type="text"
-                      className="country-input"
-                      value={formData.phone_code}
-                      onChange={e => handleChange("phone_code", e.target.value)}
-                      placeholder="e.g., +1"
-                    />
-                    <div className="country-hint">International dialing code</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 2: Localization Settings */}
-            <div className="country-card">
-              <div className="country-card-header">
-                <div className="country-card-number">2</div>
-                <div className="country-card-title">Localization Settings</div>
-              </div>
-              <div className="country-card-body">
-                <div className="country-grid">
-                  <div className="country-group">
-                    <label className="country-label">Date Format</label>
-                    <input
-                      type="text"
-                      className="country-input"
-                      value={formData.date_format}
-                      onChange={e => handleChange("date_format", e.target.value)}
-                      placeholder="dd-mm-yyyy"
-                    />
-                    <div className="country-hint">e.g., dd-mm-yyyy, mm/dd/yyyy</div>
-                  </div>
-                  <div className="country-group">
-                    <label className="country-label">Time Format</label>
-                    <input
-                      type="text"
-                      className="country-input"
-                      value={formData.time_format}
-                      onChange={e => handleChange("time_format", e.target.value)}
-                      placeholder="HH:mm:ss"
-                    />
-                    <div className="country-hint">e.g., HH:mm:ss, hh:mm:ss AM/PM</div>
-                  </div>
-                  <div className="country-group country-group-full">
-                    <label className="country-label">Time Zones</label>
-                    <textarea
-                      rows="4"
-                      className="country-textarea"
-                      value={formData.time_zones}
-                      onChange={e => handleChange("time_zones", e.target.value)}
-                      placeholder="America/New_York&#10;America/Los_Angeles&#10;America/Chicago"
-                    />
-                    <div className="country-hint">Add multiple time zones separated by new lines</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-
-          </div>
-
-          {/* Footer */}
-          <div className="country-footer">
+  const formContent = (
+    <div className="pl-form-shell">
+      {/* Header matching CountryCreateForm & CreatePickList */}
+      <div className="clp-header pl-header">
+        <div className="clp-header-left pl-header-left">
+          <div className="clp-title-row pl-title-row">
             <button
               type="button"
-              className="country-btn country-btn-secondary"
-              onClick={onClose}
+              className="uiverse-back-btn"
+              onClick={handleBack}
             >
-              Cancel
+              <div className="green-box">
+                <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+              </div>
+              <span className="btn-label">Go Back</span>
             </button>
-            <button
-              type="button"
-              className="country-btn country-btn-primary"
-              onClick={handleSubmit}
-              disabled={loading}
-            >
-              {loading ? (
-                <>
-                  <div className="country-spinner"></div>
-                  Creating...
-                </>
-              ) : (
-                <>
-                  <Save size={16} />
-                  Create Country
-                </>
+
+            <h1 className="clp-title pl-title">
+              {isEditing ? `Edit ${getDoctypeAlias('Company')}` : `New ${getDoctypeAlias('Company')}`}
+            </h1>
+            <div className="clp-status-pill pl-status-pill">
+              <div className={`clp-status-dot ${isEditing ? "" : "not-saved"}`} />
+              {isEditing ? "Saved" : "Not Saved"}
+            </div>
+          </div>
+        </div>
+
+        <div className="clp-header-actions pl-header-actions">
+          <button
+            type="button"
+            className="primary-btn-3d clp-save-btn-compact"
+            onClick={handleSubmit}
+            disabled={loading}
+          >
+            <div className="button-outer">
+              <div className="button-inner">
+                <span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  {loading ? "Saving..." : (isEditing ? "Update" : "Save")}
+                </span>
+              </div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* CoA Generic Template Notification Banner */}
+      {coaNote && (
+        <div style={{
+          background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(37, 99, 235, 0.08))',
+          borderBottom: '1px solid rgba(59, 130, 246, 0.3)',
+          padding: '12px 24px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          color: '#38bdf8',
+          fontSize: '12.5px'
+        }}>
+          <Info size={16} style={{ flexShrink: 0 }} />
+          <span>{coaNote}</span>
+        </div>
+      )}
+
+      {/* Form Body matching CountryCreateForm */}
+      <div className="pl-body">
+        <div className="pl-form-container">
+          {/* SECTION 1: IDENTITY & LOCATION */}
+          <div className="card-header">
+            <div className="card-header-left">
+              <div className="clp-section-number-badge">01</div>
+              <h3 className="pl-section-title">Company Identity & Location</h3>
+            </div>
+          </div>
+          <div className="pl-grid-2">
+            {/* Left Column: Company Name & Abbreviation */}
+            <div className="pl-col">
+              <div className="pl-field-group">
+                <label className="pl-field-label">
+                  Company Name <span className="req">*</span>
+                </label>
+                <input
+                  type="text"
+                  className="pl-input"
+                  placeholder="e.g. Acme Corporation"
+                  value={formData.company_name}
+                  onChange={(e) => handleChange("company_name", e.target.value)}
+                  autoFocus
+                  disabled={loading}
+                  required
+                />
+                <span className="pl-field-hint">
+                  Official registered entity name.
+                </span>
+              </div>
+
+              <div className="pl-field-group">
+                <label className="pl-field-label">
+                  Abbreviation <span className="req">*</span>
+                </label>
+                <input
+                  type="text"
+                  className="pl-input"
+                  placeholder="e.g. ACME"
+                  value={formData.abbr}
+                  onChange={(e) => handleChange("abbr", e.target.value)}
+                  disabled={loading}
+                  required
+                />
+                <span className="pl-field-hint">
+                  Short code identifier used across transactions.
+                </span>
+              </div>
+            </div>
+
+            {/* Right Column: Country & Default Currency */}
+            <div className="pl-col">
+              <SearchableSelect
+                options={countriesRaw.map(c => c.country_name)}
+                value={formData.country}
+                onChange={(val) => handleChange("country", val)}
+                placeholder="Search or choose a country..."
+                entityName="Country"
+                loading={loading}
+                label="Country"
+                required={true}
+                onCreateNew={() => {
+                  saveModalState();
+                  setShowCreateCountryModal(true);
+                }}
+                onAdvancedSearch={() => handleAdvancedSearch('country', countriesRaw.map(c => c.country_name))}
+                canNavigate={true}
+                onNavigateToDetail={() => {
+                  if (formData.country) {
+                    const found = countriesRaw.find(c => c.country_name === formData.country);
+                    if (found?.id) {
+                      saveModalState();
+                      navigate(`/countries/${found.id}`);
+                    }
+                  }
+                }}
+              />
+
+              <SearchableSelect
+                options={currenciesRaw.map(c => `${c.currency_name} (${c.symbol})`)}
+                value={formData.default_currency}
+                onChange={(val) => handleChange("default_currency", val)}
+                placeholder="Search or choose a currency..."
+                entityName="Currency"
+                loading={loading}
+                label="Default Currency"
+                required={true}
+                onCreateNew={() => {
+                  saveModalState();
+                  setShowCreateCurrencyModal(true);
+                }}
+                onAdvancedSearch={() => handleAdvancedSearch('currency', currenciesRaw.map(c => `${c.currency_name} (${c.symbol})`))}
+                canNavigate={true}
+                onNavigateToDetail={() => {
+                  if (formData.default_currency) {
+                    const cleanName = formData.default_currency.split(' ')[0];
+                    const found = currenciesRaw.find(c => c.currency_name === cleanName);
+                    if (found?.id) {
+                      saveModalState();
+                      navigate(`/currencies/${found.id}`);
+                    }
+                  }
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="pl-section-divider" />
+
+          {/* SECTION 2: STRUCTURE & TAX */}
+          <div className="card-header">
+            <div className="card-header-left">
+              <div className="clp-section-number-badge">02</div>
+              <h3 className="pl-section-title">Structure & Tax</h3>
+            </div>
+          </div>
+          <div className="pl-grid-2">
+            {/* Left Column: Is Group & Parent Company */}
+            <div className="pl-col">
+              <label className="pl-checkbox-row">
+                <input
+                  type="checkbox"
+                  className="pl-checkbox-input"
+                  checked={formData.is_group}
+                  onChange={(e) => handleChange("is_group", e.target.checked)}
+                />
+                <span className="pl-checkbox-text">Is Group Company</span>
+              </label>
+
+              {formData.is_group && isEditing && (
+                <div style={{
+                  background: 'var(--pl-input-bg)',
+                  padding: '12px 14px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--pl-card-border)',
+                  marginTop: '4px'
+                }}>
+                  <label className="pl-field-label" style={{ marginBottom: '8px', display: 'block' }}>Child Companies</label>
+                  {(() => {
+                    const childCompanies = companiesRaw.filter(c => c.parent_company_id === initialData?.id);
+                    if (childCompanies.length === 0) {
+                      return <div style={{ fontSize: '11.5px', color: 'var(--pl-text-muted)', fontStyle: 'italic' }}>No child companies found.</div>;
+                    }
+                    return (
+                      <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12px', color: 'var(--pl-text)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        {childCompanies.map(child => (
+                          <li key={child.id}>
+                            <span
+                              className="pl-accent-link"
+                              onClick={() => {
+                                saveModalState();
+                                navigate(`/company/${child.id}`);
+                              }}
+                            >
+                              {child.company_name}
+                            </span>
+                            <span style={{ color: 'var(--pl-text-muted)', marginLeft: '6px' }}>{child.abbr ? `(${child.abbr})` : ''}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    );
+                  })()}
+                </div>
               )}
-            </button>
+
+              <SearchableSelect
+                options={companiesRaw
+                  .filter(c => c.id !== initialData?.id && (c.is_group || c.id === formData.parent_company_id))
+                  .map(c => c.company_name)
+                }
+                value={getParentCompanyName(formData.parent_company_id)}
+                onChange={(val) => handleChange("parent_company_id", getParentCompanyId(val))}
+                placeholder="Search or select parent company..."
+                entityName="Parent Company"
+                loading={loading}
+                label="Parent Company"
+                required={false}
+                onAdvancedSearch={() => handleAdvancedSearch('parent_company', companiesRaw
+                  .filter(c => c.id !== initialData?.id && (c.is_group || c.id === formData.parent_company_id))
+                  .map(c => c.company_name)
+                )}
+                canNavigate={true}
+                onNavigateToDetail={() => {
+                  if (formData.parent_company_id) {
+                    saveModalState();
+                    navigate(`/company/${formData.parent_company_id}`);
+                  }
+                }}
+              />
+            </div>
+
+            {/* Right Column: Tax ID & Establishment Date */}
+            <div className="pl-col">
+              <div className="pl-field-group">
+                <label className="pl-field-label">Tax ID / GSTIN</label>
+                <input
+                  type="text"
+                  className="pl-input"
+                  placeholder="e.g. 22AAAAA0000A1Z"
+                  value={formData.tax_id}
+                  onChange={(e) => handleChange("tax_id", e.target.value)}
+                />
+              </div>
+
+              <div className="pl-field-group">
+                <label className="pl-field-label">Establishment Date</label>
+                <input
+                  type="date"
+                  className="pl-input"
+                  value={formData.date_of_establishment || ""}
+                  onChange={(e) => handleChange("date_of_establishment", e.target.value)}
+                  onClick={(e) => e.target.showPicker && e.target.showPicker()}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="pl-section-divider" />
+
+          {/* SECTION 3: DEFAULTS & REGISTRATION */}
+          <div className="card-header">
+            <div className="card-header-left">
+              <div className="clp-section-number-badge">03</div>
+              <h3 className="pl-section-title">Defaults & Registration Details</h3>
+            </div>
+          </div>
+          <div className="pl-grid-2">
+            {/* Left Column: Domain & Holiday List & Letter Head */}
+            <div className="pl-col">
+              <div className="pl-field-group">
+                <label className="pl-field-label">Domain</label>
+                <input
+                  type="text"
+                  className="pl-input"
+                  placeholder="e.g. acme.com"
+                  value={formData.domain}
+                  onChange={(e) => handleChange("domain", e.target.value)}
+                />
+              </div>
+
+              <div className="pl-field-group">
+                <label className="pl-field-label">Default Letter Head</label>
+                <input
+                  type="text"
+                  className="pl-input"
+                  placeholder="Standard letterhead"
+                  value={formData.default_letter_head}
+                  onChange={(e) => handleChange("default_letter_head", e.target.value)}
+                />
+              </div>
+
+              <div className="pl-field-group">
+                <label className="pl-field-label">Holiday List</label>
+                <input
+                  type="text"
+                  className="pl-input"
+                  placeholder="Default holiday calendar"
+                  value={formData.default_holiday_list}
+                  onChange={(e) => handleChange("default_holiday_list", e.target.value)}
+                />
+              </div>
+            </div>
+
+            {/* Right Column: Registration Details */}
+            <div className="pl-col">
+              <div className="pl-field-group">
+                <label className="pl-field-label">Registration Details</label>
+                <textarea
+                  className="pl-textarea"
+                  rows={5}
+                  placeholder="Tax numbers, registration IDs, statutory notes, etc."
+                  value={formData.registration_details}
+                  onChange={(e) => handleChange("registration_details", e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="pl-section-divider" />
+
+          {/* SECTION 4: LEAD DISTRIBUTION & SETTINGS */}
+          <div className="card-header">
+            <div className="card-header-left">
+              <div className="clp-section-number-badge">04</div>
+              <h3 className="pl-section-title">Lead Distribution & Settings</h3>
+            </div>
+          </div>
+          <div className="pl-grid-2">
+            <div className="pl-col">
+              <SearchableSelect
+                label="Lead Distribution Type"
+                options={["Geographical", "Roles", "Person", "Product"]}
+                value={formData.lead_distribution_type || ""}
+                onChange={(val) => handleChange("lead_distribution_type", val)}
+                placeholder="Type or select distribution type..."
+                entityName="Distribution Type"
+              />
+            </div>
+
+            <div className="pl-col" style={{ justifyContent: 'center' }}>
+              <label className="pl-checkbox-row">
+                <input
+                  type="checkbox"
+                  className="pl-checkbox-input"
+                  checked={formData.allow_lead_distribution || false}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    handleChange("allow_lead_distribution", checked);
+                    if (checked) {
+                      const type = formData.lead_distribution_type || "Geographical";
+                      if (!formData.lead_distribution_type) {
+                        handleChange("lead_distribution_type", "Geographical");
+                      }
+                      setTimeout(() => {
+                        window.alert(`Would you like to enable lead distribution as ${type}`);
+                      }, 10);
+                    }
+                  }}
+                />
+                <span className="pl-checkbox-text">Allow lead distribution</span>
+              </label>
+            </div>
           </div>
         </div>
       </div>
+    </div>
+  );
+
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+      {isModalMode ? (
+        <div className="company-modal-overlay" onClick={handleBack}>
+          <div className="company-modal-container" onClick={(e) => e.stopPropagation()}>
+            {formContent}
+          </div>
+        </div>
+      ) : (
+        formContent
+      )}
+
+      {/* Advanced Search Modal */}
+      {activeAdvSearch && (
+        <AdvancedSearchModal
+          title={advSearchField.replace(/_/g, " ")}
+          options={advSearchOptions}
+          onSelect={(val) => {
+            handleChange(advSearchField, val);
+            setActiveAdvSearch(false);
+          }}
+          onClose={() => setActiveAdvSearch(false)}
+        />
+      )}
+
+      {/* Country Create Modal - Opens as overlay */}
+      {showCreateCountryModal && (
+        <CountryCreateForm
+          isOpen={showCreateCountryModal}
+          onClose={() => setShowCreateCountryModal(false)}
+          onSuccess={async (newCountryName) => {
+            await refreshCountries();
+            if (newCountryName) {
+              handleChange("country", newCountryName);
+            }
+            setShowCreateCountryModal(false);
+          }}
+        />
+      )}
+
+      {/* Currency Create Modal - Opens as overlay */}
+      {showCreateCurrencyModal && (
+        <CurrencyCreateForm
+          isOpen={showCreateCurrencyModal}
+          onClose={() => setShowCreateCurrencyModal(false)}
+          onSuccess={async (newCurrencyName) => {
+            await refreshCurrencies();
+            if (newCurrencyName) {
+              handleChange("default_currency", newCurrencyName);
+            }
+            setShowCreateCurrencyModal(false);
+          }}
+        />
+      )}
     </>
   );
 }
-
-
-

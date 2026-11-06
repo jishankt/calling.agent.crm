@@ -1057,6 +1057,22 @@ function resolveDocTypeFromPath(pathname) {
     const parts = pathname.split("/").filter(Boolean);
     if (parts.length === 0) return null;
 
+    // Ignore non-DocType pages (Dashboard, Reports, Settings, etc.)
+    const ignoredSlugs = [
+        "dashboard",
+        "reports",
+        "analytics",
+        "settings",
+        "profile",
+        "user-documentation",
+        "documentation",
+        "notifications",
+        "onboarding"
+    ];
+    if (ignoredSlugs.includes(parts[0].toLowerCase())) {
+        return null;
+    }
+
     // Ignore form creation or specific detail pages
     if (parts.includes("new") || parts.includes("create") || parts.includes("edit")) {
         return null;
@@ -1129,36 +1145,6 @@ export default function UniversalCustomizeColumns() {
         return `${companyId}_${userId}_${activeDocType}_columns`;
     }, [activeDocType]);
 
-    // Background fetch to ensure list records are in memory for any active DocType
-    const fetchListRecordsForCurrentRoute = useCallback(async () => {
-        if (!activeDocType) return;
-        try {
-            const token = localStorage.getItem("token") || localStorage.getItem("access_token");
-            const headers = token ? { Authorization: `Bearer ${token}` } : {};
-
-            // Determine likely API endpoint from route path
-            const pathClean = location.pathname.split("/").filter(Boolean)[0] || "";
-            if (!pathClean) return;
-
-            const apiUrl = buildApiUrl(`/${pathClean}`);
-            const res = await fetch(apiUrl, { headers });
-            if (res.ok) {
-                const data = await res.json();
-                const items = Array.isArray(data)
-                    ? data
-                    : Array.isArray(data.data)
-                        ? data.data
-                        : Array.isArray(data.items)
-                            ? data.items
-                            : null;
-
-                if (items && Array.isArray(items)) {
-                    latestListRecords = items;
-                    items.forEach(indexRecord);
-                }
-            }
-        } catch (e) { }
-    }, [activeDocType, location.pathname]);
 
     // Find action bar slot to mount "Customize Columns" button via React Portal
     useEffect(() => {
@@ -1302,11 +1288,12 @@ export default function UniversalCustomizeColumns() {
         }
     }, [activeDocType, storageKey]);
 
-    // Initial fetch on route load & preload list records in background
+    // Initial fetch on route load if valid activeDocType
     useEffect(() => {
-        fetchDocTypeSchemaAndPreferences();
-        fetchListRecordsForCurrentRoute();
-    }, [fetchDocTypeSchemaAndPreferences, fetchListRecordsForCurrentRoute]);
+        if (activeDocType) {
+            fetchDocTypeSchemaAndPreferences();
+        }
+    }, [activeDocType, fetchDocTypeSchemaAndPreferences]);
 
     // Re-fetch when modal opens if fields were not loaded
     useEffect(() => {
@@ -1550,11 +1537,6 @@ export default function UniversalCustomizeColumns() {
                 rowData = latestListRecords[rowIndex];
             }
 
-            // If cache is empty, trigger background fetch
-            if (!rowData && rowRecordCache.size === 0) {
-                fetchListRecordsForCurrentRoute();
-            }
-
             // Re-append TDs in the EXACT same selected column order
             if (checkboxTd) row.appendChild(checkboxTd);
 
@@ -1578,7 +1560,7 @@ export default function UniversalCustomizeColumns() {
             if (actionsTd) row.appendChild(actionsTd);
             row.setAttribute("data-custom-cols", currentColsSignature);
         });
-    }, [activeDocType, hasCustomPrefs, selectedColumns, availableFields, fetchListRecordsForCurrentRoute]);
+    }, [activeDocType, hasCustomPrefs, selectedColumns, availableFields]);
 
     // MutationObserver to maintain column customization across pagination, filter, and sort updates
     useEffect(() => {

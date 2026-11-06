@@ -121,11 +121,11 @@ const css = `
       cursor: pointer;
       -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
       position: relative;
-      border-radius: 100em;
-      background-color: rgba(0, 0, 0, 0.75);
+      border-radius: 6px;
+      background-color: rgba(0, 0, 0, 0.5);
       box-shadow:
-        -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),
-        0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
+        -0.1em -0.1em 0.1em -0.05em rgba(5, 5, 5, 0.18),
+        0.025em 0.025em 0.05em 0 rgba(5, 5, 5, 0.08);
       display: inline-block;
       flex-shrink: 0 !important;
       white-space: nowrap !important;
@@ -147,7 +147,7 @@ const css = `
         transparent 100%
       );
       filter: blur(0.0125em);
-      opacity: 0.25;
+      opacity: 0.15;
       mix-blend-mode: multiply;
     }
 
@@ -158,16 +158,16 @@ const css = `
       transition: box-shadow 300ms ease;
       will-change: box-shadow;
       box-shadow:
-        0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1),
-        0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5),
-        0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
+        0 0.04em 0.04em -0.01em rgba(5, 5, 5, 0.7),
+        0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.35),
+        0.1em 0.2em 0.08em -0.01em rgba(5, 5, 5, 0.18);
     }
 
     .primary-btn-3d:hover .button-outer {
       box-shadow:
-        0 0 0 0 rgba(5, 5, 5, 1),
-        0 0 0 0 rgba(5, 5, 5, 0.5),
-        0 0 0 0 rgba(5, 5, 5, 0.25);
+        0 0 0 0 rgba(5, 5, 5, 0.7),
+        0 0 0 0 rgba(5, 5, 5, 0.35),
+        0 0 0 0 rgba(5, 5, 5, 0.18);
     }
 
     .primary-btn-3d .button-inner {
@@ -195,7 +195,7 @@ const css = `
         transform 250ms ease;
       will-change: box-shadow, clip-path, background-image, transform;
       overflow: clip;
-      clip-path: inset(0 0 0 0 round 100em);
+      clip-path: inset(0 0 0 0 round 6px);
       box-shadow:
         0 0 0 0 inset rgba(5, 5, 5, 0.1),
         -0.05em -0.05em 0.05em 0 inset rgba(5, 5, 5, 0.25),
@@ -209,7 +209,7 @@ const css = `
     .primary-btn-3d:hover .button-inner {
       clip-path: inset(
         clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px)
-          clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em
+          clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 6px
       );
     }
 
@@ -241,12 +241,28 @@ const css = `
       transform: scale(0.975);
     }
 
+    html[data-theme="light"] .primary-btn-3d,
+    [data-theme="light"] .primary-btn-3d {
+      background-color: rgba(37, 99, 235, 0.25) !important;
+      box-shadow:
+        -0.08em -0.08em 0.08em -0.04em rgba(37, 99, 235, 0.2),
+        0.025em 0.025em 0.05em 0 rgba(15, 23, 42, 0.12) !important;
+    }
+
+    html[data-theme="light"] .primary-btn-3d .button-outer,
+    [data-theme="light"] .primary-btn-3d .button-outer {
+      box-shadow:
+        0 0.03em 0.03em -0.01em rgba(30, 58, 138, 0.35),
+        0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.25),
+        0.08em 0.15em 0.08em -0.01em rgba(37, 99, 235, 0.15) !important;
+    }
+
     html[data-theme="light"] .primary-btn-3d:hover .button-outer,
     [data-theme="light"] .primary-btn-3d:hover .button-outer {
       box-shadow:
-        0 0 0 0 rgba(30, 58, 138, 0.6),
-        0 0 0 0 rgba(30, 58, 138, 0.4),
-        0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+        0 0 0 0 rgba(30, 58, 138, 0.35),
+        0 0 0 0 rgba(30, 58, 138, 0.25),
+        0 0 0 0 rgba(37, 99, 235, 0.15) !important;
     }
 
     html[data-theme="light"] .primary-btn-3d .button-inner,
@@ -256,9 +272,9 @@ const css = `
       background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
       border: 1px solid rgba(255, 255, 255, 0.45) !important;
       box-shadow:
-        0 1px 4px rgba(37, 99, 235, 0.3),
+        0 1px 4px rgba(37, 99, 235, 0.22),
         inset 0 1px 1px rgba(255, 255, 255, 0.5),
-        inset 0 -1px 1px rgba(15, 23, 42, 0.2) !important;
+        inset 0 -1px 1px rgba(15, 23, 42, 0.18) !important;
     }
 
     html[data-theme="light"] .primary-btn-3d .button-inner span,

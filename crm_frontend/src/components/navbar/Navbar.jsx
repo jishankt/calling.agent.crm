@@ -2478,9 +2478,6 @@ export default function Navbar() {
   const [searchHistory, setSearchHistory] = useState([]);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [user, setUser] = useState(null);
-  const [notifications, setNotifications] = useState([]);
-  const [showNotifications, setShowNotifications] = useState(false);
-  const notificationRef = useRef(null);
   const [DynamicPages, setDynamicPages] = useState([]);
   const searchRef = useRef(null);
   const userRef = useRef(null);
@@ -2550,39 +2547,6 @@ export default function Navbar() {
     }
   }, []);
 
-  useEffect(() => {
-    const fetchNotifications = async () => {
-      const token = localStorage.getItem("token") || localStorage.getItem("access_token");
-      if (!token) return;
-      try {
-        const res = await axios.get(`${API_BASE_URL}/notifications`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        setNotifications(res.data);
-      } catch (err) {
-        console.error("Error fetching notifications:", err);
-      }
-    };
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 60000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const handleNotificationClick = async (notification) => {
-    if (!notification.is_read) {
-      const token = localStorage.getItem("token") || localStorage.getItem("access_token");
-      try {
-        await axios.post(`${API_BASE_URL}/notifications/${notification.id}/read`, {}, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        setNotifications(prev => prev.map(n => n.id === notification.id ? { ...n, is_read: true } : n));
-      } catch (err) { }
-    }
-    if (notification.link) {
-      navigate(notification.link);
-      setShowNotifications(false);
-    }
-  };
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -2657,7 +2621,6 @@ export default function Navbar() {
     const handleClickOutside = (e) => {
       if (searchRef.current && !searchRef.current.contains(e.target)) setShowResults(false);
       if (userRef.current && !userRef.current.contains(e.target)) setShowUserMenu(false);
-      if (notificationRef.current && !notificationRef.current.contains(e.target)) setShowNotifications(false);
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -2949,48 +2912,6 @@ export default function Navbar() {
             <div style={{ marginRight: '16px', display: 'flex', alignItems: 'center' }}>
               <UniversalNotificationCenter theme={theme} />
               <UniversalNotificationToasts theme={theme} />
-            </div>
-
-            {/* Notification Bell */}
-            <div className="nav-notification" ref={notificationRef} onClick={() => setShowNotifications(!showNotifications)} style={{ position: 'relative', cursor: 'pointer', marginRight: '16px', display: 'flex', alignItems: 'center' }}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={theme === 'light' ? '#ffffff' : '#9ca3af'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-              </svg>
-              {notifications.filter(n => !n.is_read).length > 0 && (
-                <span style={{ position: 'absolute', top: '-6px', right: '-8px', background: '#ef4444', color: 'white', fontSize: '10px', borderRadius: '50%', padding: '2px 5px', fontWeight: 'bold', minWidth: '16px', textAlign: 'center' }}>
-                  {notifications.filter(n => !n.is_read).length}
-                </span>
-              )}
-              {showNotifications && (
-                <div style={{ position: 'absolute', top: '100%', right: '-5px', width: '320px', background: theme === 'light' ? 'white' : '#1f2937', border: `1px solid ${theme === 'light' ? '#e5e7eb' : '#374151'}`, borderRadius: '10px', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05)', zIndex: 1000, maxHeight: '420px', overflowY: 'auto', marginTop: '20px' }}>
-                  <div style={{ padding: '14px 16px', borderBottom: `1px solid ${theme === 'light' ? '#e5e7eb' : '#374151'}`, fontWeight: '600', color: theme === 'light' ? '#111827' : 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, background: theme === 'light' ? 'white' : '#1f2937', zIndex: 1 }}>
-                    <span>Notifications</span>
-                    <button
-                      onClick={async (e) => {
-                        e.stopPropagation();
-                        const token = localStorage.getItem("token") || localStorage.getItem("access_token");
-                        try {
-                          await axios.post(`${API_BASE_URL}/notifications/read-all`, {}, { headers: { Authorization: `Bearer ${token}` } });
-                          setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
-                        } catch (err) { }
-                      }}
-                      style={{ background: 'none', border: 'none', color: '#3b82f6', fontSize: '12px', cursor: 'pointer', fontWeight: '500' }}>
-                      Mark all as read
-                    </button>
-                  </div>
-                  {notifications.length === 0 ? (
-                    <div style={{ padding: '32px 16px', textAlign: 'center', color: '#6b7280', fontSize: '14px' }}>No notifications yet</div>
-                  ) : (
-                    notifications.map(n => (
-                      <div key={n.id} onClick={(e) => { e.stopPropagation(); handleNotificationClick(n); }} style={{ padding: '14px 16px', borderBottom: `1px solid ${theme === 'light' ? '#f3f4f6' : '#374151'}`, cursor: 'pointer', background: n.is_read ? 'transparent' : (theme === 'light' ? '#f0f9ff' : 'rgba(59, 130, 246, 0.1)'), transition: 'background 0.2s' }}>
-                        <div style={{ fontSize: '13.5px', color: theme === 'light' ? '#111827' : '#f3f4f6', marginBottom: '6px', lineHeight: '1.4', fontWeight: n.is_read ? '400' : '500' }}>{n.message}</div>
-                        <div style={{ fontSize: '11.5px', color: theme === 'light' ? '#6b7280' : '#9ca3af' }}>{new Date(n.created_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
             </div>
 
             {/* User Profile */}

@@ -152,24 +152,30 @@ def get_doctype_schema(doctype: str, db: Session = Depends(get_db)):
     # 4. Fetch any saved form layout directly from database (FormLayout table or fallback to CustomField)
     saved_sections = None
     import json
-    fl_record = db.query(models.FormLayout).filter(models.FormLayout.doctype == doctype).first()
-    if fl_record and fl_record.layout_json:
-        try:
-            saved_sections = json.loads(fl_record.layout_json)
-        except Exception:
-            pass
-
-    if not saved_sections:
-        layout_name = f"{doctype.lower()}_form_layout"
-        layout_record = db.query(models.CustomField).filter(
-            models.CustomField.doctype == f"{doctype}_form_layout",
-            models.CustomField.fieldname == layout_name
-        ).first()
-        if layout_record and layout_record.options:
+    try:
+        fl_record = db.query(models.FormLayout).filter(models.FormLayout.doctype == doctype).first()
+        if fl_record and fl_record.layout_json:
             try:
-                saved_sections = json.loads(layout_record.options)
+                saved_sections = json.loads(fl_record.layout_json)
             except Exception:
                 pass
+    except Exception:
+        fl_record = None
+
+    if not saved_sections:
+        try:
+            layout_name = f"{doctype.lower()}_form_layout"
+            layout_record = db.query(models.CustomField).filter(
+                models.CustomField.doctype == f"{doctype}_form_layout",
+                models.CustomField.fieldname == layout_name
+            ).first()
+            if layout_record and layout_record.options:
+                try:
+                    saved_sections = json.loads(layout_record.options)
+                except Exception:
+                    pass
+        except Exception:
+            pass
 
     if isinstance(saved_sections, list):
         # Build lookup of saved field properties (hidden, required, etc.)
@@ -193,10 +199,19 @@ def get_doctype_schema(doctype: str, db: Session = Depends(get_db)):
                 if "read_only" in matched_sf:
                     f["read_only"] = bool(matched_sf["read_only"])
 
-    # 5. Fetch custom fields for this DocType
-    custom_field_records = db.query(models.CustomField).filter(
-        models.CustomField.doctype == doctype
-    ).order_by(models.CustomField.idx).all()
+    # 5. Fetch custom fields for this DocType safely
+    custom_field_records = []
+    try:
+        custom_field_records = db.query(models.CustomField).filter(
+            models.CustomField.doctype == doctype
+        ).order_by(models.CustomField.idx).all()
+    except Exception:
+        try:
+            custom_field_records = db.query(models.CustomField).filter(
+                models.CustomField.doctype == doctype
+            ).all()
+        except Exception:
+            custom_field_records = []
 
     custom_fields = [
         {

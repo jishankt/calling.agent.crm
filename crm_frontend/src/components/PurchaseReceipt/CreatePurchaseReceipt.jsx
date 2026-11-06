@@ -1,21 +1,1396 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState } from "react";
-import { ChevronDown, ChevronUp, Settings, Barcode } from "lucide-react";
-import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
+import React, { useState, useEffect, useRef } from "react";
 import SearchableSelect from "../common/SearchableSelect";
-import ItemTable from "../item/ItemTable";
-import ConsumedItemsTable from "../consumedItems/ConsumedItemsTable";
-import PurchaseTaxTable, { fetchAndApplyTaxTemplate } from "../purchaseOrder/PurchaseTaxTable";
-import RecordSidebar from "../common/RecordSidebar";
-import PaymentScheduleTable from "../payment/PaymentScheduleTable";
+import { fetchAndApplyTaxTemplate } from "../purchaseOrder/PurchaseTaxTable";
 import TermsandCondition from "../Terms/TermsandCondition";
 import SupplierModal from "../supplier/SupplierModal";
-import CostCenterForm from '../CostCenter/CostCenterForm';
+import CostCenterForm from "../CostCenter/CostCenterForm";
 import { API_BASE_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { getExchangeRate } from "../../services/exchangeRateService";
+
+const css = `
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  /* ================================================================
+     THEME TOKENS: LIGHT THEME (DEFAULT)
+     ================================================================ */
+  .pl-form-shell {
+    --pl-bg: #f8fafc;
+    --pl-header-bg: #ffffff;
+    --pl-header-border: #e2e8f0;
+    --pl-card-bg: #ffffff;
+    --pl-card-border: #e2e8f0;
+    --pl-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    --pl-card-title-color: #0f172a;
+    --pl-text: #0f172a;
+    --pl-text-muted: #64748b;
+    --pl-field-label: #475569;
+    --pl-input-bg: #ffffff;
+    --pl-input-border: #cbd5e1;
+    --pl-input-text: #0f172a;
+    --pl-table-wrapper-bg: #ffffff;
+    --pl-table-wrapper-border: #e2e8f0;
+    --pl-th-bg: #f8fafc;
+    --pl-th-color: #475569;
+    --pl-th-border: #e2e8f0;
+    --pl-td-border: #f1f5f9;
+    --pl-td-color: #334155;
+    --pl-td-hover: #f8fafc;
+    --pl-table-input-bg: #ffffff;
+    --pl-table-input-border: #cbd5e1;
+    --pl-table-input-text: #0f172a;
+    --pl-btn-secondary-bg: #ffffff;
+    --pl-btn-secondary-border: #cbd5e1;
+    --pl-btn-secondary-text: #334155;
+    --pl-btn-secondary-hover-bg: #f1f5f9;
+    --pl-back-bg: #ffffff;
+    --pl-back-border: #cbd5e1;
+    --pl-back-label: #0f172a;
+    --pl-checkbox-title: #0f172a;
+    --pl-checkbox-desc: #64748b;
+    --pl-scrollbar-thumb: #cbd5e1;
+
+    background: var(--pl-bg);
+    min-height: calc(100vh - 72px);
+    display: flex;
+    flex-direction: column;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--pl-text);
+    font-size: 13.5px;
+  }
+
+  /* ================================================================
+     THEME TOKENS: DARK THEME (APPLIED WHEN [data-theme="dark"])
+     ================================================================ */
+  html[data-theme="dark"] .pl-form-shell,
+  [data-theme="dark"] .pl-form-shell {
+    color-scheme: dark;
+    --pl-bg: #0b0f19;
+    --pl-header-bg: #111726;
+    --pl-header-border: #1e293b;
+    --pl-card-bg: #111726;
+    --pl-card-border: #1e293b;
+    --pl-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    --pl-card-title-color: #ffffff;
+    --pl-text: #f1f5f9;
+    --pl-text-muted: #94a3b8;
+    --pl-field-label: #94a3b8;
+    --pl-input-bg: #0b0e17;
+    --pl-input-border: #263445;
+    --pl-input-text: #ffffff;
+    --pl-table-wrapper-bg: #0b0e17;
+    --pl-table-wrapper-border: #1e293b;
+    --pl-th-bg: #151d30;
+    --pl-th-color: #94a3b8;
+    --pl-th-border: #1e293b;
+    --pl-td-border: #172033;
+    --pl-td-color: #cbd5e1;
+    --pl-td-hover: #151e33;
+    --pl-table-input-bg: #111726;
+    --pl-table-input-border: #263445;
+    --pl-table-input-text: #ffffff;
+    --pl-btn-secondary-bg: #151d30;
+    --pl-btn-secondary-border: #263445;
+    --pl-btn-secondary-text: #cbd5e1;
+    --pl-btn-secondary-hover-bg: #1c2744;
+    --pl-back-bg: #151d30;
+    --pl-back-border: #263445;
+    --pl-back-label: #cbd5e1;
+    --pl-checkbox-title: #e2e8f0;
+    --pl-checkbox-desc: #64748b;
+    --pl-scrollbar-thumb: #334155;
+  }
+
+  /* Header (Matching KyleCRM Standards) */
+  .clp-header, .pl-header {
+    height: 48px;
+    min-height: 48px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+  }
+  html[data-theme="dark"] .clp-header,
+  [data-theme="dark"] .clp-header,
+  html[data-theme="dark"] .pl-header,
+  [data-theme="dark"] .pl-header {
+    background: #0D141D;
+    border-color: #263445;
+  }
+
+  .clp-header-left, .pl-header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  /* Back Button (Matching BOM and Employee Create) */
+  .uiverse-back-btn {
+    position: relative;
+    height: 28px;
+    width: 98px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 10px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+    box-sizing: border-box;
+  }
+  .uiverse-back-btn:hover {
+    border-color: #2563eb;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+  }
+  .uiverse-back-btn .green-box,
+  .uiverse-back-btn .back-arrow-box {
+    position: absolute;
+    left: 2.5px;
+    top: 2.5px;
+    height: 21px;
+    width: 21px;
+    background: #2563eb;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 4.5px;
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 10;
+    box-sizing: border-box;
+  }
+  .uiverse-back-btn:hover .green-box,
+  .uiverse-back-btn:hover .back-arrow-box {
+    width: calc(100% - 5px);
+    background: #2563eb;
+  }
+  .uiverse-back-btn .back-arrow-icon {
+    width: 11px;
+    height: 11px;
+    fill: #ffffff;
+    stroke: none;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn .btn-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #1e293b;
+    z-index: 11;
+    transition: color 0.3s ease;
+    user-select: none;
+    position: relative;
+    pointer-events: none;
+    padding-left: 20px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+  html[data-theme="dark"] .uiverse-back-btn,
+  [data-theme="dark"] .uiverse-back-btn {
+    background: #111A24;
+    border-color: #263445;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover,
+  [data-theme="dark"] .uiverse-back-btn:hover {
+    border-color: #00A878;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25);
+  }
+  html[data-theme="dark"] .uiverse-back-btn .green-box,
+  [data-theme="dark"] .uiverse-back-btn .green-box,
+  html[data-theme="dark"] .uiverse-back-btn .back-arrow-box,
+  [data-theme="dark"] .uiverse-back-btn .back-arrow-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  html[data-theme="dark"] .uiverse-back-btn:hover .back-arrow-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .back-arrow-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn .btn-label,
+  [data-theme="dark"] .uiverse-back-btn .btn-label {
+    color: #CBD5E1;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .btn-label,
+  [data-theme="dark"] .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+
+  .clp-title-row, .pl-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .clp-title, .pl-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: 'DM Sans', sans-serif;
+  }
+  html[data-theme="dark"] .clp-title,
+  [data-theme="dark"] .clp-title,
+  html[data-theme="dark"] .pl-title,
+  [data-theme="dark"] .pl-title {
+    color: #ffffff;
+  }
+
+  .clp-status-pill, .pl-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 9999px;
+    font-size: 9.5px;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .clp-status-dot, .pl-status-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #94a3b8;
+    flex-shrink: 0;
+  }
+  html[data-theme="dark"] .clp-status-pill,
+  [data-theme="dark"] .clp-status-pill,
+  html[data-theme="dark"] .pl-status-pill,
+  [data-theme="dark"] .pl-status-pill {
+    background: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
+  }
+
+  .clp-header-actions, .pl-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* 3D Primary Button */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    position: relative;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.5);
+    box-shadow: -0.1em -0.1em 0.1em -0.05em rgba(5, 5, 5, 0.18), 0.025em 0.025em 0.05em 0 rgba(5, 5, 5, 0.08);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%);
+    filter: blur(0.0125em);
+    opacity: 0.15;
+    mix-blend-mode: multiply;
+  }
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+    box-shadow: 0 0.04em 0.04em -0.01em rgba(5, 5, 5, 0.7), 0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.35), 0.1em 0.2em 0.08em -0.01em rgba(5, 5, 5, 0.18);
+  }
+  .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(5, 5, 5, 0.7), 0 0 0 0 rgba(5, 5, 5, 0.35), 0 0 0 0 rgba(5, 5, 5, 0.18);
+  }
+  .primary-btn-3d .button-inner {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 11px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    background-image: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 6px);
+  }
+  .primary-btn-3d:hover .button-inner {
+    clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 6px);
+  }
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+    font-size: 11px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap !important;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
+  }
+  .primary-btn-3d:hover .button-inner span { transform: scale(0.975); }
+  .primary-btn-3d:active .button-inner { transform: scale(0.975); }
+
+  .clp-save-btn-compact .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+  }
+  .clp-save-btn-compact .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    font-weight: 600 !important;
+  }
+
+  html[data-theme="light"] .clp-save-btn-compact,
+  [data-theme="light"] .clp-save-btn-compact,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact {
+    background-color: rgba(37, 99, 235, 0.25) !important;
+    box-shadow: -0.08em -0.08em 0.08em -0.04em rgba(37, 99, 235, 0.2), 0.025em 0.025em 0.05em 0 rgba(15, 23, 42, 0.12) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-outer,
+  [data-theme="light"] .clp-save-btn-compact .button-outer,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-outer {
+    box-shadow: 0 0.03em 0.03em -0.01em rgba(30, 58, 138, 0.35), 0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.25), 0.08em 0.15em 0.08em -0.01em rgba(37, 99, 235, 0.15) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact:hover .button-outer,
+  [data-theme="light"] .clp-save-btn-compact:hover .button-outer,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.35), 0 0 0 0 rgba(30, 58, 138, 0.25), 0 0 0 0 rgba(37, 99, 235, 0.15) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner,
+  [data-theme="light"] .clp-save-btn-compact .button-inner,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow: 0 1px 4px rgba(37, 99, 235, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 1px rgba(15, 23, 42, 0.18) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner span,
+  [data-theme="light"] .clp-save-btn-compact .button-inner span,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important;
+    font-weight: 600 !important;
+  }
+
+  /* ================================================================
+     HORIZONTAL TABS / STEPPER BAR
+     ================================================================ */
+  .clp-stepper-bar {
+    width: 100%;
+    background: transparent;
+    padding: 4px 0 16px 0 !important;
+    border-bottom: none;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    position: relative;
+    box-sizing: border-box;
+    overflow-x: auto;
+    flex-shrink: 0;
+  }
+  .clp-stepper-bar::-webkit-scrollbar { height: 4px; }
+  .clp-stepper-bar::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 4px; }
+
+  .clp-step-item {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 12px;
+    border-radius: 9px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-sizing: border-box !important;
+    transition: all 0.15s ease;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .clp-step-item:not(.active):hover {
+    background: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+  }
+  .clp-step-item.active {
+    background: #eff6ff !important;
+    border: 1px solid #93c5fd !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15) !important;
+  }
+  .clp-step-badge {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 10.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Sans', sans-serif;
+    flex-shrink: 0;
+  }
+  .clp-step-item.active .clp-step-badge {
+    background: #2563eb !important;
+    color: #ffffff !important;
+  }
+  .clp-step-info {
+    min-width: 0;
+    overflow: hidden;
+    display: flex !important;
+    flex-direction: column;
+  }
+  .clp-step-title {
+    display: inline-block !important;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #0f172a;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .clp-step-item.active .clp-step-title {
+    color: #1d4ed8 !important;
+    font-weight: 700;
+  }
+
+  /* Stepper Bar in Dark Mode */
+  html[data-theme="dark"] .clp-step-item,
+  [data-theme="dark"] .clp-step-item {
+    background: #111726;
+    border-color: #1e293b;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  html[data-theme="dark"] .clp-step-item:not(.active):hover,
+  [data-theme="dark"] .clp-step-item:not(.active):hover {
+    background: #151d30 !important;
+    border-color: #263445 !important;
+  }
+  html[data-theme="dark"] .clp-step-item:not(.active):hover .clp-step-title,
+  [data-theme="dark"] .clp-step-item:not(.active):hover .clp-step-title {
+    color: #f1f5f9 !important;
+  }
+  html[data-theme="dark"] .clp-step-item:not(.active):hover .clp-step-badge,
+  [data-theme="dark"] .clp-step-item:not(.active):hover .clp-step-badge {
+    background: #1e293b !important;
+    color: #94a3b8 !important;
+  }
+  html[data-theme="dark"] .clp-step-item.active,
+  [data-theme="dark"] .clp-step-item.active {
+    background: rgba(0, 168, 120, 0.15) !important;
+    border: 1px solid #00A878 !important;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25) !important;
+  }
+  html[data-theme="dark"] .clp-step-badge,
+  [data-theme="dark"] .clp-step-badge {
+    background: #1e293b;
+    color: #94a3b8;
+  }
+  html[data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  [data-theme="dark"] .clp-step-item.active .clp-step-badge {
+    background: #00A878 !important;
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] .clp-step-title,
+  [data-theme="dark"] .clp-step-title {
+    color: #f1f5f9;
+  }
+  html[data-theme="dark"] .clp-step-item.active .clp-step-title,
+  [data-theme="dark"] .clp-step-item.active .clp-step-title {
+    color: #34D399 !important;
+    font-weight: 700;
+  }
+
+  /* Form Body & Unified Container */
+  .pl-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+  }
+  .pl-body::-webkit-scrollbar { width: 6px; }
+  .pl-body::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
+
+  .pl-form-container {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    box-shadow: var(--pl-card-shadow);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .pl-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .clp-section-number-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    background: #eff6ff;
+    color: #2563eb;
+    font-size: 10.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(37, 99, 235, 0.25);
+    flex-shrink: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+  html[data-theme="dark"] .clp-section-number-badge,
+  [data-theme="dark"] .clp-section-number-badge {
+    background: rgba(0, 168, 120, 0.15) !important;
+    color: #00A878 !important;
+    border: 1px solid rgba(0, 168, 120, 0.25) !important;
+  }
+
+  .pl-section-divider {
+    border-top: 1px solid var(--pl-card-border);
+    margin: 22px 0;
+  }
+
+  .pl-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 36px;
+    row-gap: 16px;
+  }
+  .pl-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    column-gap: 28px;
+    row-gap: 16px;
+  }
+
+  .pl-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .pl-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+  }
+  .pl-field-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--pl-field-label);
+  }
+  .pl-field-label .req {
+    color: #ef4444;
+    margin-left: 2px;
+  }
+  .pl-field-help {
+    font-size: 11px;
+    color: var(--pl-checkbox-desc);
+    line-height: 1.35;
+    margin-top: 2px;
+  }
+
+  .pl-input, .pl-select, .so-input, .so-select {
+    height: 32px;
+    background: var(--pl-input-bg);
+    border: 1px solid var(--pl-input-border);
+    border-radius: 7px;
+    padding: 0 10px;
+    color: var(--pl-input-text);
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+    box-sizing: border-box;
+    font-family: inherit;
+  }
+  .pl-input:focus, .pl-input.dropdown-open, .pl-select:focus, .so-input:focus, .so-select:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  }
+  html[data-theme="dark"] .pl-input:focus,
+  [data-theme="dark"] .pl-input:focus,
+  html[data-theme="dark"] .pl-input.dropdown-open,
+  [data-theme="dark"] .pl-input.dropdown-open,
+  html[data-theme="dark"] .pl-select:focus,
+  [data-theme="dark"] .pl-select:focus,
+  html[data-theme="dark"] .so-input:focus,
+  [data-theme="dark"] .so-input:focus,
+  html[data-theme="dark"] .so-select:focus,
+  [data-theme="dark"] .so-select:focus {
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.25) !important;
+  }
+  .pl-input[type="date"], .pl-input[type="time"] {
+    position: relative;
+    cursor: pointer;
+  }
+  .pl-input[type="date"]::-webkit-calendar-picker-indicator,
+  .pl-input[type="time"]::-webkit-calendar-picker-indicator {
+    display: block !important;
+    -webkit-appearance: auto !important;
+    opacity: 0.8 !important;
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0;
+    margin-right: -2px;
+  }
+  .pl-input[type="date"]::-webkit-calendar-picker-indicator:hover,
+  .pl-input[type="time"]::-webkit-calendar-picker-indicator:hover {
+    opacity: 1 !important;
+  }
+  html[data-theme="dark"] .pl-input[type="date"],
+  [data-theme="dark"] .pl-input[type="date"],
+  html[data-theme="dark"] .pl-input[type="time"],
+  [data-theme="dark"] .pl-input[type="time"],
+  html[data-theme="dark"] input[type="date"],
+  [data-theme="dark"] input[type="date"] {
+    color-scheme: dark !important;
+  }
+  html[data-theme="dark"] .pl-input[type="date"]::-webkit-calendar-picker-indicator,
+  [data-theme="dark"] .pl-input[type="date"]::-webkit-calendar-picker-indicator,
+  html[data-theme="dark"] .pl-input[type="time"]::-webkit-calendar-picker-indicator,
+  [data-theme="dark"] .pl-input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: invert(1) brightness(1.2) !important;
+  }
+
+  .pl-select option, .so-select option { background: var(--pl-input-bg); color: var(--pl-input-text); }
+
+  .pl-textarea {
+    min-height: 72px;
+    background: var(--pl-input-bg);
+    border: 1px solid var(--pl-input-border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    color: var(--pl-input-text);
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+    box-sizing: border-box;
+    font-family: inherit;
+    resize: vertical;
+  }
+  .pl-textarea:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  }
+  html[data-theme="dark"] .pl-textarea:focus,
+  [data-theme="dark"] .pl-textarea:focus {
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.25) !important;
+  }
+
+  .pl-checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .pl-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--pl-checkbox-title);
+    user-select: none;
+  }
+  .pl-checkbox {
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+    accent-color: #2563eb;
+    border-radius: 4px;
+    margin: 0;
+  }
+  html[data-theme="dark"] .pl-checkbox,
+  [data-theme="dark"] .pl-checkbox {
+    accent-color: #00A878 !important;
+  }
+
+  /* ================================================================
+     TABLE STYLING (EXACT FROM EMPLOYEE CREATE PROFILE TAB)
+     ================================================================ */
+  .pl-table-wrapper {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    max-width: 100%;
+    border: 1px solid var(--pl-table-wrapper-border);
+    border-radius: 8px;
+    background: var(--pl-table-wrapper-bg);
+  }
+  .pl-table-wrapper::-webkit-scrollbar { height: 6px; }
+  .pl-table-wrapper::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
+
+  .pl-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    min-width: 680px;
+  }
+  .pl-table th {
+    background: var(--pl-th-bg);
+    color: var(--pl-th-color);
+    font-weight: 600;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--pl-th-border);
+    border-right: 1px solid var(--pl-th-border);
+    text-align: left;
+    white-space: nowrap;
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .pl-table th:last-child { border-right: none; }
+  .pl-table td {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--pl-td-border);
+    border-right: 1px solid var(--pl-td-border);
+    color: var(--pl-td-color);
+    vertical-align: middle;
+    font-size: 12px;
+  }
+  .pl-table td:last-child { border-right: none; }
+  .pl-table tr:last-child td { border-bottom: none; }
+  .pl-table tr:hover td { background: var(--pl-td-hover); }
+
+  .pl-table-input {
+    height: 28px;
+    background: var(--pl-table-input-bg);
+    border: 1px solid var(--pl-table-input-border);
+    border-radius: 6px;
+    padding: 0 8px;
+    color: var(--pl-table-input-text);
+    font-size: 11.5px;
+    outline: none;
+    width: 100%;
+    box-sizing: border-box;
+    font-family: inherit;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .pl-table-input:focus, .pl-table-input.dropdown-open {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+  }
+  html[data-theme="dark"] .pl-table-input:focus,
+  [data-theme="dark"] .pl-table-input:focus,
+  html[data-theme="dark"] .pl-table-input.dropdown-open,
+  [data-theme="dark"] .pl-table-input.dropdown-open {
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 2px rgba(0, 168, 120, 0.25) !important;
+  }
+
+  .pl-table-input[type="date"] {
+    position: relative;
+    cursor: pointer;
+  }
+  .pl-table-input[type="date"]::-webkit-calendar-picker-indicator {
+    display: block !important;
+    -webkit-appearance: auto !important;
+    opacity: 0.8 !important;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  html[data-theme="dark"] .pl-table-input[type="date"]::-webkit-calendar-picker-indicator,
+  [data-theme="dark"] .pl-table-input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1) brightness(1.2) !important;
+  }
+
+  .pl-empty-table {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    color: var(--pl-text-muted);
+  }
+
+  .pl-table-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pl-row-action-btn {
+    background: transparent;
+    border: none;
+    color: var(--pl-text-muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .pl-row-action-btn:hover {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.12);
+  }
+
+  .pl-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 14px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--pl-btn-secondary-text);
+    background: var(--pl-btn-secondary-bg);
+    border: 1px solid var(--pl-btn-secondary-border);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .pl-btn-secondary:hover {
+    background: var(--pl-btn-secondary-hover-bg);
+    border-color: #94a3b8;
+  }
+
+  /* Custom Floating Searchable Dropdowns for Tables */
+  .status-dropdown-menu { 
+    background: var(--pl-card-bg); 
+    border: 1px solid var(--pl-card-border); 
+    border-radius: 8px; 
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15); 
+    overflow: hidden;
+    display: flex; 
+    flex-direction: column; 
+    z-index: 99999;
+  }
+  html[data-theme="dark"] .status-dropdown-menu,
+  [data-theme="dark"] .status-dropdown-menu {
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .status-dropdown-list {
+    overflow-y: auto !important; 
+    max-height: 220px !important;
+    display: flex !important; 
+    flex-direction: column !important;
+  }
+  .status-dropdown-list::-webkit-scrollbar { width: 5px; }
+  .status-dropdown-list::-webkit-scrollbar-thumb {
+    background: var(--pl-scrollbar-thumb);
+    border-radius: 4px;
+  }
+  .status-dropdown-option { 
+    padding: 7px 12px !important; 
+    font-size: 12px !important; 
+    line-height: 1.4 !important;
+    min-height: 30px !important;
+    box-sizing: border-box !important;
+    display: flex !important; 
+    flex-direction: column !important;
+    justify-content: center !important;
+    cursor: pointer; 
+    color: var(--pl-text, #0f172a) !important; 
+    transition: background 0.15s, color 0.15s; 
+    background: transparent; 
+    white-space: nowrap; 
+    text-align: left;
+    overflow: hidden; 
+    text-overflow: ellipsis; 
+  }
+  .status-dropdown-option:hover { 
+    background: var(--pl-td-hover, rgba(0, 0, 0, 0.04)) !important; 
+    color: var(--pl-text, #0f172a) !important;
+  }
+  .status-dropdown-option.selected { 
+    background: #eff6ff !important; 
+    color: #2563eb !important; 
+    font-weight: 600 !important;
+  }
+  html[data-theme="dark"] .status-dropdown-option,
+  [data-theme="dark"] .status-dropdown-option {
+    color: #e2e8f0 !important;
+  }
+  html[data-theme="dark"] .status-dropdown-option:hover,
+  [data-theme="dark"] .status-dropdown-option:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] .status-dropdown-option.selected,
+  [data-theme="dark"] .status-dropdown-option.selected {
+    background: rgba(0, 168, 120, 0.18) !important;
+    color: #34D399 !important;
+  }
+  .status-dropdown-create-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--pl-card-border);
+    background: var(--pl-bg);
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    user-select: none;
+    flex-shrink: 0 !important;
+  }
+  .status-dropdown-create-btn:hover {
+    background: rgba(37, 99, 235, 0.08);
+    color: #1d4ed8;
+  }
+  html[data-theme="dark"] .status-dropdown-create-btn,
+  [data-theme="dark"] .status-dropdown-create-btn {
+    color: #00A878 !important;
+  }
+  html[data-theme="dark"] .status-dropdown-create-btn:hover,
+  [data-theme="dark"] .status-dropdown-create-btn:hover {
+    background: rgba(0, 168, 120, 0.15) !important;
+    color: #34D399 !important;
+  }
+
+  /* Responsive Rules */
+  @media (max-width: 1024px) {
+    .clp-header, .pl-header { padding: 0 16px; }
+    .pl-body { padding: 16px 16px 36px; }
+    .pl-form-container { padding: 20px 22px; }
+    .pl-grid-2 { column-gap: 24px; }
+    .pl-grid-3 { grid-template-columns: 1fr 1fr; column-gap: 20px; }
+  }
+
+  @media (max-width: 900px) {
+    .clp-stepper-bar {
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .clp-step-item {
+      min-width: calc(50% - 6px);
+      flex: 1 1 calc(50% - 6px);
+      padding: 0 8px;
+      height: 34px !important;
+    }
+    .clp-step-title { font-size: 11.5px; }
+  }
+
+  @media (max-width: 768px) {
+    .clp-header, .pl-header {
+      height: 48px !important;
+      min-height: 48px !important;
+      padding: 0 12px !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      flex-wrap: nowrap !important;
+      gap: 8px !important;
+      overflow: visible !important;
+    }
+    .clp-header-left, .pl-header-left {
+      flex: 1 1 auto !important;
+      width: auto !important;
+      min-width: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      flex-wrap: nowrap !important;
+      gap: 8px !important;
+      overflow: hidden !important;
+    }
+    .clp-title-row, .pl-title-row {
+      display: flex !important;
+      align-items: center !important;
+      flex-wrap: nowrap !important;
+      min-width: 0 !important;
+      width: auto !important;
+      gap: 8px !important;
+      overflow: hidden !important;
+    }
+    .uiverse-back-btn {
+      display: inline-flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      flex-shrink: 0 !important;
+      width: 90px !important;
+      min-width: 90px !important;
+      height: 28px !important;
+      box-sizing: border-box !important;
+    }
+    .uiverse-back-btn .btn-label {
+      display: inline-block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      font-size: 10.5px !important;
+      padding-left: 18px !important;
+    }
+    .uiverse-back-btn .green-box,
+    .uiverse-back-btn .back-arrow-box {
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      width: 20px !important;
+      height: 20px !important;
+      left: 2.5px !important;
+      top: 2.5px !important;
+    }
+    .uiverse-back-btn .back-arrow-icon {
+      display: block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      width: 11px !important;
+      height: 11px !important;
+    }
+    .clp-title, .pl-title {
+      font-size: 13px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      min-width: 0 !important;
+      flex-shrink: 1 !important;
+      max-width: 130px !important;
+    }
+    .clp-status-pill, .pl-status-pill {
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+    }
+    .clp-header-actions, .pl-header-actions {
+      flex: 0 0 auto !important;
+      width: auto !important;
+      margin-left: auto !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-end !important;
+      gap: 6px !important;
+    }
+    .pl-grid-2, .pl-grid-3 {
+      grid-template-columns: 1fr !important;
+      column-gap: 0 !important;
+      row-gap: 14px;
+    }
+    .pl-body { padding: 12px 10px 32px !important; gap: 12px; }
+    .pl-form-container { padding: 16px 12px !important; border-radius: 10px; }
+    .pl-section-divider { margin: 16px 0; }
+  }
+
+  @media (max-width: 580px) {
+    .clp-header, .pl-header {
+      height: 46px !important;
+      min-height: 46px !important;
+      padding: 0 10px !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      flex-wrap: nowrap !important;
+      gap: 6px !important;
+      overflow: visible !important;
+    }
+    .clp-header-left, .pl-header-left {
+      flex: 1 1 auto !important;
+      width: auto !important;
+      min-width: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      flex-wrap: nowrap !important;
+      gap: 6px !important;
+      overflow: hidden !important;
+    }
+    .clp-title-row, .pl-title-row {
+      display: flex !important;
+      align-items: center !important;
+      flex-wrap: nowrap !important;
+      min-width: 0 !important;
+      width: auto !important;
+      gap: 6px !important;
+      overflow: hidden !important;
+    }
+    .uiverse-back-btn {
+      width: 86px !important;
+      min-width: 86px !important;
+      height: 27px !important;
+      padding-right: 6px !important;
+    }
+    .uiverse-back-btn .btn-label {
+      font-size: 10px !important;
+      padding-left: 16px !important;
+    }
+    .uiverse-back-btn .green-box,
+    .uiverse-back-btn .back-arrow-box {
+      width: 19px !important;
+      height: 19px !important;
+      left: 2.5px !important;
+      top: 2.5px !important;
+      padding-left: 4px !important;
+    }
+    .clp-title, .pl-title {
+      font-size: 12.5px !important;
+      max-width: 110px !important;
+    }
+    .clp-stepper-bar {
+      display: flex;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 6px;
+      gap: 6px;
+    }
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      white-space: nowrap;
+      padding: 0 10px;
+      height: 32px !important;
+    }
+    .clp-step-title { font-size: 11px; }
+    .clp-step-badge { width: 16px; height: 16px; font-size: 9.5px; }
+  }
+`;
+
+// Reusable Custom Searchable Floating Dropdown for Table Cells
+function TableDropdownSelect({
+    value,
+    onChange,
+    options = [],
+    placeholder = "Select...",
+    onCreateNew,
+    createNewText,
+    extraAction,
+    readOnly = false
+}) {
+    const [open, setOpen] = useState(false);
+    const [search, setSearch] = useState("");
+    const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0, width: 280 });
+    const containerRef = useRef(null);
+
+    useEffect(() => {
+        const selected = options.find((o) => {
+            const optVal = typeof o === "object" ? o.value || o.name || o.id : o;
+            return String(optVal) === String(value);
+        });
+        if (selected) {
+            setSearch(typeof selected === "object" ? selected.label || selected.name || selected.value : selected);
+        } else {
+            setSearch(value || "");
+        }
+    }, [value, options]);
+
+    useEffect(() => {
+        const handler = (e) => {
+            if (containerRef.current && !containerRef.current.contains(e.target)) {
+                setOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handler);
+        return () => document.removeEventListener("mousedown", handler);
+    }, []);
+
+    const handleFocus = () => {
+        if (readOnly) return;
+        if (containerRef.current) {
+            const rect = containerRef.current.getBoundingClientRect();
+            setDropdownPos({
+                top: rect.bottom + 4,
+                left: rect.left,
+                width: Math.max(rect.width, 240)
+            });
+        }
+        setOpen(true);
+    };
+
+    const filteredOptions = options.filter((opt) => {
+        if (!search) return true;
+        const q = String(search).toLowerCase();
+        const label = typeof opt === "object" ? opt.label || opt.name || opt.value || "" : String(opt);
+        const sublabel = typeof opt === "object" ? opt.sublabel || opt.description || "" : "";
+        return label.toLowerCase().includes(q) || sublabel.toLowerCase().includes(q);
+    });
+
+    return (
+        <div ref={containerRef} style={{ position: "relative", width: "100%", display: "flex", alignItems: "center" }}>
+            <input
+                type="text"
+                className={`pl-table-input ${open ? "dropdown-open" : ""}`}
+                placeholder={placeholder}
+                value={search}
+                disabled={readOnly}
+                readOnly={readOnly}
+                onChange={(e) => {
+                    const val = e.target.value;
+                    setSearch(val);
+                    onChange(val);
+                    if (!open) handleFocus();
+                }}
+                onFocus={handleFocus}
+                onClick={handleFocus}
+                style={{ paddingRight: extraAction ? "28px" : "8px" }}
+            />
+            {extraAction}
+            {open && !readOnly && (
+                <div
+                    className="status-dropdown-menu"
+                    style={{
+                        position: "fixed",
+                        top: dropdownPos.top,
+                        left: dropdownPos.left,
+                        width: dropdownPos.width,
+                        zIndex: 99999,
+                    }}
+                >
+                    <div className="status-dropdown-list" style={{ maxHeight: "200px" }}>
+                        {filteredOptions.length === 0 ? (
+                            <div style={{ padding: "10px 12px", fontSize: "11.5px", color: "var(--pl-text-muted)", textAlign: "center" }}>
+                                No matching records
+                            </div>
+                        ) : (
+                            filteredOptions.slice(0, 30).map((opt, i) => {
+                                const optVal = typeof opt === "object" ? opt.value ?? opt.name ?? opt.id : opt;
+                                const optLabel = typeof opt === "object" ? opt.label ?? opt.name ?? opt.value : String(opt);
+                                const optSub = typeof opt === "object" ? opt.sublabel || opt.description : null;
+                                const isSelected = String(optVal) === String(value);
+
+                                return (
+                                    <div
+                                        key={optVal || i}
+                                        className={`status-dropdown-option ${isSelected ? "selected" : ""}`}
+                                        onMouseDown={(e) => {
+                                            e.preventDefault();
+                                            setSearch(optLabel);
+                                            onChange(optVal, opt);
+                                            setOpen(false);
+                                        }}
+                                    >
+                                        <div style={{ fontWeight: isSelected ? 600 : 500 }}>{optLabel}</div>
+                                        {optSub && (
+                                            <div style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginTop: "1px" }}>
+                                                {optSub}
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })
+                        )}
+                    </div>
+                    {onCreateNew && (
+                        <div
+                            className="status-dropdown-create-btn"
+                            onMouseDown={(e) => {
+                                e.preventDefault();
+                                setOpen(false);
+                                onCreateNew();
+                            }}
+                        >
+                            <span>+</span>
+                            <span>{createNewText || "Create New"}</span>
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}
+
+const recalculateTaxes = (taxesList, currentSubtotal, totalQty) => {
+    let runningTotal = Number(currentSubtotal || 0);
+    return taxesList.map((tax, index) => {
+        let amt = 0;
+        const rate = Number(tax.tax_rate || 0);
+        const prevRow = index > 0 ? taxesList[index - 1] : null;
+
+        if (tax.type === 'On Net Total') {
+            amt = (Number(currentSubtotal) * rate) / 100;
+        } else if (tax.type === 'Actual') {
+            amt = Number(tax.amount || 0);
+        } else if (tax.type === 'On Previous Row Amount') {
+            const prevAmount = prevRow ? Number(prevRow.amount || 0) : 0;
+            amt = (prevAmount * rate) / 100;
+        } else if (tax.type === 'On Previous Row Total') {
+            const prevTotal = prevRow ? Number(prevRow.total || 0) : 0;
+            amt = (prevTotal * rate) / 100;
+        } else if (tax.type === 'On Item Quantity') {
+            amt = Number(totalQty || 0) * rate;
+        } else {
+            amt = Number(tax.amount || 0);
+        }
+
+        runningTotal += amt;
+        return {
+            ...tax,
+            amount: Number(amt.toFixed(2)),
+            total: Number(runningTotal.toFixed(2))
+        };
+    });
+};
+
 const CreatePurchaseReceipt = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -24,15 +1399,14 @@ const CreatePurchaseReceipt = () => {
     const companyCurrency = useCompanyCurrency();
 
     const [activeTab, setActiveTab] = useState("Details");
-    const [isAccountingOpen, setIsAccountingOpen] = useState(true);
-    const [isCurrencyOpen, setIsCurrencyOpen] = useState(false); // Collapsed as seen in screenshot
-    const [isAdditionalDiscountOpen, setIsAdditionalDiscountOpen] = useState(true);
 
-    const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(true);
+    const [selectedItemRows, setSelectedItemRows] = useState([]);
+    const [selectedTaxRows, setSelectedTaxRows] = useState([]);
+    const [selectedConsumedRows, setSelectedConsumedRows] = useState([]);
+    const [selectedPaymentRows, setSelectedPaymentRows] = useState([]);
 
-    const [isTransporterOpen, setIsTransporterOpen] = useState(false);
-    const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(true);
-    const [isOrderStatusOpen, setIsOrderStatusOpen] = useState(true);
+    const [availableItems, setAvailableItems] = useState([]);
+    const [accounts, setAccounts] = useState([]);
 
     const [form, setForm] = useState(() => {
         const navEntries = window.performance?.getEntriesByType?.("navigation");
@@ -47,7 +1421,16 @@ const CreatePurchaseReceipt = () => {
 
         const isReturningFromSubpage = hasLocationState || returningFromItem || returningFromTax || returningFromCategory || returningFromPaymentTerm || returningFromWarehouse;
 
-        const saved = sessionStorage.getItem('prFormData');
+        if (isReload && !isReturningFromSubpage) {
+            sessionStorage.removeItem('prFormData');
+            sessionStorage.removeItem('prItemsData');
+            sessionStorage.removeItem('prConsumedItemsData');
+            sessionStorage.removeItem('prTaxesData');
+            sessionStorage.removeItem('prPaymentScheduleData');
+            sessionStorage.removeItem('prAddressesData');
+        }
+
+        const saved = (!isReload || isReturningFromSubpage) ? sessionStorage.getItem('prFormData') : null;
         if (saved && !location.state?.sourceData) {
             try { return JSON.parse(saved); } catch (e) { }
         }
@@ -70,7 +1453,6 @@ const CreatePurchaseReceipt = () => {
             project: "",
             scan_barcode: "",
             accepted_warehouse: "",
-            set_target_warehouse: "",
             rejected_warehouse: "",
             is_subcontracted: false,
             total_quantity: 0,
@@ -97,11 +1479,30 @@ const CreatePurchaseReceipt = () => {
             instructions: "",
             remarks: "",
             is_internal_supplier: false,
+            amended_from: "",
             status: "Draft"
         };
         if (location.state && location.state.sourceData) {
+            const isAmend = Boolean(
+                location.state?.isAmend || 
+                location.state?.amendedId || 
+                (location.state?.sourceData?.amended_from && !location.state?.sourceData?.is_return)
+            );
+            const isReturn = location.state.sourceData.is_return;
+
+            if (isAmend) {
+                const { name, created_at, updated_at, ...source } = location.state.sourceData;
+                return {
+                    ...defaultForm,
+                    ...source,
+                    id: location.state.amendedId || source.id,
+                    series: source.series || defaultForm.series,
+                    status: "Draft",
+                    date: source.date || new Date().toISOString().split("T")[0]
+                };
+            }
+
             const { id, name, series, status, created_at, updated_at, ...source } = location.state.sourceData;
-            const isReturn = source.is_return;
             return {
                 ...defaultForm,
                 ...source,
@@ -117,6 +1518,12 @@ const CreatePurchaseReceipt = () => {
     });
 
     const currentCurrency = form?.currency || companyCurrency || "";
+    const isAmend = Boolean(
+        location.state?.isAmend || 
+        location.state?.amendedId || 
+        (location.state?.sourceData?.amended_from && !location.state?.sourceData?.is_return)
+    );
+    const existingDocId = location.state?.amendedId || (isAmend ? (location.state?.sourceData?.id || form?.id) : null);
 
     const [items, setItems] = useState(() => {
         let savedItems = null;
@@ -132,7 +1539,7 @@ const CreatePurchaseReceipt = () => {
             });
         }
         if (!savedItems) {
-            savedItems = [{ id: Date.now(), item_code: "", qty: 0, uom: "Nos", rate: 0, amount: 0 }];
+            savedItems = [{ id: Date.now(), item_code: "", item_name: "", description: "", qty: 1, uom: "Nos", rate: 0, amount: 0 }];
         }
 
         const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
@@ -159,6 +1566,7 @@ const CreatePurchaseReceipt = () => {
 
         return savedItems;
     });
+
     const [consumedItems, setConsumedItems] = useState(() => {
         let savedItems = null;
         const saved = sessionStorage.getItem('prConsumedItemsData');
@@ -178,15 +1586,13 @@ const CreatePurchaseReceipt = () => {
         if (location.state && location.state.sourceData && location.state.sourceData.taxes) {
             return location.state.sourceData.taxes.map(t => ({ ...t, id: t.id || Date.now() + Math.random() }));
         }
-        return [{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }];
+        return [{ id: Date.now(), type: "On Net Total", account_head: "", tax_rate: 0, amount: 0, total: 0 }];
     });
 
     const handleChange = (field, value) => {
-        setForm(prev => ({ ...prev, [field]: value }));
         if (field === "currency" && value) {
             fetchExchangeRate(value);
         }
-        // Restore supplier -> address auto-fetch from the first version.
         if (field === "supplier" && value && value !== "CREATE_NEW") {
             const selectedSupplier = suppliers.find(
                 s =>
@@ -266,32 +1672,7 @@ const CreatePurchaseReceipt = () => {
         });
     };
 
-    const [isScanningBarcode, setIsScanningBarcode] = useState(false);
-    const handleBarcodeScan = async (e) => {
-        if (e && e.key && e.key !== 'Enter') return;
-        if (e && e.preventDefault) e.preventDefault();
-        const code = form.scan_barcode;
-        if (!code || !code.trim() || isScanningBarcode) return;
-        setIsScanningBarcode(true);
-        await scanBarcodeAndAddItem({
-            barcode: code,
-            items,
-            setItems,
-            priceType: "purchase",
-            defaultWarehouse: form.accepted_warehouse || form.set_target_warehouse || "",
-            onSuccess: () => {
-                setForm(prev => ({ ...prev, scan_barcode: "" }));
-            },
-        });
-        setIsScanningBarcode(false);
-    };
-
-    const navLinks = ["Details", "Address & Contact", "Terms", "More Info"];
-
-    const [assignedTo, setAssignedTo] = useState("");
-    const [tags, setTags] = useState([]);
-    const [pendingAttachments, setPendingAttachments] = useState([]);
-    const [sidebarRefresh, setSidebarRefresh] = useState(0);
+    const tabs = ["Details", "Address & Contact", "Terms", "More Info"];
 
     const [addresses, setAddresses] = useState(() => {
         const saved = sessionStorage.getItem('prAddressesData');
@@ -303,15 +1684,8 @@ const CreatePurchaseReceipt = () => {
         }
         return [];
     });
-    const [addressSearchQuery, setAddressSearchQuery] = useState("");
-    const [showAddressDropdown, setShowAddressDropdown] = useState(false);
-    const [addressOptions, setAddressOptions] = useState([]);
-    const [addressLoading, setAddressLoading] = useState(false);
 
     const [seriesOptions, setSeriesOptions] = useState([]);
-    const [isSeriesDropdownOpen, setIsSeriesDropdownOpen] = useState(false);
-    const [seriesSearchTerm, setSeriesSearchTerm] = useState("");
-
     const [suppliers, setSuppliers] = useState([]);
     const [showSupplierModal, setShowSupplierModal] = useState(false);
 
@@ -405,6 +1779,7 @@ const CreatePurchaseReceipt = () => {
         }
     };
 
+    // Calculate item and tax totals
     React.useEffect(() => {
         let tQty = 0;
         let tSubtotal = 0;
@@ -442,12 +1817,28 @@ const CreatePurchaseReceipt = () => {
         });
     }, [items, taxes, form.exchange_rate]);
 
+    // Recalculate taxes when subtotal or total quantity changes
+    useEffect(() => {
+        if (taxes && taxes.length > 0) {
+            setTaxes(prevTaxes => recalculateTaxes(prevTaxes, form.total, form.total_quantity));
+        }
+    }, [form.total, form.total_quantity]);
 
     React.useEffect(() => {
         const fetchTermsData = async () => {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
             const headers = { "Content-Type": "application/json", "Authorization": `Bearer ${token}` };
             try {
+                fetch(`${API_BASE_URL}/items/`, { method: "GET", headers })
+                    .then(res => res.ok ? res.json() : [])
+                    .then(data => setAvailableItems(Array.isArray(data) ? data : (data.data || [])))
+                    .catch(err => console.error("Error fetching items:", err));
+
+                fetch(`${API_BASE_URL}/accounts`, { method: "GET", headers })
+                    .then(res => res.ok ? res.json() : [])
+                    .then(data => setAccounts(Array.isArray(data) ? data : (data.data || [])))
+                    .catch(err => console.error("Error fetching accounts:", err));
+
                 fetch(`${API_BASE_URL}/payment-terms`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
                     .then(data => setPaymentTermsList(Array.isArray(data) ? data : (data.data || [])));
@@ -469,10 +1860,7 @@ const CreatePurchaseReceipt = () => {
 
                 fetch(`${API_BASE_URL}/suppliers?skip=0&limit=500&t=${new Date().getTime()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => {
-                        const supplierList = Array.isArray(data) ? data : (data.data || []);
-                        setSuppliers(supplierList);
-                    })
+                    .then(data => setSuppliers(Array.isArray(data) ? data : (data.data || [])))
                     .catch(err => console.error("Error fetching suppliers:", err));
 
                 fetch(`${API_BASE_URL}/cost-centers`, { method: "GET", headers })
@@ -527,7 +1915,6 @@ const CreatePurchaseReceipt = () => {
                     })
                     .catch(err => console.error("Error fetching tax categories:", err));
 
-
                 fetch(`${API_BASE_URL}/naming-series-setup/Purchase Receipt?t=${new Date().getTime()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : {})
                     .then(data => {
@@ -547,147 +1934,108 @@ const CreatePurchaseReceipt = () => {
         fetchTermsData();
     }, []);
 
-    const fetchAddresses = async () => {
-        setAddressLoading(true);
-        try {
-            const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-            const response = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { 'Authorization': `Bearer ${token}` } });
-            if (response.ok) {
-                const data = await response.json();
-                setAddressOptions(Array.isArray(data) ? data : (data.data || []));
+    // Item Table Handlers
+    const handleItemChange = (index, field, value) => {
+        setItems(prevItems => {
+            const newItems = [...prevItems];
+            const item = { ...newItems[index], [field]: value };
+
+            if (field === "qty" || field === "rate") {
+                const qty = parseFloat(field === "qty" ? value : item.qty) || 0;
+                const rate = parseFloat(field === "rate" ? value : item.rate) || 0;
+                item.amount = (qty * rate).toFixed(2);
             }
-        } catch (err) { console.error("Error fetching addresses:", err); }
-        finally { setAddressLoading(false); }
+
+            newItems[index] = item;
+            return newItems;
+        });
     };
 
-    const filteredSearchOptions = addressOptions.filter(addr =>
-        addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
-        addr.city?.toLowerCase().includes(addressSearchQuery.toLowerCase())
-    );
-
-    const selectExistingAddressRow = (selectedAddr) => {
-        if (!addresses.some(a => a.id === selectedAddr.id || a.address_title === selectedAddr.address_title)) {
-            setAddresses(prev => [...prev, {
-                address_id: selectedAddr.id,
-                address_title: selectedAddr.address_title,
-                city: selectedAddr.city,
-                country: selectedAddr.country,
-                address_type: selectedAddr.address_type || "Office",
-                is_primary_address: selectedAddr.is_primary_address || false,
-                is_shipping_address: selectedAddr.is_shipping_address || false
-            }]);
-        }
-        setAddressSearchQuery('');
-        setShowAddressDropdown(false);
+    const addItemRow = () => {
+        setItems(prev => [
+            ...prev,
+            { id: Date.now() + Math.random(), item_code: "", item_name: "", description: "", qty: 1, uom: "Nos", rate: 0, amount: 0 }
+        ]);
     };
 
-    const updateAddressField = (index, field, value) => {
-        setAddresses(prev => prev.map((addr, i) => (i === index ? { ...addr, [field]: value } : addr)));
+    const removeItemRow = (index) => {
+        setItems(prev => prev.filter((_, i) => i !== index));
     };
 
-    const launchDirectAddressCreationForm = () => {
-        setShowAddressDropdown(false);
-        navigate("/addresses/new");
+    // Tax Table Handlers
+    const handleTaxChange = (index, field, value) => {
+        setTaxes(prevTaxes => {
+            const newTaxes = [...prevTaxes];
+            newTaxes[index] = { ...newTaxes[index], [field]: value };
+            return recalculateTaxes(newTaxes, form.total, form.total_quantity);
+        });
     };
 
-    const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    .so-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; }
-    
-    .so-topbar { height: 58px; padding: 0 24px; border-bottom: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 20; }
-    .so-topbar-left { display: flex; align-items: center; gap: 12px; }
-    .so-topbar-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #0e8a66, #0a6b50); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .so-topbar-title { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; color: #1c1b2e; }
-    .so-topbar-sub { font-size: 12px; color: #9b98b8; font-weight: 400; margin-left: 6px; }
-    .so-topbar-right { display: flex; align-items: center; gap: 10px; }
-    
-    .so-btn { height: 36px; padding: 0 18px; border-radius: 7px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.18s; border: none; display: flex; align-items: center; gap: 7px; outline: none; }
-    .so-btn-secondary { background: #ffffff; border: 1px solid #cbd5e1; color: #475569; }
-    .so-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
-    .so-btn-primary { background: #099268; color: #ffffff; border: 1px solid transparent; }
-    .so-btn-primary:hover { background: #087f5b; }
-    .so-btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 7px; background: #ffffff; border: 1px solid #e2e8f0; color: #64748b; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.18s; }
-    .so-btn-icon:hover { background: #f8fafc; color: #1e293b; }
-    
-    .so-body { flex: 1; display: flex; overflow: hidden; }
+    const addTaxRow = () => {
+        setTaxes(prev => {
+            const newTaxes = [
+                ...prev,
+                { id: Date.now() + Math.random(), type: "On Net Total", account_head: "", tax_rate: 0, amount: 0, total: 0 }
+            ];
+            return recalculateTaxes(newTaxes, form.total, form.total_quantity);
+        });
+    };
 
-    /* SIDEBAR MODIFIED START */
-    .so-sidebar { width: 260px; flex-shrink: 0; background: #fcfdfe; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 24px; }
-    .so-sidebar::-webkit-scrollbar { width: 4px; }
-    .so-sidebar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 4px; }
-    
-    .so-avatar-block { padding: 40px 20px 20px; display: flex; justify-content: center; align-items: center; }
-    .so-avatar-box { width: 140px; height: 140px; background: #dce4ed; border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
-    .so-avatar-initials { font-family: 'Sora', sans-serif; font-size: 38px; font-weight: 800; color: #576880; line-height: 1; margin-bottom: 8px; letter-spacing: -1px; }
-    .so-avatar-name { font-size: 14px; font-weight: 500; color: #576880; text-transform: lowercase; }
-    
-    .so-nav { padding: 0 20px 30px; display: flex; flex-direction: column; gap: 10px; }
-    .so-nav-link { display: flex; align-items: center; padding: 12px 16px; border-radius: 10px; font-size: 14.5px; font-weight: 500; color: #76879e; cursor: pointer; transition: all 0.2s; border: none; background: transparent; text-align: left; }
-    .so-nav-link:hover { color: #2e3a4f; background: #f1f5f9; }
-    .so-nav-link.active { background: #e8f7ee; color: #159a68; font-weight: 600; }
-    
-    .so-meta-divider { height: 1px; background: #eef2f6; margin: 0 20px 20px; }
-    
-    .so-meta-list { padding: 0 20px; display: flex; flex-direction: column; gap: 20px; }
-    .so-meta-item { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
-    .so-meta-item-left { display: flex; align-items: center; gap: 14px; font-size: 14.5px; font-weight: 600; color: #2e3b4e; }
-    .so-meta-icon { display: flex; align-items: center; color: #2e3b4e; }
-    .so-meta-icon svg { width: 18px; height: 18px; }
-    
-    .so-meta-add { width: 28px; height: 28px; border-radius: 8px; background: #f0f4f8; display: flex; align-items: center; justify-content: center; color: #5c6e86; font-size: 18px; font-weight: 400; transition: all 0.15s; border: none; cursor: pointer; }
-    .so-meta-add:hover { background: #e2e8f0; color: #1e293b; }
-    .so-meta-expand { font-size: 13px; color: #475569; }
-    /* SIDEBAR MODIFIED END */
-    
-    .so-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
-    .so-main::-webkit-scrollbar { width: 6px; }
-    .so-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-    .so-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
-    .so-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
-    .so-section-badge { background: #099268; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .so-card-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
-    .so-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
-    .so-span2 { grid-column: span 2; }
-    .so-fg { display: flex; flex-direction: column; gap: 6px; }
-    .so-label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
-    .so-star { color: #ef4444; }
-    .so-input, .so-select { height: 38px; padding: 0 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
-    .so-input:focus, .so-select:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
-    .so-input.ro { background: #f8fafc; cursor: not-allowed; color: #64748b; }
-    .so-input[type="date"] { position: relative; cursor: pointer; }
-    .so-input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0; position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer; }
-    .so-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; }
-    .so-table { min-width: 820px; width: 100%; border-collapse: collapse; }
-    .so-table th { background: #f8fafc; padding: 10px 13px; font-size: 11.5px; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
-    .so-table td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-    .so-table tr:last-child td { border-bottom: none; }
-    .so-ti { width: 100%; min-width: 80px; height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-family: 'DM Sans', sans-serif; background: transparent; outline: none; color: #1e293b; transition: border-color 0.15s; }
-    .so-ti:hover, .so-ti:focus { border-color: #cbd5e1; background: #ffffff; }
-    .so-ti.num { border: 1px solid #e2e8f0; text-align: right; background: #fafafa; }
-    .so-ti.num:focus { border-color: #099268; background: #fff; }
-    .ro-cell { display: flex; align-items: center; background: #f8fafc; border-radius: 6px; padding: 0 9px; height: 32px; color: #475569; font-size: 13px; }
-    .ro-cell.green { color: #099268; font-weight: 600; }
-    .del-btn { cursor: pointer; color: #cbd5e1; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: color 0.15s; background: none; border: none; padding: 4px; border-radius: 4px; }
-    .del-btn:hover { color: #ef4444; background: #fef2f2; }
-    .so-table-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 10px; }
-    .so-btn-ghost { background: #ffffff; border: 1px solid #e2e8f0; color: #475569; padding: 5px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
-    .so-btn-ghost:hover { background: #f8fafc; border-color: #94a3b8; }
-    .so-totals-row { display: flex; justify-content: flex-end; margin-top: 20px; }
-    .so-totals-panel { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
-    .so-sum-label { font-size: 12.5px; color: #64748b; font-weight: 500; margin-bottom: 4px; display: block; }
-    .so-sum-input { height: 38px; padding: 0 11px; border: 1px solid #e2e8f0; border-radius: 7px; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #64748b; background: #f8fafc; width: 100%; outline: none; }
-    .so-sum-input.editable { background: #ffffff; border-color: #cbd5e1; color: #1e293b; transition: border-color 0.15s, box-shadow 0.15s; }
-    .so-sum-input.editable:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
-    .so-sum-input.bold { font-weight: 700; color: #0f172a; font-size: 14.5px; }
-    .so-divider { border: 0; border-top: 1px solid #e9ecf2; margin: 20px 0; }
-    .so-itemfooter { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
-    .so-disc-card { border: 1px solid #e9ecf2; border-radius: 9px; padding: 18px 20px; background: #fafbfc; }
-    .so-disc-head { display: flex; align-items: center; gap: 7px; font-family: 'Sora', sans-serif; font-size: 13.5px; font-weight: 600; color: #1e293b; margin-bottom: 16px; }
-    .so-footer { height: 62px; padding: 0 32px; border-top: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
-    .so-footer-hint { font-size: 12px; color: #94a3b8; font-weight: 500; }
-    @media (max-width: 900px) { .so-sidebar { display: none; } .so-two-col { grid-template-columns: 1fr; } .so-span2 { grid-column: span 1; } .so-itemfooter { grid-template-columns: 1fr; } }
-  `;
+    const removeTaxRow = (index) => {
+        setTaxes(prev => {
+            const newTaxes = prev.filter((_, i) => i !== index);
+            return recalculateTaxes(newTaxes, form.total, form.total_quantity);
+        });
+    };
+
+    // Consumed Items Handlers
+    const handleConsumedChange = (index, field, value) => {
+        setConsumedItems(prev => {
+            const newItems = [...prev];
+            newItems[index] = { ...newItems[index], [field]: value };
+            return newItems;
+        });
+    };
+
+    const addConsumedRow = () => {
+        setConsumedItems(prev => [
+            ...prev,
+            { id: Date.now() + Math.random(), item_code: "", raw_material_item_code: "", available_qty: 0, qty_to_be_consumed: 0, current_stock: 0 }
+        ]);
+    };
+
+    const removeConsumedRow = (index) => {
+        setConsumedItems(prev => prev.filter((_, i) => i !== index));
+    };
+
+    // Payment Schedule Handlers
+    const handlePaymentRowChange = (index, field, value) => {
+        setPaymentSchedule(prev => {
+            const newSchedule = [...prev];
+            const row = { ...newSchedule[index], [field]: value };
+
+            if (field === "invoice_portion") {
+                const netTotal = form.grand_total || form.total || 0;
+                const portion = parseFloat(value) || 0;
+                row.payment_amount = ((netTotal * portion) / 100).toFixed(2);
+            }
+
+            newSchedule[index] = row;
+            return newSchedule;
+        });
+    };
+
+    const addPaymentRow = () => {
+        setPaymentSchedule(prev => [
+            ...prev,
+            { id: Date.now() + Math.random(), payment_term: "", description: "", due_date: "", invoice_portion: 0, payment_amount: 0 }
+        ]);
+    };
+
+    const removePaymentRow = (index) => {
+        setPaymentSchedule(prev => prev.filter((_, i) => i !== index));
+    };
+
     const handleSave = async () => {
         const statusBeingSaved = form?.status || "";
         if (statusBeingSaved === "Submitted") {
@@ -718,26 +2066,16 @@ const CreatePurchaseReceipt = () => {
 
             const payload = {
                 ...form,
-                accepted_warehouse: form.accepted_warehouse || form.set_target_warehouse || "",
-                set_target_warehouse: form.set_target_warehouse || form.accepted_warehouse || "",
-                rejected_warehouse: form.rejected_warehouse || "",
+                id: existingDocId || undefined,
+                series: form.series,
+                status: "Draft",
+                amended_from: null,
                 purchase_order: new URLSearchParams(window.location.search).get("purchase_order_id") || form.purchase_order || "",
                 date: form.date || null,
                 required_by: form.required_by || null,
                 from_date: form.from_date || null,
                 to_date: form.to_date || null,
-                items: items.map(i => ({
-                    ...i,
-                    warehouse: i.warehouse || i.delivery_warehouse || form.accepted_warehouse || form.set_target_warehouse || null,
-                    delivery_warehouse: i.delivery_warehouse || i.warehouse || form.accepted_warehouse || form.set_target_warehouse || null,
-                    qty: Number(i.qty) || 0,
-                    rate: Number(i.rate) || 0,
-                    amount: Number(i.amount) || 0,
-                    manufacturing_date: i.manufacturing_date && String(i.manufacturing_date).trim() ? i.manufacturing_date : null,
-                    expiry_date: i.expiry_date && String(i.expiry_date).trim() ? i.expiry_date : null,
-                    batch_no: i.batch_no && String(i.batch_no).trim() ? i.batch_no : null,
-                    serial_no: i.serial_no && String(i.serial_no).trim() ? i.serial_no : null
-                })),
+                items: items.map(i => ({ ...i, qty: Number(i.qty) || 0, rate: Number(i.rate) || 0, amount: Number(i.amount) || 0 })),
                 taxes: taxes.map(t => ({ ...t, tax_rate: Number(t.tax_rate) || 0, amount: Number(t.amount) || 0, total: Number(t.total) || 0 })),
                 payment_schedule: payment_schedule.map(ps => ({
                     ...ps,
@@ -749,37 +2087,35 @@ const CreatePurchaseReceipt = () => {
                 addresses: addresses
             };
 
-            const res = await fetch(`${API_BASE_URL}/purchase-receipts/`, {
-                method: "POST",
+            const method = existingDocId ? "PUT" : "POST";
+            const url = existingDocId
+                ? `${API_BASE_URL}/purchase-receipts/${existingDocId}`
+                : `${API_BASE_URL}/purchase-receipts/`;
+
+            const res = await fetch(url, {
+                method,
                 headers,
                 body: JSON.stringify(payload)
             });
 
             if (res.ok) {
-                const responseData = await res.json();
-                const newPoId = responseData.purchase_receipt_id || responseData.id || responseData.name;
-                alert("Purchase Receipt created successfully!");
+                const responseData = await res.json().catch(() => ({}));
+                const targetId = existingDocId || responseData.purchase_receipt_id || responseData.id || responseData.name;
+                alert(existingDocId ? "Purchase Receipt updated successfully!" : "Purchase Receipt created successfully!");
                 sessionStorage.removeItem('prFormData');
                 sessionStorage.removeItem('prItemsData');
+                sessionStorage.removeItem('prConsumedItemsData');
                 sessionStorage.removeItem('prTaxesData');
                 sessionStorage.removeItem('prPaymentScheduleData');
                 sessionStorage.removeItem('prAddressesData');
-                if (newPoId) {
-                    navigate(`/purchase-receipts/${newPoId}`);
+                if (targetId) {
+                    navigate(`/purchase-receipts/${targetId}`);
                 } else {
                     navigate("/purchase-receipts");
                 }
             } else {
                 const errData = await res.json().catch(() => ({}));
-                let errMsg = "Unknown error";
-                if (typeof errData.detail === "string") {
-                    errMsg = errData.detail;
-                } else if (Array.isArray(errData.detail)) {
-                    errMsg = errData.detail.map(e => `${e.loc ? e.loc.slice(1).join('.') + ': ' : ''}${e.msg}`).join('\n');
-                } else if (errData.detail && typeof errData.detail === "object") {
-                    errMsg = JSON.stringify(errData.detail);
-                }
-                alert(`Failed to save:\n${errMsg}`);
+                alert(`Failed to save: ${errData.detail || "Unknown error"}`);
             }
         } catch (err) {
             console.error("Error saving purchase receipt:", err);
@@ -789,561 +2125,634 @@ const CreatePurchaseReceipt = () => {
 
     return (
         <>
-            <style>{css}</style>
-            <div className="so-shell">
-                <div className="so-topbar">
-                    <div className="so-topbar-left">
-                        <div className="so-topbar-icon">
-                            <svg viewBox="0 0 24 24" style={{ width: 15, height: 15, stroke: "#fff", fill: "none", strokeWidth: 2 }}>
-                                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                                <line x1="12" y1="22.08" x2="12" y2="12" />
-                            </svg>
+            <style dangerouslySetInnerHTML={{ __html: css }} />
+            <div className="pl-form-shell">
+                {/* Header (Matching Employee Create & KyleCRM Standards) */}
+                <div className="clp-header pl-header">
+                    <div className="clp-header-left pl-header-left">
+                        <button
+                            type="button"
+                            className="uiverse-back-btn"
+                            onClick={() => {
+                                if (location.state?.returnUrl) {
+                                    navigate(location.state.returnUrl);
+                                } else {
+                                    navigate("/purchase-receipts");
+                                }
+                            }}
+                            title="Go Back to Purchase Receipt List"
+                        >
+                            <div className="green-box back-arrow-box">
+                                <svg className="back-arrow-icon" viewBox="0 0 1024 1024">
+                                    <path d="M872 474H286.9l255.1-255c16.6-16.6 16.6-43.7 0-60.3-16.6-16.6-43.7-16.6-60.3 0L123.3 481.1c-8.3 8.3-12.5 19.2-12.5 30.1s4.2 21.8 12.5 30.1l358.4 358.4c16.6 16.6 43.7 16.6 60.3 0 16.6-16.6 16.6-43.7 0-60.3L286.9 550H872c23.2 0 42-18.8 42-42s-18.8-34-42-34z" />
+                                </svg>
+                            </div>
+                            <span className="btn-label">Go Back</span>
+                        </button>
+
+                        <div className="clp-title-row pl-title-row">
+                            <h1 className="clp-title pl-title">
+                                {isAmend ? form.series || "Edit" : getDoctypeAlias("New")} Purchase Receipt
+                            </h1>
+
+                            <div className="clp-status-pill pl-status-pill">
+                                <div className="clp-status-dot pl-status-dot" />
+                                {isAmend ? (form.status || "Draft") : (form.status || "Not Saved")}
+                            </div>
                         </div>
-                        <span className="so-topbar-title">
-                            Create Purchase Receipt
-                            <span className="so-topbar-sub">— Fill all required fields</span>
-                        </span>
                     </div>
-                    <div className="so-topbar-right">
-                        <button className="so-btn-icon">...</button>
-                        <button className="so-btn so-btn-primary" onClick={handleSave}>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                <polyline points="20 6 9 17 4 12" />
-                            </svg>
-                            Save
+
+                    <div className="clp-header-actions pl-header-actions">
+                        <button
+                            type="button"
+                            className="primary-btn-3d clp-save-btn-compact"
+                            onClick={handleSave}
+                            title="Save Purchase Receipt"
+                        >
+                            <div className="button-outer">
+                                <div className="button-inner">
+                                    <span>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                                            <polyline points="20 6 9 17 4 12" />
+                                        </svg>
+                                        Save
+                                    </span>
+                                </div>
+                            </div>
                         </button>
                     </div>
                 </div>
 
-                <div className="so-body">
-                    <aside className="so-sidebar">
-                        <div className="so-avatar-block">
-                            <div className="so-avatar-box">
-                                <span className="so-avatar-initials">PR</span>
-                                <span className="so-avatar-name">{form.supplier || "New Purchase Receipt"}</span>
+                {/* Form Body */}
+                <div className="pl-body">
+                    {/* Horizontal Tabs / Stepper Bar */}
+                    <div className="clp-stepper-bar">
+                        {tabs.map((tab, idx) => (
+                            <div
+                                key={tab}
+                                className={`clp-step-item ${activeTab === tab ? "active" : ""}`}
+                                onClick={() => setActiveTab(tab)}
+                                role="tab"
+                                aria-selected={activeTab === tab}
+                            >
+                                <div className="clp-step-badge">{String(idx + 1).padStart(2, '0')}</div>
+                                <div className="clp-step-info">
+                                    <span className="clp-step-title">{tab}</span>
+                                </div>
                             </div>
-                        </div>
+                        ))}
+                    </div>
 
-                        <div className="so-nav">
-                            {navLinks.map(link => (
-                                <button
-                                    type="button"
-                                    key={link}
-                                    className={`so-nav-link ${activeTab === link ? "active" : ""}`}
-                                    onClick={() => setActiveTab(link)}
-                                >
-                                    {link}
-                                </button>
-                            ))}
-                        </div>
-
-                        <div className="so-meta-divider"></div>
-
-                        <div className="so-meta-list">
-                            <RecordSidebar
-                                doctype="purchase-receipts"
-                                docId={"new"}
-                                assignedTo={assignedTo}
-                                onAssignedTo={setAssignedTo}
-                                ownerOptions={[]}
-                                tags={tags.join(", ")}
-                                onTagsChange={(newTags) => setTags(newTags.split(",").map(t => t.trim()).filter(Boolean))}
-                                pendingAttachments={pendingAttachments}
-                                onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
-                                onRemovePendingAttachment={() => { }}
-                                refreshTrigger={sidebarRefresh}
-                            />
-                        </div>
-                    </aside>
-
-                    <main className="so-main">
-                        <div className="so-main-container">
-                            {activeTab === "Details" && (
-                                <>
-                                    {/* 1. General Details */}
-                                    <div className="so-card">
-                                        <div className="so-card-header">
-                                            <div className="so-section-badge">1</div>
-                                            <span className="so-card-title"> {getDoctypeAlias('General')} Details </span>
-                                        </div>
-                                        <div className="grid-layout-3-cols" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '24px', marginTop: '16px' }}>
-                                            {/* Column 1 */}
-                                            <div className="so-fg" style={{ gap: '16px' }}>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Series <span className="so-star">*</span></label>
-                                                    <select className="so-select" value={form.series || ""} onChange={e => handleChange("series", e.target.value)}>
-                                                        {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
-                                                            <option key={i} value={opt}>{opt}</option>
-                                                        ))}
-                                                    </select>
-                                                </div>
-
-                                                <div className="so-fg">
-                                                    <label className="so-label">Supplier <span className="so-star">*</span></label>
-                                                    <SearchableSelect
-                                                        options={suppliers.map(s => ({ value: s.supplier_name || s.name || s.id, label: s.supplier_name || s.name }))}
-                                                        value={form.supplier}
-                                                        onChange={(val) => handleChange("supplier", val)}
-                                                        placeholder="Select a supplier..."
-                                                        onCreateNew={() => navigate('/create-supplier', {
-                                                            state: {
-                                                                returnTo: location.pathname,
-                                                                preservedForm: form,
-                                                                preservedItems: items,
-                                                                preservedTaxes: taxes
-                                                            }
-                                                        })}
-                                                        createNewText="+ Create a new Supplier"
-                                                    />
-                                                </div>
-
-                                                <div className="so-fg">
-                                                    <label className="so-label">Supplier Delivery Note</label>
-                                                    <input type="text" className="so-input" value={form.supplier_delivery_note || ""} onChange={(e) => handleChange("supplier_delivery_note", e.target.value)} />
-                                                </div>
-                                            </div>
-
-                                            {/* Column 2 */}
-                                            <div className="so-fg" style={{ gap: '16px' }}>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Date <span className="so-star">*</span></label>
-                                                    <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                    <input
-                                                        type="date"
-                                                        className="so-input hide-date-icon"
-                                                        value={form.date}
-                                                        onChange={(e) => handleChange("date", e.target.value)}
-                                                        readOnly={!form.edit_posting_date_and_time}
-                                                        style={!form.edit_posting_date_and_time ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
-                                                        onClick={(e) => { if (form.edit_posting_date_and_time && e.target.showPicker) e.target.showPicker(); }}
-                                                    />
-                                                </div>
-
-                                                <div className="so-fg">
-                                                    <label className="so-label">Posting Time <span className="so-star">*</span></label>
-                                                    <style>{`.hide-time-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                    <input
-                                                        type="time"
-                                                        step="1"
-                                                        className="so-input hide-time-icon"
-                                                        value={form.posting_time}
-                                                        onChange={(e) => handleChange("posting_time", e.target.value)}
-                                                        readOnly={!form.edit_posting_date_and_time}
-                                                        style={!form.edit_posting_date_and_time ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
-                                                        onClick={(e) => { if (form.edit_posting_date_and_time && e.target.showPicker) e.target.showPicker(); }}
-                                                    />
-                                                </div>
-
-                                                <div style={{ marginTop: "8px", display: "flex", flexDirection: "column", gap: "10px" }}>
-                                                    <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569" }}>
-                                                        <input type="checkbox" checked={form.edit_posting_date_and_time} onChange={(e) => handleChange("edit_posting_date_and_time", e.target.checked)} />
-                                                        Edit Posting Date and Time
-                                                    </label>
-                                                </div>
-                                            </div>
-
-                                            {/* Column 3 */}
-                                            <div className="so-fg" style={{ gap: '16px' }}>
-                                                <div style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "28px" }}>
-                                                    <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569" }}>
-                                                        <input type="checkbox" checked={form.apply_putaway_rule} onChange={(e) => handleChange("apply_putaway_rule", e.target.checked)} />
-                                                        Apply Putaway Rule
-                                                    </label>
-                                                    <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569" }}>
-                                                        <input type="checkbox" checked={form.is_return} onChange={(e) => handleChange("is_return", e.target.checked)} disabled={location.state?.sourceData?.isFromPurchaseReceipt} />
-                                                        Is Return
-                                                    </label>
-                                                    {form.is_return && (
-                                                        <div style={{ marginTop: "8px" }}>
-                                                            <label style={{ display: "block", marginBottom: "4px", fontSize: "12px", color: "#64748b", fontWeight: "500" }}>Return Against</label>
-                                                            <input
-                                                                type="text"
-                                                                className="so-input"
-                                                                value={form.return_against || location.state?.sourceData?.name || location.state?.sourceData?.id || ""}
-                                                                readOnly
-                                                                style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
-                                                            />
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* 2. Accounting Dimensions */}
-                                    <div className="so-card">
-                                        <div className="so-card-header" style={{ cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }} onClick={() => setIsAccountingOpen(!isAccountingOpen)}>
-                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                <div className="so-section-badge">2</div>
-                                                <span className="so-card-title">Accounting & Links</span>
-                                            </div>
-                                            {isAccountingOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                                        </div>
-                                        {isAccountingOpen && (
-                                            <div className="so-two-col" style={{ marginTop: "16px" }}>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Cost Center <span className="so-star">*</span></label>
-                                                    <SearchableSelect
-                                                        value={form.cost_center}
-                                                        onChange={(val) => handleChange("cost_center", val)}
-                                                        options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.id, label: c.cost_center_name || c.costCenterName || c.id }))}
-                                                        placeholder="Select Cost Center..."
-                                                        onCreateNew={() => setShowCostCenterModal(true)}
-                                                        createNewText="+ Create a new Cost Center"
-                                                    />
-                                                </div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Project</label>
-                                                    <SearchableSelect
-                                                        value={form.project}
-                                                        onChange={(val) => handleChange("project", val)}
-                                                        options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
-                                                        placeholder="Select Project..."
-                                                        onCreateNew={() => navigate("/create-project", {
-                                                            state: {
-                                                                returnTo: location.pathname,
-                                                                preservedForm: form,
-                                                                preservedItems: items,
-                                                                preservedTaxes: taxes
-                                                            }
-                                                        })}
-                                                        createNewText="+ Create a new Project"
-                                                    />
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* 3. Currency and Price List */}
-                                    <div className="so-card">
-                                        <div className="so-card-header" style={{ cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }} onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}>
-                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                <div className="so-section-badge">3</div>
-                                                <span className="so-card-title">Currency and Price List</span>
-                                            </div>
-                                            {isCurrencyOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                                        </div>
-                                        {isCurrencyOpen && (
-                                            <div className="so-two-col" style={{ marginTop: "16px" }}>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Currency</label>
-                                                    <SearchableSelect
-                                                        options={currencies.map(c => ({ value: c.name || c.currency_name || c.id, label: c.name || c.currency_name || c.id || JSON.stringify(c) }))}
-                                                        value={form.currency}
-                                                        onChange={(val) => handleChange("currency", val)}
-                                                        placeholder="Select Currency..."
-                                                    />
-                                                </div>
-                                                {form.currency && companyCurrency && form.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
-                                                    <>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Exchange Rate</label>
-                                                            <input
-                                                                type="number"
-                                                                className="so-input"
-                                                                name="exchange_rate"
-                                                                value={form.exchange_rate ?? ''}
-                                                                onChange={(e) => handleChange("exchange_rate", e.target.value)}
-                                                            />
-                                                            <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
-                                                                1 {form.currency || '[?]'} = {form.exchange_rate || 0} {companyCurrency || ''}
-                                                            </div>
-                                                        </div>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Base Currency</label>
-                                                            <input
-                                                                type="text"
-                                                                className="so-input bg-gray-50"
-                                                                name="base_currency"
-                                                                value={form.base_currency || ''}
-                                                                readOnly
-                                                            />
-                                                        </div>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Base Amount</label>
-                                                            <input
-                                                                type="number"
-                                                                className="so-input"
-                                                                name="base_amount"
-                                                                value={form.base_amount ?? ''}
-                                                                onChange={(e) => handleChange("base_amount", e.target.value)}
-                                                            />
-                                                        </div>
-                                                    </>
+                    {/* Unified Form Card Container */}
+                    <div className="pl-form-container">
+                        {/* TAB 1: DETAILS */}
+                        {activeTab === "Details" && (
+                            <div>
+                                {/* 1. General Details */}
+                                <div className="pl-section-title">
+                                    <div className="clp-section-number-badge">01</div>
+                                    <span>{getDoctypeAlias('General')} Details</span>
+                                </div>
+                                <div className="pl-grid-3">
+                                    {/* Column 1 */}
+                                    <div className="pl-col">
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Series <span className="req">*</span></label>
+                                            <select
+                                                className="pl-select"
+                                                value={form.series || ""}
+                                                onChange={e => handleChange("series", e.target.value)}
+                                                disabled={isAmend}
+                                            >
+                                                {form.series && !seriesOptions.includes(form.series) && (
+                                                    <option value={form.series}>{form.series}</option>
                                                 )}
-                                                <div className="so-fg">
-                                                    <label className="so-label">Price List</label>
-                                                    <SearchableSelect
-                                                        value={form.price_list}
-                                                        onChange={(val) => handleChange("price_list", val)}
-                                                        options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
-                                                        placeholder="Select Price List..."
-                                                        onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: "/purchase-receipts/new" } })}
-                                                        createNewText="+ Create a new Price List"
-                                                    />
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
+                                                {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
+                                                    <option key={i} value={opt}>{opt}</option>
+                                                ))}
+                                            </select>
+                                        </div>
 
-                                    {/* 4. Items Table */}
-                                    <div className="so-card">
-                                        <div className="so-card-header">
-                                            <div className="so-section-badge">4</div>
-                                            <span className="so-card-title">Items</span>
-                                        </div>
-                                        <div className="grid-layout-3-cols" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '24px', marginTop: '16px', marginBottom: '24px' }}>
-                                            <div className="so-fg">
-                                                <label className="so-label">Scan Barcode</label>
-                                                <div style={{ position: 'relative' }}>
-                                                    <input
-                                                        type="text"
-                                                        className="so-input"
-                                                        value={form.scan_barcode || ""}
-                                                        onChange={(e) => handleChange("scan_barcode", e.target.value)}
-                                                        onKeyDown={handleBarcodeScan}
-                                                        placeholder={isScanningBarcode ? "Scanning..." : "Scan barcode & press Enter..."}
-                                                        disabled={isScanningBarcode}
-                                                    />
-                                                    <Barcode
-                                                        onClick={handleBarcodeScan}
-                                                        style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: isScanningBarcode ? '#10b981' : '#94a3b8', cursor: 'pointer' }}
-                                                        title="Scan barcode"
-                                                    />
-                                                </div>
-                                            </div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Accepted Warehouse</label>
-                                                <SearchableSelect
-                                                    value={(() => {
-                                                        const match = warehouses.find(w => w.id === (form.accepted_warehouse || form.set_target_warehouse) || w.warehouse_name === (form.accepted_warehouse || form.set_target_warehouse));
-                                                        return match ? (match.warehouse_name || match.name || match.id) : (form.accepted_warehouse || form.set_target_warehouse || "");
-                                                    })()}
-                                                    onChange={(val) => {
-                                                        handleChange("accepted_warehouse", val);
-                                                        handleChange("set_target_warehouse", val);
-                                                    }}
-                                                    options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
-                                                    placeholder="Search Warehouse..."
-                                                    onCreateNew={() => {
-                                                        sessionStorage.setItem('warehouseModalIsOpen', 'true');
-                                                        sessionStorage.setItem('warehouseCreationTarget', 'accepted_warehouse');
-                                                        navigate("/warehouses", { state: { returnUrl: location.pathname } });
-                                                    }}
-                                                    createNewText="+ Create a new Warehouse"
-                                                />
-                                            </div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Rejected Warehouse</label>
-                                                <SearchableSelect
-                                                    value={(() => {
-                                                        const match = warehouses.find(w => w.id === form.rejected_warehouse || w.warehouse_name === form.rejected_warehouse);
-                                                        return match ? (match.warehouse_name || match.name || match.id) : (form.rejected_warehouse || "");
-                                                    })()}
-                                                    onChange={(val) => handleChange("rejected_warehouse", val)}
-                                                    options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
-                                                    placeholder="Search Warehouse..."
-                                                    onCreateNew={() => {
-                                                        sessionStorage.setItem('warehouseModalIsOpen', 'true');
-                                                        sessionStorage.setItem('warehouseCreationTarget', 'rejected_warehouse');
-                                                        navigate("/warehouses", { state: { returnUrl: location.pathname } });
-                                                    }}
-                                                    createNewText="+ Create a new Warehouse"
-                                                />
-
-                                                <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569", marginTop: "16px" }}>
-                                                    <input type="checkbox" checked={form.is_subcontracted} onChange={(e) => handleChange("is_subcontracted", e.target.checked)} />
-                                                    Is Subcontracted
-                                                </label>
-                                            </div>
-                                        </div>
-                                        <ItemTable
-                                            items={items}
-                                            setItems={setItems}
-                                            currency={form?.currency || companyCurrency || ""}
-                                            mode="purchase-receipt"
-                                        />
-                                    </div>
-
-                                    {/* 5. Taxes and Charges */}
-                                    <div className="so-card">
-                                        <div className="so-card-header">
-                                            <div className="so-section-badge">5</div>
-                                            <span className="so-card-title">Taxes and Charges</span>
-                                        </div>
-                                        <div className="grid-layout-3-cols" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '24px', marginBottom: '20px', marginTop: '16px' }}>
-                                            <div className="so-fg">
-                                                <label className="so-label">Tax Category</label>
-                                                <SearchableSelect
-                                                    value={form.tax_category}
-                                                    onChange={(val) => handleChange("tax_category", val)}
-                                                    options={taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))}
-                                                    placeholder="Select Tax Category..."
-                                                    onCreateNew={() => navigate("/create-tax-category", {
-                                                        state: {
-                                                            returnUrl: location.pathname,
-                                                            preservedForm: form,
-                                                            preservedItems: items,
-                                                            preservedTaxes: taxes
-                                                        }
-                                                    })}
-                                                    createNewText="+ Create a new Tax Category"
-                                                />
-                                            </div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Shipping Rule</label>
-                                                <input type="text" className="so-input" value={form.shipping_rule} onChange={(e) => handleChange("shipping_rule", e.target.value)} />
-                                            </div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Incoterm</label>
-                                                <input type="text" className="so-input" value={form.incoterm} onChange={(e) => handleChange("incoterm", e.target.value)} />
-                                            </div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Purchase Taxes and Charges Template <span style={{ color: 'red' }}>*</span></label>
-                                                <SearchableSelect
-                                                    value={form.purchase_taxes_and_charges_template}
-                                                    onChange={(val) => {
-                                                        handleChange("purchase_taxes_and_charges_template", val);
-                                                        if (val) fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setTaxes);
-                                                    }}
-                                                    options={purchaseTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
-                                                    placeholder="Select Template..."
-                                                    onCreateNew={() => navigate("/purchase-taxes-templates/new", {
-                                                        state: {
-                                                            returnUrl: location.pathname,
-                                                            preservedForm: form,
-                                                            preservedItems: items,
-                                                            preservedTaxes: taxes
-                                                        }
-                                                    })}
-                                                    createNewText="+ Create a new Template"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <PurchaseTaxTable
-                                                taxes={taxes}
-                                                setTaxes={setTaxes}
-                                                subtotal={form.total || 0}
-                                                totalQuantity={form.total_quantity || 0}
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Supplier <span className="req">*</span></label>
+                                            <SearchableSelect
+                                                className="pl-input"
+                                                options={suppliers.map(s => ({ value: s.supplier_name || s.name || s.id, label: s.supplier_name || s.name }))}
+                                                value={form.supplier}
+                                                onChange={(val) => handleChange("supplier", val)}
+                                                placeholder="Select a supplier..."
+                                                onCreateNew={() => navigate('/create-supplier', {
+                                                    state: {
+                                                        returnTo: location.pathname,
+                                                        preservedForm: form,
+                                                        preservedItems: items,
+                                                        preservedTaxes: taxes
+                                                    }
+                                                })}
+                                                createNewText="+ Create a new Supplier"
                                             />
                                         </div>
-                                        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "16px" }}>
-                                            <div className="so-fg" style={{ width: "50%", gap: "16px" }}>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Taxes and Charges Added ({currentCurrency})</label>
-                                                    <input type="text" className="so-input" value={`${currentCurrency} ${form.taxes_and_charges_added || '0.00'}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
-                                                </div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Taxes and Charges Deducted ({currentCurrency})</label>
-                                                    <input type="text" className="so-input" value={`${currentCurrency} ${form.taxes_and_charges_deducted || '0.00'}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
-                                                </div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Total Taxes and Charges ({currentCurrency})</label>
-                                                    <input type="text" className="so-input" value={`${currentCurrency} ${form.total_taxes_and_charges.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
-                                                </div>
-                                            </div>
+
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Supplier Delivery Note</label>
+                                            <input
+                                                type="text"
+                                                className="pl-input"
+                                                value={form.supplier_delivery_note || ""}
+                                                onChange={(e) => handleChange("supplier_delivery_note", e.target.value)}
+                                                placeholder="Enter Delivery Note"
+                                            />
                                         </div>
                                     </div>
 
-                                    {/* 6. Totals */}
-                                    <div className="so-card">
-                                        <div className="so-card-header">
-                                            <div className="so-section-badge">6</div>
-                                            <span className="so-card-title">Totals</span>
+                                    {/* Column 2 */}
+                                    <div className="pl-col">
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Date <span className="req">*</span></label>
+                                            <input
+                                                type="date"
+                                                className="pl-input"
+                                                value={form.date}
+                                                onChange={(e) => handleChange("date", e.target.value)}
+                                                readOnly={!form.edit_posting_date_and_time}
+                                                style={!form.edit_posting_date_and_time ? { background: "var(--pl-bg, #f1f5f9)", cursor: "not-allowed", color: "var(--pl-text-muted, #475569)" } : { cursor: "pointer" }}
+                                                onClick={(e) => { if (form.edit_posting_date_and_time && e.target.showPicker) e.target.showPicker(); }}
+                                            />
                                         </div>
-                                        <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                                            <div style={{ width: "50%", display: "flex", flexDirection: "column", gap: "16px" }}>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Grand Total ({currentCurrency})</label>
-                                                    <input type="text" className="so-input" value={`${currentCurrency} ${form.grand_total.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Posting Time <span className="req">*</span></label>
+                                            <input
+                                                type="time"
+                                                step="1"
+                                                className="pl-input"
+                                                value={form.posting_time}
+                                                onChange={(e) => handleChange("posting_time", e.target.value)}
+                                                readOnly={!form.edit_posting_date_and_time}
+                                                style={!form.edit_posting_date_and_time ? { background: "var(--pl-bg, #f1f5f9)", cursor: "not-allowed", color: "var(--pl-text-muted, #475569)" } : { cursor: "pointer" }}
+                                                onClick={(e) => { if (form.edit_posting_date_and_time && e.target.showPicker) e.target.showPicker(); }}
+                                            />
+                                        </div>
+
+                                        <div className="pl-checkbox-group" style={{ marginTop: "4px" }}>
+                                            <label className="pl-checkbox-label">
+                                                <input
+                                                    type="checkbox"
+                                                    className="pl-checkbox"
+                                                    checked={form.edit_posting_date_and_time}
+                                                    onChange={(e) => handleChange("edit_posting_date_and_time", e.target.checked)}
+                                                />
+                                                <span>Edit Posting Date and Time</span>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    {/* Column 3 */}
+                                    <div className="pl-col">
+                                        <div className="pl-checkbox-group" style={{ paddingTop: "12px", gap: "12px" }}>
+                                            <label className="pl-checkbox-label">
+                                                <input
+                                                    type="checkbox"
+                                                    className="pl-checkbox"
+                                                    checked={form.apply_putaway_rule}
+                                                    onChange={(e) => handleChange("apply_putaway_rule", e.target.checked)}
+                                                />
+                                                <span>Apply Putaway Rule</span>
+                                            </label>
+
+                                            <label className="pl-checkbox-label">
+                                                <input
+                                                    type="checkbox"
+                                                    className="pl-checkbox"
+                                                    checked={form.is_return}
+                                                    onChange={(e) => handleChange("is_return", e.target.checked)}
+                                                    disabled={location.state?.sourceData?.isFromPurchaseReceipt}
+                                                />
+                                                <span>Is Return</span>
+                                            </label>
+
+                                            {form.is_return && (
+                                                <div className="pl-field-group" style={{ marginTop: "6px" }}>
+                                                    <label className="pl-field-label">Return Against</label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        value={form.return_against || location.state?.sourceData?.name || location.state?.sourceData?.id || ""}
+                                                        readOnly
+                                                        style={{ background: "var(--pl-bg, #f1f5f9)", cursor: "not-allowed", color: "var(--pl-text-muted, #475569)" }}
+                                                    />
                                                 </div>
-                                                <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569" }}>
-                                                    <input type="checkbox" checked={form.disable_rounded_total} onChange={(e) => handleChange("disable_rounded_total", e.target.checked)} />
-                                                    Disable Rounded Total
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="pl-section-divider" />
+
+                                <div>
+                                    <div className="pl-section-title">
+                                        <div className="clp-section-number-badge">02</div>
+                                        <span>Accounting & Links</span>
+                                    </div>
+                                    <div className="pl-grid-2">
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Cost Center <span className="req">*</span></label>
+                                            <SearchableSelect
+                                                className="pl-input"
+                                                value={form.cost_center}
+                                                onChange={(val) => handleChange("cost_center", val)}
+                                                options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.id, label: c.cost_center_name || c.costCenterName || c.id }))}
+                                                placeholder="Select Cost Center..."
+                                                onCreateNew={() => setShowCostCenterModal(true)}
+                                                createNewText="+ Create a new Cost Center"
+                                            />
+                                        </div>
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Project</label>
+                                            <SearchableSelect
+                                                className="pl-input"
+                                                value={form.project}
+                                                onChange={(val) => handleChange("project", val)}
+                                                options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
+                                                placeholder="Select Project..."
+                                                onCreateNew={() => navigate("/create-project", {
+                                                    state: {
+                                                        returnTo: location.pathname,
+                                                        preservedForm: form,
+                                                        preservedItems: items,
+                                                        preservedTaxes: taxes
+                                                    }
+                                                })}
+                                                createNewText="+ Create a new Project"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="pl-section-divider" />
+
+                                <div>
+                                    <div className="pl-section-title">
+                                        <div className="clp-section-number-badge">03</div>
+                                        <span>Currency and Price List</span>
+                                    </div>
+                                    <div className="pl-grid-2">
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Currency</label>
+                                            <SearchableSelect
+                                                className="pl-input"
+                                                options={currencies.map(c => ({ value: c.name || c.currency_name || c.id, label: c.name || c.currency_name || c.id || JSON.stringify(c) }))}
+                                                value={form.currency}
+                                                onChange={(val) => handleChange("currency", val)}
+                                                placeholder="Select Currency..."
+                                            />
+                                        </div>
+                                        {form.currency && companyCurrency && form.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
+                                            <>
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Exchange Rate</label>
+                                                    <input
+                                                        type="number"
+                                                        className="pl-input"
+                                                        name="exchange_rate"
+                                                        value={form.exchange_rate ?? ''}
+                                                        onChange={(e) => handleChange("exchange_rate", e.target.value)}
+                                                    />
+                                                    <div style={{ fontSize: '11px', color: 'var(--pl-text-muted, #6c757d)', marginTop: '2px' }}>
+                                                        1 {form.currency || '[?]'} = {form.exchange_rate || 0} {companyCurrency || ''}
+                                                    </div>
+                                                </div>
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Base Currency</label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        name="base_currency"
+                                                        value={form.base_currency || ''}
+                                                        readOnly
+                                                        style={{ background: "var(--pl-bg, #f8fafc)", cursor: "not-allowed" }}
+                                                    />
+                                                </div>
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Base Amount</label>
+                                                    <input
+                                                        type="number"
+                                                        className="pl-input"
+                                                        name="base_amount"
+                                                        value={form.base_amount ?? ''}
+                                                        onChange={(e) => handleChange("base_amount", e.target.value)}
+                                                    />
+                                                </div>
+                                            </>
+                                        )}
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Price List</label>
+                                            <SearchableSelect
+                                                className="pl-input"
+                                                value={form.price_list}
+                                                onChange={(val) => handleChange("price_list", val)}
+                                                options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
+                                                placeholder="Select Price List..."
+                                                onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: "/purchase-receipts/new" } })}
+                                                createNewText="+ Create a new Price List"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="pl-section-divider" />
+
+                                {/* 4. Items Table (Exact Profile Tab Structure & Design) */}
+                                <div>
+                                    <div className="pl-section-title">
+                                        <div className="clp-section-number-badge">04</div>
+                                        <span>Items</span>
+                                    </div>
+                                    <div className="pl-grid-3" style={{ marginBottom: "20px" }}>
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Scan Barcode</label>
+                                            <input
+                                                type="text"
+                                                className="pl-input"
+                                                value={form.scan_barcode}
+                                                onChange={(e) => handleChange("scan_barcode", e.target.value)}
+                                                placeholder="Scan or enter barcode"
+                                            />
+                                        </div>
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Accepted Warehouse</label>
+                                            <SearchableSelect
+                                                className="pl-input"
+                                                value={form.accepted_warehouse || ""}
+                                                onChange={(val) => handleChange("accepted_warehouse", val)}
+                                                options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
+                                                placeholder="Search Warehouse..."
+                                                onCreateNew={() => {
+                                                    sessionStorage.setItem('warehouseModalIsOpen', 'true');
+                                                    sessionStorage.setItem('warehouseCreationTarget', 'accepted_warehouse');
+                                                    navigate("/warehouses", { state: { returnUrl: location.pathname } });
+                                                }}
+                                                createNewText="+ Create a new Warehouse"
+                                            />
+                                        </div>
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Rejected Warehouse</label>
+                                            <SearchableSelect
+                                                className="pl-input"
+                                                value={form.rejected_warehouse || ""}
+                                                onChange={(val) => handleChange("rejected_warehouse", val)}
+                                                options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
+                                                placeholder="Search Warehouse..."
+                                                onCreateNew={() => {
+                                                    sessionStorage.setItem('warehouseModalIsOpen', 'true');
+                                                    sessionStorage.setItem('warehouseCreationTarget', 'rejected_warehouse');
+                                                    navigate("/warehouses", { state: { returnUrl: location.pathname } });
+                                                }}
+                                                createNewText="+ Create a new Warehouse"
+                                            />
+
+                                            <div className="pl-checkbox-group" style={{ marginTop: "12px" }}>
+                                                <label className="pl-checkbox-label">
+                                                    <input
+                                                        type="checkbox"
+                                                        className="pl-checkbox"
+                                                        checked={form.is_subcontracted}
+                                                        onChange={(e) => handleChange("is_subcontracted", e.target.checked)}
+                                                    />
+                                                    <span>Is Subcontracted</span>
                                                 </label>
                                             </div>
                                         </div>
                                     </div>
 
-                                    {/* 7. Additional Discount */}
-                                    <div className="so-card">
-                                        <div className="so-card-header" style={{ cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }} onClick={() => setIsAdditionalDiscountOpen(!isAdditionalDiscountOpen)}>
-                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                <div className="so-section-badge">7</div>
-                                                <span className="so-card-title">Additional Discount</span>
-                                            </div>
-                                            {isAdditionalDiscountOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                                        </div>
-                                        {isAdditionalDiscountOpen && (
-                                            <div className="so-two-col" style={{ marginTop: "16px" }}>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Apply Additional Discount On</label>
-                                                    <SearchableSelect
-                                                        options={[{ value: 'Grand Total', label: 'Grand Total' }, { value: 'Net Total', label: 'Net Total' }]}
-                                                        value={form.apply_additional_discount_on || 'Grand Total'}
-                                                        onChange={(val) => handleChange("apply_additional_discount_on", val)}
-                                                        placeholder="Apply on..."
-                                                    />
-                                                </div>
-                                                <div className="so-fg" style={{ gap: '16px' }}>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Additional Discount Percentage</label>
-                                                        <input type="number" className="so-input" value={form.additional_discount_percentage || ""} onChange={(e) => handleChange("additional_discount_percentage", e.target.value)} />
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Additional Discount Amount ({currentCurrency})</label>
-                                                        <input type="number" className="so-input" value={form.additional_discount_amount || ""} onChange={(e) => handleChange("additional_discount_amount", e.target.value)} />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )}
+                                    {/* Items Table Container */}
+                                    <div className="pl-table-wrapper">
+                                        <table className="pl-table">
+                                            <thead>
+                                                <tr>
+                                                    <th style={{ width: "36px", textAlign: "center" }}>
+                                                        <input
+                                                            type="checkbox"
+                                                            className="pl-checkbox"
+                                                            checked={items.length > 0 && selectedItemRows.length === items.length}
+                                                            onChange={(e) => setSelectedItemRows(e.target.checked ? items.map((_, i) => i) : [])}
+                                                        />
+                                                    </th>
+                                                    <th style={{ width: "48px", textAlign: "center" }}>No.</th>
+                                                    <th style={{ minWidth: "190px" }}>Item Code <span className="req">*</span></th>
+                                                    <th style={{ minWidth: "220px" }}>Description</th>
+                                                    <th style={{ width: "110px", textAlign: "right" }}>Qty <span className="req">*</span></th>
+                                                    <th style={{ width: "130px", textAlign: "right" }}>Rate{currentCurrency ? ` (${currentCurrency})` : ''}</th>
+                                                    <th style={{ width: "140px", textAlign: "right" }}>Amount{currentCurrency ? ` (${currentCurrency})` : ''}</th>
+                                                    <th style={{ width: "42px", textAlign: "center" }}>
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                                                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                                                        </svg>
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {items.length === 0 ? (
+                                                    <tr>
+                                                        <td colSpan="8">
+                                                            <div className="pl-empty-table">
+                                                                <span style={{ fontSize: "12px", color: "var(--pl-text-muted)" }}>
+                                                                    No items added
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ) : (
+                                                    items.map((row, index) => (
+                                                        <tr key={row.id || index}>
+                                                            <td style={{ textAlign: "center" }}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    className="pl-checkbox"
+                                                                    checked={selectedItemRows.includes(index)}
+                                                                    onChange={() => setSelectedItemRows(prev => prev.includes(index) ? prev.filter(i => i !== index) : [...prev, index])}
+                                                                />
+                                                            </td>
+                                                            <td style={{ textAlign: "center", color: "var(--pl-text-muted)", fontWeight: 500 }}>
+                                                                {index + 1}
+                                                            </td>
+                                                            <td>
+                                                                <TableDropdownSelect
+                                                                    value={row.item_code}
+                                                                    placeholder="Search / Select Item..."
+                                                                    options={availableItems.map(item => ({
+                                                                        value: item.item_code || item.name || item.id,
+                                                                        label: item.item_code || item.name,
+                                                                        description: item.item_name || item.description,
+                                                                        raw: item
+                                                                    }))}
+                                                                    onChange={(val, optObj) => {
+                                                                        handleItemChange(index, "item_code", val);
+                                                                        if (optObj && optObj.raw) {
+                                                                            const raw = optObj.raw;
+                                                                            const desc = raw.item_name || raw.description || "";
+                                                                            handleItemChange(index, "item_name", desc);
+                                                                            handleItemChange(index, "description", desc);
+                                                                            const rate = raw.selling_price || raw.standard_rate || 0;
+                                                                            handleItemChange(index, "rate", rate);
+                                                                            handleItemChange(index, "uom", raw.stock_uom || raw.uom || "Nos");
+                                                                        }
+                                                                    }}
+                                                                    onCreateNew={() => {
+                                                                        sessionStorage.setItem('itemTableReturnUrl', window.location.pathname + window.location.search);
+                                                                        sessionStorage.setItem('itemTableRowIndex', index);
+                                                                        navigate("/create-item");
+                                                                    }}
+                                                                    createNewText="+ Create a new Item"
+                                                                    extraAction={row.item_code ? (
+                                                                        <div
+                                                                            style={{ position: 'absolute', right: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', zIndex: 10, padding: '2px' }}
+                                                                            onMouseDown={() => navigate(`/items/${row.item_code}`)}
+                                                                            title="View Item Details"
+                                                                        >
+                                                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                                                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                                                                                <polyline points="15 3 21 3 21 9"></polyline>
+                                                                                <line x1="10" y1="14" x2="21" y2="3"></line>
+                                                                            </svg>
+                                                                        </div>
+                                                                    ) : null}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <input
+                                                                    type="text"
+                                                                    className="pl-table-input"
+                                                                    placeholder="Description"
+                                                                    value={row.item_name || row.description || ""}
+                                                                    onChange={(e) => {
+                                                                        handleItemChange(index, "item_name", e.target.value);
+                                                                        handleItemChange(index, "description", e.target.value);
+                                                                    }}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <input
+                                                                    type="number"
+                                                                    step="any"
+                                                                    className="pl-table-input"
+                                                                    style={{ textAlign: "right" }}
+                                                                    placeholder="0"
+                                                                    value={row.qty ?? ""}
+                                                                    onChange={(e) => handleItemChange(index, "qty", e.target.value)}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <input
+                                                                    type="number"
+                                                                    step="any"
+                                                                    className="pl-table-input"
+                                                                    style={{ textAlign: "right" }}
+                                                                    placeholder="0.00"
+                                                                    value={row.rate ?? ""}
+                                                                    onChange={(e) => handleItemChange(index, "rate", e.target.value)}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <input
+                                                                    type="text"
+                                                                    className="pl-table-input"
+                                                                    style={{ textAlign: "right", background: "var(--pl-bg, #f8fafc)", fontWeight: 600 }}
+                                                                    readOnly
+                                                                    value={Number(row.amount || 0).toFixed(2)}
+                                                                />
+                                                            </td>
+                                                            <td style={{ textAlign: "center" }}>
+                                                                <button
+                                                                    type="button"
+                                                                    className="pl-row-action-btn"
+                                                                    onClick={() => removeItemRow(index)}
+                                                                    title="Delete row"
+                                                                >
+                                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                                    </svg>
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    ))
+                                                )}
+                                            </tbody>
+                                        </table>
                                     </div>
-
-                                    {/* Raw Materials Consumed */}
-                                    <ConsumedItemsTable
-                                        items={consumedItems}
-                                        setItems={setConsumedItems}
-                                        sectionNumber={8}
-                                    />
-                                </>
-                            )}
-
-                            {activeTab === "Address & Contact" && (
-                                <div className="so-card">
-                                    <div className="so-card-header">
-                                        <div className="so-section-badge">9</div>
-                                        <span className="so-card-title">Address</span>
+                                    <div className="pl-table-footer">
+                                        <button
+                                            type="button"
+                                            className="pl-btn-secondary"
+                                            onClick={addItemRow}
+                                        >
+                                            + Add Row
+                                        </button>
                                     </div>
-                                    <div className="section-title-wrapper">
-                                        <h3 className="section-title">Dynamic Mapped Office Locations</h3>
-                                    </div>
-                                    <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
                                 </div>
-                            )}
 
-                            {activeTab === "Terms" && (
-                                <div className="so-card">
-                                    <div className="so-card-header">
-                                        <div className="so-section-badge">8</div>
-                                        <span className="so-card-title">Terms</span>
+                                <div className="pl-section-divider" />
+
+                                {/* 5. Taxes and Charges Table (Exact Profile Tab Structure & Design) */}
+                                <div>
+                                    <div className="pl-section-title">
+                                        <div className="clp-section-number-badge">05</div>
+                                        <span>Taxes and Charges</span>
                                     </div>
-
-                                    <div style={{ marginBottom: 28 }}>
-                                        <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Payment Terms</p>
-
-                                        <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
-                                            <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>
-                                                Payment Terms Template
-                                            </label>
+                                    <div className="pl-grid-3" style={{ marginBottom: "20px" }}>
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Tax Category</label>
                                             <SearchableSelect
-                                                value={form.payment_terms}
-                                                onChange={(val) => handleChange("payment_terms", val)}
-                                                options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
+                                                className="pl-input"
+                                                value={form.tax_category}
+                                                onChange={(val) => handleChange("tax_category", val)}
+                                                options={taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))}
+                                                placeholder="Select Tax Category..."
+                                                onCreateNew={() => navigate("/create-tax-category", {
+                                                    state: {
+                                                        returnUrl: location.pathname,
+                                                        preservedForm: form,
+                                                        preservedItems: items,
+                                                        preservedTaxes: taxes
+                                                    }
+                                                })}
+                                                createNewText="+ Create a new Tax Category"
+                                            />
+                                        </div>
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Shipping Rule</label>
+                                            <input
+                                                type="text"
+                                                className="pl-input"
+                                                value={form.shipping_rule}
+                                                onChange={(e) => handleChange("shipping_rule", e.target.value)}
+                                                placeholder="Enter Shipping Rule"
+                                            />
+                                        </div>
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Incoterm</label>
+                                            <input
+                                                type="text"
+                                                className="pl-input"
+                                                value={form.incoterm}
+                                                onChange={(e) => handleChange("incoterm", e.target.value)}
+                                                placeholder="Enter Incoterm"
+                                            />
+                                        </div>
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Purchase Taxes and Charges Template <span className="req">*</span></label>
+                                            <SearchableSelect
+                                                className="pl-input"
+                                                value={form.purchase_taxes_and_charges_template}
+                                                onChange={(val) => {
+                                                    handleChange("purchase_taxes_and_charges_template", val);
+                                                    if (val) fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setTaxes);
+                                                }}
+                                                options={purchaseTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
                                                 placeholder="Select Template..."
-                                                isReadOnly={false}
-                                                onCreateNew={() => navigate("/create-payment-terms-template", {
+                                                onCreateNew={() => navigate("/purchase-taxes-templates/new", {
                                                     state: {
                                                         returnUrl: location.pathname,
                                                         preservedForm: form,
@@ -1354,160 +2763,793 @@ const CreatePurchaseReceipt = () => {
                                                 createNewText="+ Create a new Template"
                                             />
                                         </div>
-
-                                        <PaymentScheduleTable
-                                            payment_schedule={payment_schedule}
-                                            setPaymentSchedule={setPaymentSchedule}
-                                            paymentTermsList={paymentTermsList}
-                                            isReadOnly={false}
-                                        />
                                     </div>
 
-                                    <hr className="so-divider" />
+                                    {/* Taxes Table Container */}
+                                    <div className="pl-table-wrapper">
+                                        <table className="pl-table">
+                                            <thead>
+                                                <tr>
+                                                    <th style={{ width: "36px", textAlign: "center" }}>
+                                                        <input
+                                                            type="checkbox"
+                                                            className="pl-checkbox"
+                                                            checked={taxes.length > 0 && selectedTaxRows.length === taxes.length}
+                                                            onChange={(e) => setSelectedTaxRows(e.target.checked ? taxes.map((_, i) => i) : [])}
+                                                        />
+                                                    </th>
+                                                    <th style={{ width: "48px", textAlign: "center" }}>No.</th>
+                                                    <th style={{ minWidth: "160px" }}>Type <span className="req">*</span></th>
+                                                    <th style={{ minWidth: "220px" }}>Account Head <span className="req">*</span></th>
+                                                    <th style={{ width: "110px", textAlign: "right" }}>Rate (%)</th>
+                                                    <th style={{ width: "130px", textAlign: "right" }}>Amount{currentCurrency ? ` (${currentCurrency})` : ''}</th>
+                                                    <th style={{ width: "140px", textAlign: "right" }}>Total{currentCurrency ? ` (${currentCurrency})` : ''}</th>
+                                                    <th style={{ width: "42px", textAlign: "center" }}>
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                                                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                                                        </svg>
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {taxes.length === 0 ? (
+                                                    <tr>
+                                                        <td colSpan="8">
+                                                            <div className="pl-empty-table">
+                                                                <span style={{ fontSize: "12px", color: "var(--pl-text-muted)" }}>
+                                                                    No taxes or charges added
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ) : (
+                                                    taxes.map((row, index) => (
+                                                        <tr key={row.id || index}>
+                                                            <td style={{ textAlign: "center" }}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    className="pl-checkbox"
+                                                                    checked={selectedTaxRows.includes(index)}
+                                                                    onChange={() => setSelectedTaxRows(prev => prev.includes(index) ? prev.filter(i => i !== index) : [...prev, index])}
+                                                                />
+                                                            </td>
+                                                            <td style={{ textAlign: "center", color: "var(--pl-text-muted)", fontWeight: 500 }}>
+                                                                {index + 1}
+                                                            </td>
+                                                            <td>
+                                                                <select
+                                                                    className="pl-table-input"
+                                                                    value={row.type || "On Net Total"}
+                                                                    onChange={(e) => handleTaxChange(index, "type", e.target.value)}
+                                                                >
+                                                                    <option value="On Net Total">On Net Total</option>
+                                                                    <option value="Actual">Actual</option>
+                                                                    <option value="On Previous Row Amount">On Previous Row Amount</option>
+                                                                    <option value="On Previous Row Total">On Previous Row Total</option>
+                                                                    <option value="On Item Quantity">On Item Quantity</option>
+                                                                </select>
+                                                            </td>
+                                                            <td>
+                                                                <TableDropdownSelect
+                                                                    value={row.account_head}
+                                                                    placeholder="Select Account Head..."
+                                                                    options={accounts.map(acc => ({
+                                                                        value: acc.account_name || acc.name || acc.id,
+                                                                        label: acc.account_name || acc.name || acc.id,
+                                                                        sublabel: acc.account_type || acc.root_type || "",
+                                                                        raw: acc
+                                                                    }))}
+                                                                    onChange={(val, optObj) => {
+                                                                        handleTaxChange(index, "account_head", val);
+                                                                        if (optObj && optObj.raw && optObj.raw.tax_rate != null && Number(optObj.raw.tax_rate) > 0) {
+                                                                            handleTaxChange(index, "tax_rate", Number(optObj.raw.tax_rate));
+                                                                        }
+                                                                    }}
+                                                                    onCreateNew={() => navigate("/accounts/new")}
+                                                                    createNewText=" Create a new Account Head"
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <input
+                                                                    type="number"
+                                                                    step="any"
+                                                                    className="pl-table-input"
+                                                                    style={{ textAlign: "right" }}
+                                                                    placeholder="0"
+                                                                    value={row.tax_rate ?? ""}
+                                                                    onChange={(e) => handleTaxChange(index, "tax_rate", e.target.value)}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <input
+                                                                    type="number"
+                                                                    step="any"
+                                                                    className="pl-table-input"
+                                                                    style={{ textAlign: "right" }}
+                                                                    readOnly={row.type !== "Actual"}
+                                                                    placeholder="0.00"
+                                                                    value={row.amount ?? ""}
+                                                                    onChange={(e) => handleTaxChange(index, "amount", e.target.value)}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <input
+                                                                    type="text"
+                                                                    className="pl-table-input"
+                                                                    style={{ textAlign: "right", background: "var(--pl-bg, #f8fafc)", fontWeight: 600 }}
+                                                                    readOnly
+                                                                    value={Number(row.total || 0).toFixed(2)}
+                                                                />
+                                                            </td>
+                                                            <td style={{ textAlign: "center" }}>
+                                                                <button
+                                                                    type="button"
+                                                                    className="pl-row-action-btn"
+                                                                    onClick={() => removeTaxRow(index)}
+                                                                    title="Delete row"
+                                                                >
+                                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                                    </svg>
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    ))
+                                                )}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div className="pl-table-footer">
+                                        <button
+                                            type="button"
+                                            className="pl-btn-secondary"
+                                            onClick={addTaxRow}
+                                        >
+                                            + Add Row
+                                        </button>
+                                    </div>
 
-                                    <TermsandCondition
-                                        tcName={form.tc_name}
-                                        onTcNameChange={(val) => handleChange('tc_name', val)}
-                                        tcDetails={tcDetails}
-                                        onTcDetailsChange={setTcDetails}
-                                        termsList={termsList}
-                                        isReadOnly={false}
-                                    />
+                                    <div className="pl-grid-3" style={{ marginTop: "20px" }}>
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Taxes and Charges Added ({currentCurrency})</label>
+                                            <input
+                                                type="text"
+                                                className="pl-input"
+                                                value={`${currentCurrency} ${form.taxes_and_charges_added || '0.00'}`}
+                                                readOnly
+                                                style={{ background: "var(--pl-bg, #f8fafc)" }}
+                                            />
+                                        </div>
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Taxes and Charges Deducted ({currentCurrency})</label>
+                                            <input
+                                                type="text"
+                                                className="pl-input"
+                                                value={`${currentCurrency} ${form.taxes_and_charges_deducted || '0.00'}`}
+                                                readOnly
+                                                style={{ background: "var(--pl-bg, #f8fafc)" }}
+                                            />
+                                        </div>
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Total Taxes and Charges ({currentCurrency})</label>
+                                            <input
+                                                type="text"
+                                                className="pl-input"
+                                                value={`${currentCurrency} ${form.total_taxes_and_charges.toFixed(2)}`}
+                                                readOnly
+                                                style={{ background: "var(--pl-bg, #f8fafc)" }}
+                                            />
+                                        </div>
+                                    </div>
                                 </div>
-                            )}
 
-                            {activeTab === "More Info" && (
-                                <div className="so-card">
-                                    <div className="so-card-header">
-                                        <div className="so-section-badge">9</div>
-                                        <span className="so-card-title">More Info</span>
+                                <div className="pl-section-divider" />
+
+                                {/* 6. Totals */}
+                                <div>
+                                    <div className="pl-section-title">
+                                        <div className="clp-section-number-badge">06</div>
+                                        <span>Totals</span>
                                     </div>
-
-                                    {/* Status Section */}
-                                    <div style={{ marginBottom: "24px" }}>
-                                        <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsOrderStatusOpen(!isOrderStatusOpen)}>
-                                            <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Status</h3>
-                                            {isOrderStatusOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
-                                        </div>
-                                        {isOrderStatusOpen && (
-                                            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                                                <div className="so-fg" style={{ maxWidth: "100%" }}>
-                                                    <label className="so-label">Status <span style={{ color: "#ef4444" }}>*</span></label>
-                                                    <input type="text" className="so-input" value={form.status} onChange={(e) => handleChange("status", e.target.value)} />
-                                                </div>
+                                    <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                                        <div style={{ width: "100%", maxWidth: "440px", display: "flex", flexDirection: "column", gap: "12px" }}>
+                                            <div className="pl-field-group">
+                                                <label className="pl-field-label">Grand Total ({currentCurrency})</label>
+                                                <input
+                                                    type="text"
+                                                    className="pl-input"
+                                                    value={`${currentCurrency} ${form.grand_total.toFixed(2)}`}
+                                                    readOnly
+                                                    style={{ background: "var(--pl-bg, #f8fafc)", fontWeight: 700, fontSize: "14px" }}
+                                                />
                                             </div>
-                                        )}
-                                    </div>
-
-                                    <hr className="so-divider" style={{ margin: "24px 0" }} />
-
-                                    {/* VAT Details Section */}
-                                    <div style={{ marginBottom: "24px" }}>
-                                        <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsVatDetailsOpen(!isVatDetailsOpen)}>
-                                            <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}> {getDoctypeAlias('VAT')} Details </h3>
-                                            {isVatDetailsOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
-                                        </div>
-                                        {isVatDetailsOpen && (
-                                            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
-                                                <div>
-                                                    <div className="so-fg" style={{ marginBottom: '16px' }}>
-                                                        <label className="so-label">Permit Number</label>
-                                                        <input type="text" className="so-input" value={form.permit_number} onChange={(e) => handleChange("permit_number", e.target.value)} />
-                                                    </div>
-                                                    <div className="so-fg" style={{ marginBottom: '16px' }}>
-                                                        <label className="so-label">Reverse Charge Applicable</label>
-                                                        <select className="so-input" value={form.reverse_charge_applicable_vat1} onChange={(e) => handleChange("reverse_charge_applicable_vat1", e.target.value)}>
-                                                            <option value="N">N</option>
-                                                            <option value="Y">Y</option>
-                                                        </select>
-                                                    </div>
-                                                    <div className="so-fg" style={{ marginBottom: '16px' }}>
-                                                        <label className="so-label">Recoverable Standard Rated Expenses (AED)</label>
-                                                        <input type="text" className="so-input" value={form.recoverable_standard_rated_expenses} onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)} />
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Reverse Charge Applicable</label>
-                                                        <select className="so-input" value={form.reverse_charge_applicable_vat2} onChange={(e) => handleChange("reverse_charge_applicable_vat2", e.target.value)}>
-                                                            <option value="N">N</option>
-                                                            <option value="Y">Y</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-                                                <div>
-                                                    <div className="so-fg" style={{ marginBottom: '16px' }}>
-                                                        <label className="so-label">Print Heading</label>
-                                                        <input type="text" className="so-input" value={form.print_heading} onChange={(e) => handleChange("print_heading", e.target.value)} />
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Print Language</label>
-                                                        <input type="text" className="so-input" value={form.print_language} onChange={(e) => handleChange("print_language", e.target.value)} />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <hr className="so-divider" style={{ margin: "24px 0" }} />
-
-                                    {/* Transporter Section */}
-                                    <div style={{ marginBottom: "24px" }}>
-                                        <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsTransporterOpen(!isTransporterOpen)}>
-                                            <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Transporter</h3>
-                                            {isTransporterOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
-                                        </div>
-                                        {isTransporterOpen && (
-                                            <div className="so-two-col" style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                                                <div className="so-fg" style={{ gap: "16px" }}>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Transporter Name</label>
-                                                        <input type="text" className="so-input" value={form.transporter_name} onChange={(e) => handleChange("transporter_name", e.target.value)} />
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Vehicle Date</label>
-                                                        <input type="date" className="so-input" value={form.vehicle_date} onChange={(e) => handleChange("vehicle_date", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} />
-                                                    </div>
-                                                </div>
-                                                <div className="so-fg" style={{ gap: "16px" }}>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Vehicle Number</label>
-                                                        <input type="text" className="so-input" value={form.vehicle_number} onChange={(e) => handleChange("vehicle_number", e.target.value)} />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <hr className="so-divider" style={{ margin: "24px 0" }} />
-
-                                    {/* Additional Info Section */}
-                                    <div>
-                                        <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsAdditionalInfoOpen(!isAdditionalInfoOpen)}>
-                                            <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Additional Info</h3>
-                                            {isAdditionalInfoOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
-                                        </div>
-                                        {isAdditionalInfoOpen && (
-                                            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                                                <div className="so-two-col" style={{ marginBottom: "16px" }}>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Instructions</label>
-                                                        <textarea className="so-input" rows="4" style={{ resize: "vertical" }} value={form.instructions} onChange={(e) => handleChange("instructions", e.target.value)} />
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Remarks</label>
-                                                        <textarea className="so-input" rows="4" style={{ resize: "vertical" }} value={form.remarks} onChange={(e) => handleChange("remarks", e.target.value)} />
-                                                    </div>
-                                                </div>
-                                                <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#334155", cursor: "pointer" }}>
-                                                    <input type="checkbox" checked={form.is_internal_supplier} onChange={(e) => handleChange("is_internal_supplier", e.target.checked)} style={{ width: "16px", height: "16px" }} />
-                                                    Is Internal Supplier
+                                            <div className="pl-checkbox-group">
+                                                <label className="pl-checkbox-label">
+                                                    <input
+                                                        type="checkbox"
+                                                        className="pl-checkbox"
+                                                        checked={form.disable_rounded_total}
+                                                        onChange={(e) => handleChange("disable_rounded_total", e.target.checked)}
+                                                    />
+                                                    <span>Disable Rounded Total</span>
                                                 </label>
                                             </div>
-                                        )}
+                                        </div>
                                     </div>
                                 </div>
-                            )}
-                        </div>
-                    </main>
+
+                                <div className="pl-section-divider" />
+
+                                <div>
+                                    <div className="pl-section-title">
+                                        <div className="clp-section-number-badge">07</div>
+                                        <span>Additional Discount</span>
+                                    </div>
+                                    <div className="pl-grid-2">
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Apply Additional Discount On</label>
+                                            <SearchableSelect
+                                                className="pl-input"
+                                                options={[{ value: 'Grand Total', label: 'Grand Total' }, { value: 'Net Total', label: 'Net Total' }]}
+                                                value={form.apply_additional_discount_on || 'Grand Total'}
+                                                onChange={(val) => handleChange("apply_additional_discount_on", val)}
+                                                placeholder="Apply on..."
+                                            />
+                                        </div>
+                                        <div className="pl-col">
+                                            <div className="pl-field-group">
+                                                <label className="pl-field-label">Additional Discount Percentage</label>
+                                                <input
+                                                    type="number"
+                                                    className="pl-input"
+                                                    value={form.additional_discount_percentage || ""}
+                                                    onChange={(e) => handleChange("additional_discount_percentage", e.target.value)}
+                                                />
+                                            </div>
+                                            <div className="pl-field-group">
+                                                <label className="pl-field-label">Additional Discount Amount ({currentCurrency})</label>
+                                                <input
+                                                    type="number"
+                                                    className="pl-input"
+                                                    value={form.additional_discount_amount || ""}
+                                                    onChange={(e) => handleChange("additional_discount_amount", e.target.value)}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="pl-section-divider" />
+
+                                {/* 8. Raw Materials Consumed Table (Exact Profile Tab Structure & Design) */}
+                                <div>
+                                    <div className="pl-section-title">
+                                        <div className="clp-section-number-badge">08</div>
+                                        <span>Raw Materials Consumed</span>
+                                    </div>
+                                    <div className="pl-table-wrapper">
+                                        <table className="pl-table">
+                                            <thead>
+                                                <tr>
+                                                    <th style={{ width: "36px", textAlign: "center" }}>
+                                                        <input
+                                                            type="checkbox"
+                                                            className="pl-checkbox"
+                                                            checked={consumedItems.length > 0 && selectedConsumedRows.length === consumedItems.length}
+                                                            onChange={(e) => setSelectedConsumedRows(e.target.checked ? consumedItems.map((_, i) => i) : [])}
+                                                        />
+                                                    </th>
+                                                    <th style={{ width: "48px", textAlign: "center" }}>No.</th>
+                                                    <th style={{ minWidth: "160px" }}>Item Code</th>
+                                                    <th style={{ minWidth: "180px" }}>Raw Material Item Code</th>
+                                                    <th style={{ width: "150px", textAlign: "right" }}>Available Qty</th>
+                                                    <th style={{ width: "150px", textAlign: "right" }}>Qty to Be Consumed <span className="req">*</span></th>
+                                                    <th style={{ width: "130px", textAlign: "right" }}>Current Stock</th>
+                                                    <th style={{ width: "42px", textAlign: "center" }}>
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                                                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                                                        </svg>
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {consumedItems.length === 0 ? (
+                                                    <tr>
+                                                        <td colSpan="8">
+                                                            <div className="pl-empty-table">
+                                                                <span style={{ fontSize: "12px", color: "var(--pl-text-muted)" }}>
+                                                                    No consumed items added
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ) : (
+                                                    consumedItems.map((row, index) => (
+                                                        <tr key={row.id || index}>
+                                                            <td style={{ textAlign: "center" }}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    className="pl-checkbox"
+                                                                    checked={selectedConsumedRows.includes(index)}
+                                                                    onChange={() => setSelectedConsumedRows(prev => prev.includes(index) ? prev.filter(i => i !== index) : [...prev, index])}
+                                                                />
+                                                            </td>
+                                                            <td style={{ textAlign: "center", color: "var(--pl-text-muted)", fontWeight: 500 }}>
+                                                                {index + 1}
+                                                            </td>
+                                                            <td>
+                                                                <TableDropdownSelect
+                                                                    value={row.item_code}
+                                                                    placeholder="Item Code"
+                                                                    options={availableItems.map(item => ({
+                                                                        value: item.item_code || item.name || item.id,
+                                                                        label: item.item_code || item.name,
+                                                                        description: item.item_name || item.description
+                                                                    }))}
+                                                                    onChange={(val) => handleConsumedChange(index, "item_code", val)}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <TableDropdownSelect
+                                                                    value={row.raw_material_item_code}
+                                                                    placeholder="Raw Material"
+                                                                    options={availableItems.map(item => ({
+                                                                        value: item.item_code || item.name || item.id,
+                                                                        label: item.item_code || item.name,
+                                                                        description: item.item_name || item.description
+                                                                    }))}
+                                                                    onChange={(val) => handleConsumedChange(index, "raw_material_item_code", val)}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <input
+                                                                    type="number"
+                                                                    step="any"
+                                                                    className="pl-table-input"
+                                                                    style={{ textAlign: "right" }}
+                                                                    placeholder="0"
+                                                                    value={row.available_qty ?? ""}
+                                                                    onChange={(e) => handleConsumedChange(index, "available_qty", e.target.value)}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <input
+                                                                    type="number"
+                                                                    step="any"
+                                                                    className="pl-table-input"
+                                                                    style={{ textAlign: "right" }}
+                                                                    placeholder="0"
+                                                                    value={row.qty_to_be_consumed ?? ""}
+                                                                    onChange={(e) => handleConsumedChange(index, "qty_to_be_consumed", e.target.value)}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <input
+                                                                    type="number"
+                                                                    step="any"
+                                                                    className="pl-table-input"
+                                                                    style={{ textAlign: "right" }}
+                                                                    placeholder="0"
+                                                                    value={row.current_stock ?? ""}
+                                                                    onChange={(e) => handleConsumedChange(index, "current_stock", e.target.value)}
+                                                                />
+                                                            </td>
+                                                            <td style={{ textAlign: "center" }}>
+                                                                <button
+                                                                    type="button"
+                                                                    className="pl-row-action-btn"
+                                                                    onClick={() => removeConsumedRow(index)}
+                                                                    title="Delete row"
+                                                                >
+                                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                                    </svg>
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    ))
+                                                )}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div className="pl-table-footer">
+                                        <button
+                                            type="button"
+                                            className="pl-btn-secondary"
+                                            onClick={addConsumedRow}
+                                        >
+                                            + Add Row
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB 2: ADDRESS & CONTACT */}
+                        {activeTab === "Address & Contact" && (
+                            <div>
+                                <div className="pl-section-title">
+                                    <div className="clp-section-number-badge">01</div>
+                                    <span>Address & Contact</span>
+                                </div>
+                                <div style={{ marginBottom: "16px", fontSize: "12.5px", fontWeight: 600, color: "var(--pl-text-muted)" }}>
+                                    Dynamic Mapped Office Locations
+                                </div>
+                                <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                            </div>
+                        )}
+
+                        {/* TAB 3: TERMS */}
+                        {activeTab === "Terms" && (
+                            <div>
+                                <div className="pl-section-title">
+                                    <div className="clp-section-number-badge">01</div>
+                                    <span>Payment Terms</span>
+                                </div>
+
+                                <div style={{ maxWidth: "420px", marginBottom: "20px" }}>
+                                    <div className="pl-field-group">
+                                        <label className="pl-field-label">Payment Terms Template</label>
+                                        <SearchableSelect
+                                            className="pl-input"
+                                            value={form.payment_terms}
+                                            onChange={(val) => handleChange("payment_terms", val)}
+                                            options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
+                                            placeholder="Select Template..."
+                                            isReadOnly={false}
+                                            onCreateNew={() => navigate("/create-payment-terms-template", {
+                                                state: {
+                                                    returnUrl: location.pathname,
+                                                    preservedForm: form,
+                                                    preservedItems: items,
+                                                    preservedTaxes: taxes
+                                                }
+                                            })}
+                                            createNewText="+ Create a new Template"
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Payment Schedule Table (Exact Profile Tab Structure & Design) */}
+                                <div className="pl-table-wrapper">
+                                    <table className="pl-table">
+                                        <thead>
+                                            <tr>
+                                                <th style={{ width: "36px", textAlign: "center" }}>
+                                                    <input
+                                                        type="checkbox"
+                                                        className="pl-checkbox"
+                                                        checked={payment_schedule.length > 0 && selectedPaymentRows.length === payment_schedule.length}
+                                                        onChange={(e) => setSelectedPaymentRows(e.target.checked ? payment_schedule.map((_, i) => i) : [])}
+                                                    />
+                                                </th>
+                                                <th style={{ width: "48px", textAlign: "center" }}>No.</th>
+                                                <th style={{ minWidth: "180px" }}>Payment Term <span className="req">*</span></th>
+                                                <th style={{ minWidth: "200px" }}>Description</th>
+                                                <th style={{ width: "140px" }}>Due Date</th>
+                                                <th style={{ width: "130px", textAlign: "right" }}>Invoice Portion (%)</th>
+                                                <th style={{ width: "140px", textAlign: "right" }}>Payment Amount{currentCurrency ? ` (${currentCurrency})` : ''}</th>
+                                                <th style={{ width: "42px", textAlign: "center" }}>
+                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                                                    </svg>
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {payment_schedule.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan="8">
+                                                        <div className="pl-empty-table">
+                                                            <span style={{ fontSize: "12px", color: "var(--pl-text-muted)" }}>
+                                                                No payment schedule rows added
+                                                            </span>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                payment_schedule.map((row, index) => (
+                                                    <tr key={row.id || index}>
+                                                        <td style={{ textAlign: "center" }}>
+                                                            <input
+                                                                type="checkbox"
+                                                                className="pl-checkbox"
+                                                                checked={selectedPaymentRows.includes(index)}
+                                                                onChange={() => setSelectedPaymentRows(prev => prev.includes(index) ? prev.filter(i => i !== index) : [...prev, index])}
+                                                            />
+                                                        </td>
+                                                        <td style={{ textAlign: "center", color: "var(--pl-text-muted)", fontWeight: 500 }}>
+                                                            {index + 1}
+                                                        </td>
+                                                        <td>
+                                                            <TableDropdownSelect
+                                                                value={row.payment_term}
+                                                                placeholder="Select Term..."
+                                                                options={paymentTermsList.map(term => ({
+                                                                    value: term.term_name || term.name || term.id,
+                                                                    label: term.term_name || term.name || term.id,
+                                                                    description: term.description || ""
+                                                                }))}
+                                                                onChange={(val) => handlePaymentRowChange(index, "payment_term", val)}
+                                                                onCreateNew={() => navigate("/create-payment-terms")}
+                                                                createNewText=" Create a new Payment Term"
+                                                            />
+                                                        </td>
+                                                        <td>
+                                                            <input
+                                                                type="text"
+                                                                className="pl-table-input"
+                                                                placeholder="Description"
+                                                                value={row.description || ""}
+                                                                onChange={(e) => handlePaymentRowChange(index, "description", e.target.value)}
+                                                            />
+                                                        </td>
+                                                        <td>
+                                                            <input
+                                                                type="date"
+                                                                className="pl-table-input"
+                                                                value={row.due_date || ""}
+                                                                onChange={(e) => handlePaymentRowChange(index, "due_date", e.target.value)}
+                                                                onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                                                            />
+                                                        </td>
+                                                        <td>
+                                                            <input
+                                                                type="number"
+                                                                step="any"
+                                                                className="pl-table-input"
+                                                                style={{ textAlign: "right" }}
+                                                                placeholder="0"
+                                                                value={row.invoice_portion ?? ""}
+                                                                onChange={(e) => handlePaymentRowChange(index, "invoice_portion", e.target.value)}
+                                                            />
+                                                        </td>
+                                                        <td>
+                                                            <input
+                                                                type="number"
+                                                                step="any"
+                                                                className="pl-table-input"
+                                                                style={{ textAlign: "right" }}
+                                                                placeholder="0.00"
+                                                                value={row.payment_amount ?? ""}
+                                                                onChange={(e) => handlePaymentRowChange(index, "payment_amount", e.target.value)}
+                                                            />
+                                                        </td>
+                                                        <td style={{ textAlign: "center" }}>
+                                                            <button
+                                                                type="button"
+                                                                className="pl-row-action-btn"
+                                                                onClick={() => removePaymentRow(index)}
+                                                                title="Delete row"
+                                                            >
+                                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                                </svg>
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                ))
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div className="pl-table-footer">
+                                    <button
+                                        type="button"
+                                        className="pl-btn-secondary"
+                                        onClick={addPaymentRow}
+                                    >
+                                        + Add Row
+                                    </button>
+                                </div>
+
+                                <div className="pl-section-divider" />
+
+                                <div className="pl-section-title">
+                                    <div className="clp-section-number-badge">02</div>
+                                    <span>Terms and Conditions</span>
+                                </div>
+                                <TermsandCondition
+                                    tcName={form.tc_name}
+                                    onTcNameChange={(val) => handleChange('tc_name', val)}
+                                    tcDetails={tcDetails}
+                                    onTcDetailsChange={setTcDetails}
+                                    termsList={termsList}
+                                    isReadOnly={false}
+                                />
+                            </div>
+                        )}
+
+                        {/* TAB 4: MORE INFO */}
+                        {activeTab === "More Info" && (
+                            <div>
+                                <div>
+                                    <div className="pl-section-title">
+                                        <div className="clp-section-number-badge">01</div>
+                                        <span>Status</span>
+                                    </div>
+                                    <div className="pl-grid-2" style={{ marginBottom: "16px" }}>
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Status <span className="req">*</span></label>
+                                            <input
+                                                type="text"
+                                                className="pl-input"
+                                                value={form.status}
+                                                onChange={(e) => handleChange("status", e.target.value)}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="pl-section-divider" />
+
+                                {/* VAT Details Section */}
+                                <div>
+                                    <div className="pl-section-title">
+                                        <div className="clp-section-number-badge">02</div>
+                                        <span>{getDoctypeAlias('VAT')} Details</span>
+                                    </div>
+                                    <div className="pl-grid-2" style={{ marginBottom: "16px" }}>
+                                        <div className="pl-col">
+                                            <div className="pl-field-group">
+                                                <label className="pl-field-label">Permit Number</label>
+                                                <input
+                                                    type="text"
+                                                    className="pl-input"
+                                                    value={form.permit_number}
+                                                    onChange={(e) => handleChange("permit_number", e.target.value)}
+                                                />
+                                            </div>
+                                            <div className="pl-field-group">
+                                                <label className="pl-field-label">Reverse Charge Applicable</label>
+                                                <select
+                                                    className="pl-select"
+                                                    value={form.reverse_charge_applicable_vat1}
+                                                    onChange={(e) => handleChange("reverse_charge_applicable_vat1", e.target.value)}
+                                                >
+                                                    <option value="N">N</option>
+                                                    <option value="Y">Y</option>
+                                                </select>
+                                            </div>
+                                            <div className="pl-field-group">
+                                                <label className="pl-field-label">Recoverable Standard Rated Expenses (AED)</label>
+                                                <input
+                                                    type="text"
+                                                    className="pl-input"
+                                                    value={form.recoverable_standard_rated_expenses}
+                                                    onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)}
+                                                />
+                                            </div>
+                                            <div className="pl-field-group">
+                                                <label className="pl-field-label">Reverse Charge Applicable</label>
+                                                <select
+                                                    className="pl-select"
+                                                    value={form.reverse_charge_applicable_vat2}
+                                                    onChange={(e) => handleChange("reverse_charge_applicable_vat2", e.target.value)}
+                                                >
+                                                    <option value="N">N</option>
+                                                    <option value="Y">Y</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div className="pl-col">
+                                            <div className="pl-field-group">
+                                                <label className="pl-field-label">Print Heading</label>
+                                                <input
+                                                    type="text"
+                                                    className="pl-input"
+                                                    value={form.print_heading}
+                                                    onChange={(e) => handleChange("print_heading", e.target.value)}
+                                                />
+                                            </div>
+                                            <div className="pl-field-group">
+                                                <label className="pl-field-label">Print Language</label>
+                                                <input
+                                                    type="text"
+                                                    className="pl-input"
+                                                    value={form.print_language}
+                                                    onChange={(e) => handleChange("print_language", e.target.value)}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="pl-section-divider" />
+
+                                {/* Transporter Section */}
+                                <div>
+                                    <div className="pl-section-title">
+                                        <div className="clp-section-number-badge">03</div>
+                                        <span>Transporter</span>
+                                    </div>
+                                    <div className="pl-grid-2" style={{ marginBottom: "16px" }}>
+                                        <div className="pl-col">
+                                            <div className="pl-field-group">
+                                                <label className="pl-field-label">Transporter Name</label>
+                                                <input
+                                                    type="text"
+                                                    className="pl-input"
+                                                    value={form.transporter_name}
+                                                    onChange={(e) => handleChange("transporter_name", e.target.value)}
+                                                />
+                                            </div>
+                                            <div className="pl-field-group">
+                                                <label className="pl-field-label">Vehicle Date</label>
+                                                <input
+                                                    type="date"
+                                                    className="pl-input"
+                                                    value={form.vehicle_date}
+                                                    onChange={(e) => handleChange("vehicle_date", e.target.value)}
+                                                    onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                                                />
+                                            </div>
+                                        </div>
+                                        <div className="pl-col">
+                                            <div className="pl-field-group">
+                                                <label className="pl-field-label">Vehicle Number</label>
+                                                <input
+                                                    type="text"
+                                                    className="pl-input"
+                                                    value={form.vehicle_number}
+                                                    onChange={(e) => handleChange("vehicle_number", e.target.value)}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="pl-section-divider" />
+
+                                {/* Additional Info Section */}
+                                <div>
+                                    <div className="pl-section-title">
+                                        <div className="clp-section-number-badge">04</div>
+                                        <span>Additional Info</span>
+                                    </div>
+                                    <div className="pl-grid-2" style={{ marginBottom: "16px" }}>
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Instructions</label>
+                                            <textarea
+                                                className="pl-textarea"
+                                                rows={4}
+                                                value={form.instructions}
+                                                onChange={(e) => handleChange("instructions", e.target.value)}
+                                                placeholder="Enter instructions..."
+                                            />
+                                        </div>
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Remarks</label>
+                                            <textarea
+                                                className="pl-textarea"
+                                                rows={4}
+                                                value={form.remarks}
+                                                onChange={(e) => handleChange("remarks", e.target.value)}
+                                                placeholder="Enter remarks..."
+                                            />
+                                        </div>
+                                        <div className="pl-checkbox-group">
+                                            <label className="pl-checkbox-label">
+                                                <input
+                                                    type="checkbox"
+                                                    className="pl-checkbox"
+                                                    checked={form.is_internal_supplier}
+                                                    onChange={(e) => handleChange("is_internal_supplier", e.target.checked)}
+                                                />
+                                                <span>Is Internal Supplier</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 {showSupplierModal && (
@@ -1540,14 +3582,9 @@ const CreatePurchaseReceipt = () => {
                         }}
                     />
                 )}
-
             </div>
         </>
     );
 };
 
 export default CreatePurchaseReceipt;
-
-
-
-

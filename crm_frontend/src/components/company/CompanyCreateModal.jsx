@@ -1,6 +1,6 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import { useState, useEffect, useRef } from "react";
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   X,
   Building2,
@@ -27,6 +27,853 @@ const INITIAL_FORM = {
   registration_details: "", allow_lead_distribution: false, lead_distribution_type: ""
 };
 
+const css = `
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  /* ================================================================
+     THEME TOKENS: LIGHT THEME (DEFAULT)
+     ================================================================ */
+  .pl-form-shell {
+    --pl-bg: #f8fafc;
+    --pl-header-bg: #ffffff;
+    --pl-header-border: #e2e8f0;
+    --pl-card-bg: #ffffff;
+    --pl-card-border: #e2e8f0;
+    --pl-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    --pl-card-title-color: #0f172a;
+    --pl-text: #0f172a;
+    --pl-text-muted: #64748b;
+    --pl-field-label: #475569;
+    --pl-input-bg: #ffffff;
+    --pl-input-border: #cbd5e1;
+    --pl-input-text: #0f172a;
+    --pl-scrollbar-thumb: #cbd5e1;
+
+    background: var(--pl-bg);
+    min-height: calc(100vh - 72px);
+    display: flex;
+    flex-direction: column;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--pl-text);
+    font-size: 13.5px;
+  }
+
+  /* ================================================================
+     THEME TOKENS: DARK THEME
+     ================================================================ */
+  html[data-theme="dark"] .pl-form-shell,
+  [data-theme="dark"] .pl-form-shell {
+    --pl-bg: #0b0f19;
+    --pl-header-bg: #111726;
+    --pl-header-border: #1e293b;
+    --pl-card-bg: #111726;
+    --pl-card-border: #1e293b;
+    --pl-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    --pl-card-title-color: #ffffff;
+    --pl-text: #f1f5f9;
+    --pl-text-muted: #94a3b8;
+    --pl-field-label: #94a3b8;
+    --pl-input-bg: #0b0e17;
+    --pl-input-border: #263445;
+    --pl-input-text: #ffffff;
+    --pl-scrollbar-thumb: #334155;
+  }
+
+  /* Header (Matching CountryCreateForm & CreatePickList) */
+  .pl-form-shell .clp-header,
+  .pl-form-shell .pl-header {
+    height: 48px !important;
+    min-height: 48px !important;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0 24px;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-shrink: 0;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+  }
+  html[data-theme="dark"] .pl-form-shell .clp-header,
+  [data-theme="dark"] .pl-form-shell .clp-header,
+  html[data-theme="dark"] .pl-form-shell .pl-header,
+  [data-theme="dark"] .pl-form-shell .pl-header {
+    background: #0D141D;
+    border-color: #263445;
+  }
+
+  .pl-form-shell .clp-header-left,
+  .pl-form-shell .pl-header-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    width: auto !important;
+  }
+
+  .uiverse-back-btn {
+    position: relative;
+    height: 28px !important;
+    min-height: 28px !important;
+    width: 94px !important;
+    min-width: 94px !important;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    padding-right: 10px !important;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+  }
+  .uiverse-back-btn:hover {
+    border-color: #2563eb;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+  }
+  .uiverse-back-btn .green-box,
+  .uiverse-back-btn .back-arrow-box {
+    position: absolute;
+    left: 2.5px;
+    top: 2.5px;
+    height: 21px;
+    width: 21px;
+    background: #2563eb;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 4.5px;
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 1;
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+  .uiverse-back-btn:hover .green-box,
+  .uiverse-back-btn:hover .back-arrow-box {
+    width: calc(100% - 5px);
+    background: #2563eb;
+  }
+  .uiverse-back-btn .back-arrow-icon {
+    width: 11px;
+    height: 11px;
+    fill: #ffffff;
+    stroke: none;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn .btn-label {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: #1e293b;
+    z-index: 10;
+    transition: color 0.3s ease;
+    user-select: none;
+    position: relative;
+    pointer-events: none;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap !important;
+    display: inline-block !important;
+    line-height: 1 !important;
+  }
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] .uiverse-back-btn,
+  [data-theme="dark"] .uiverse-back-btn {
+    background: #111A24;
+    border-color: #263445;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover,
+  [data-theme="dark"] .uiverse-back-btn:hover {
+    border-color: #00A878;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25);
+  }
+  html[data-theme="dark"] .uiverse-back-btn .green-box,
+  [data-theme="dark"] .uiverse-back-btn .green-box,
+  html[data-theme="dark"] .uiverse-back-btn .back-arrow-box,
+  [data-theme="dark"] .uiverse-back-btn .back-arrow-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  html[data-theme="dark"] .uiverse-back-btn:hover .back-arrow-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .back-arrow-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn .btn-label,
+  [data-theme="dark"] .uiverse-back-btn .btn-label {
+    color: #CBD5E1;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .btn-label,
+  [data-theme="dark"] .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+
+  .clp-title-row, .pl-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .clp-title, .pl-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: 'DM Sans', sans-serif;
+  }
+  html[data-theme="dark"] .clp-title,
+  [data-theme="dark"] .clp-title,
+  html[data-theme="dark"] .pl-title,
+  [data-theme="dark"] .pl-title {
+    color: #ffffff;
+  }
+
+  .clp-status-pill, .pl-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 9999px;
+    font-size: 9.5px;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .clp-status-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #10b981;
+    flex-shrink: 0;
+  }
+  .clp-status-dot.not-saved {
+    background: #f59e0b;
+  }
+  html[data-theme="dark"] .clp-status-pill,
+  [data-theme="dark"] .clp-status-pill,
+  html[data-theme="dark"] .pl-status-pill,
+  [data-theme="dark"] .pl-status-pill {
+    background: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
+  }
+
+  .pl-form-shell .clp-header-actions,
+  .pl-form-shell .pl-header-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+    width: auto !important;
+    margin-left: auto !important;
+  }
+
+  /* 3D Primary Button */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    position: relative;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.5);
+    box-shadow: -0.1em -0.1em 0.1em -0.05em rgba(5, 5, 5, 0.18), 0.025em 0.025em 0.05em 0 rgba(5, 5, 5, 0.08);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%);
+    filter: blur(0.0125em);
+    opacity: 0.15;
+    mix-blend-mode: multiply;
+  }
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+    box-shadow: 0 0.04em 0.04em -0.01em rgba(5, 5, 5, 0.7), 0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.35), 0.1em 0.2em 0.08em -0.01em rgba(5, 5, 5, 0.18);
+  }
+  .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25);
+  }
+  .primary-btn-3d .button-inner {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 11px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    background-image: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 6px);
+  }
+  .primary-btn-3d:hover .button-inner {
+    clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 6px);
+  }
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+    font-size: 11px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap !important;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
+  }
+  .primary-btn-3d:hover .button-inner span {
+    transform: scale(0.975);
+  }
+  .primary-btn-3d:active .button-inner {
+    transform: scale(0.975);
+  }
+
+  .clp-save-btn-compact .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+  }
+  .clp-save-btn-compact .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    font-weight: 600 !important;
+  }
+
+  /* Blue 3D in Light Mode */
+  html[data-theme="light"] .clp-save-btn-compact,
+  [data-theme="light"] .clp-save-btn-compact,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact {
+    background-color: rgba(37, 99, 235, 0.25) !important;
+    box-shadow: -0.08em -0.08em 0.08em -0.04em rgba(37, 99, 235, 0.2), 0.025em 0.025em 0.05em 0 rgba(15, 23, 42, 0.12) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-outer,
+  [data-theme="light"] .clp-save-btn-compact .button-outer,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-outer {
+    box-shadow: 0 0.03em 0.03em -0.01em rgba(30, 58, 138, 0.35), 0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.25), 0.08em 0.15em 0.08em -0.01em rgba(37, 99, 235, 0.15) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact:hover .button-outer,
+  [data-theme="light"] .clp-save-btn-compact:hover .button-outer,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.6), 0 0 0 0 rgba(30, 58, 138, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner,
+  [data-theme="light"] .clp-save-btn-compact .button-inner,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow: 0 1px 4px rgba(37, 99, 235, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 1px rgba(15, 23, 42, 0.18) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner span,
+  [data-theme="light"] .clp-save-btn-compact .button-inner span,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important;
+    font-weight: 600 !important;
+  }
+
+  /* Form Body & Unified Container */
+  .pl-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+  }
+  .pl-body::-webkit-scrollbar { width: 6px; }
+  .pl-body::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
+
+  .pl-form-container {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    box-shadow: var(--pl-card-shadow);
+  }
+
+  .card-header,
+  .pl-section-header {
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-header-left,
+  .pl-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pl-section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    margin: 0 0 16px 0;
+    font-family: 'DM Sans', sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  .card-header-left .pl-section-title,
+  .pl-section-header-left .pl-section-title {
+    margin: 0 !important;
+  }
+
+  .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #eff6ff !important;
+    color: #2563eb !important;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(37, 99, 235, 0.25) !important;
+    flex-shrink: 0;
+  }
+
+  [data-theme="dark"] .clp-section-number-badge,
+  html[data-theme="dark"] .clp-section-number-badge {
+    background: rgba(0, 168, 120, 0.15) !important;
+    color: #34d399 !important;
+    border: 1px solid rgba(0, 168, 120, 0.3) !important;
+  }
+
+  .pl-section-divider {
+    border-top: 1px solid var(--pl-card-border);
+    margin: 22px 0;
+  }
+
+  .pl-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 36px;
+    row-gap: 16px;
+  }
+
+  @media (max-width: 768px) {
+    .pl-grid-2 { grid-template-columns: 1fr !important; column-gap: 0 !important; }
+    .pl-body { padding: 14px; }
+    .pl-form-container { padding: 16px 14px; }
+  }
+
+  .pl-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .pl-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .pl-field-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--pl-field-label);
+  }
+  .pl-field-label .req {
+    color: #ef4444;
+    margin-left: 2px;
+  }
+
+  .pl-input, .pl-select, .pl-textarea {
+    background: var(--pl-input-bg);
+    border: 1px solid var(--pl-input-border);
+    border-radius: 7px;
+    padding: 0 10px;
+    color: var(--pl-input-text);
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+  }
+  .pl-input, .pl-select {
+    height: 32px;
+  }
+  .pl-textarea {
+    padding: 8px 10px;
+    resize: vertical;
+    min-height: 84px;
+    line-height: 1.5;
+  }
+
+  /* Focus Glow: Green in Dark Theme, Blue in Light Theme */
+  .pl-input:focus,
+  .pl-select:focus,
+  .pl-textarea:focus,
+  html[data-theme="dark"] .pl-input:focus,
+  html[data-theme="dark"] .pl-select:focus,
+  html[data-theme="dark"] .pl-textarea:focus,
+  [data-theme="dark"] .pl-input:focus,
+  [data-theme="dark"] .pl-select:focus,
+  [data-theme="dark"] .pl-textarea:focus,
+  html:not([data-theme="light"]) .pl-input:focus,
+  html:not([data-theme="light"]) .pl-select:focus,
+  html:not([data-theme="light"]) .pl-textarea:focus,
+  :root:not([data-theme="light"]) .pl-input:focus,
+  :root:not([data-theme="light"]) .pl-select:focus,
+  :root:not([data-theme="light"]) .pl-textarea:focus {
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.25) !important;
+    outline: none !important;
+  }
+
+  html[data-theme="light"] .pl-input:focus,
+  html[data-theme="light"] .pl-select:focus,
+  html[data-theme="light"] .pl-textarea:focus,
+  [data-theme="light"] .pl-input:focus,
+  [data-theme="light"] .pl-select:focus,
+  [data-theme="light"] .pl-textarea:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+    outline: none !important;
+  }
+  .pl-select option { background: var(--pl-input-bg); color: var(--pl-input-text); }
+
+  .pl-field-hint {
+    font-size: 11px;
+    color: var(--pl-text-muted);
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+
+  /* Checkbox styling */
+  .pl-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+    margin-top: 4px;
+  }
+  .pl-checkbox-input {
+    width: 16px;
+    height: 16px;
+    accent-color: #2563eb;
+    cursor: pointer;
+    margin: 0;
+  }
+  html[data-theme="dark"] .pl-checkbox-input,
+  [data-theme="dark"] .pl-checkbox-input,
+  html:not([data-theme="light"]) .pl-checkbox-input,
+  :root:not([data-theme="light"]) .pl-checkbox-input {
+    accent-color: #00A878 !important;
+  }
+  html[data-theme="light"] .pl-checkbox-input,
+  [data-theme="light"] .pl-checkbox-input {
+    accent-color: #2563eb !important;
+  }
+  .pl-checkbox-text {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--pl-text);
+  }
+
+  /* Dropdown sub-actions and item styling */
+  .pl-dropdown-create-btn {
+    padding: 8px 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #2563eb;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .pl-dropdown-create-btn:hover {
+    background: rgba(37, 99, 235, 0.06);
+  }
+  html[data-theme="dark"] .pl-dropdown-create-btn,
+  [data-theme="dark"] .pl-dropdown-create-btn,
+  html:not([data-theme="light"]) .pl-dropdown-create-btn,
+  :root:not([data-theme="light"]) .pl-dropdown-create-btn {
+    color: #00A878 !important;
+  }
+  html[data-theme="dark"] .pl-dropdown-create-btn:hover,
+  [data-theme="dark"] .pl-dropdown-create-btn:hover,
+  html:not([data-theme="light"]) .pl-dropdown-create-btn:hover,
+  :root:not([data-theme="light"]) .pl-dropdown-create-btn:hover {
+    background: rgba(0, 168, 120, 0.08) !important;
+  }
+  html[data-theme="light"] .pl-dropdown-create-btn,
+  [data-theme="light"] .pl-dropdown-create-btn {
+    color: #2563eb !important;
+  }
+  html[data-theme="light"] .pl-dropdown-create-btn:hover,
+  [data-theme="light"] .pl-dropdown-create-btn:hover {
+    background: rgba(37, 99, 235, 0.06) !important;
+  }
+
+  .pl-dropdown-item {
+    padding: 8px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--pl-text);
+    transition: background-color 0.12s;
+  }
+  .pl-dropdown-item:hover {
+    background: rgba(0, 0, 0, 0.04);
+  }
+  html[data-theme="dark"] .pl-dropdown-item:hover,
+  [data-theme="dark"] .pl-dropdown-item:hover {
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .pl-dropdown-item.is-selected {
+    color: #2563eb;
+    font-weight: 600;
+    background: rgba(37, 99, 235, 0.08);
+  }
+  html[data-theme="dark"] .pl-dropdown-item.is-selected,
+  [data-theme="dark"] .pl-dropdown-item.is-selected,
+  html:not([data-theme="light"]) .pl-dropdown-item.is-selected,
+  :root:not([data-theme="light"]) .pl-dropdown-item.is-selected {
+    color: #00A878 !important;
+    background: rgba(0, 168, 120, 0.08) !important;
+  }
+  html[data-theme="light"] .pl-dropdown-item.is-selected,
+  [data-theme="light"] .pl-dropdown-item.is-selected {
+    color: #2563eb !important;
+    background: rgba(37, 99, 235, 0.08) !important;
+  }
+
+  .pl-accent-link {
+    font-weight: 600;
+    color: #2563eb;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .pl-accent-link:hover {
+    text-decoration: underline;
+  }
+  html[data-theme="dark"] .pl-accent-link,
+  [data-theme="dark"] .pl-accent-link,
+  html:not([data-theme="light"]) .pl-accent-link,
+  :root:not([data-theme="light"]) .pl-accent-link {
+    color: #00A878 !important;
+  }
+  html[data-theme="light"] .pl-accent-link,
+  [data-theme="light"] .pl-accent-link {
+    color: #2563eb !important;
+  }
+
+  /* Modal Overlay when rendered as modal */
+  .company-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+    animation: fadeIn 0.18s ease-out;
+  }
+  .company-modal-container {
+    width: 100%;
+    max-width: 1040px;
+    max-height: 92vh;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .company-modal-container .pl-form-shell {
+    min-height: auto;
+    max-height: 92vh;
+  }
+
+  .company-sub-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1100;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Responsive Header Single Line */
+  @media (max-width: 768px) {
+    .pl-form-shell .clp-header,
+    .pl-form-shell .pl-header {
+      height: 48px !important;
+      min-height: 48px !important;
+      padding: 0 12px !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+    }
+    .pl-form-shell .clp-header-left,
+    .pl-form-shell .pl-header-left {
+      width: auto !important;
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      gap: 8px !important;
+      justify-content: flex-start !important;
+    }
+    .pl-form-shell .clp-title-row,
+    .pl-form-shell .pl-title-row {
+      width: auto !important;
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      gap: 6px !important;
+    }
+    .pl-form-shell .uiverse-back-btn {
+      width: 82px !important;
+      min-width: 82px !important;
+      height: 28px !important;
+      padding-right: 8px !important;
+    }
+    .pl-form-shell .uiverse-back-btn .btn-label {
+      font-size: 10px !important;
+    }
+    .pl-form-shell .clp-title,
+    .pl-form-shell .pl-title {
+      font-size: 13px !important;
+      max-width: 140px !important;
+    }
+    .pl-form-shell .clp-status-pill,
+    .pl-form-shell .pl-status-pill {
+      padding: 2px 5px !important;
+      font-size: 8.5px !important;
+      gap: 4px !important;
+    }
+    .pl-form-shell .clp-header-actions,
+    .pl-form-shell .pl-header-actions {
+      width: auto !important;
+      justify-content: flex-end !important;
+      flex-shrink: 0 !important;
+      margin-left: auto !important;
+    }
+    .pl-form-shell .primary-btn-3d {
+      flex: none !important;
+      width: auto !important;
+    }
+    .pl-form-shell .clp-save-btn-compact .button-inner {
+      height: 27px !important;
+      min-height: 27px !important;
+      padding: 0 9px !important;
+    }
+    .pl-form-shell .clp-save-btn-compact .button-inner span {
+      font-size: 10.5px !important;
+      gap: 4px !important;
+    }
+  }
+
+  @media (max-width: 440px) {
+    .pl-form-shell .clp-header,
+    .pl-form-shell .pl-header {
+      padding: 0 8px !important;
+      gap: 6px !important;
+    }
+    .pl-form-shell .clp-header-left,
+    .pl-form-shell .pl-header-left {
+      gap: 6px !important;
+    }
+    .pl-form-shell .clp-title-row,
+    .pl-form-shell .pl-title-row {
+      gap: 5px !important;
+    }
+    .pl-form-shell .uiverse-back-btn {
+      width: 78px !important;
+      min-width: 78px !important;
+      height: 27px !important;
+      padding-right: 6px !important;
+    }
+    .pl-form-shell .clp-title,
+    .pl-form-shell .pl-title {
+      font-size: 12.5px !important;
+      max-width: 105px !important;
+    }
+    .pl-form-shell .clp-status-pill,
+    .pl-form-shell .pl-status-pill {
+      padding: 2px 4px !important;
+      font-size: 8px !important;
+    }
+    .pl-form-shell .clp-save-btn-compact .button-inner {
+      padding: 0 8px !important;
+    }
+    .pl-form-shell .clp-save-btn-compact .button-inner span {
+      font-size: 10px !important;
+    }
+  }
+`;
+
 // --- ADVANCED SEARCH MODAL ---
 function AdvancedSearchModal({ title, options, onSelect, onClose }) {
   const [pattern, setPattern] = useState("");
@@ -46,98 +893,102 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
 
   return (
     <div className="company-sub-modal-overlay" onClick={onClose}>
-      <div onClick={e => e.stopPropagation()} style={{
-        background: "white", borderRadius: 20, width: 600,
-        maxWidth: "90vw", maxHeight: "80vh", overflow: "hidden",
-        display: "flex", flexDirection: "column",
-        boxShadow: "0 25px 50px rgba(0,0,0,0.25)"
-      }}>
+      <div
+        onClick={e => e.stopPropagation()}
+        style={{
+          background: "var(--pl-card-bg)",
+          color: "var(--pl-text)",
+          border: "1px solid var(--pl-card-border)",
+          borderRadius: 14,
+          width: 580,
+          maxWidth: "92vw",
+          maxHeight: "80vh",
+          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column",
+          boxShadow: "0 25px 50px rgba(0,0,0,0.35)"
+        }}
+      >
         <div style={{
-          display: "flex", justifyContent: "space-between", alignItems: "center",
-          padding: "20px 24px", borderBottom: "1px solid #e2e8f0"
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "16px 20px",
+          borderBottom: "1px solid var(--pl-card-border)"
         }}>
-          <h4 style={{ margin: 0, fontFamily: "Sora, sans-serif", fontSize: 18, fontWeight: 600 }}>
+          <h4 style={{ margin: 0, fontFamily: "DM Sans, sans-serif", fontSize: 16, fontWeight: 700 }}>
             Advanced Search — {title}
           </h4>
-          <button onClick={onClose} style={{
-            background: "none", border: "none",
-            fontSize: 24, cursor: "pointer", color: "#64748b",
-            padding: "4px 8px", borderRadius: "8px"
-          }}
-            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
-            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+          <button
+            onClick={onClose}
+            style={{
+              background: "transparent",
+              border: "none",
+              color: "var(--pl-text-muted)",
+              cursor: "pointer",
+              padding: "4px"
+            }}
           >
-            —
+            <X size={18} />
           </button>
         </div>
-        <div style={{ padding: 24, flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-          <div style={{ marginBottom: 16 }}>
-            <label style={{
-              fontSize: 12, fontWeight: 600, color: "#475569",
-              textTransform: "uppercase", letterSpacing: "0.5px", display: "block", marginBottom: 8
-            }}>
-              Search Pattern (use % for wildcard)
-            </label>
+
+        <div style={{ padding: "16px 20px", flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+          <div style={{ marginBottom: 12 }}>
             <input
-              autoFocus
               type="text"
-              className="company-input"
+              className="pl-input"
+              placeholder='e.g., %tech%, %corp, or term'
               value={pattern}
               onChange={e => setPattern(e.target.value)}
-              placeholder="Examples: Tech%, %Corp, %Solutions%"
-              style={{ width: "100%" }}
+              autoFocus
             />
-            <div style={{ fontSize: 11, color: "#9ca3af", marginTop: 6 }}>
+            <div style={{ fontSize: 11, color: "var(--pl-text-muted)", marginTop: 6 }}>
               Tip: % = wildcard. Tech% = starts with, %Corp = ends with, %Sol% = contains
             </div>
           </div>
+
           <div style={{
-            flex: 1, overflowY: "auto", border: "1px solid #e2e8f0",
-            borderRadius: 12, marginBottom: 16
+            flex: 1,
+            overflowY: "auto",
+            border: "1px solid var(--pl-card-border)",
+            borderRadius: 8,
+            marginBottom: 16
           }}>
             {filtered.length > 0 ? filtered.map(opt => (
-              <div key={opt} onClick={() => { onSelect(opt); onClose(); }}
+              <div
+                key={opt}
+                onClick={() => { onSelect(opt); onClose(); }}
                 style={{
-                  padding: "12px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9",
-                  fontSize: 14, transition: "background 0.15s"
+                  padding: "10px 14px",
+                  cursor: "pointer",
+                  borderBottom: "1px solid var(--pl-card-border)",
+                  fontSize: 13,
+                  transition: "background 0.15s"
                 }}
-                onMouseEnter={e => e.currentTarget.style.background = "#f8fafc"}
-                onMouseLeave={e => e.currentTarget.style.background = "white"}
+                onMouseEnter={e => e.currentTarget.style.background = "rgba(0, 168, 120, 0.08)"}
+                onMouseLeave={e => e.currentTarget.style.background = "transparent"}
               >
                 {opt}
               </div>
             )) : (
-              <div style={{ padding: 40, textAlign: "center", color: "#9ca3af" }}>
+              <div style={{ padding: 30, textAlign: "center", color: "var(--pl-text-muted)", fontSize: 12 }}>
                 No results found
               </div>
             )}
           </div>
-          <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
+
+          <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
             <button
               onClick={onClose}
               style={{
-                padding: "10px 24px",
-                borderRadius: "10px",
-                fontSize: "14px",
+                padding: "6px 16px",
+                borderRadius: "6px",
+                fontSize: "12px",
                 fontWeight: 600,
-                background: "white",
-                border: "1.5px solid #e2e8f0",
-                color: "#475569",
-                cursor: "pointer"
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              onClick={onClose}
-              style={{
-                padding: "10px 24px",
-                borderRadius: "10px",
-                fontSize: "14px",
-                fontWeight: 600,
-                background: "#099268",
-                color: "white",
-                border: "none",
+                background: "var(--pl-input-bg)",
+                border: "1px solid var(--pl-input-border)",
+                color: "var(--pl-text)",
                 cursor: "pointer"
               }}
             >
@@ -150,7 +1001,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
   );
 }
 
-// --- SEARCHABLE SELECT SUB-COMPONENT ---
+// --- TYPEABLE SEARCHABLE SELECT SUB-COMPONENT ---
 function SearchableSelect({
   options = [],
   value,
@@ -163,146 +1014,194 @@ function SearchableSelect({
   canNavigate = false,
   loading = false,
   label = "",
-  required = false
+  required = false,
+  disabled = false
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [inputValue, setInputValue] = useState(value != null ? String(value) : "");
   const dropdownRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Close dropdown when clicking outside
+  useEffect(() => {
+    setInputValue(value != null ? String(value) : "");
+  }, [value]);
+
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target) &&
-        inputRef.current &&
-        !inputRef.current.contains(event.target)
-      ) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsOpen(false);
-        setSearchTerm("");
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const displayValue = value || searchTerm;
-
-  const filteredOptions = (options || []).filter(opt => {
+  const safeOptions = Array.isArray(options) ? options : [];
+  const filteredOptions = safeOptions.filter(opt => {
     if (!opt) return false;
-    return opt.toString().toLowerCase().includes((searchTerm || "").toLowerCase());
+    const str = typeof opt === "string" ? opt : (opt.label || opt.value || "");
+    return str.toLowerCase().includes(String(inputValue || "").toLowerCase());
   });
 
+  const handleInputChange = (e) => {
+    const val = e.target.value;
+    setInputValue(val);
+    onChange(val);
+    if (!isOpen) setIsOpen(true);
+  };
+
+  const handleSelectOption = (opt) => {
+    const optValue = typeof opt === "string" ? opt : (opt.value ?? opt.label ?? "");
+    setInputValue(optValue);
+    onChange(optValue);
+    setIsOpen(false);
+  };
+
   return (
-    <div className="company-group" style={{ position: "relative" }}>
+    <div className="pl-field-group">
       {label && (
-        <label className={`company-label ${required ? "company-label-required" : ""}`}>
-          {label}
+        <label className="pl-field-label">
+          {label} {required && <span className="req">*</span>}
         </label>
       )}
-      <div style={{ display: "flex", gap: "8px", alignItems: "center", width: "100%" }}>
-        <div style={{ flex: 1, position: "relative" }}>
-          <input
-            ref={inputRef}
-            type="text"
-            className="company-input"
-            value={displayValue}
-            onClick={() => !loading && setIsOpen(true)}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              onChange(e.target.value);
-              setIsOpen(true);
-            }}
-            placeholder={loading ? `Loading ${entityName}...` : placeholder}
-            disabled={loading}
-          />
-
-          {isOpen && !loading && (
+      <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+        <div style={{ position: "relative", flex: 1 }} ref={dropdownRef}>
+          <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+            <input
+              ref={inputRef}
+              type="text"
+              className="pl-input"
+              value={inputValue}
+              onChange={handleInputChange}
+              onFocus={() => !disabled && !loading && setIsOpen(true)}
+              onClick={() => !disabled && !loading && setIsOpen(true)}
+              placeholder={loading ? "Loading..." : (placeholder || "Type or select...")}
+              disabled={disabled || loading}
+              style={{
+                paddingRight: "28px",
+                cursor: disabled ? "not-allowed" : "text"
+              }}
+              autoComplete="off"
+            />
             <div
-              ref={dropdownRef}
+              onClick={() => {
+                if (!disabled && !loading) {
+                  setIsOpen(!isOpen);
+                  inputRef.current?.focus();
+                }
+              }}
               style={{
                 position: "absolute",
-                top: "100%",
+                right: 8,
+                top: "50%",
+                transform: "translateY(-50%)",
+                cursor: disabled ? "not-allowed" : "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: "2px",
+                color: "var(--pl-text-muted)",
+                pointerEvents: "auto"
+              }}
+              title="Toggle list"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                style={{
+                  transform: isOpen ? "rotate(180deg)" : "none",
+                  transition: "transform 0.15s"
+                }}
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </div>
+          </div>
+
+          {isOpen && !disabled && (
+            <div
+              style={{
+                position: "absolute",
+                top: "calc(100% + 4px)",
                 left: 0,
                 right: 0,
-                background: "#fff",
-                border: "1.5px solid #e2e8f0",
-                borderRadius: "12px",
-                boxShadow: "0 10px 25px rgba(0,0,0,0.1)",
-                zIndex: 100000,
-                maxHeight: "300px",
-                overflowY: "auto",
-                marginTop: "4px"
+                background: "var(--pl-card-bg)",
+                border: "1px solid var(--pl-card-border)",
+                borderRadius: "8px",
+                boxShadow: "0 8px 24px rgba(0, 0, 0, 0.25)",
+                zIndex: 9999,
+                overflow: "hidden"
               }}
             >
-              <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0" }}>
-                <input
-                  type="text"
-                  className="company-input"
-                  style={{
-                    width: "100%",
-                    height: "36px",
-                    fontSize: "13px",
-                    padding: "0 12px"
-                  }}
-                  placeholder="Search..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  onClick={(e) => e.stopPropagation()}
-                  autoFocus
-                />
-              </div>
-
               <div style={{ maxHeight: "200px", overflowY: "auto" }}>
                 {filteredOptions.length > 0 ? (
-                  filteredOptions.slice(0, 20).map((opt) => (
-                    <div
-                      key={opt}
-                      className="dropdown-item"
-                      onClick={() => {
-                        onChange(opt);
-                        setIsOpen(false);
-                        setSearchTerm("");
-                      }}
-                      style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                    >
-                      {opt}
-                    </div>
-                  ))
+                  filteredOptions.map((option, idx) => {
+                    const optLabel = typeof option === "string" ? option : (option.label || option.value || "");
+                    const isSelected = optLabel === inputValue;
+                    return (
+                      <div
+                        key={idx}
+                        className={`pl-dropdown-item ${isSelected ? "is-selected" : ""}`}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          handleSelectOption(option);
+                        }}
+                      >
+                        {optLabel}
+                      </div>
+                    );
+                  })
                 ) : (
-                  <div className="dropdown-item" style={{ color: "#868e96", fontStyle: "italic", padding: "10px 16px" }}>
-                    No results found
+                  <div style={{ padding: "10px 12px", textAlign: "center", fontSize: "11.5px", color: "var(--pl-text-muted)" }}>
+                    No matching options
                   </div>
                 )}
               </div>
 
-              <div style={{ borderTop: "1px solid #e2e8f0", marginTop: "4px" }}>
-                {onCreateNew && (
-                  <div
-                    className="dropdown-item"
-                    style={{ color: "#099268", fontWeight: 600, cursor: "pointer", padding: "10px 16px" }}
-                    onClick={() => {
-                      onCreateNew();
-                      setIsOpen(false);
-                    }}
-                  >
-                    <Plus size={14} style={{ display: "inline", marginRight: "8px" }} />
-                    Create New {entityName}
-                  </div>
-                )}
-                <div
-                  className="dropdown-item"
-                  style={{ color: "#6b7280", fontWeight: 500, cursor: "pointer", padding: "10px 16px", borderTop: "1px solid #e2e8f0" }}
-                  onClick={() => {
-                    onAdvancedSearch?.();
-                    setIsOpen(false);
-                  }}
-                >
-                  <Search size={14} style={{ display: "inline", marginRight: "8px" }} />
-                  Advanced Search
+              {(onCreateNew || onAdvancedSearch) && (
+                <div style={{ borderTop: "1px solid var(--pl-card-border)", background: "rgba(0, 0, 0, 0.02)" }}>
+                  {onCreateNew && (
+                    <div
+                      className="pl-dropdown-create-btn"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        onCreateNew();
+                        setIsOpen(false);
+                      }}
+                    >
+                      <Plus size={13} />
+                      Create New {entityName}
+                    </div>
+                  )}
+                  {onAdvancedSearch && (
+                    <div
+                      style={{
+                        padding: "8px 12px",
+                        fontSize: "11.5px",
+                        fontWeight: 500,
+                        color: "var(--pl-text-muted)",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        borderTop: onCreateNew ? "1px solid var(--pl-card-border)" : "none"
+                      }}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        onAdvancedSearch();
+                        setIsOpen(false);
+                      }}
+                    >
+                      <Search size={13} />
+                      Advanced Search
+                    </div>
+                  )}
                 </div>
-              </div>
+              )}
             </div>
           )}
         </div>
@@ -312,21 +1211,22 @@ function SearchableSelect({
             type="button"
             onClick={onNavigateToDetail}
             style={{
-              height: "44px",
-              width: "44px",
-              padding: "0",
-              border: "1.5px solid #e2e8f0",
-              borderRadius: "10px",
-              background: "#fff",
+              height: "32px",
+              width: "32px",
+              padding: 0,
+              border: "1px solid var(--pl-input-border)",
+              borderRadius: "7px",
+              background: "var(--pl-input-bg)",
+              color: "var(--pl-text-muted)",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              flexShrink: 0,
+              flexShrink: 0
             }}
             title={`View ${value} details`}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="12" cy="12" r="10" />
               <line x1="12" y1="16" x2="12" y2="12" />
               <line x1="12" y1="8" x2="12.01" y2="8" />
@@ -339,31 +1239,32 @@ function SearchableSelect({
 }
 
 // --- MAIN COMPONENT ---
-export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialData, isEditing }) {
+export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSuccess, initialData, isEditing }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [loading, setLoading] = useState(false);
   const [coaNote, setCoaNote] = useState(null);
+
+  // Standalone page vs modal overlay detection
+  const isPageMode = location.pathname === '/companies/new' || isOpen === undefined;
+  const isModalMode = !isPageMode && isOpen !== undefined;
 
   // Advanced search state
   const [activeAdvSearch, setActiveAdvSearch] = useState(null);
   const [advSearchOptions, setAdvSearchOptions] = useState([]);
   const [advSearchField, setAdvSearchField] = useState("");
 
-  // Modal states for create new
+  // Modal states for create new child entities
   const [showCreateCountryModal, setShowCreateCountryModal] = useState(false);
   const [showCreateCurrencyModal, setShowCreateCurrencyModal] = useState(false);
-  const [showCreateCompanyModal, setShowCreateCompanyModal] = useState(false);
-
-  // Track which field triggered the modal
-  const [pendingField, setPendingField] = useState(null);
 
   // Data arrays from backend
   const [companiesRaw, setCompaniesRaw] = useState([]);
   const [countriesRaw, setCountriesRaw] = useState([]);
   const [currenciesRaw, setCurrenciesRaw] = useState([]);
 
-  // Save modal state for navigation (for company detail navigation)
+  // Save form state before navigating away
   const saveModalState = () => {
     sessionStorage.setItem('companyModalFormData', JSON.stringify(formData));
     sessionStorage.setItem('companyModalIsOpen', 'true');
@@ -371,27 +1272,25 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
   };
 
   useEffect(() => {
-    if (isOpen) {
-      const navigatingBack = sessionStorage.getItem('navigatingFromCompanyModal') === 'true';
-      const savedFormData = sessionStorage.getItem('companyModalFormData');
+    const navigatingBack = sessionStorage.getItem('navigatingFromCompanyModal') === 'true';
+    const savedFormData = sessionStorage.getItem('companyModalFormData');
 
-      if (navigatingBack && savedFormData) {
-        try {
-          const parsedData = JSON.parse(savedFormData);
-          setFormData(parsedData);
-          sessionStorage.removeItem('navigatingFromCompanyModal');
-          sessionStorage.removeItem('companyModalFormData');
-          sessionStorage.removeItem('companyModalIsOpen');
-        } catch (err) {
-          console.error("Error restoring form data:", err);
-        }
-      } else {
-        setFormData(initialData || INITIAL_FORM);
-        fetchParentCompanies();
-        fetchCountries();
-        fetchCurrencies();
+    if (navigatingBack && savedFormData) {
+      try {
+        const parsedData = JSON.parse(savedFormData);
+        setFormData(parsedData);
+        sessionStorage.removeItem('navigatingFromCompanyModal');
+        sessionStorage.removeItem('companyModalFormData');
+        sessionStorage.removeItem('companyModalIsOpen');
+      } catch (err) {
+        console.error("Error restoring form data:", err);
       }
+    } else {
+      setFormData(initialData || INITIAL_FORM);
     }
+    fetchParentCompanies();
+    fetchCountries();
+    fetchCurrencies();
   }, [isOpen, initialData]);
 
   const fetchParentCompanies = async () => {
@@ -433,7 +1332,6 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
     } catch (e) { console.error("Error fetching currencies", e); }
   };
 
-  // Refresh functions
   const refreshCountries = async () => {
     try {
       const token = localStorage.getItem('access_token') || localStorage.getItem('token');
@@ -464,21 +1362,6 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
     return [];
   };
 
-  const refreshParentCompanies = async () => {
-    try {
-      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-      const res = await fetch(`${API_BASE_URL}/companies?limit=500`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setCompaniesRaw(data);
-        return data;
-      }
-    } catch (e) { console.error("Error refreshing parent companies", e); }
-    return [];
-  };
-
   // Helper Lookups
   const getParentCompanyName = (id) => {
     if (!id) return "";
@@ -492,20 +1375,6 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
     return found ? found.id : "";
   };
 
-  const getCountryId = (name) => {
-    if (!name) return "";
-    const found = countriesRaw.find(c => c.country_name === name);
-    return found ? found.id : "";
-  };
-
-  const getCurrencyId = (name) => {
-    if (!name) return "";
-    // Currency name might have symbol like "INR (?)"
-    const cleanName = name.split(' ')[0];
-    const found = currenciesRaw.find(c => c.currency_name === cleanName);
-    return found ? found.id : "";
-  };
-
   const handleChange = (field, value) => setFormData(prev => ({ ...prev, [field]: value }));
 
   const handleAdvancedSearch = (field, optionsList) => {
@@ -514,8 +1383,36 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
     setActiveAdvSearch(true);
   };
 
+  const handleBack = () => {
+    if (isPageMode) {
+      navigate('/companies');
+    } else if (onClose) {
+      onClose();
+    } else {
+      navigate(-1);
+    }
+  };
+
   const handleSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
+
+    if (!formData.company_name?.trim()) {
+      alert("Company Name is required");
+      return;
+    }
+    if (!formData.abbr?.trim()) {
+      alert("Abbreviation is required");
+      return;
+    }
+    if (!formData.country?.trim()) {
+      alert("Country is required");
+      return;
+    }
+    if (!formData.default_currency?.trim()) {
+      alert("Default Currency is required");
+      return;
+    }
+
     setLoading(true);
 
     const payload = { ...formData };
@@ -538,772 +1435,441 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
 
       if (response.ok) {
         const savedData = await response.json();
-        const savedCurrency = savedData?.default_currency || payload.default_currency;
-        if (savedCurrency) {
-          localStorage.setItem("company_currency", savedCurrency);
-          window.dispatchEvent(new CustomEvent('companyCurrencyChanged', { detail: { currency: savedCurrency } }));
-        }
-        // Show info banner if a generic CoA template was applied
+        if (onSubmit) onSubmit(savedData);
+        if (onSuccess) onSuccess(savedData);
+        if (!isEditing) setFormData(INITIAL_FORM);
+
         if (savedData.coa_note) {
           setCoaNote(savedData.coa_note);
           setTimeout(() => {
-            if (onSubmit) onSubmit(savedData);
-            if (!isEditing) setFormData(INITIAL_FORM);
             setCoaNote(null);
-            if (onClose) onClose();
-            else window.history.back();
-          }, 6000);
+            handleBack();
+          }, 3500);
         } else {
-          if (onSubmit) onSubmit(savedData);
-          if (!isEditing) setFormData(INITIAL_FORM);
-          if (onClose) onClose();
-          else window.history.back();
+          handleBack();
         }
       } else {
-        const err = await response.json();
+        const err = await response.json().catch(() => ({}));
         alert(err.detail || "Error saving company");
       }
     } catch (error) {
-      console.error(error);
+      console.error("Save company error:", error);
       alert("Error saving company");
     } finally {
       setLoading(false);
     }
   };
 
-  if (!isOpen) return null;
+  if (!isPageMode && !isOpen) return null;
 
-  return (
-    <>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
-
-        *, *::before, *::after { box-sizing: border-box; }
-
-        .company-overlay {
-          position: fixed;
-          top: 64px;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: rgba(15, 14, 30, 0.55);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1000;
-          backdrop-filter: blur(5px);
-        }
-
-        .company-modal {
-          background: #f5f4fb;
-          width: 100%;
-          height: 100%;
-          display: flex;
-          flex-direction: column;
-          overflow: hidden;
-          font-family: 'DM Sans', sans-serif;
-          animation: companySlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        @keyframes companySlide {
-          from { opacity: 0; transform: translateY(14px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        .company-header {
-          height: 68px;
-          padding: 0 32px;
-          border-bottom: 1px solid #e4e2f0;
-          background: #fff;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          flex-shrink: 0;
-        }
-
-        .company-header-left {
-          display: flex;
-          align-items: center;
-          gap: 14px;
-        }
-
-        .company-header-icon {
-          width: 36px;
-          height: 36px;
-          border-radius: 10px;
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .company-header-icon svg {
-          width: 18px;
-          height: 18px;
-          stroke: #fff;
-          stroke-width: 2;
-        }
-
-        .company-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 18px;
-          font-weight: 600;
-          color: #1c1b2e;
-          margin: 0;
-        }
-
-        .company-subtitle {
-          font-size: 12px;
-          color: #9b98b8;
-          margin-left: 8px;
-          font-weight: 400;
-        }
-
-        .company-close {
-          width: 34px;
-          height: 34px;
-          border-radius: 8px;
-          background: #f5f4fb;
-          border: 1px solid #e4e2f0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          font-size: 20px;
-          color: #7a788e;
-          transition: all 0.15s;
-        }
-
-        .company-close:hover {
-          background: #edeaf8;
-          color: #1c1b2e;
-          border-color: #c0bde0;
-        }
-
-        .company-body {
-          flex: 1;
-          overflow-y: auto;
-          padding: 28px 32px;
-          scroll-behavior: smooth;
-        }
-
-        .company-body::-webkit-scrollbar { width: 6px; }
-        .company-body::-webkit-scrollbar-track { background: transparent; }
-        .company-body::-webkit-scrollbar-thumb { background: #d0cde8; border-radius: 10px; }
-
-        .company-layout {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 24px;
-          align-items: start;
-        }
-
-        .company-card {
-          background: #fff;
-          border: 1px solid #e4e2f0;
-          border-radius: 16px;
-          overflow: visible;
-          margin-bottom: 24px;
-        }
-
-        .company-card-header {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 18px 24px;
-          border-bottom: 1px solid #f0eef8;
-          background: #fefefe;
-        }
-
-        .company-card-number {
-          width: 28px;
-          height: 28px;
-          border-radius: 8px;
-          background: #0e8a66;
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-          font-size: 12px;
-          font-weight: 700;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .company-card-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 13px;
-          font-weight: 600;
-          color: #1c1b2e;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
-
-        .company-card-body {
-          padding: 24px;
-        }
-
-        .company-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 20px;
-        }
-
-        .company-group {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-
-        .company-group-full {
-          grid-column: span 2;
-        }
-
-        .company-label {
-          font-size: 11.5px;
-          font-weight: 600;
-          color: #6b6884;
-          text-transform: uppercase;
-          letter-spacing: 0.4px;
-        }
-
-        .company-label-required::after {
-          content: ' *';
-          color: #ef4444;
-        }
-
-        .company-input,
-        .company-textarea {
-          height: 44px;
-          padding: 0 14px;
-          border: 1.5px solid #e4e2f0;
-          border-radius: 10px;
-          font-size: 14px;
-          font-family: 'DM Sans', sans-serif;
-          color: #1c1b2e;
-          background: #fff;
-          outline: none;
-          transition: all 0.15s;
-          width: 100%;
-          box-sizing: border-box;
-        }
-
-        .company-textarea {
-          height: auto;
-          padding: 12px 14px;
-          resize: vertical;
-          min-height: 80px;
-        }
-
-        .company-input:focus,
-        .company-textarea:focus {
-          border-color: #0e8a66;
-          box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
-        }
-
-        .dropdown-item {
-          transition: background 0.15s;
-        }
-
-        .dropdown-item:hover {
-          background: #f8fafc;
-          color: #0e8a66;
-        }
-
-        .company-checkbox {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          cursor: pointer;
-          background: #faf9fd;
-          padding: 12px 16px;
-          border-radius: 10px;
-          border: 1.5px solid #e4e2f0;
-          transition: all 0.15s;
-        }
-
-        .company-checkbox:hover {
-          background: #f5f4fb;
-          border-color: #c0bde0;
-        }
-
-        .company-checkbox input {
-          width: 18px;
-          height: 18px;
-          accent-color: #0e8a66;
-          cursor: pointer;
-        }
-
-        .company-checkbox span {
-          font-size: 13px;
-          font-weight: 500;
-          color: #2d2a44;
-        }
-
-        .company-sub-modal-overlay {
-          position: fixed;
-          inset: 0;
-          background: rgba(15, 14, 30, 0.5);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1100;
-          backdrop-filter: blur(4px);
-        }
-
-        .company-footer {
-          padding: 18px 32px;
-          border-top: 1px solid #e4e2f0;
-          background: #fff;
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          gap: 12px;
-          flex-shrink: 0;
-        }
-
-        .company-btn {
-          height: 44px;
-          padding: 0 28px;
-          border-radius: 10px;
-          font-size: 13.5px;
-          font-weight: 600;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          transition: all 0.15s;
-          font-family: 'DM Sans', sans-serif;
-          border: none;
-        }
-
-        .company-btn-secondary {
-          background: #fff;
-          border: 1.5px solid #e4e2f0;
-          color: #6b6884;
-        }
-
-        .company-btn-secondary:hover {
-          background: #f5f4fb;
-          border-color: #c0bde0;
-          color: #1c1b2e;
-        }
-
-        .company-btn-primary {
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-        }
-
-        .company-btn-primary:hover:not(:disabled) {
-          opacity: 0.92;
-          transform: translateY(-1px);
-        }
-
-        .company-btn-primary:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-
-        .company-spinner {
-          width: 18px;
-          height: 18px;
-          border: 2px solid rgba(255, 255, 255, 0.3);
-          border-top-color: white;
-          border-radius: 50%;
-          animation: spin 0.6s linear infinite;
-        }
-
-        @keyframes spin { to { transform: rotate(360deg); } }
-
-        @media (max-width: 1024px) {
-          .company-layout { grid-template-columns: 1fr; gap: 20px; }
-        }
-
-        @media (max-width: 768px) {
-          .company-header { padding: 0 20px; }
-          .company-body { padding: 20px; }
-          .company-footer { padding: 16px 20px; flex-direction: column-reverse; }
-          .company-btn { width: 100%; justify-content: center; }
-          .company-grid { grid-template-columns: 1fr; }
-          .company-group-full { grid-column: span 1; }
-        }
-      `}</style>
-
-      <div className="company-overlay" onClick={onClose}>
-        <div className="company-modal" onClick={e => e.stopPropagation()}>
-          {/* CoA Generic Template Notification Banner */}
-          {coaNote && (
-            <div style={{
-              background: 'linear-gradient(135deg, #eff6ff, #dbeafe)',
-              borderBottom: '1px solid #93c5fd',
-              padding: '14px 32px',
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: '12px',
-              flexShrink: 0,
-              animation: 'companySlide 0.3s ease'
-            }}>
-              <div style={{
-                width: 32, height: 32, borderRadius: '50%',
-                background: '#3b82f6', display: 'flex',
-                alignItems: 'center', justifyContent: 'center', flexShrink: 0
-              }}>
-                <Info size={16} color="#fff" />
-              </div>
-              <div>
-                <p style={{ margin: 0, fontWeight: 600, fontSize: 14, color: '#1e40af', fontFamily: 'Sora, sans-serif' }}>
-                  Standard Chart of Accounts Applied
-                </p>
-                <p style={{ margin: '4px 0 0', fontSize: 13, color: '#1d4ed8', lineHeight: 1.5 }}>
-                  {coaNote}
-                </p>
-                <p style={{ margin: '4px 0 0', fontSize: 12, color: '#3b82f6' }}>
-                  This window will close automatically in a few seconds...
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Header */}
-          <div className="company-header">
-            <div className="company-header-left">
-              <div className="company-header-icon">
-                <Building2 size={18} />
-              </div>
-              <h2 className="company-title">
-                {isEditing ? `Edit ${getDoctypeAlias('Company')}` : "New Company"}
-                <span className="company-subtitle">— {isEditing ? "Modify core information" : "Initialize organizational entity"}</span>
-              </h2>
-            </div>
-            <button className="company-close" onClick={onClose}>—</button>
-          </div>
-
-          {/* body */}
-          <div className="company-body">
-            <div className="company-layout">
-              {/* Left Column */}
-              <div>
-                {/* Card 1: Identity & Location */}
-                <div className="company-card">
-                  <div className="company-card-header">
-                    <div className="company-card-number">1</div>
-                    <div className="company-card-title">Identity & Location</div>
-                  </div>
-                  <div className="company-card-body">
-                    <div className="company-grid">
-                      <div className="company-group">
-                        <label className="company-label company-label-required">Company Name</label>
-                        <input
-                          type="text"
-                          className="company-input"
-                          required
-                          value={formData.company_name}
-                          onChange={e => handleChange("company_name", e.target.value)}
-                          placeholder="e.g., Acme Corporation"
-                        />
-                      </div>
-                      <div className="company-group">
-                        <label className="company-label company-label-required">Abbreviation</label>
-                        <input
-                          type="text"
-                          className="company-input"
-                          required
-                          value={formData.abbr}
-                          onChange={e => handleChange("abbr", e.target.value)}
-                          placeholder="e.g., ACME"
-                        />
-                      </div>
-
-                      <SearchableSelect
-                        options={countriesRaw.map(c => c.country_name)}
-                        value={formData.country}
-                        onChange={(val) => handleChange("country", val)}
-                        placeholder="Search or choose a country..."
-                        entityName="Country"
-                        loading={loading}
-                        label="Country"
-                        required={true}
-                        onCreateNew={() => {
-                          // Save current form state before opening modal
-                          saveModalState();
-                          setPendingField('country');
-                          setShowCreateCountryModal(true);
-                        }}
-                        onAdvancedSearch={() => handleAdvancedSearch('country', countriesRaw.map(c => c.country_name))}
-                        canNavigate={true}
-                        onNavigateToDetail={() => {
-                          if (formData.country) {
-                            const found = countriesRaw.find(c => c.country_name === formData.country);
-                            if (found?.id) {
-                              saveModalState();
-                              navigate(`/countries/${found.id}`);
-                            }
-                          }
-                        }}
-                      />
-
-                      <SearchableSelect
-                        options={currenciesRaw.map(c => `${c.currency_name} (${c.symbol})`)}
-                        value={formData.default_currency}
-                        onChange={(val) => handleChange("default_currency", val)}
-                        placeholder="Search or choose a currency..."
-                        entityName="Currency"
-                        loading={loading}
-                        label="Default Currency"
-                        required={true}
-                        onAdvancedSearch={() => handleAdvancedSearch('currency', currenciesRaw.map(c => `${c.currency_name} (${c.symbol})`))}
-                        canNavigate={true}
-                        onNavigateToDetail={() => {
-                          if (formData.default_currency) {
-                            const cleanName = formData.default_currency.split(' ')[0];
-                            const found = currenciesRaw.find(c => c.currency_name === cleanName);
-                            if (found?.id) {
-                              saveModalState();
-                              navigate(`/currencies/${found.id}`);
-                            }
-                          }
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Card 2: Registration & Defaults */}
-                <div className="company-card">
-                  <div className="company-card-header">
-                    <div className="company-card-number">2</div>
-                    <div className="company-card-title">Registration & Defaults</div>
-                  </div>
-                  <div className="company-card-body">
-                    <div className="company-group company-group-full" style={{ marginBottom: '16px' }}>
-                      <label className="company-label">Domain</label>
-                      <input
-                        className="company-input"
-                        type="text"
-                        value={formData.domain}
-                        onChange={e => handleChange("domain", e.target.value)}
-                        placeholder="e.g., acme.com"
-                      />
-                    </div>
-                    <div className="company-grid">
-                      <div className="company-group">
-                        <label className="company-label">Default Letter Head</label>
-                        <input
-                          className="company-input"
-                          type="text"
-                          value={formData.default_letter_head}
-                          onChange={e => handleChange("default_letter_head", e.target.value)}
-                          placeholder="Standard letterhead"
-                        />
-                      </div>
-                      <div className="company-group">
-                        <label className="company-label">Holiday List</label>
-                        <input
-                          className="company-input"
-                          type="text"
-                          value={formData.default_holiday_list}
-                          onChange={e => handleChange("default_holiday_list", e.target.value)}
-                          placeholder="Default holiday calendar"
-                        />
-                      </div>
-                    </div>
-                    <div className="company-group company-group-full" style={{ marginTop: '16px' }}>
-                      <label className="company-label"> {getDoctypeAlias('Registration')} Details </label>
-                      <textarea
-                        className="company-textarea"
-                        rows="3"
-                        value={formData.registration_details}
-                        onChange={e => handleChange("registration_details", e.target.value)}
-                        placeholder="Tax numbers, registration IDs, etc."
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Column */}
-              <div>
-                {/* Card 3: Structure & Tax */}
-                <div className="company-card">
-                  <div className="company-card-header">
-                    <div className="company-card-number">3</div>
-                    <div className="company-card-title">Structure & Tax</div>
-                  </div>
-                  <div className="company-card-body">
-                    <div className="company-group company-group-full" style={{ marginBottom: '16px' }}>
-                      <label className="company-checkbox">
-                        <input type="checkbox" checked={formData.is_group} onChange={e => handleChange("is_group", e.target.checked)} />
-                        <span>Is Group Company</span>
-                      </label>
-                    </div>
-                    {formData.is_group && isEditing && (
-                      <div className="company-group company-group-full" style={{ marginBottom: '20px', background: '#f8fafc', padding: '16px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                        <label className="company-label" style={{ marginBottom: '12px', display: 'block' }}>Child Companies</label>
-                        {(() => {
-                          const childCompanies = companiesRaw.filter(c => c.parent_company_id === initialData?.id);
-                          if (childCompanies.length === 0) {
-                            return <div style={{ fontSize: '13.5px', color: '#64748b', fontStyle: 'italic' }}>No child companies found.</div>;
-                          }
-                          return (
-                            <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '13.5px', color: '#334155', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                              {childCompanies.map(child => (
-                                <li key={child.id}>
-                                  <span style={{ fontWeight: 600, color: '#099268', cursor: 'pointer' }} onClick={() => {
-                                    saveModalState();
-                                    navigate(`/company/${child.id}`);
-                                  }}>
-                                    {child.company_name}
-                                  </span>
-                                  <span style={{ color: '#94a3b8', marginLeft: '6px' }}>{child.abbr ? `(${child.abbr})` : ''}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          );
-                        })()}
-                      </div>
-                    )}
-                    <div className="company-grid">
-                      <div className="company-group-full">
-                        <SearchableSelect
-                          options={companiesRaw
-                            .filter(c => c.id !== initialData?.id && (c.is_group || c.id === formData.parent_company_id))
-                            .map(c => c.company_name)
-                          }
-                          value={getParentCompanyName(formData.parent_company_id)}
-                          onChange={(val) => handleChange("parent_company_id", getParentCompanyId(val))}
-                          placeholder="Search or select parent company..."
-                          entityName="Parent Company"
-                          loading={loading}
-                          label="Parent Company"
-                          required={false}
-                          onCreateNew={() => {
-                            // For parent company, we stay in the same modal since it's the same entity
-                            // We can open a nested company creation modal or just alert
-                            alert("Please create the parent company first, then come back to select it.");
-                            // OR you can open a nested modal:
-                            // saveModalState();
-                            // setShowCreateCompanyModal(true);
-                          }}
-                          onAdvancedSearch={() => handleAdvancedSearch('parent_company', companiesRaw
-                            .filter(c => c.id !== initialData?.id && (c.is_group || c.id === formData.parent_company_id))
-                            .map(c => c.company_name)
-                          )}
-                          canNavigate={true}
-                          onNavigateToDetail={() => {
-                            if (formData.parent_company_id) {
-                              saveModalState();
-                              navigate(`/company/${formData.parent_company_id}`);
-                            }
-                          }}
-                        />
-                      </div>
-
-                      <div className="company-group company-group-full">
-                        <label className="company-label">Tax ID / GSTIN</label>
-                        <input
-                          className="company-input"
-                          type="text"
-                          value={formData.tax_id}
-                          onChange={e => handleChange("tax_id", e.target.value)}
-                          placeholder="e.g., 22AAAAA0000A1Z"
-                        />
-                      </div>
-                      <div className="company-group company-group-full">
-                        <label className="company-label">Establishment Date</label>
-                        <input
-                          className="company-input"
-                          type="date"
-                          value={formData.date_of_establishment || ""}
-                          onChange={e => handleChange("date_of_establishment", e.target.value)}
-                          onClick={e => e.target.showPicker && e.target.showPicker()}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Card 4: Settings */}
-                <div className="company-card">
-                  <div className="company-card-header">
-                    <div className="company-card-number">4</div>
-                    <div className="company-card-title">Settings</div>
-                  </div>
-                  <div className="company-card-body">
-                    <div className="company-grid">
-                      <div className="company-group company-group-full">
-                        <label className="company-label">Lead distribution</label>
-                        <select
-                          className="company-input"
-                          value={formData.lead_distribution_type || ""}
-                          onChange={e => handleChange("lead_distribution_type", e.target.value)}
-                        >
-                          <option value="">Select...</option>
-                          <option value="Geographical">Geographical</option>
-                          <option value="Roles">Roles</option>
-                          <option value="Person">Person</option>
-                          <option value="Product">Product</option>
-                        </select>
-                      </div>
-
-                      <div className="company-group company-group-full">
-                        <label className="company-checkbox">
-                          <input
-                            type="checkbox"
-                            checked={formData.allow_lead_distribution || false}
-                            onChange={e => {
-                              const checked = e.target.checked;
-                              handleChange("allow_lead_distribution", checked);
-                              if (checked) {
-                                const type = formData.lead_distribution_type || "Geographical";
-                                if (!formData.lead_distribution_type) {
-                                  handleChange("lead_distribution_type", "Geographical");
-                                }
-                                setTimeout(() => {
-                                  window.alert(`Would you like to enable lead distribution as ${type}`);
-                                }, 10);
-                              }
-                            }}
-                          />
-                          <span>Allow lead distribution</span>
-                        </label>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Footer */}
-          <div className="company-footer">
+  const formContent = (
+    <div className="pl-form-shell">
+      {/* Header matching CountryCreateForm & CreatePickList */}
+      <div className="clp-header pl-header">
+        <div className="clp-header-left pl-header-left">
+          <div className="clp-title-row pl-title-row">
             <button
               type="button"
-              className="company-btn company-btn-secondary"
-              onClick={onClose}
+              className="uiverse-back-btn"
+              onClick={handleBack}
             >
-              Cancel
+              <div className="green-box">
+                <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+              </div>
+              <span className="btn-label">Go Back</span>
             </button>
-            <button
-              type="button"
-              className="company-btn company-btn-primary"
-              onClick={handleSubmit}
-              disabled={loading}
-            >
-              {loading ? (
-                <>
-                  <div className="company-spinner"></div>
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Building2 size={16} />
-                  {isEditing ? "Update Company" : "Create Company"}
-                </>
+
+            <h1 className="clp-title pl-title">
+              {isEditing ? `Edit ${getDoctypeAlias('Company')}` : `New ${getDoctypeAlias('Company')}`}
+            </h1>
+            <div className="clp-status-pill pl-status-pill">
+              <div className={`clp-status-dot ${isEditing ? "" : "not-saved"}`} />
+              {isEditing ? "Saved" : "Not Saved"}
+            </div>
+          </div>
+        </div>
+
+        <div className="clp-header-actions pl-header-actions">
+          <button
+            type="button"
+            className="primary-btn-3d clp-save-btn-compact"
+            onClick={handleSubmit}
+            disabled={loading}
+          >
+            <div className="button-outer">
+              <div className="button-inner">
+                <span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  {loading ? "Saving..." : (isEditing ? "Update" : "Save")}
+                </span>
+              </div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* CoA Generic Template Notification Banner */}
+      {coaNote && (
+        <div style={{
+          background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(37, 99, 235, 0.08))',
+          borderBottom: '1px solid rgba(59, 130, 246, 0.3)',
+          padding: '12px 24px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          color: '#38bdf8',
+          fontSize: '12.5px'
+        }}>
+          <Info size={16} style={{ flexShrink: 0 }} />
+          <span>{coaNote}</span>
+        </div>
+      )}
+
+      {/* Form Body matching CountryCreateForm */}
+      <div className="pl-body">
+        <div className="pl-form-container">
+          {/* SECTION 1: IDENTITY & LOCATION */}
+          <div className="card-header">
+            <div className="card-header-left">
+              <div className="clp-section-number-badge">01</div>
+              <h3 className="pl-section-title">Company Identity & Location</h3>
+            </div>
+          </div>
+          <div className="pl-grid-2">
+            {/* Left Column: Company Name & Abbreviation */}
+            <div className="pl-col">
+              <div className="pl-field-group">
+                <label className="pl-field-label">
+                  Company Name <span className="req">*</span>
+                </label>
+                <input
+                  type="text"
+                  className="pl-input"
+                  placeholder="e.g. Acme Corporation"
+                  value={formData.company_name}
+                  onChange={(e) => handleChange("company_name", e.target.value)}
+                  autoFocus
+                  disabled={loading}
+                  required
+                />
+                <span className="pl-field-hint">
+                  Official registered entity name.
+                </span>
+              </div>
+
+              <div className="pl-field-group">
+                <label className="pl-field-label">
+                  Abbreviation <span className="req">*</span>
+                </label>
+                <input
+                  type="text"
+                  className="pl-input"
+                  placeholder="e.g. ACME"
+                  value={formData.abbr}
+                  onChange={(e) => handleChange("abbr", e.target.value)}
+                  disabled={loading}
+                  required
+                />
+                <span className="pl-field-hint">
+                  Short code identifier used across transactions.
+                </span>
+              </div>
+            </div>
+
+            {/* Right Column: Country & Default Currency */}
+            <div className="pl-col">
+              <SearchableSelect
+                options={countriesRaw.map(c => c.country_name)}
+                value={formData.country}
+                onChange={(val) => handleChange("country", val)}
+                placeholder="Search or choose a country..."
+                entityName="Country"
+                loading={loading}
+                label="Country"
+                required={true}
+                onCreateNew={() => {
+                  saveModalState();
+                  setShowCreateCountryModal(true);
+                }}
+                onAdvancedSearch={() => handleAdvancedSearch('country', countriesRaw.map(c => c.country_name))}
+                canNavigate={true}
+                onNavigateToDetail={() => {
+                  if (formData.country) {
+                    const found = countriesRaw.find(c => c.country_name === formData.country);
+                    if (found?.id) {
+                      saveModalState();
+                      navigate(`/countries/${found.id}`);
+                    }
+                  }
+                }}
+              />
+
+              <SearchableSelect
+                options={currenciesRaw.map(c => `${c.currency_name} (${c.symbol})`)}
+                value={formData.default_currency}
+                onChange={(val) => handleChange("default_currency", val)}
+                placeholder="Search or choose a currency..."
+                entityName="Currency"
+                loading={loading}
+                label="Default Currency"
+                required={true}
+                onCreateNew={() => {
+                  saveModalState();
+                  setShowCreateCurrencyModal(true);
+                }}
+                onAdvancedSearch={() => handleAdvancedSearch('currency', currenciesRaw.map(c => `${c.currency_name} (${c.symbol})`))}
+                canNavigate={true}
+                onNavigateToDetail={() => {
+                  if (formData.default_currency) {
+                    const cleanName = formData.default_currency.split(' ')[0];
+                    const found = currenciesRaw.find(c => c.currency_name === cleanName);
+                    if (found?.id) {
+                      saveModalState();
+                      navigate(`/currencies/${found.id}`);
+                    }
+                  }
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="pl-section-divider" />
+
+          {/* SECTION 2: STRUCTURE & TAX */}
+          <div className="card-header">
+            <div className="card-header-left">
+              <div className="clp-section-number-badge">02</div>
+              <h3 className="pl-section-title">Structure & Tax</h3>
+            </div>
+          </div>
+          <div className="pl-grid-2">
+            {/* Left Column: Is Group & Parent Company */}
+            <div className="pl-col">
+              <label className="pl-checkbox-row">
+                <input
+                  type="checkbox"
+                  className="pl-checkbox-input"
+                  checked={formData.is_group}
+                  onChange={(e) => handleChange("is_group", e.target.checked)}
+                />
+                <span className="pl-checkbox-text">Is Group Company</span>
+              </label>
+
+              {formData.is_group && isEditing && (
+                <div style={{
+                  background: 'var(--pl-input-bg)',
+                  padding: '12px 14px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--pl-card-border)',
+                  marginTop: '4px'
+                }}>
+                  <label className="pl-field-label" style={{ marginBottom: '8px', display: 'block' }}>Child Companies</label>
+                  {(() => {
+                    const childCompanies = companiesRaw.filter(c => c.parent_company_id === initialData?.id);
+                    if (childCompanies.length === 0) {
+                      return <div style={{ fontSize: '11.5px', color: 'var(--pl-text-muted)', fontStyle: 'italic' }}>No child companies found.</div>;
+                    }
+                    return (
+                      <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12px', color: 'var(--pl-text)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        {childCompanies.map(child => (
+                          <li key={child.id}>
+                            <span
+                              className="pl-accent-link"
+                              onClick={() => {
+                                saveModalState();
+                                navigate(`/company/${child.id}`);
+                              }}
+                            >
+                              {child.company_name}
+                            </span>
+                            <span style={{ color: 'var(--pl-text-muted)', marginLeft: '6px' }}>{child.abbr ? `(${child.abbr})` : ''}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    );
+                  })()}
+                </div>
               )}
-            </button>
+
+              <SearchableSelect
+                options={companiesRaw
+                  .filter(c => c.id !== initialData?.id && (c.is_group || c.id === formData.parent_company_id))
+                  .map(c => c.company_name)
+                }
+                value={getParentCompanyName(formData.parent_company_id)}
+                onChange={(val) => handleChange("parent_company_id", getParentCompanyId(val))}
+                placeholder="Search or select parent company..."
+                entityName="Parent Company"
+                loading={loading}
+                label="Parent Company"
+                required={false}
+                onAdvancedSearch={() => handleAdvancedSearch('parent_company', companiesRaw
+                  .filter(c => c.id !== initialData?.id && (c.is_group || c.id === formData.parent_company_id))
+                  .map(c => c.company_name)
+                )}
+                canNavigate={true}
+                onNavigateToDetail={() => {
+                  if (formData.parent_company_id) {
+                    saveModalState();
+                    navigate(`/company/${formData.parent_company_id}`);
+                  }
+                }}
+              />
+            </div>
+
+            {/* Right Column: Tax ID & Establishment Date */}
+            <div className="pl-col">
+              <div className="pl-field-group">
+                <label className="pl-field-label">Tax ID / GSTIN</label>
+                <input
+                  type="text"
+                  className="pl-input"
+                  placeholder="e.g. 22AAAAA0000A1Z"
+                  value={formData.tax_id}
+                  onChange={(e) => handleChange("tax_id", e.target.value)}
+                />
+              </div>
+
+              <div className="pl-field-group">
+                <label className="pl-field-label">Establishment Date</label>
+                <input
+                  type="date"
+                  className="pl-input"
+                  value={formData.date_of_establishment || ""}
+                  onChange={(e) => handleChange("date_of_establishment", e.target.value)}
+                  onClick={(e) => e.target.showPicker && e.target.showPicker()}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="pl-section-divider" />
+
+          {/* SECTION 3: DEFAULTS & REGISTRATION */}
+          <div className="card-header">
+            <div className="card-header-left">
+              <div className="clp-section-number-badge">03</div>
+              <h3 className="pl-section-title">Defaults & Registration Details</h3>
+            </div>
+          </div>
+          <div className="pl-grid-2">
+            {/* Left Column: Domain & Holiday List & Letter Head */}
+            <div className="pl-col">
+              <div className="pl-field-group">
+                <label className="pl-field-label">Domain</label>
+                <input
+                  type="text"
+                  className="pl-input"
+                  placeholder="e.g. acme.com"
+                  value={formData.domain}
+                  onChange={(e) => handleChange("domain", e.target.value)}
+                />
+              </div>
+
+              <div className="pl-field-group">
+                <label className="pl-field-label">Default Letter Head</label>
+                <input
+                  type="text"
+                  className="pl-input"
+                  placeholder="Standard letterhead"
+                  value={formData.default_letter_head}
+                  onChange={(e) => handleChange("default_letter_head", e.target.value)}
+                />
+              </div>
+
+              <div className="pl-field-group">
+                <label className="pl-field-label">Holiday List</label>
+                <input
+                  type="text"
+                  className="pl-input"
+                  placeholder="Default holiday calendar"
+                  value={formData.default_holiday_list}
+                  onChange={(e) => handleChange("default_holiday_list", e.target.value)}
+                />
+              </div>
+            </div>
+
+            {/* Right Column: Registration Details */}
+            <div className="pl-col">
+              <div className="pl-field-group">
+                <label className="pl-field-label">Registration Details</label>
+                <textarea
+                  className="pl-textarea"
+                  rows={5}
+                  placeholder="Tax numbers, registration IDs, statutory notes, etc."
+                  value={formData.registration_details}
+                  onChange={(e) => handleChange("registration_details", e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="pl-section-divider" />
+
+          {/* SECTION 4: LEAD DISTRIBUTION & SETTINGS */}
+          <div className="card-header">
+            <div className="card-header-left">
+              <div className="clp-section-number-badge">04</div>
+              <h3 className="pl-section-title">Lead Distribution & Settings</h3>
+            </div>
+          </div>
+          <div className="pl-grid-2">
+            <div className="pl-col">
+              <SearchableSelect
+                label="Lead Distribution Type"
+                options={["Geographical", "Roles", "Person", "Product"]}
+                value={formData.lead_distribution_type || ""}
+                onChange={(val) => handleChange("lead_distribution_type", val)}
+                placeholder="Type or select distribution type..."
+                entityName="Distribution Type"
+              />
+            </div>
+
+            <div className="pl-col" style={{ justifyContent: 'center' }}>
+              <label className="pl-checkbox-row">
+                <input
+                  type="checkbox"
+                  className="pl-checkbox-input"
+                  checked={formData.allow_lead_distribution || false}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    handleChange("allow_lead_distribution", checked);
+                    if (checked) {
+                      const type = formData.lead_distribution_type || "Geographical";
+                      if (!formData.lead_distribution_type) {
+                        handleChange("lead_distribution_type", "Geographical");
+                      }
+                      setTimeout(() => {
+                        window.alert(`Would you like to enable lead distribution as ${type}`);
+                      }, 10);
+                    }
+                  }}
+                />
+                <span className="pl-checkbox-text">Allow lead distribution</span>
+              </label>
+            </div>
           </div>
         </div>
       </div>
+    </div>
+  );
+
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+      {isModalMode ? (
+        <div className="company-modal-overlay" onClick={handleBack}>
+          <div className="company-modal-container" onClick={(e) => e.stopPropagation()}>
+            {formContent}
+          </div>
+        </div>
+      ) : (
+        formContent
+      )}
 
       {/* Advanced Search Modal */}
       {activeAdvSearch && (
@@ -1350,6 +1916,3 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
     </>
   );
 }
-
-
-

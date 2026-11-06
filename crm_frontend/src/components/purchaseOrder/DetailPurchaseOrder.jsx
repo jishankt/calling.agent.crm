@@ -1,8 +1,19 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { ChevronDown, ChevronUp, Settings, Plus, Barcode } from "lucide-react";
-import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
+import {
+  ChevronDown,
+  ChevronUp,
+  Settings,
+  Plus,
+  User,
+  DollarSign,
+  Truck,
+  ShoppingBag,
+  Clock,
+  Layers,
+  Boxes
+} from "lucide-react";
 import SearchableSelect from "../common/SearchableSelect";
 import ItemTable from "../item/ItemTable";
 import PurchaseTaxTable, { fetchAndApplyTaxTemplate } from "./PurchaseTaxTable";
@@ -12,12 +23,2458 @@ import TermsandCondition from "../Terms/TermsandCondition";
 import SupplierModal from "../supplier/SupplierModal";
 import CostCenterForm from '../CostCenter/CostCenterForm';
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
-import { FaDownload, FaEnvelope } from "react-icons/fa";
 import ClickToCopy from '../common/ClickToCopy';
 import { API_BASE_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import { getExchangeRate } from "../../services/exchangeRateService";
 
+const TABS = [
+  { id: "Details", badge: "01", label: "Details" },
+  { id: "Address & Contact", badge: "02", label: "Address & Contact" },
+  { id: "Terms", badge: "03", label: "Terms" },
+  { id: "More Info", badge: "04", label: "More Info" },
+  { id: "Connections", badge: "05", label: "Connections" },
+];
+
+const css = `
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  /* ================================================================
+     THEME TOKENS: LIGHT THEME (DEFAULT) - MATCHING BOM
+     ================================================================ */
+  .pl-form-shell {
+    --pl-bg: #f8fafc;
+    --pl-header-bg: #ffffff;
+    --pl-header-border: #e2e8f0;
+    --pl-card-bg: #ffffff;
+    --pl-card-border: #e2e8f0;
+    --pl-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    --pl-card-title-color: #0f172a;
+    --pl-text: #0f172a;
+    --pl-text-muted: #64748b;
+    --pl-field-label: #475569;
+    --pl-input-bg: #ffffff;
+    --pl-input-border: #cbd5e1;
+    --pl-input-text: #0f172a;
+    --pl-table-wrapper-bg: #ffffff;
+    --pl-table-wrapper-border: #e2e8f0;
+    --pl-th-bg: #f8fafc;
+    --pl-th-color: #475569;
+    --pl-th-border: #e2e8f0;
+    --pl-td-border: #f1f5f9;
+    --pl-td-color: #334155;
+    --pl-td-hover: #f8fafc;
+    --pl-table-input-bg: #ffffff;
+    --pl-table-input-border: #cbd5e1;
+    --pl-table-input-text: #0f172a;
+    --pl-btn-secondary-bg: #ffffff;
+    --pl-btn-secondary-border: #cbd5e1;
+    --pl-btn-secondary-text: #334155;
+    --pl-btn-secondary-hover-bg: #f1f5f9;
+    --pl-back-bg: #ffffff;
+    --pl-back-border: #cbd5e1;
+    --pl-back-label: #0f172a;
+    --pl-checkbox-title: #0f172a;
+    --pl-checkbox-desc: #64748b;
+    --pl-scrollbar-thumb: #cbd5e1;
+    --clp-primary: #2563eb;
+
+    background: var(--pl-bg);
+    min-height: calc(100vh - 72px);
+    display: flex;
+    flex-direction: column;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--pl-text);
+    font-size: 13.5px;
+  }
+
+  /* ================================================================
+     THEME TOKENS: DARK THEME (APPLIED WHEN [data-theme="dark"]) - MATCHING BOM
+     ================================================================ */
+  html[data-theme="dark"] .pl-form-shell,
+  [data-theme="dark"] .pl-form-shell {
+    color-scheme: dark;
+    --pl-bg: #0b0f19;
+    --pl-header-bg: #111726;
+    --pl-header-border: #1e293b;
+    --pl-card-bg: #111726;
+    --pl-card-border: #1e293b;
+    --pl-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    --pl-card-title-color: #ffffff;
+    --pl-text: #f1f5f9;
+    --pl-text-muted: #94a3b8;
+    --pl-field-label: #94a3b8;
+    --pl-input-bg: #0b0e17;
+    --pl-input-border: #263445;
+    --pl-input-text: #ffffff;
+    --pl-table-wrapper-bg: #0b0e17;
+    --pl-table-wrapper-border: #1e293b;
+    --pl-th-bg: #151d30;
+    --pl-th-color: #94a3b8;
+    --pl-th-border: #1e293b;
+    --pl-td-border: #172033;
+    --pl-td-color: #cbd5e1;
+    --pl-td-hover: #151e33;
+    --pl-table-input-bg: #111726;
+    --pl-table-input-border: #263445;
+    --pl-table-input-text: #ffffff;
+    --pl-btn-secondary-bg: #151d30;
+    --pl-btn-secondary-border: #263445;
+    --pl-btn-secondary-text: #cbd5e1;
+    --pl-btn-secondary-hover-bg: #1c2744;
+    --pl-back-bg: #151d30;
+    --pl-back-border: #263445;
+    --pl-back-label: #cbd5e1;
+    --pl-checkbox-title: #e2e8f0;
+    --pl-checkbox-desc: #64748b;
+    --pl-scrollbar-thumb: #334155;
+    --clp-primary: #00A878;
+  }
+
+  /* Header */
+  .clp-header, .pl-header {
+    height: 48px;
+    min-height: 48px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+  }
+  html[data-theme="dark"] .clp-header,
+  [data-theme="dark"] .clp-header,
+  html[data-theme="dark"] .pl-header,
+  [data-theme="dark"] .pl-header {
+    background: #0D141D;
+    border-color: #263445;
+  }
+
+  .clp-header-left, .pl-header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  /* Back Button (Matching BOM / PickList) */
+  .uiverse-back-btn {
+    position: relative;
+    height: 28px;
+    width: 88px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 9px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+    box-sizing: border-box;
+  }
+  .uiverse-back-btn:hover {
+    border-color: #2563eb;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+  }
+  .uiverse-back-btn .green-box,
+  .uiverse-back-btn .back-arrow-box {
+    position: absolute;
+    left: 2.5px;
+    top: 2.5px;
+    height: 21px;
+    width: 21px;
+    background: #2563eb;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 4.5px;
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 10;
+    box-sizing: border-box;
+  }
+  .uiverse-back-btn:hover .green-box,
+  .uiverse-back-btn:hover .back-arrow-box {
+    width: calc(100% - 5px);
+    background: #2563eb;
+  }
+  .uiverse-back-btn .back-arrow-icon {
+    width: 11px;
+    height: 11px;
+    fill: #ffffff;
+    stroke: none;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn .btn-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #1e293b;
+    z-index: 11;
+    transition: color 0.3s ease;
+    user-select: none;
+    position: relative;
+    pointer-events: none;
+    padding-left: 18px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+  html[data-theme="dark"] .uiverse-back-btn,
+  [data-theme="dark"] .uiverse-back-btn {
+    background: #111A24;
+    border-color: #263445;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover,
+  [data-theme="dark"] .uiverse-back-btn:hover {
+    border-color: #00A878;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25);
+  }
+  html[data-theme="dark"] .uiverse-back-btn .green-box,
+  [data-theme="dark"] .uiverse-back-btn .green-box,
+  html[data-theme="dark"] .uiverse-back-btn .back-arrow-box,
+  [data-theme="dark"] .uiverse-back-btn .back-arrow-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  html[data-theme="dark"] .uiverse-back-btn:hover .back-arrow-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .back-arrow-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn .btn-label,
+  [data-theme="dark"] .uiverse-back-btn .btn-label {
+    color: #CBD5E1;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .btn-label,
+  [data-theme="dark"] .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+
+  .clp-title-row, .pl-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .clp-title, .pl-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: 'DM Sans', sans-serif;
+  }
+  html[data-theme="dark"] .clp-title,
+  [data-theme="dark"] .clp-title,
+  html[data-theme="dark"] .pl-title,
+  [data-theme="dark"] .pl-title {
+    color: #ffffff;
+  }
+
+  .clp-status-pill, .pl-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 9999px;
+    font-size: 9.5px;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .clp-status-dot, .pl-status-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #f59e0b;
+    flex-shrink: 0;
+  }
+  .clp-status-pill.status-submitted, .pl-status-pill.status-submitted {
+    background: rgba(16, 185, 129, 0.1);
+    color: #059669;
+    border-color: rgba(16, 185, 129, 0.2);
+  }
+  .clp-status-pill.status-submitted .clp-status-dot,
+  .pl-status-pill.status-submitted .pl-status-dot {
+    background: #10b981;
+  }
+  .clp-status-pill.status-cancelled, .pl-status-pill.status-cancelled {
+    background: rgba(239, 68, 68, 0.1);
+    color: #dc2626;
+    border-color: rgba(239, 68, 68, 0.2);
+  }
+  .clp-status-pill.status-cancelled .clp-status-dot,
+  .pl-status-pill.status-cancelled .pl-status-dot {
+    background: #ef4444;
+  }
+  html[data-theme="dark"] .clp-status-pill,
+  [data-theme="dark"] .clp-status-pill,
+  html[data-theme="dark"] .pl-status-pill,
+  [data-theme="dark"] .pl-status-pill {
+    background: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
+  }
+
+  .clp-header-actions, .pl-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-left: auto !important;
+  }
+
+  /* Red Cancel Button */
+  .cancel-btn {
+    background-color: #e3242b;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 0 12px;
+    height: 27px;
+    font-weight: 600;
+    font-size: 11px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 2px rgba(227, 36, 43, 0.2);
+    user-select: none;
+    outline: none;
+    white-space: nowrap;
+  }
+  .cancel-btn:hover:not(:disabled) {
+    background-color: #cf1d24;
+    box-shadow: 0 2px 6px rgba(227, 36, 43, 0.35);
+    transform: translateY(-0.5px);
+  }
+  .cancel-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* 3D Primary Button (Blue in Light Theme, Black in Dark Theme) */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    position: relative;
+    border-radius: 6px;
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%);
+    filter: blur(0.0125em);
+    opacity: 0.15;
+    mix-blend-mode: multiply;
+  }
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+  }
+  .primary-btn-3d .button-inner {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 11px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 6px);
+  }
+  .primary-btn-3d:hover .button-inner {
+    clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 6px);
+  }
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap !important;
+  }
+  .primary-btn-3d:hover .button-inner span {
+    transform: scale(0.975);
+  }
+  .primary-btn-3d:active .button-inner {
+    transform: scale(0.975);
+  }
+
+  html[data-theme="light"] .primary-btn-3d,
+  [data-theme="light"] .primary-btn-3d,
+  :root:not([data-theme="dark"]) .primary-btn-3d {
+    background-color: rgba(37, 99, 235, 0.25) !important;
+    box-shadow: -0.08em -0.08em 0.08em -0.04em rgba(37, 99, 235, 0.2), 0.025em 0.025em 0.05em 0 rgba(15, 23, 42, 0.12) !important;
+  }
+  html[data-theme="light"] .primary-btn-3d .button-outer,
+  [data-theme="light"] .primary-btn-3d .button-outer,
+  :root:not([data-theme="dark"]) .primary-btn-3d .button-outer {
+    box-shadow: 0 0.03em 0.03em -0.01em rgba(30, 58, 138, 0.35), 0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.25), 0.08em 0.15em 0.08em -0.01em rgba(37, 99, 235, 0.15) !important;
+  }
+  html[data-theme="light"] .primary-btn-3d:hover .button-outer,
+  [data-theme="light"] .primary-btn-3d:hover .button-outer,
+  :root:not([data-theme="dark"]) .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.6), 0 0 0 0 rgba(30, 58, 138, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+  }
+  html[data-theme="light"] .primary-btn-3d .button-inner,
+  [data-theme="light"] .primary-btn-3d .button-inner,
+  :root:not([data-theme="dark"]) .primary-btn-3d .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow: 0 1px 4px rgba(37, 99, 235, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 1px rgba(15, 23, 42, 0.18) !important;
+  }
+  html[data-theme="light"] .primary-btn-3d .button-inner span,
+  [data-theme="light"] .primary-btn-3d .button-inner span,
+  :root:not([data-theme="dark"]) .primary-btn-3d .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+    font-weight: 600 !important;
+  }
+
+  html[data-theme="dark"] .primary-btn-3d,
+  [data-theme="dark"] .primary-btn-3d {
+    background-color: rgba(255, 255, 255, 0.04) !important;
+    box-shadow: -0.1em -0.1em 0.1em -0.05em rgba(255, 255, 255, 0.05), 0.03em 0.03em 0.06em 0 rgba(0, 0, 0, 0.6) !important;
+  }
+  html[data-theme="dark"] .primary-btn-3d .button-outer,
+  [data-theme="dark"] .primary-btn-3d .button-outer {
+    box-shadow: 0 0.03em 0.06em -0.01em rgba(0, 0, 0, 0.8), 0 0.01em 0.02em -0.01em rgba(0, 0, 0, 0.7), 0.1em 0.2em 0.1em -0.02em rgba(0, 0, 0, 0.5) !important;
+  }
+  html[data-theme="dark"] .primary-btn-3d:hover .button-outer,
+  [data-theme="dark"] .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(0, 0, 0, 1), 0 0 0 0 rgba(0, 0, 0, 0.9), 0 0 0 0 rgba(0, 0, 0, 0.7) !important;
+  }
+  html[data-theme="dark"] .primary-btn-3d .button-inner,
+  [data-theme="dark"] .primary-btn-3d .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+    background-image: linear-gradient(135deg, #182330 0%, #0d1520 50%, #080d14 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.15), inset 0 -1px 2px rgba(0, 0, 0, 0.8) !important;
+  }
+  html[data-theme="dark"] .primary-btn-3d:hover .button-outer,
+  [data-theme="dark"] .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(0, 0, 0, 1), 0 0 0 0 rgba(0, 0, 0, 0.9), 0 0 0 0 rgba(0, 0, 0, 0.7) !important;
+  }
+  html[data-theme="dark"] .primary-btn-3d .button-inner,
+  [data-theme="dark"] .primary-btn-3d .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+    background-image: linear-gradient(135deg, #182330 0%, #0d1520 50%, #080d14 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.15), inset 0 -1px 2px rgba(0, 0, 0, 0.8) !important;
+  }
+  html[data-theme="dark"] .primary-btn-3d .button-inner span,
+  [data-theme="dark"] .primary-btn-3d .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    color: #ffffff !important;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px !important;
+    font-weight: 600 !important;
+  }
+
+  /* Horizontal Tabs / Stepper Bar */
+  .clp-stepper-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding: 2px 2px 8px 2px;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch !important;
+    width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+  .clp-stepper-bar::-webkit-scrollbar { display: none !important; }
+
+  .clp-step-item {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    padding: 0 14px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    user-select: none;
+    white-space: nowrap !important;
+    flex: 1 0 auto !important;
+    min-width: max-content !important;
+    box-sizing: border-box;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  }
+  .clp-step-item:not(.active):hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+  .clp-step-item.active {
+    background: #eff6ff !important;
+    border: 1px solid #93c5fd !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15) !important;
+  }
+  .clp-step-badge {
+    width: 20px !important;
+    height: 20px !important;
+    border-radius: 50% !important;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-family: 'DM Sans', sans-serif !important;
+    flex-shrink: 0 !important;
+  }
+  .clp-step-item.active .clp-step-badge {
+    background: #2563eb !important;
+    color: #ffffff !important;
+  }
+  .clp-step-info {
+    min-width: max-content !important;
+    overflow: visible !important;
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+  }
+  .clp-step-title {
+    display: inline-block !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #0f172a;
+    font-family: 'DM Sans', sans-serif !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+  .clp-step-item.active .clp-step-title {
+    color: #1d4ed8 !important;
+    font-weight: 700;
+  }
+
+  /* Stepper Bar in Dark Mode */
+  html[data-theme="dark"] .clp-step-item,
+  [data-theme="dark"] .clp-step-item {
+    background: #111726;
+    border-color: #1e293b;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  html[data-theme="dark"] .clp-step-item:not(.active):hover,
+  [data-theme="dark"] .clp-step-item:not(.active):hover {
+    background: #151d30 !important;
+    border-color: #263445 !important;
+  }
+  html[data-theme="dark"] .clp-step-item:not(.active):hover .clp-step-title,
+  [data-theme="dark"] .clp-step-item:not(.active):hover .clp-step-title {
+    color: #f1f5f9 !important;
+  }
+  html[data-theme="dark"] .clp-step-item:not(.active):hover .clp-step-badge,
+  [data-theme="dark"] .clp-step-item:not(.active):hover .clp-step-badge {
+    background: #1e293b !important;
+    color: #94a3b8 !important;
+  }
+  html[data-theme="dark"] .clp-step-item.active,
+  [data-theme="dark"] .clp-step-item.active {
+    background: rgba(0, 168, 120, 0.15) !important;
+    border: 1px solid #00A878 !important;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25) !important;
+  }
+  html[data-theme="dark"] .clp-step-badge,
+  [data-theme="dark"] .clp-step-badge {
+    background: #1e293b;
+    color: #94a3b8;
+  }
+  html[data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  [data-theme="dark"] .clp-step-item.active .clp-step-badge {
+    background: #00A878 !important;
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] .clp-step-title,
+  [data-theme="dark"] .clp-step-title {
+    color: #f1f5f9;
+  }
+  html[data-theme="dark"] .clp-step-item.active .clp-step-title,
+  [data-theme="dark"] .clp-step-item.active .clp-step-title {
+    color: #34D399 !important;
+    font-weight: 700;
+  }
+
+  /* Form Body & Unified Container */
+  .pl-body {
+    flex: 1;
+    overflow: visible;
+    padding: 20px 24px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+  }
+  .pl-body::-webkit-scrollbar { width: 6px; }
+  .pl-body::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
+
+  .pl-form-container {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    box-shadow: var(--pl-card-shadow);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* Reset any nested so-card container to avoid double borders/padding */
+  .pl-form-container .so-card {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    margin-bottom: 0 !important;
+  }
+  .pl-form-container .so-card-header {
+    display: none !important;
+  }
+
+  /* ================================================================
+     HEADINGS & SECTION STYLES (MATCHING BOM / CREATE PO EXACTLY)
+     ================================================================ */
+  .pl-section-title {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: var(--pl-card-title-color) !important;
+    margin-bottom: 12px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    font-family: 'DM Sans', sans-serif !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+  }
+
+  .clp-section-number-badge {
+    width: 22px !important;
+    height: 22px !important;
+    border-radius: 5px !important;
+    background: #eff6ff !important;
+    color: #2563eb !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: 1px solid rgba(37, 99, 235, 0.25) !important;
+    flex-shrink: 0 !important;
+    font-family: 'DM Sans', sans-serif !important;
+  }
+  html[data-theme="dark"] .clp-section-number-badge,
+  [data-theme="dark"] .clp-section-number-badge {
+    background: rgba(0, 168, 120, 0.15) !important;
+    color: #00A878 !important;
+    border: 1px solid rgba(0, 168, 120, 0.25) !important;
+  }
+
+  .pl-section-divider {
+    border: 0;
+    border-top: 1px solid var(--pl-card-border);
+    margin: 22px 0;
+  }
+
+  .pl-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 36px;
+    row-gap: 16px;
+  }
+
+  .pl-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .pl-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+  }
+  .pl-field-label, .so-label {
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    color: var(--pl-field-label) !important;
+    font-family: inherit !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+    margin-bottom: 0 !important;
+  }
+  .pl-field-label .req, .so-label .so-star {
+    color: #ef4444 !important;
+    margin-left: 2px !important;
+    font-weight: 600 !important;
+  }
+
+  /* ================================================================
+     INPUT FIELDS & SELECTS (MATCHING CREATE PURCHASE ORDER)
+     ================================================================ */
+  .pl-input, .pl-select, .so-input, .so-select {
+    height: 32px !important;
+    background: var(--pl-input-bg) !important;
+    border: 1px solid var(--pl-input-border) !important;
+    border-radius: 7px !important;
+    padding: 0 10px !important;
+    color: var(--pl-input-text) !important;
+    font-size: 12px !important;
+    outline: none !important;
+    transition: border-color 0.2s, box-shadow 0.2s !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    font-family: inherit !important;
+  }
+  .pl-input:focus, .pl-input.dropdown-open, .pl-select:focus, .so-input:focus, .so-select:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+  }
+  html[data-theme="dark"] .pl-input:focus,
+  [data-theme="dark"] .pl-input:focus,
+  html[data-theme="dark"] .pl-input.dropdown-open,
+  [data-theme="dark"] .pl-input.dropdown-open,
+  html[data-theme="dark"] .pl-select:focus,
+  [data-theme="dark"] .pl-select:focus,
+  html[data-theme="dark"] .so-input:focus,
+  [data-theme="dark"] .so-input:focus,
+  html[data-theme="dark"] .so-select:focus,
+  [data-theme="dark"] .so-select:focus {
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.25) !important;
+  }
+  .pl-input:disabled, .pl-input[readonly], .so-input:disabled, .so-input[readonly] {
+    background: #f8fafc !important;
+    color: #475569 !important;
+    cursor: not-allowed !important;
+    border-color: #e2e8f0 !important;
+  }
+  html[data-theme="dark"] .pl-input:disabled,
+  html[data-theme="dark"] .pl-input[readonly],
+  html[data-theme="dark"] .so-input:disabled,
+  html[data-theme="dark"] .so-input[readonly],
+  [data-theme="dark"] .pl-input:disabled,
+  [data-theme="dark"] .pl-input[readonly],
+  [data-theme="dark"] .so-input:disabled,
+  [data-theme="dark"] .so-input[readonly] {
+    background: #0b0e17 !important;
+    color: #94a3b8 !important;
+    border-color: #1e293b !important;
+  }
+  .pl-input[type="date"] {
+    position: relative;
+    cursor: pointer;
+  }
+  .pl-input[type="date"]::-webkit-calendar-picker-indicator {
+    display: block !important;
+    -webkit-appearance: auto !important;
+    opacity: 0.8 !important;
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0;
+    margin-right: -2px;
+  }
+  html[data-theme="dark"] .pl-input[type="date"],
+  [data-theme="dark"] .pl-input[type="date"] {
+    color-scheme: dark !important;
+  }
+  html[data-theme="dark"] .pl-input[type="date"]::-webkit-calendar-picker-indicator,
+  [data-theme="dark"] .pl-input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1) brightness(1.2) !important;
+  }
+
+  .pl-select option, .so-select option { background: var(--pl-input-bg); color: var(--pl-input-text); }
+
+  .pl-checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .pl-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: var(--pl-checkbox-title) !important;
+    user-select: none;
+    font-family: inherit;
+  }
+  .pl-checkbox,
+  .pl-form-shell input[type="checkbox"],
+  .so-table input[type="checkbox"] {
+    width: 15px !important;
+    height: 15px !important;
+    cursor: pointer;
+    accent-color: #2563eb !important;
+    border-radius: 4px;
+    margin: 0;
+  }
+  html[data-theme="dark"] .pl-checkbox,
+  [data-theme="dark"] .pl-checkbox,
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"],
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"],
+  html[data-theme="dark"] .so-table input[type="checkbox"],
+  [data-theme="dark"] .so-table input[type="checkbox"] {
+    accent-color: #00A878 !important;
+  }
+
+  /* Table styles matching Create Purchase Order */
+  .pl-table-wrapper, .so-table-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    width: 100% !important;
+    max-width: 100% !important;
+    border: 1px solid var(--pl-table-wrapper-border) !important;
+    border-radius: 8px !important;
+    background: var(--pl-table-wrapper-bg) !important;
+  }
+  .pl-table-wrapper::-webkit-scrollbar, .so-table-wrap::-webkit-scrollbar { height: 6px; }
+  .pl-table-wrapper::-webkit-scrollbar-thumb, .so-table-wrap::-webkit-scrollbar-thumb {
+    background: var(--pl-scrollbar-thumb);
+    border-radius: 3px;
+  }
+
+  .pl-table, .so-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 12px !important;
+    min-width: 780px;
+  }
+  .pl-table th, .so-table th {
+    background: var(--pl-th-bg) !important;
+    color: var(--pl-th-color) !important;
+    font-weight: 600 !important;
+    padding: 8px 12px !important;
+    border-bottom: 1px solid var(--pl-th-border) !important;
+    border-right: 1px solid var(--pl-th-border) !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+    font-size: 10.5px !important;
+    letter-spacing: 0.02em !important;
+    text-transform: uppercase !important;
+    font-family: inherit !important;
+  }
+  .pl-table th:last-child, .so-table th:last-child {
+    border-right: none !important;
+  }
+  .pl-table td, .so-table td {
+    padding: 6px 10px !important;
+    border-bottom: 1px solid var(--pl-td-border) !important;
+    border-right: 1px solid var(--pl-td-border) !important;
+    color: var(--pl-td-color) !important;
+    vertical-align: middle !important;
+    position: relative !important;
+    font-size: 12px !important;
+    background: transparent !important;
+  }
+  .pl-table td:last-child, .so-table td:last-child {
+    border-right: none !important;
+  }
+  .pl-table tr:last-child td, .so-table tr:last-child td {
+    border-bottom: none !important;
+  }
+  .pl-table tr:hover td, .so-table tr:hover td {
+    background: var(--pl-td-hover) !important;
+  }
+
+  /* Table Input Fields matching Create Purchase Order */
+  .pl-table-input, input.so-ti, .pst-input {
+    height: 28px !important;
+    background: var(--pl-table-input-bg) !important;
+    border: 1px solid var(--pl-table-input-border) !important;
+    border-radius: 6px !important;
+    padding: 0 8px !important;
+    color: var(--pl-table-input-text) !important;
+    font-size: 11.5px !important;
+    outline: none !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    font-family: inherit !important;
+    transition: border-color 0.15s, box-shadow 0.15s !important;
+  }
+  .pl-table-input:focus, input.so-ti:focus, .pst-input:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+  }
+  html[data-theme="dark"] .pl-table-input:focus,
+  [data-theme="dark"] .pl-table-input:focus,
+  html[data-theme="dark"] input.so-ti:focus,
+  [data-theme="dark"] input.so-ti:focus,
+  html[data-theme="dark"] .pst-input:focus,
+  [data-theme="dark"] .pst-input:focus {
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 2px rgba(0, 168, 120, 0.25) !important;
+  }
+
+  /* Rate Input Box Wrapper (div.so-ti) in Item Table */
+  div.so-ti {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    height: 28px !important;
+    padding: 0 8px !important;
+    background: var(--pl-table-input-bg) !important;
+    border: 1px solid var(--pl-table-input-border) !important;
+    border-radius: 6px !important;
+    box-sizing: border-box !important;
+    gap: 6px !important;
+    overflow: hidden !important;
+    transition: border-color 0.15s, box-shadow 0.15s !important;
+  }
+  div.so-ti:focus-within {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+  }
+  html[data-theme="dark"] div.so-ti:focus-within,
+  [data-theme="dark"] div.so-ti:focus-within {
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 2px rgba(0, 168, 120, 0.25) !important;
+  }
+  div.so-ti > span {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    font-size: 11px !important;
+    color: var(--pl-text-muted, #94a3b8) !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    user-select: none !important;
+  }
+  div.so-ti > input,
+  div.so-ti input[type="number"],
+  div.so-ti input {
+    height: 100% !important;
+    min-height: 24px !important;
+    line-height: 24px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    text-align: right !important;
+    font-size: 11.5px !important;
+    color: var(--pl-table-input-text, #0f172a) !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    flex: 1 1 auto !important;
+    box-shadow: none !important;
+    -moz-appearance: textfield !important;
+  }
+  div.so-ti input::-webkit-outer-spin-button,
+  div.so-ti input::-webkit-inner-spin-button {
+    -webkit-appearance: none !important;
+    margin: 0 !important;
+  }
+  html[data-theme="dark"] div.so-ti > input,
+  [data-theme="dark"] div.so-ti > input {
+    color: var(--pl-table-input-text, #ffffff) !important;
+  }
+
+  /* Table Select Dropdowns (Type, Account Head, Payment Term) matching Create Purchase Order */
+  select.so-ti,
+  select.pst-input {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    height: 28px !important;
+    background-color: var(--pl-table-input-bg) !important;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 8px center !important;
+    background-size: 12px 12px !important;
+    padding: 0 24px 0 8px !important;
+    border: 1px solid var(--pl-table-input-border) !important;
+    border-radius: 6px !important;
+    color: var(--pl-table-input-text) !important;
+    font-size: 11.5px !important;
+    font-family: inherit !important;
+    outline: none !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    cursor: pointer !important;
+    transition: border-color 0.15s, box-shadow 0.15s !important;
+  }
+  select.so-ti:focus,
+  select.pst-input:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+  }
+  html[data-theme="dark"] select.so-ti,
+  [data-theme="dark"] select.so-ti,
+  html[data-theme="dark"] select.pst-input,
+  [data-theme="dark"] select.pst-input {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    background-color: var(--pl-table-input-bg) !important;
+    border-color: var(--pl-table-input-border) !important;
+    color: var(--pl-table-input-text) !important;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 8px center !important;
+    background-size: 12px 12px !important;
+  }
+  html[data-theme="dark"] select.so-ti:focus,
+  [data-theme="dark"] select.so-ti:focus,
+  html[data-theme="dark"] select.pst-input:focus,
+  [data-theme="dark"] select.pst-input:focus {
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 2px rgba(0, 168, 120, 0.25) !important;
+  }
+  select.so-ti:has(option:checked[value=""]),
+  select.pst-input:has(option:checked[value=""]) {
+    color: var(--pl-text-muted) !important;
+  }
+  select.so-ti option,
+  select.pst-input option {
+    background: var(--pl-card-bg) !important;
+    color: var(--pl-text) !important;
+    font-size: 12px !important;
+    padding: 6px 10px !important;
+  }
+  html[data-theme="dark"] select.so-ti option,
+  [data-theme="dark"] select.so-ti option,
+  html[data-theme="dark"] select.pst-input option,
+  [data-theme="dark"] select.pst-input option {
+    background: #151D27 !important;
+    color: #F1F5F9 !important;
+  }
+  select.so-ti option[value="CREATE_NEW"],
+  select.pst-input option[value="CREATE_NEW"] {
+    font-weight: 600 !important;
+    color: #099268 !important;
+  }
+  html[data-theme="dark"] select.so-ti option[value="CREATE_NEW"],
+  [data-theme="dark"] select.so-ti option[value="CREATE_NEW"],
+  html[data-theme="dark"] select.pst-input option[value="CREATE_NEW"],
+  [data-theme="dark"] select.pst-input option[value="CREATE_NEW"] {
+    color: #00A878 !important;
+  }
+
+  .ro-cell {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    height: 28px !important;
+    padding: 0 8px !important;
+    font-size: 11.5px !important;
+    color: var(--pl-td-color) !important;
+    background: var(--pl-table-input-bg) !important;
+    border-radius: 6px !important;
+    border: 1px solid transparent !important;
+    box-sizing: border-box !important;
+    gap: 6px !important;
+  }
+  .ro-cell > span {
+    white-space: nowrap !important;
+    line-height: 1 !important;
+  }
+  .ro-cell > span:first-child {
+    flex-shrink: 0 !important;
+    font-size: 11px !important;
+  }
+  .ro-cell > span:last-child {
+    text-align: right !important;
+    flex: 1 1 auto !important;
+  }
+
+  .pl-row-action-btn, .del-btn {
+    background: transparent !important;
+    border: none !important;
+    color: var(--pl-text-muted) !important;
+    cursor: pointer !important;
+    padding: 4px !important;
+    border-radius: 4px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: all 0.15s !important;
+    font-size: 14px !important;
+  }
+  .pl-row-action-btn:hover, .del-btn:hover {
+    color: #ef4444 !important;
+    background: rgba(239, 68, 68, 0.12) !important;
+  }
+
+  /* Secondary Buttons */
+  .pl-btn-secondary, .so-btn-ghost {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 12px !important;
+    border-radius: 6px !important;
+    border: 1px solid var(--pl-btn-secondary-border);
+    background: var(--pl-btn-secondary-bg);
+    color: var(--pl-btn-secondary-text);
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    transition: all 0.15s ease !important;
+    outline: none !important;
+    white-space: nowrap !important;
+    font-family: inherit !important;
+  }
+  .pl-btn-secondary:hover, .so-btn-ghost:hover {
+    background: var(--pl-btn-secondary-hover-bg);
+    border-color: #94a3b8;
+  }
+
+  .pl-btn-submit {
+    color: #059669 !important;
+    border: 1px solid rgba(16, 185, 129, 0.3) !important;
+    background: rgba(16, 185, 129, 0.08) !important;
+  }
+  .pl-btn-submit:hover {
+    background: rgba(16, 185, 129, 0.16) !important;
+    border-color: rgba(16, 185, 129, 0.5) !important;
+    color: #047857 !important;
+  }
+
+  .pl-btn-cancel {
+    color: #dc2626 !important;
+    border: 1px solid rgba(239, 68, 68, 0.3) !important;
+    background: rgba(239, 68, 68, 0.08) !important;
+  }
+  .pl-btn-cancel:hover {
+    background: rgba(239, 68, 68, 0.16) !important;
+    border-color: rgba(239, 68, 68, 0.5) !important;
+    color: #b91c1c !important;
+  }
+
+  .pl-btn-amend {
+    color: #2563eb !important;
+    border: 1px solid rgba(37, 99, 235, 0.3) !important;
+    background: rgba(37, 99, 235, 0.08) !important;
+  }
+  .pl-btn-amend:hover {
+    background: rgba(37, 99, 235, 0.16) !important;
+    border-color: rgba(37, 99, 235, 0.5) !important;
+    color: #1d4ed8 !important;
+  }
+
+  .pl-btn-create {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border: 1px solid #1d4ed8 !important;
+    font-weight: 600;
+    transition: all 0.2s ease;
+  }
+  .pl-btn-create:hover {
+    background: #1d4ed8 !important;
+    border-color: #1e40af !important;
+  }
+  html[data-theme="dark"] .pl-btn-create,
+  [data-theme="dark"] .pl-btn-create,
+  .dark .pl-btn-create {
+    background: #00A878 !important;
+    border-color: #008f66 !important;
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] .pl-btn-create:hover,
+  [data-theme="dark"] .pl-btn-create:hover,
+  .dark .pl-btn-create:hover {
+    background: #009368 !important;
+    border-color: #007a57 !important;
+    color: #ffffff !important;
+  }
+
+  /* Dropdown styles matching Create Purchase Order */
+  .status-dropdown-menu,
+  .searchable-select-menu,
+  .item-table-dropdown {
+    background: var(--pl-card-bg) !important;
+    border: 1px solid var(--pl-card-border) !important;
+    border-radius: 8px !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15) !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    z-index: 99999 !important;
+  }
+  html[data-theme="dark"] .status-dropdown-menu,
+  [data-theme="dark"] .status-dropdown-menu,
+  html[data-theme="dark"] .searchable-select-menu,
+  [data-theme="dark"] .searchable-select-menu,
+  html[data-theme="dark"] .item-table-dropdown,
+  [data-theme="dark"] .item-table-dropdown {
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5) !important;
+  }
+
+  .status-dropdown-option,
+  .searchable-select-item,
+  .item-table-dropdown-item {
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+    cursor: pointer !important;
+    color: var(--pl-td-color) !important;
+    transition: background 0.15s, color 0.15s !important;
+    background: transparent !important;
+    white-space: nowrap !important;
+    text-align: left !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    border-bottom: 1px solid var(--pl-td-border) !important;
+    box-sizing: border-box !important;
+  }
+  .status-dropdown-option:hover,
+  .searchable-select-item:hover,
+  .item-table-dropdown-item:hover {
+    background: var(--pl-td-hover) !important;
+    color: var(--pl-text) !important;
+  }
+  .status-dropdown-option.selected,
+  .searchable-select-item.selected {
+    background: #eff6ff !important;
+    color: #2563eb !important;
+    font-weight: 600 !important;
+  }
+  html[data-theme="dark"] .status-dropdown-option.selected,
+  [data-theme="dark"] .status-dropdown-option.selected,
+  html[data-theme="dark"] .searchable-select-item.selected,
+  [data-theme="dark"] .searchable-select-item.selected {
+    background: rgba(59, 130, 246, 0.2) !important;
+    color: #60a5fa !important;
+  }
+
+  /* Create New Buttons in Dropdowns */
+  .status-dropdown-create-btn,
+  .searchable-select-action,
+  .item-table-dropdown-action {
+    display: flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    padding: 8px 12px !important;
+    border-top: 1px solid var(--pl-card-border) !important;
+    background: var(--pl-bg) !important;
+    color: #2563eb !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    transition: background 0.15s, color 0.15s !important;
+    user-select: none !important;
+    text-align: left !important;
+    box-sizing: border-box !important;
+  }
+  .status-dropdown-create-btn:hover,
+  .searchable-select-action:hover,
+  .item-table-dropdown-action:hover {
+    background: rgba(37, 99, 235, 0.08) !important;
+    color: #1d4ed8 !important;
+  }
+  html[data-theme="dark"] .status-dropdown-create-btn,
+  [data-theme="dark"] .status-dropdown-create-btn,
+  html[data-theme="dark"] .searchable-select-action,
+  [data-theme="dark"] .searchable-select-action,
+  html[data-theme="dark"] .item-table-dropdown-action,
+  [data-theme="dark"] .item-table-dropdown-action {
+    color: #00A878 !important;
+    background: var(--pl-bg) !important;
+    border-color: #263445 !important;
+  }
+  html[data-theme="dark"] .status-dropdown-create-btn:hover,
+  [data-theme="dark"] .status-dropdown-create-btn:hover,
+  html[data-theme="dark"] .searchable-select-action:hover,
+  [data-theme="dark"] .searchable-select-action:hover,
+  html[data-theme="dark"] .item-table-dropdown-action:hover,
+  [data-theme="dark"] .item-table-dropdown-action:hover {
+    background: rgba(0, 168, 120, 0.15) !important;
+    color: #34D399 !important;
+  }
+
+  /* ================================================================
+     CONNECTIONS CARD (MATCHING PICKLIST / DESIGN SPEC)
+     ================================================================ */
+  .mr-conn-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+  }
+  .mr-conn-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .mr-conn-header-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #2563eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .mr-conn-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+    font-family: 'DM Sans', sans-serif;
+    line-height: 1.3;
+  }
+  .mr-conn-subtitle {
+    font-size: 11.5px;
+    color: #64748b;
+    font-family: 'DM Sans', sans-serif;
+    margin-top: 2px;
+  }
+  .mr-conn-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    height: 52px;
+    border-bottom: 1px solid #f1f5f9;
+    transition: background 0.15s;
+  }
+  .mr-conn-row:last-child {
+    border-bottom: none;
+  }
+  .mr-conn-row:hover {
+    background: #f8fafc;
+  }
+  .mr-conn-label {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0f172a;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    flex: 1;
+    user-select: none;
+    transition: color 0.15s;
+  }
+  .mr-conn-label:hover {
+    color: #2563eb;
+  }
+  .mr-conn-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+    flex-shrink: 0;
+  }
+  .mr-conn-badge.has-count {
+    background: #2563eb;
+    color: #ffffff;
+  }
+  .mr-conn-plus {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    font-size: 18px;
+    font-weight: 400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    line-height: 1;
+    flex-shrink: 0;
+    padding: 0;
+  }
+  .mr-conn-plus:hover {
+    background: rgba(37, 99, 235, 0.1);
+    color: #2563eb;
+    border-color: #2563eb;
+  }
+
+  /* Connections Dark Mode Overrides */
+  html[data-theme="dark"] .mr-conn-card,
+  [data-theme="dark"] .mr-conn-card {
+    background: #111726 !important;
+    border-color: #1e293b !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important;
+  }
+  html[data-theme="dark"] .mr-conn-header,
+  [data-theme="dark"] .mr-conn-header {
+    border-color: #1e293b !important;
+  }
+  html[data-theme="dark"] .mr-conn-header-icon,
+  [data-theme="dark"] .mr-conn-header-icon {
+    background: rgba(0, 168, 120, 0.15) !important;
+    border-color: rgba(0, 168, 120, 0.35) !important;
+    color: #34D399 !important;
+  }
+  html[data-theme="dark"] .mr-conn-header-icon svg,
+  [data-theme="dark"] .mr-conn-header-icon svg {
+    stroke: #34D399 !important;
+    color: #34D399 !important;
+  }
+  html[data-theme="dark"] .mr-conn-title,
+  [data-theme="dark"] .mr-conn-title {
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] .mr-conn-subtitle,
+  [data-theme="dark"] .mr-conn-subtitle {
+    color: #94a3b8 !important;
+  }
+  html[data-theme="dark"] .mr-conn-row,
+  [data-theme="dark"] .mr-conn-row {
+    border-color: #172033 !important;
+  }
+  html[data-theme="dark"] .mr-conn-row:hover,
+  [data-theme="dark"] .mr-conn-row:hover {
+    background: #151e33 !important;
+  }
+  html[data-theme="dark"] .mr-conn-label,
+  [data-theme="dark"] .mr-conn-label {
+    color: #f1f5f9 !important;
+  }
+  html[data-theme="dark"] .mr-conn-label:hover,
+  [data-theme="dark"] .mr-conn-label:hover {
+    color: #34D399 !important;
+  }
+  html[data-theme="dark"] .mr-conn-badge,
+  [data-theme="dark"] .mr-conn-badge {
+    background: #1e293b !important;
+    color: #94a3b8 !important;
+  }
+  html[data-theme="dark"] .mr-conn-badge.has-count,
+  [data-theme="dark"] .mr-conn-badge.has-count {
+    background: #00A878 !important;
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] .mr-conn-plus,
+  [data-theme="dark"] .mr-conn-plus {
+    background: #111726 !important;
+    border-color: #263445 !important;
+    color: #94a3b8 !important;
+  }
+  html[data-theme="dark"] .mr-conn-plus:hover,
+  [data-theme="dark"] .mr-conn-plus:hover {
+    background: rgba(0, 168, 120, 0.2) !important;
+    color: #34D399 !important;
+    border-color: #00A878 !important;
+  }
+
+  /* Form Body & 2-Column Workspace (Exact from BOM Detail) */
+  .pl-layout {
+    display: flex;
+    gap: 24px;
+    width: 100%;
+    align-items: flex-start;
+    box-sizing: border-box;
+  }
+  .pl-main-column {
+    flex: 1 1 0;
+    min-width: 0;
+    width: 100%;
+  }
+  .pl-summary-column {
+    flex: 0 0 310px;
+    min-width: 290px;
+    position: sticky;
+    top: 16px;
+    align-self: flex-start;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    z-index: 20;
+  }
+
+  /* ===== ACCORDION LIVE SUMMARY & RECORD ACTIONS (EXACT FROM BOM DETAIL) ===== */
+  .ls-panel {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow-y: auto;
+    max-height: calc(100vh - 40px);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .ls-panel::-webkit-scrollbar { display: none; }
+  .ls-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px 11px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .ls-panel-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .ls-panel-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    flex-shrink: 0;
+    background: #eff6ff !important;
+    color: #2563eb !important;
+  }
+  .ls-panel-icon svg {
+    stroke: #2563eb !important;
+    color: #2563eb !important;
+  }
+  .ls-panel-heading {
+    font-size: 11px;
+    font-weight: 800;
+    color: #0f172a;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .ls-panel-id {
+    font-size: 11px;
+    font-weight: 600;
+    color: #94a3b8;
+    letter-spacing: 0.02em;
+    font-family: monospace;
+  }
+
+  .ls-section {
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .ls-section:last-child {
+    border-bottom: none;
+  }
+  .ls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    gap: 8px;
+    user-select: none;
+  }
+  .ls-row:hover {
+    background: #f8fafc;
+  }
+  .ls-row-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .ls-row-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #eff6ff !important;
+    color: #2563eb !important;
+  }
+  .ls-row-icon svg {
+    stroke: #2563eb !important;
+    color: #2563eb !important;
+  }
+  .ls-row-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+  }
+  .ls-row-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .ls-row-preview {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #64748b;
+    white-space: nowrap;
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ls-chevron {
+    width: 14px;
+    height: 14px;
+    color: #94a3b8;
+    flex-shrink: 0;
+    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .ls-chevron.open {
+    transform: rotate(90deg);
+  }
+
+  .ls-body {
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .ls-body.open {
+    max-height: 600px;
+  }
+  .ls-body-inner {
+    padding: 4px 16px 12px;
+    border-top: 1px solid #f1f5f9;
+  }
+  .ls-kv {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 5px 0;
+    border-bottom: 1px solid #f8fafc;
+    gap: 8px;
+  }
+  .ls-kv:last-child {
+    border-bottom: none;
+  }
+  .ls-k {
+    font-size: 11px;
+    color: #94a3b8;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .ls-v {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1e293b;
+    text-align: right;
+    word-break: break-word;
+    max-width: 160px;
+  }
+
+  /* Record Actions in sidebar - Single Unified Layer */
+  .ls-record-wrap {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    margin-top: 0;
+    border-top: 1px solid #f1f5f9;
+  }
+  .ls-record-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 16px 8px;
+    border-bottom: none;
+  }
+  .ls-record-heading {
+    font-size: 11px;
+    font-weight: 800;
+    color: #0f172a;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .ls-record-body {
+    padding: 0;
+  }
+  .ls-record-body .record-sidebar-root {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 16px 8px 16px !important;
+  }
+  .ls-record-body .record-sidebar-row {
+    padding: 9px 0 !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+  }
+  .ls-record-body .record-sidebar-row:last-child {
+    border-bottom: none !important;
+  }
+
+  /* Dark mode overrides for Live Summary */
+  html[data-theme="dark"] .ls-panel, [data-theme="dark"] .ls-panel { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+  html[data-theme="dark"] .ls-panel-head, [data-theme="dark"] .ls-panel-head { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-panel-heading, [data-theme="dark"] .ls-panel-heading { color: #F1F5F9; }
+  html[data-theme="dark"] .ls-panel-id, [data-theme="dark"] .ls-panel-id { color: #475569; }
+  html[data-theme="dark"] .ls-section, [data-theme="dark"] .ls-section { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-row:hover, [data-theme="dark"] .ls-row:hover { background: #182330; }
+  html[data-theme="dark"] .ls-row-label, [data-theme="dark"] .ls-row-label { color: #CBD5E1; }
+  html[data-theme="dark"] .ls-row-preview, [data-theme="dark"] .ls-row-preview { color: #64748B; }
+  html[data-theme="dark"] .ls-chevron, [data-theme="dark"] .ls-chevron { color: #475569; }
+  html[data-theme="dark"] .ls-body-inner, [data-theme="dark"] .ls-body-inner { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-kv, [data-theme="dark"] .ls-kv { border-color: #182330; }
+  html[data-theme="dark"] .ls-k, [data-theme="dark"] .ls-k { color: #475569; }
+  html[data-theme="dark"] .ls-v, [data-theme="dark"] .ls-v { color: #F1F5F9; }
+  html[data-theme="dark"] .ls-record-wrap, [data-theme="dark"] .ls-record-wrap { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-record-heading, [data-theme="dark"] .ls-record-heading { color: #F1F5F9; }
+  html[data-theme="dark"] .ls-record-body .record-sidebar-root, [data-theme="dark"] .ls-record-body .record-sidebar-root { background: transparent !important; border: none !important; }
+  html[data-theme="dark"] .ls-record-body .record-sidebar-row, [data-theme="dark"] .ls-record-body .record-sidebar-row { border-color: #1E293B !important; }
+  html[data-theme="dark"] .ls-panel-icon, html[data-theme="dark"] .ls-row-icon,
+  [data-theme="dark"] .ls-panel-icon, [data-theme="dark"] .ls-row-icon {
+    background: rgba(0, 168, 120, 0.18) !important;
+    color: #00A878 !important;
+  }
+  html[data-theme="dark"] .ls-panel-icon svg, html[data-theme="dark"] .ls-row-icon svg,
+  [data-theme="dark"] .ls-panel-icon svg, [data-theme="dark"] .ls-row-icon svg {
+    stroke: #00A878 !important;
+    color: #00A878 !important;
+  }
+
+  /* Responsive Rules matching BOM */
+  @media (max-width: 1080px) {
+    .pl-layout {
+      flex-direction: column;
+      gap: 20px;
+    }
+    .pl-summary-column {
+      flex: 1 1 auto;
+      width: 100%;
+      min-width: 0;
+      position: static;
+    }
+    .ls-panel {
+      max-height: none !important;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    .clp-header, .pl-header { padding: 0 16px !important; }
+    .pl-body { padding: 16px 16px 36px !important; }
+    .pl-form-container { padding: 20px 22px !important; }
+    .pl-grid-2 { column-gap: 24px; }
+  }
+
+  @media (max-width: 900px) {
+    .clp-stepper-bar {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      -webkit-overflow-scrolling: touch !important;
+      scrollbar-width: none !important;
+      padding: 4px 0 12px 0 !important;
+      gap: 8px !important;
+      width: 100% !important;
+    }
+    .clp-stepper-bar::-webkit-scrollbar {
+      display: none !important;
+    }
+    #root .pl-form-shell .po-step-item,
+    #root .pl-form-shell .clp-step-item,
+    .po-step-item,
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      white-space: nowrap !important;
+      padding: 0 14px !important;
+      height: 36px !important;
+      gap: 7px !important;
+    }
+    .clp-step-badge {
+      width: 18px !important;
+      height: 18px !important;
+      font-size: 10px !important;
+      flex-shrink: 0 !important;
+    }
+    #root .pl-form-shell .po-step-info,
+    #root .pl-form-shell .clp-step-info,
+    .po-step-info,
+    .clp-step-info {
+      display: inline-flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      min-width: max-content !important;
+      overflow: visible !important;
+    }
+    .clp-step-title {
+      display: inline-block !important;
+      font-size: 12px !important;
+      font-weight: 600 !important;
+      white-space: nowrap !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .clp-header, .pl-header {
+      height: 48px !important;
+      min-height: 48px !important;
+      max-height: 48px !important;
+      padding: 0 12px !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      flex-wrap: nowrap !important;
+      gap: 8px !important;
+      overflow: visible !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    .clp-header-left, .pl-header-left {
+      flex: 1 1 auto !important;
+      width: auto !important;
+      min-width: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      flex-wrap: nowrap !important;
+      gap: 8px !important;
+      overflow: hidden !important;
+    }
+    .clp-title-row, .pl-title-row {
+      display: flex !important;
+      align-items: center !important;
+      flex-wrap: nowrap !important;
+      min-width: 0 !important;
+      width: auto !important;
+      gap: 8px !important;
+      overflow: hidden !important;
+    }
+    .uiverse-back-btn {
+      display: inline-flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      flex-shrink: 0 !important;
+      width: 86px !important;
+      min-width: 86px !important;
+      max-width: 86px !important;
+      height: 28px !important;
+      box-sizing: border-box !important;
+    }
+    .uiverse-back-btn .btn-label {
+      display: inline-block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      font-size: 10.5px !important;
+      padding-left: 17px !important;
+      white-space: nowrap !important;
+    }
+    .uiverse-back-btn .green-box,
+    .uiverse-back-btn .back-arrow-box {
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      width: 20px !important;
+      height: 20px !important;
+      left: 2.5px !important;
+      top: 2.5px !important;
+    }
+    .uiverse-back-btn .back-arrow-icon {
+      display: block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      width: 11px !important;
+      height: 11px !important;
+    }
+    .clp-title, .pl-title {
+      font-size: 13px !important;
+      line-height: 1.2 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      min-width: 0 !important;
+      flex: 0 1 auto !important;
+    }
+    .clp-status-pill, .pl-status-pill {
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+      font-size: 9.5px !important;
+      padding: 2px 6px !important;
+    }
+    .clp-header-actions, .pl-header-actions {
+      flex: 0 0 auto !important;
+      width: auto !important;
+      margin-left: auto !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+    }
+    .pl-layout {
+      flex-direction: column !important;
+      gap: 16px !important;
+    }
+    .pl-main-column {
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+    .pl-summary-column {
+      width: 100% !important;
+      min-width: 0 !important;
+      flex: 1 1 auto !important;
+      position: static !important;
+    }
+    .pl-grid-2 {
+      grid-template-columns: 1fr !important;
+      column-gap: 0 !important;
+      row-gap: 14px !important;
+    }
+    .pl-body {
+      padding: 12px 10px 32px !important;
+      gap: 12px !important;
+    }
+    .pl-form-container {
+      padding: 16px 12px !important;
+      border-radius: 10px !important;
+    }
+    .clp-stepper-bar {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      -webkit-overflow-scrolling: touch !important;
+      scrollbar-width: none !important;
+      padding: 4px 0 10px 0 !important;
+      gap: 7px !important;
+      width: 100% !important;
+    }
+    .clp-stepper-bar::-webkit-scrollbar {
+      display: none !important;
+    }
+    #root .pl-form-shell .po-step-item,
+    #root .pl-form-shell .clp-step-item,
+    .po-step-item,
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      white-space: nowrap !important;
+      padding: 0 13px !important;
+      height: 34px !important;
+      gap: 7px !important;
+    }
+    .clp-step-badge {
+      width: 18px !important;
+      height: 18px !important;
+      font-size: 10px !important;
+      flex-shrink: 0 !important;
+    }
+    #root .pl-form-shell .po-step-info,
+    #root .pl-form-shell .clp-step-info,
+    .po-step-info,
+    .clp-step-info {
+      display: inline-flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      min-width: max-content !important;
+      overflow: visible !important;
+    }
+    .clp-step-title {
+      font-size: 11.5px !important;
+      font-weight: 600 !important;
+      display: inline-block !important;
+      white-space: nowrap !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+    }
+    .pl-section-divider {
+      margin: 14px 0 10px 0 !important;
+    }
+    .ls-panel {
+      max-height: none !important;
+      border-radius: 10px !important;
+    }
+    .ls-panel-head {
+      padding: 10px 12px !important;
+      font-size: 12px !important;
+    }
+    .ls-row {
+      padding: 8px 10px !important;
+    }
+    .ls-row-label {
+      font-size: 11px !important;
+    }
+    .ls-row-preview {
+      font-size: 10.5px !important;
+    }
+    .ls-kv {
+      font-size: 11px !important;
+    }
+    .ls-k {
+      font-size: 10.5px !important;
+    }
+    .ls-v {
+      font-size: 11px !important;
+    }
+  }
+
+  /* HIGH-SPECIFICITY OVERRIDES - GUARANTEES STEPPER TAB NAMES ALWAYS VISIBLE ON ALL SCREENS */
+  #root .pl-form-shell .po-stepper-bar,
+  #root .pl-form-shell .clp-stepper-bar,
+  .pl-form-shell .po-stepper-bar,
+  .pl-form-shell .clp-stepper-bar,
+  div.pl-form-shell .po-stepper-bar,
+  div.pl-form-shell .clp-stepper-bar,
+  .po-stepper-bar,
+  .clp-stepper-bar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    padding: 4px 0 12px 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+  }
+  #root .pl-form-shell .po-stepper-bar::-webkit-scrollbar,
+  #root .pl-form-shell .clp-stepper-bar::-webkit-scrollbar,
+  .pl-form-shell .po-stepper-bar::-webkit-scrollbar,
+  .pl-form-shell .clp-stepper-bar::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  #root .pl-form-shell .po-step-item,
+  #root .pl-form-shell .clp-step-item,
+  #root .pl-form-shell .clp-stepper-bar .po-step-item,
+  #root .pl-form-shell .clp-stepper-bar .clp-step-item,
+  .pl-form-shell .po-step-item,
+  .pl-form-shell .clp-step-item,
+  div.pl-form-shell .po-step-item,
+  div.pl-form-shell .clp-step-item,
+  .po-step-item,
+  .clp-step-item {
+    flex: 1 0 auto !important;
+    width: auto !important;
+    min-width: max-content !important;
+    max-width: none !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 14px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+    border-radius: 9px !important;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+  }
+
+  #root .pl-form-shell .po-step-info,
+  #root .pl-form-shell .clp-step-info,
+  #root .pl-form-shell .po-step-item .po-step-info,
+  #root .pl-form-shell .clp-step-item .clp-step-info,
+  .pl-form-shell .po-step-info,
+  .pl-form-shell .clp-step-info,
+  div.pl-form-shell .po-step-info,
+  div.pl-form-shell .clp-step-info,
+  .po-step-info,
+  .clp-step-info {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    min-width: max-content !important;
+    width: auto !important;
+    overflow: visible !important;
+  }
+
+  #root .pl-form-shell .po-step-title,
+  #root .pl-form-shell .clp-step-title,
+  #root .pl-form-shell .po-step-item .po-step-title,
+  #root .pl-form-shell .clp-step-item .clp-step-title,
+  .pl-form-shell .po-step-title,
+  .pl-form-shell .clp-step-title,
+  div.pl-form-shell .po-step-title,
+  div.pl-form-shell .clp-step-title,
+  .po-step-title,
+  .clp-step-title {
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    width: auto !important;
+    color: #0f172a !important;
+    font-family: 'DM Sans', sans-serif !important;
+  }
+
+  #root .pl-form-shell .po-step-item.active,
+  #root .pl-form-shell .clp-step-item.active,
+  .pl-form-shell .po-step-item.active,
+  .pl-form-shell .clp-step-item.active,
+  .po-step-item.active,
+  .clp-step-item.active {
+    background: #eff6ff !important;
+    border: 1px solid #93c5fd !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15) !important;
+  }
+
+  #root .pl-form-shell .po-step-item.active .po-step-title,
+  #root .pl-form-shell .clp-step-item.active .clp-step-title,
+  .pl-form-shell .po-step-item.active .po-step-title,
+  .pl-form-shell .clp-step-item.active .clp-step-title,
+  .po-step-item.active .po-step-title,
+  .clp-step-item.active .clp-step-title {
+    color: #1d4ed8 !important;
+    font-weight: 700 !important;
+  }
+
+  #root .pl-form-shell .po-step-badge,
+  #root .pl-form-shell .clp-step-badge,
+  .pl-form-shell .po-step-badge,
+  .pl-form-shell .clp-step-badge,
+  .po-step-badge,
+  .clp-step-badge {
+    width: 20px !important;
+    height: 20px !important;
+    border-radius: 50% !important;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+
+  #root .pl-form-shell .po-step-item.active .po-step-badge,
+  #root .pl-form-shell .clp-step-item.active .clp-step-badge,
+  .pl-form-shell .po-step-item.active .po-step-badge,
+  .pl-form-shell .clp-step-item.active .clp-step-badge,
+  .po-step-item.active .po-step-badge,
+  .clp-step-item.active .clp-step-badge {
+    background: #2563eb !important;
+    color: #ffffff !important;
+  }
+
+  html[data-theme="dark"] #root .pl-form-shell .po-step-item,
+  [data-theme="dark"] #root .pl-form-shell .po-step-item,
+  html[data-theme="dark"] #root .pl-form-shell .clp-step-item,
+  [data-theme="dark"] #root .pl-form-shell .clp-step-item,
+  html[data-theme="dark"] .po-step-item,
+  [data-theme="dark"] .po-step-item,
+  html[data-theme="dark"] .clp-step-item,
+  [data-theme="dark"] .clp-step-item {
+    background: #111726 !important;
+    border: 1px solid #1e293b !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+
+  html[data-theme="dark"] #root .pl-form-shell .po-step-item:not(.active):hover,
+  [data-theme="dark"] #root .pl-form-shell .po-step-item:not(.active):hover,
+  html[data-theme="dark"] #root .pl-form-shell .clp-step-item:not(.active):hover,
+  [data-theme="dark"] #root .pl-form-shell .clp-step-item:not(.active):hover {
+    background: #151d30 !important;
+    border-color: #263445 !important;
+  }
+
+  html[data-theme="dark"] #root .pl-form-shell .po-step-item.active,
+  [data-theme="dark"] #root .pl-form-shell .po-step-item.active,
+  html[data-theme="dark"] #root .pl-form-shell .clp-step-item.active,
+  [data-theme="dark"] #root .pl-form-shell .clp-step-item.active,
+  html[data-theme="dark"] .po-step-item.active,
+  [data-theme="dark"] .po-step-item.active,
+  html[data-theme="dark"] .clp-step-item.active,
+  [data-theme="dark"] .clp-step-item.active {
+    background: rgba(0, 168, 120, 0.15) !important;
+    border: 1px solid #00A878 !important;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25) !important;
+  }
+
+  html[data-theme="dark"] #root .pl-form-shell .po-step-badge,
+  [data-theme="dark"] #root .pl-form-shell .po-step-badge,
+  html[data-theme="dark"] #root .pl-form-shell .clp-step-badge,
+  [data-theme="dark"] #root .pl-form-shell .clp-step-badge {
+    background: #1e293b !important;
+    color: #94a3b8 !important;
+  }
+
+  html[data-theme="dark"] #root .pl-form-shell .po-step-item.active .po-step-badge,
+  [data-theme="dark"] #root .pl-form-shell .po-step-item.active .po-step-badge,
+  html[data-theme="dark"] #root .pl-form-shell .clp-step-item.active .clp-step-badge,
+  [data-theme="dark"] #root .pl-form-shell .clp-step-item.active .clp-step-badge {
+    background: #00A878 !important;
+    color: #ffffff !important;
+  }
+
+  html[data-theme="dark"] #root .pl-form-shell .po-step-title,
+  [data-theme="dark"] #root .pl-form-shell .po-step-title,
+  html[data-theme="dark"] #root .pl-form-shell .clp-step-title,
+  [data-theme="dark"] #root .pl-form-shell .clp-step-title,
+  html[data-theme="dark"] .po-step-title,
+  [data-theme="dark"] .po-step-title,
+  html[data-theme="dark"] .clp-step-title,
+  [data-theme="dark"] .clp-step-title {
+    color: #f1f5f9 !important;
+  }
+
+  html[data-theme="dark"] #root .pl-form-shell .po-step-item.active .po-step-title,
+  [data-theme="dark"] #root .pl-form-shell .po-step-item.active .po-step-title,
+  html[data-theme="dark"] #root .pl-form-shell .clp-step-item.active .clp-step-title,
+  [data-theme="dark"] #root .pl-form-shell .clp-step-item.active .clp-step-title,
+  html[data-theme="dark"] .po-step-item.active .po-step-title,
+  [data-theme="dark"] .po-step-item.active .po-step-title,
+  html[data-theme="dark"] .clp-step-item.active .clp-step-title,
+  [data-theme="dark"] .clp-step-item.active .clp-step-title {
+    color: #34D399 !important;
+    font-weight: 700 !important;
+  }
+
+  @media (max-width: 600px) {
+    #root .pl-form-shell .po-stepper-bar,
+    #root .pl-form-shell .clp-stepper-bar,
+    .po-stepper-bar,
+    .clp-stepper-bar {
+      gap: 7px !important;
+      padding: 3px 0 10px 0 !important;
+      display: flex !important;
+      overflow-x: auto !important;
+      width: 100% !important;
+    }
+    #root .pl-form-shell .po-step-item,
+    #root .pl-form-shell .clp-step-item,
+    .po-step-item,
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      width: auto !important;
+      min-width: max-content !important;
+      max-width: none !important;
+      height: 34px !important;
+      min-height: 34px !important;
+      padding: 0 12px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 7px !important;
+    }
+    #root .pl-form-shell .po-step-info,
+    #root .pl-form-shell .clp-step-info,
+    .po-step-info,
+    .clp-step-info {
+      display: inline-flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      min-width: max-content !important;
+      width: auto !important;
+    }
+    #root .pl-form-shell .po-step-title,
+    #root .pl-form-shell .clp-step-title,
+    .po-step-title,
+    .clp-step-title {
+      font-size: 11.5px !important;
+      font-weight: 600 !important;
+      display: inline-block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      white-space: nowrap !important;
+      width: auto !important;
+    }
+    #root .pl-form-shell .po-step-badge,
+    #root .pl-form-shell .clp-step-badge,
+    .po-step-badge,
+    .clp-step-badge {
+      width: 18px !important;
+      height: 18px !important;
+      font-size: 10px !important;
+      flex-shrink: 0 !important;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .clp-header, .pl-header {
+      height: 44px !important;
+      min-height: 44px !important;
+      max-height: 44px !important;
+      padding: 0 8px !important;
+      gap: 6px !important;
+    }
+    .clp-header-left, .pl-header-left,
+    .clp-title-row, .pl-title-row {
+      gap: 6px !important;
+    }
+    .uiverse-back-btn {
+      width: 78px !important;
+      min-width: 78px !important;
+      max-width: 78px !important;
+      height: 26px !important;
+      padding-right: 6px !important;
+    }
+    .uiverse-back-btn .btn-label {
+      font-size: 9.5px !important;
+      padding-left: 15px !important;
+    }
+    .uiverse-back-btn .green-box,
+    .uiverse-back-btn .back-arrow-box {
+      width: 18px !important;
+      height: 18px !important;
+      left: 2px !important;
+      top: 2px !important;
+      padding-left: 3.5px !important;
+    }
+    .clp-title, .pl-title {
+      font-size: 11.5px !important;
+    }
+    .clp-status-pill, .pl-status-pill {
+      font-size: 8.5px !important;
+      padding: 1.5px 5px !important;
+    }
+    .clp-save-btn-compact .button-inner {
+      height: 26px !important;
+      min-height: 26px !important;
+      padding: 0 8px !important;
+    }
+    .clp-save-btn-compact .button-inner span {
+      font-size: 10px !important;
+      gap: 4px !important;
+    }
+    #root .pl-form-shell .po-stepper-bar,
+    #root .pl-form-shell .clp-stepper-bar,
+    .po-stepper-bar,
+    .clp-stepper-bar {
+      gap: 6px !important;
+      padding: 2px 0 8px 0 !important;
+    }
+    #root .pl-form-shell .po-step-item,
+    #root .pl-form-shell .clp-step-item,
+    #root .pl-form-shell .clp-stepper-bar .po-step-item,
+    #root .pl-form-shell .clp-stepper-bar .clp-step-item,
+    .pl-form-shell .po-step-item,
+    .pl-form-shell .clp-step-item,
+    .po-step-item,
+    .clp-step-item {
+      padding: 0 11px !important;
+      height: 32px !important;
+      min-height: 32px !important;
+      width: auto !important;
+      min-width: max-content !important;
+      gap: 6px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+    }
+    #root .pl-form-shell .po-step-info,
+    #root .pl-form-shell .clp-step-info,
+    #root .pl-form-shell .po-step-item .po-step-info,
+    #root .pl-form-shell .clp-step-item .clp-step-info,
+    .pl-form-shell .po-step-info,
+    .pl-form-shell .clp-step-info,
+    .po-step-info,
+    .clp-step-info {
+      display: inline-flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      min-width: max-content !important;
+      width: auto !important;
+    }
+    #root .pl-form-shell .po-step-title,
+    #root .pl-form-shell .clp-step-title,
+    #root .pl-form-shell .po-step-item .po-step-title,
+    #root .pl-form-shell .clp-step-item .clp-step-title,
+    .pl-form-shell .po-step-title,
+    .pl-form-shell .clp-step-title,
+    .po-step-title,
+    .clp-step-title {
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      white-space: nowrap !important;
+      display: inline-block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+      width: auto !important;
+    }
+    #root .pl-form-shell .po-step-badge,
+    #root .pl-form-shell .clp-step-badge,
+    .po-step-badge,
+    .clp-step-badge {
+      width: 17px !important;
+      height: 17px !important;
+      font-size: 9.5px !important;
+      flex-shrink: 0 !important;
+    }
+  }
+`;
 
 const DetailPurchaseOrder = () => {
   const { id } = useParams();
@@ -25,14 +2482,22 @@ const DetailPurchaseOrder = () => {
   const location = useLocation();
   const companyCurrency = useCompanyCurrency();
   const [activeTab, setActiveTab] = useState("Details");
-  const [isAccountingOpen, setIsAccountingOpen] = useState(true);
-  const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
 
-  const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(false);
-  const [isAutoRepeatOpen, setIsAutoRepeatOpen] = useState(false);
-  const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(false);
-  const [isOrderStatusOpen, setIsOrderStatusOpen] = useState(false);
-  const [isEditing, setIsEditing] = useState(true);
+  // Live Summary open accordion sections (multi-open enabled, default only overview open)
+  const [openSections, setOpenSections] = useState({
+    overview: true,
+    items: false,
+    costing: false,
+    logistics: false,
+    audit: false
+  });
+
+  const toggleSidebarSection = (sectionKey) => {
+    setOpenSections((prev) => ({
+      ...prev,
+      [sectionKey]: !prev[sectionKey]
+    }));
+  };
 
   const [form, setForm] = useState(() => {
     const saved = sessionStorage.getItem('poDetailFormData');
@@ -70,8 +2535,8 @@ const DetailPurchaseOrder = () => {
       to_date: "",
       is_internal_supplier: false,
       status: "Draft",
-      exchange_rate: 1, 
-      base_currency: "", 
+      exchange_rate: 1,
+      base_currency: "",
       base_amount: 0
     };
     return saved ? JSON.parse(saved) : defaultForm;
@@ -111,10 +2576,12 @@ const DetailPurchaseOrder = () => {
 
     return savedItems;
   });
+
   const [taxes, setTaxes] = useState(() => {
     const saved = sessionStorage.getItem('poDetailTaxesData');
     return saved ? JSON.parse(saved) : [{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }];
   });
+
 
   const fetchExchangeRate = async (selectedCurrency) => {
     if (!companyCurrency) {
@@ -122,13 +2589,12 @@ const DetailPurchaseOrder = () => {
       return;
     }
     let baseCompanyCurrency = companyCurrency.trim().substring(0, 3);
-    
     let targetCode = selectedCurrency ? selectedCurrency.trim().substring(0, 3) : "";
 
     if (!targetCode || targetCode === baseCompanyCurrency) {
-      setForm(prev => ({ 
-        ...prev, 
-        exchange_rate: 1, 
+      setForm(prev => ({
+        ...prev,
+        exchange_rate: 1,
         base_currency: baseCompanyCurrency
       }));
       return;
@@ -137,15 +2603,14 @@ const DetailPurchaseOrder = () => {
     try {
       const data = await getExchangeRate(baseCompanyCurrency, targetCode);
       if (data.rate) {
-        setForm(prev => ({ 
-          ...prev, 
+        setForm(prev => ({
+          ...prev,
           exchange_rate: data.rate,
           base_currency: data.to_currency
         }));
       }
     } catch (error) {
       console.error("Error fetching exchange rate:", error);
-
     }
   };
 
@@ -153,7 +2618,7 @@ const DetailPurchaseOrder = () => {
     if (form.currency && companyCurrency && !form.base_currency) {
       fetchExchangeRate(form.currency);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.currency, companyCurrency, form.base_currency]);
 
   const handleChange = (field, value) => {
@@ -168,29 +2633,29 @@ const DetailPurchaseOrder = () => {
         fetch(`${API_BASE_URL}/addresses?link_doctype=Supplier&link_name=${linkName}`, {
           headers: { 'Authorization': `Bearer ${token}` }
         })
-        .then(res => res.ok ? res.json() : [])
-        .then(data => {
+          .then(res => res.ok ? res.json() : [])
+          .then(data => {
             const addrs = Array.isArray(data) ? data : (data.data || []);
             if (addrs.length > 0) {
-                setAddresses(addrs.map(a => ({
-                    address_id: a.id,
-                    address_title: a.address_title,
-                    address_type: a.address_type || "Office",
-                    is_primary_address: a.is_primary_address || false,
-                    is_shipping_address: a.is_shipping_address || false,
-                    city: a.city,
-                    country: a.country,
-                    address_line1: a.address_line1,
-                    address_line2: a.address_line2
-                })));
+              setAddresses(addrs.map(a => ({
+                address_id: a.id,
+                address_title: a.address_title,
+                address_type: a.address_type || "Office",
+                is_primary_address: a.is_primary_address || false,
+                is_shipping_address: a.is_shipping_address || false,
+                city: a.city,
+                country: a.country,
+                address_line1: a.address_line1,
+                address_line2: a.address_line2
+              })));
             } else {
-                setAddresses([]);
+              setAddresses([]);
             }
-        })
-        .catch(err => console.error("Error fetching supplier addresses:", err));
+          })
+          .catch(err => console.error("Error fetching supplier addresses:", err));
       }
     }
-    
+
     setForm(prev => {
       const newData = { ...prev, [field]: value };
       if (field === "payment_terms" && value && value !== "CREATE_NEW") {
@@ -218,46 +2683,17 @@ const DetailPurchaseOrder = () => {
     });
   };
 
-  const [isScanningBarcode, setIsScanningBarcode] = useState(false);
-  const handleBarcodeScan = async (e) => {
-    if (e && e.key && e.key !== 'Enter') return;
-    if (e && e.preventDefault) e.preventDefault();
-    const code = form.scan_barcode;
-    if (!code || !code.trim() || isScanningBarcode) return;
-    setIsScanningBarcode(true);
-    await scanBarcodeAndAddItem({
-      barcode: code,
-      items,
-      setItems,
-      priceType: "purchase",
-      defaultWarehouse: form.set_target_warehouse || "",
-      onSuccess: () => {
-        setForm(prev => ({ ...prev, scan_barcode: "" }));
-      },
-    });
-    setIsScanningBarcode(false);
-  };
-
-  const navLinks = ["Details", "Address & Contact", "Terms", "More Info"];
-
   const [assignedTo, setAssignedTo] = useState("");
   const [tags, setTags] = useState([]);
+  const [ownerOptions, setOwnerOptions] = useState([]);
   const [pendingAttachments, setPendingAttachments] = useState([]);
   const [sidebarRefresh, setSidebarRefresh] = useState(0);
 
-  const [isSidebarConnectionsOpen, setIsSidebarConnectionsOpen] = useState(false);
   const [purchaseInvoiceCount, setPurchaseInvoiceCount] = useState(0);
   const [purchaseReceiptCount, setPurchaseReceiptCount] = useState(0);
 
   const [addresses, setAddresses] = useState([]);
-  const [addressSearchQuery, setAddressSearchQuery] = useState("");
-  const [showAddressDropdown, setShowAddressDropdown] = useState(false);
-  const [addressOptions, setAddressOptions] = useState([]);
-  const [addressLoading, setAddressLoading] = useState(false);
-
   const [seriesOptions, setSeriesOptions] = useState([]);
-  const [isSeriesDropdownOpen, setIsSeriesDropdownOpen] = useState(false);
-  const [seriesSearchTerm, setSeriesSearchTerm] = useState("");
   const [isCreateDropdownOpen, setIsCreateDropdownOpen] = useState(false);
 
   const [suppliers, setSuppliers] = useState([]);
@@ -280,6 +2716,19 @@ const DetailPurchaseOrder = () => {
   const [currencies, setCurrencies] = useState([]);
   const [priceLists, setPriceLists] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
+
+  useEffect(() => {
+    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+    fetch(`${API_BASE_URL}/users`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data)) setOwnerOptions(data);
+        else if (data && Array.isArray(data.data)) setOwnerOptions(data.data);
+      })
+      .catch(() => { });
+  }, []);
 
   React.useEffect(() => {
     sessionStorage.setItem('poDetailFormData', JSON.stringify(form));
@@ -344,16 +2793,15 @@ const DetailPurchaseOrder = () => {
     let grandTotal = tSubtotal + tTaxes;
 
     setForm(prev => ({
-        ...prev,
-        total_quantity: tQty,
-        total: tSubtotal,
-        net_total: tSubtotal,
-        total_taxes_and_charges: tTaxes,
-        grand_total: grandTotal,
-        base_amount: Number((grandTotal * (Number(prev.exchange_rate) || 1)).toFixed(2))
-      }));
-    }, [items, taxes, form.exchange_rate]);
-
+      ...prev,
+      total_quantity: tQty,
+      total: tSubtotal,
+      net_total: tSubtotal,
+      total_taxes_and_charges: tTaxes,
+      grand_total: grandTotal,
+      base_amount: Number((grandTotal * (Number(prev.exchange_rate) || 1)).toFixed(2))
+    }));
+  }, [items, taxes, form.exchange_rate]);
 
   React.useEffect(() => {
     const fetchTermsData = async () => {
@@ -488,14 +2936,18 @@ const DetailPurchaseOrder = () => {
             payment_terms: data.payment_terms || "",
             tc_name: data.tc_name || "",
             permit_number: data.permit_number || "",
-            reverse_charge_applicable: data.reverse_charge_applicable || "N",
+            reverse_charge_applicable_vat1: data.reverse_charge_applicable_vat1 || data.reverse_charge_applicable || "N",
             recoverable_standard_rated_expenses: data.recoverable_standard_rated_expenses || "0.00",
+            reverse_charge_applicable_vat2: data.reverse_charge_applicable_vat2 || "N",
             print_heading: data.print_heading || "",
             print_language: data.print_language || "",
             from_date: data.from_date || "",
             to_date: data.to_date || "",
             is_internal_supplier: data.is_internal_supplier || false,
-            status: data.status || "Draft"
+            status: data.status || "Draft",
+            exchange_rate: data.exchange_rate || 1,
+            base_currency: data.base_currency || "",
+            base_amount: data.base_amount || 0
           });
           if (data.items && data.items.length > 0) {
             setItems(data.items.map(item => ({ ...item, id: item.id || Date.now() + Math.random() })));
@@ -534,7 +2986,7 @@ const DetailPurchaseOrder = () => {
             setAssignedTo(data.assigned_to);
           }
           if (data.tags) {
-            setTags(data.tags.split(",").map(t => t.trim()).filter(Boolean));
+            setTags(typeof data.tags === "string" ? data.tags.split(",").map(t => t.trim()).filter(Boolean) : data.tags);
           }
         } else {
           console.error("Failed to fetch purchase order details");
@@ -546,150 +2998,7 @@ const DetailPurchaseOrder = () => {
     fetchPO();
   }, [id]);
 
-  const fetchAddresses = async () => {
-    setAddressLoading(true);
-    try {
-      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-      const response = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { 'Authorization': `Bearer ${token}` } });
-      if (response.ok) {
-        const data = await response.json();
-        setAddressOptions(Array.isArray(data) ? data : (data.data || []));
-      }
-    } catch (err) { console.error("Error fetching addresses:", err); }
-    finally { setAddressLoading(false); }
-  };
-
-  const filteredSearchOptions = addressOptions.filter(addr =>
-    addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
-    addr.city?.toLowerCase().includes(addressSearchQuery.toLowerCase())
-  );
-
-  const selectExistingAddressRow = (selectedAddr) => {
-    if (!addresses.some(a => a.id === selectedAddr.id || a.address_title === selectedAddr.address_title)) {
-      setAddresses(prev => [...prev, {
-        address_id: selectedAddr.id,
-        address_title: selectedAddr.address_title,
-        city: selectedAddr.city,
-        country: selectedAddr.country,
-        address_type: selectedAddr.address_type || "Office",
-        is_primary_address: selectedAddr.is_primary_address || false,
-        is_shipping_address: selectedAddr.is_shipping_address || false
-      }]);
-    }
-    setAddressSearchQuery('');
-    setShowAddressDropdown(false);
-  };
-
-  const updateAddressField = (index, field, value) => {
-    setAddresses(prev => prev.map((addr, i) => (i === index ? { ...addr, [field]: value } : addr)));
-  };
-
-  const launchDirectAddressCreationForm = () => {
-    setShowAddressDropdown(false);
-    navigate("/addresses/new");
-  };
-
-  const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    .so-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; }
-    
-    .so-topbar { height: 58px; padding: 0 24px; border-bottom: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 20; }
-    .so-topbar-left { display: flex; align-items: center; gap: 12px; }
-    .so-topbar-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #0e8a66, #0a6b50); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .so-topbar-title { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; color: #1c1b2e; }
-    .so-topbar-sub { font-size: 12px; color: #9b98b8; font-weight: 400; margin-left: 6px; }
-    .so-topbar-right { display: flex; align-items: center; gap: 10px; }
-    
-    .so-btn { height: 36px; padding: 0 18px; border-radius: 7px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.18s; border: none; display: flex; align-items: center; gap: 7px; outline: none; }
-    .so-btn-secondary { background: #ffffff; border: 1px solid #cbd5e1; color: #475569; }
-    .so-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
-    .so-btn-primary { background: #099268; color: #ffffff; border: 1px solid transparent; }
-    .so-btn-primary:hover { background: #087f5b; }
-    .so-btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 7px; background: #ffffff; border: 1px solid #e2e8f0; color: #64748b; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.18s; }
-    .so-btn-icon:hover { background: #f8fafc; color: #1e293b; }
-    
-    .so-body { flex: 1; display: flex; overflow: hidden; }
-
-    /* SIDEBAR MODIFIED START */
-    .so-sidebar { width: 260px; flex-shrink: 0; background: #fcfdfe; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 24px; }
-    .so-sidebar::-webkit-scrollbar { width: 4px; }
-    .so-sidebar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 4px; }
-    
-    .so-avatar-block { padding: 40px 20px 20px; display: flex; justify-content: center; align-items: center; }
-    .so-avatar-box { width: 140px; height: 140px; background: #dce4ed; border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
-    .so-avatar-initials { font-family: 'Sora', sans-serif; font-size: 38px; font-weight: 800; color: #576880; line-height: 1; margin-bottom: 8px; letter-spacing: -1px; }
-    .so-avatar-name { font-size: 14px; font-weight: 500; color: #576880; text-transform: lowercase; }
-    
-    .so-nav { padding: 0 20px 30px; display: flex; flex-direction: column; gap: 10px; }
-    .so-nav-link { display: flex; align-items: center; padding: 12px 16px; border-radius: 10px; font-size: 14.5px; font-weight: 500; color: #76879e; cursor: pointer; transition: all 0.2s; border: none; background: transparent; text-align: left; }
-    .so-nav-link:hover { color: #2e3a4f; background: #f1f5f9; }
-    .so-nav-link.active { background: #e8f7ee; color: #159a68; font-weight: 600; }
-    
-    .so-meta-divider { height: 1px; background: #eef2f6; margin: 0 20px 20px; }
-    
-    .so-meta-list { padding: 0 20px; display: flex; flex-direction: column; gap: 20px; }
-    .so-meta-item { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
-    .so-meta-item-left { display: flex; align-items: center; gap: 14px; font-size: 14.5px; font-weight: 600; color: #2e3b4e; }
-    .so-meta-icon { display: flex; align-items: center; color: #2e3b4e; }
-    .so-meta-icon svg { width: 18px; height: 18px; }
-    
-    .so-meta-add { width: 28px; height: 28px; border-radius: 8px; background: #f0f4f8; display: flex; align-items: center; justify-content: center; color: #5c6e86; font-size: 18px; font-weight: 400; transition: all 0.15s; border: none; cursor: pointer; }
-    .so-meta-add:hover { background: #e2e8f0; color: #1e293b; }
-    .so-meta-expand { font-size: 13px; color: #475569; }
-    /* SIDEBAR MODIFIED END */
-    
-    .so-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
-    .so-main::-webkit-scrollbar { width: 6px; }
-    .so-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-    .so-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
-    .so-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
-    .so-section-badge { background: #099268; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .so-card-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
-    .so-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
-    .so-span2 { grid-column: span 2; }
-    .so-fg { display: flex; flex-direction: column; gap: 6px; }
-    .so-label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
-    .so-star { color: #ef4444; }
-    .so-input, .so-select { height: 38px; padding: 0 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
-    .so-input:focus, .so-select:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
-    .so-input.ro { background: #f8fafc; cursor: not-allowed; color: #64748b; }
-    .so-input[type="date"] { position: relative; cursor: pointer; }
-    .so-input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0; position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer; }
-    .so-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; }
-    .so-table { min-width: 820px; width: 100%; border-collapse: collapse; }
-    .so-table th { background: #f8fafc; padding: 10px 13px; font-size: 11.5px; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
-    .so-table td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-    .so-table tr:last-child td { border-bottom: none; }
-    .so-ti { width: 100%; min-width: 80px; height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-family: 'DM Sans', sans-serif; background: transparent; outline: none; color: #1e293b; transition: border-color 0.15s; }
-    .so-ti:hover, .so-ti:focus { border-color: #cbd5e1; background: #ffffff; }
-    .so-ti.num { border: 1px solid #e2e8f0; text-align: right; background: #fafafa; }
-    .so-ti.num:focus { border-color: #099268; background: #fff; }
-    .ro-cell { display: flex; align-items: center; background: #f8fafc; border-radius: 6px; padding: 0 9px; height: 32px; color: #475569; font-size: 13px; }
-    .ro-cell.green { color: #099268; font-weight: 600; }
-    .del-btn { cursor: pointer; color: #cbd5e1; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: color 0.15s; background: none; border: none; padding: 4px; border-radius: 4px; }
-    .del-btn:hover { color: #ef4444; background: #fef2f2; }
-    .so-table-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 10px; }
-    .so-btn-ghost { background: #ffffff; border: 1px solid #e2e8f0; color: #475569; padding: 5px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
-    .so-btn-ghost:hover { background: #f8fafc; border-color: #94a3b8; }
-    .so-totals-row { display: flex; justify-content: flex-end; margin-top: 20px; }
-    .so-totals-panel { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
-    .so-sum-label { font-size: 12.5px; color: #64748b; font-weight: 500; margin-bottom: 4px; display: block; }
-    .so-sum-input { height: 38px; padding: 0 11px; border: 1px solid #e2e8f0; border-radius: 7px; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #64748b; background: #f8fafc; width: 100%; outline: none; }
-    .so-sum-input.editable { background: #ffffff; border-color: #cbd5e1; color: #1e293b; transition: border-color 0.15s, box-shadow 0.15s; }
-    .so-sum-input.editable:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
-    .so-sum-input.bold { font-weight: 700; color: #0f172a; font-size: 14.5px; }
-    .so-divider { border: 0; border-top: 1px solid #e9ecf2; margin: 20px 0; }
-    .so-itemfooter { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
-    .so-disc-card { border: 1px solid #e9ecf2; border-radius: 9px; padding: 18px 20px; background: #fafbfc; }
-    .so-disc-head { display: flex; align-items: center; gap: 7px; font-family: 'Sora', sans-serif; font-size: 13.5px; font-weight: 600; color: #1e293b; margin-bottom: 16px; }
-    .so-footer { height: 62px; padding: 0 32px; border-top: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
-    .so-footer-hint { font-size: 12px; color: #94a3b8; font-weight: 500; }
-    @media (max-width: 900px) { .so-sidebar { display: none; } .so-two-col { grid-template-columns: 1fr; } .so-span2 { grid-column: span 1; } .so-itemfooter { grid-template-columns: 1fr; } }
-  `;
-
   const handleAmendDocument = async () => {
-    if (!window.confirm("Are you sure you want to amend this purchase order? It will revert to a draft.")) return;
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const res = await fetch(`${API_BASE_URL}/purchase-orders/${id}/amend`, {
@@ -697,8 +3006,22 @@ const DetailPurchaseOrder = () => {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
-        alert("Purchase order amended successfully.");
-        window.location.reload();
+        navigate("/purchase-orders/new", {
+          state: {
+            isAmend: true,
+            amendedId: id,
+            sourceData: {
+              ...form,
+              id: form.id || id,
+              series: form.series,
+              items: items.map(({ id: _i, ...rest }) => rest),
+              taxes: taxes.map(({ id: _t, ...rest }) => rest),
+              payment_schedule: payment_schedule.map(({ id: _p, ...rest }) => rest),
+              addresses,
+              amended_from: form.series || String(id)
+            }
+          }
+        });
       } else {
         const errorData = await res.json();
         alert(`Failed to amend: ${errorData.detail || "Unknown error"}`);
@@ -709,11 +3032,15 @@ const DetailPurchaseOrder = () => {
   };
 
   const handleSave = async (newStatus = null) => {
-        const statusBeingSaved = (typeof newStatus === "string" && newStatus) ? newStatus : (form?.status || "");
-        if (statusBeingSaved === "Submitted") {
-            const confirmSubmit = window.confirm("Would you like to submit?");
-            if (!confirmSubmit) return;
-        }
+    const statusBeingSaved = (typeof newStatus === "string" && newStatus) ? newStatus : (form?.status || "");
+    if (statusBeingSaved === "Submitted") {
+      const confirmSubmit = window.confirm("Are you sure want to submit this Purchase Order?");
+      if (!confirmSubmit) return;
+    }
+    if (statusBeingSaved === "Cancelled") {
+      const confirmCancel = window.confirm("Are you sure want to cancel this Purchase Order?");
+      if (!confirmCancel) return;
+    }
     const missingFields = [];
     if (!form.series) missingFields.push("Series");
     if (!form.date) missingFields.push("Date");
@@ -744,7 +3071,7 @@ const DetailPurchaseOrder = () => {
         from_date: form.from_date || null,
         to_date: form.to_date || null,
         assigned_to: assignedTo || null,
-        tags: tags.length > 0 ? tags.join(", ") : null,
+        tags: Array.isArray(tags) ? (tags.length > 0 ? tags.join(", ") : null) : (tags || null),
         items: items.map(({ id: _id, purchase_order_id: _pid, ...i }) => ({
           ...i,
           qty: Number(i.qty) || 0,
@@ -778,7 +3105,6 @@ const DetailPurchaseOrder = () => {
         sessionStorage.removeItem('poDetailItemsData');
         sessionStorage.removeItem('poDetailTaxesData');
         sessionStorage.removeItem('poDetailPaymentScheduleData');
-        setIsEditing(false);
         const responseData = await res.json();
 
         let msg = "Purchase Order saved successfully!";
@@ -807,235 +3133,343 @@ const DetailPurchaseOrder = () => {
     }
   };
 
-  
+  const handleCreatePurchaseInvoice = () => {
+    const poRef = form.series || (id && id !== "new" ? String(id) : "");
+    const sourceData = {
+      ...form,
+      purchase_order: poRef,
+      purchase_order_id: poRef,
+      items: items.map(item => ({
+        ...item,
+        id: item.id || Date.now() + Math.random(),
+        purchase_order: poRef,
+        purchase_order_id: poRef
+      })),
+      taxes: taxes.map(tax => ({
+        ...tax,
+        id: tax.id || Date.now() + Math.random()
+      })),
+      payment_schedule: payment_schedule.map(ps => ({
+        ...ps,
+        id: ps.id || Date.now() + Math.random()
+      })),
+      addresses: addresses.map(addr => ({
+        ...addr,
+        id: addr.id || addr.address_id || Date.now() + Math.random()
+      }))
+    };
+    navigate(`/purchase-invoices/new?purchase_order_id=${encodeURIComponent(poRef)}`, {
+      state: { sourceData }
+    });
+  };
+
+  const handleCreatePurchaseReceipt = () => {
+    const poRef = form.series || (id && id !== "new" ? String(id) : "");
+    const sourceData = {
+      ...form,
+      purchase_order: poRef,
+      purchase_order_id: poRef,
+      items: items.map(item => ({
+        ...item,
+        id: item.id || Date.now() + Math.random(),
+        purchase_order: poRef,
+        purchase_order_id: poRef
+      })),
+      taxes: taxes.map(tax => ({
+        ...tax,
+        id: tax.id || Date.now() + Math.random()
+      })),
+      payment_schedule: payment_schedule.map(ps => ({
+        ...ps,
+        id: ps.id || Date.now() + Math.random()
+      })),
+      addresses: addresses.map(addr => ({
+        ...addr,
+        id: addr.id || addr.address_id || Date.now() + Math.random()
+      }))
+    };
+    navigate(`/purchase-receipts/new?purchase_order_id=${encodeURIComponent(poRef)}`, {
+      state: { sourceData }
+    });
+  };
+
+  const isReadOnlyDoc = form.status === "Submitted" || form.status === "Cancelled";
+
   return (
     <>
       <style>{css}</style>
-      <div className="so-shell">
-        <div className="so-topbar">
-          <div className="so-topbar-left">
-            <div className="so-topbar-icon">
-              <svg viewBox="0 0 24 24" style={{ width: 15, height: 15, stroke: "#fff", fill: "none", strokeWidth: 2 }}>
-                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                <line x1="12" y1="22.08" x2="12" y2="12" />
-              </svg>
-            </div>
-            <span className="so-topbar-title">
-              Purchase Order {id ? `#${id}` : "Details"}
-              <span className="so-topbar-sub">— Fill all required fields</span>
-            </span>
-          </div>
-          <div className="so-topbar-right">
-            <button className="so-btn-icon">...</button>
-            {form.status !== "Submitted" && form.status !== "Cancelled" && (
-              <div style={{ display: "flex", gap: "10px" }}>
-                <button className="so-btn so-btn-secondary" onClick={() => handleSave()}>
-                  Save
-                </button>
-                <button className="so-btn so-btn-primary" onClick={() => handleSave("Submitted")}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                    <polyline points="20 6 9 17 4 12" />
+      <div className="pl-form-shell">
+        {/* Top Header Matching Create Purchase Order Exactly */}
+        <div className="clp-header pl-header">
+          <div className="clp-header-left pl-header-left">
+            <div className="clp-title-row pl-title-row">
+              <button
+                type="button"
+                className="uiverse-back-btn"
+                onClick={() => navigate("/purchase-orders")}
+              >
+                <div className="green-box">
+                  <svg className="back-arrow-icon" viewBox="0 0 1024 1024">
+                    <path d="M872 474H286.9l255.1-255c16.6-16.6 16.6-43.7 0-60.3-16.6-16.6-43.7-16.6-60.3 0L123.3 481.1c-8.3 8.3-12.5 19.2-12.5 30.1s4.2 21.8 12.5 30.1l358.4 358.4c16.6 16.6 43.7 16.6 60.3 0 16.6-16.6 16.6-43.7 0-60.3L286.9 550H872c23.2 0 42-18.8 42-42s-18.8-34-42-34z" />
                   </svg>
-                  Submit
-                </button>
+                </div>
+                <span className="btn-label"> Go Back</span>
+              </button>
+
+              <h1 className="clp-title pl-title">
+                Purchase Order #{form.series || id}
+              </h1>
+
+              <div className="clp-status-pill pl-status-pill">
+                <div
+                  className="clp-status-dot pl-status-dot"
+                  style={{
+                    background: form.status === "Submitted" ? "#10b981" : form.status === "Cancelled" ? "#ef4444" : "#f59e0b"
+                  }}
+                />
+                {form.status || "Draft"}
               </div>
+            </div>
+          </div>
+
+          <div className="clp-header-actions pl-header-actions">
+            {form.status !== "Submitted" && form.status !== "Cancelled" && (
+              <button
+                type="button"
+                className="pl-btn-secondary pl-btn-submit"
+                onClick={() => handleSave("Submitted")}
+                style={{
+                  color: "#059669",
+                  borderColor: "rgba(16, 185, 129, 0.3)",
+                  background: "rgba(16, 185, 129, 0.08)"
+                }}
+                title="Submit Purchase Order"
+              >
+                Submit
+              </button>
             )}
+
             {form.status === "Submitted" && (
-              <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                 <div style={{ position: "relative" }}>
                   <button
                     type="button"
-                    className="so-btn so-btn-primary"
-                    style={{ background: "#099268", display: "flex", alignItems: "center", gap: "4px" }}
+                    className="pl-btn-secondary pl-btn-create"
                     onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
                     onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
                   >
                     Create
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                      <polyline points="6 9 12 15 18 9" />
-                    </svg>
+                    <ChevronDown size={14} />
                   </button>
                   {isCreateDropdownOpen && (
-                    <div style={{
-                      position: "absolute", top: "100%", right: 0, marginTop: "4px",
-                      background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px",
-                      boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
-                    }}>
+                    <div
+                      className="status-dropdown-menu"
+                      style={{
+                        position: "absolute",
+                        top: "calc(100% + 4px)",
+                        right: 0,
+                        minWidth: "160px",
+                        zIndex: 999
+                      }}
+                    >
                       <div
-                        style={{ padding: "10px 16px", cursor: "pointer", borderRadius: "8px", fontSize: "14px", color: "#334155" }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        onMouseDown={() => navigate(`/purchase-receipts/new?purchase_order_id=${form.series || id}`, { state: { sourceData: { ...form, items, taxes, payment_schedule, addresses } } })}
+                        className="status-dropdown-option"
+                        onMouseDown={handleCreatePurchaseReceipt}
                       >
                         Purchase Receipt
                       </div>
                       <div
-                        style={{ padding: "10px 16px", cursor: "pointer", borderRadius: "8px", fontSize: "14px", color: "#334155" }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        onMouseDown={() => navigate(`/purchase-invoices/new?purchase_order_id=${form.series || id}`, { state: { sourceData: { ...form, items, taxes, payment_schedule, addresses } } })}
+                        className="status-dropdown-option"
+                        onMouseDown={handleCreatePurchaseInvoice}
                       >
                         Purchase Invoice
                       </div>
                     </div>
                   )}
                 </div>
-                <button className="so-btn so-btn-secondary" onClick={() => handleSave("Cancelled")} style={{ color: "#ef4444", borderColor: "#fca5a5" }}>
-                  Cancel Order
+
+                <button
+                  type="button"
+                  className="pl-btn-secondary pl-btn-cancel"
+                  onClick={() => handleSave("Cancelled")}
+                  style={{
+                    color: "#dc2626",
+                    borderColor: "rgba(239, 68, 68, 0.3)",
+                    background: "rgba(239, 68, 68, 0.08)"
+                  }}
+                >
+                  Cancel
                 </button>
               </div>
             )}
+
             {form.status === "Cancelled" && (
-              <div style={{ display: "flex", gap: "10px" }}>
-                <button className="so-btn so-btn-primary" onClick={handleAmendDocument}>
-                  Amend
-                </button>
-              </div>
+              <button
+                type="button"
+                className="pl-btn-secondary pl-btn-amend"
+                onClick={handleAmendDocument}
+                style={{
+                  color: "#2563eb",
+                  borderColor: "rgba(37, 99, 235, 0.3)",
+                  background: "rgba(37, 99, 235, 0.08)"
+                }}
+              >
+                Amend
+              </button>
             )}
           </div>
         </div>
 
-        <div className="so-body">
-          <aside className="so-sidebar">
-            <div className="so-avatar-block">
-              <div className="so-avatar-box">
-                <span className="so-avatar-initials">PO</span>
-                <span className="so-avatar-name">{form.supplier || getDoctypeAlias('Purchase Order')}</span>
+        {/* Main Body */}
+        <div className="pl-body">
+          {/* Horizontal Stepper Bar */}
+          <div className="clp-stepper-bar po-stepper-bar" role="tablist">
+            {TABS.map((tab) => (
+              <div
+                key={tab.id}
+                className={`clp-step-item po-step-item ${activeTab === tab.id ? "active" : ""}`}
+                onClick={() => setActiveTab(tab.id)}
+                role="tab"
+                aria-selected={activeTab === tab.id}
+              >
+                <div className="clp-step-badge po-step-badge">{tab.badge}</div>
+                <div className="po-step-info">
+                  <span className="clp-step-title po-step-title">{tab.label}</span>
+                </div>
               </div>
-            </div>
+            ))}
+          </div>
 
-            <div className="so-nav">
-              {navLinks.map(link => (
-                <button
-                  type="button"
-                  key={link}
-                  className={`so-nav-link ${activeTab === link ? "active" : ""}`}
-                  onClick={() => setActiveTab(link)}
-                >
-                  {link}
-                </button>
-              ))}
-              {/* Connections */}
-              <div style={{ display: "flex", flexDirection: "column", marginTop: "4px" }}>
-                <button
-                  type="button"
-                  className="so-nav-link"
-                  onClick={() => setIsSidebarConnectionsOpen(!isSidebarConnectionsOpen)}
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}
-                >
-                  <span>Connections</span>
-                  <ChevronDown
-                    size={16}
-                    style={{ transform: isSidebarConnectionsOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }}
-                  />
-                </button>
-
-                {isSidebarConnectionsOpen && (
-                  <div style={{ display: "flex", flexDirection: "column", paddingLeft: "16px", marginTop: "4px", gap: "4px", paddingRight: "16px" }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }} className="so-sub-nav-link">
-                      <span onClick={() => { navigate(`/purchase-invoices?purchase_order_id=${form.series || id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Purchase Invoice</span>
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{purchaseInvoiceCount}</span>
-                        <button type="button" onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/purchase-invoices/new?purchase_order_id=${form.series || id}`, { state: { sourceData: { ...form, items, taxes, payment_schedule, addresses } } });
-                        }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
-                      </div>
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }} className="so-sub-nav-link">
-                      <span onClick={() => { navigate(`/purchase-receipts?purchase_order_id=${form.series || id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Purchase Receipt</span>
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{purchaseReceiptCount}</span>
-                        <button type="button" onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/purchase-receipts/new?purchase_order_id=${form.series || id}`, { state: { sourceData: { ...form, items, taxes, payment_schedule, addresses } } });
-                        }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="so-meta-divider"></div>
-
-            <div className="so-meta-list">
-              <RecordSidebar
-                doctype="purchase-orders"
-                docId={id || "new"}
-                assignedTo={assignedTo}
-                onAssignedTo={setAssignedTo}
-                ownerOptions={[]}
-                tags={tags.join(", ")}
-                onTagsChange={(newTags) => setTags(newTags.split(",").map(t => t.trim()).filter(Boolean))}
-                pendingAttachments={pendingAttachments}
-                onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
-                onRemovePendingAttachment={() => { }}
-                refreshTrigger={sidebarRefresh}
-              />
-            </div>
-          </aside>
-
-          <main className="so-main">
-            <div className="so-main-container">
-              <fieldset disabled={form.status === "Submitted" || form.status === "Cancelled"} style={{ border: 'none', padding: 0, margin: 0 }}>
-                {activeTab === "Details" && (
-                  <>
-                    {/* 1. General Details */}
-                    <div className="so-card">
-                      <div className="so-card-header">
-                        <div className="so-section-badge">1</div>
-                        <span className="so-card-title"> {getDoctypeAlias('General')} Details </span>
-                      </div>
-                      <div className="so-two-col">
-                        <div className="so-fg" style={{ gap: '16px' }}>
-                          <div className="so-fg">
-                            <label className="so-label">Series <span className="so-star">*</span></label>
-                            <ClickToCopy text={form.series} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                              {id && form.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(form.series) ? (
-                                <input
-                                  className="so-input"
-                                  type="text"
-                                  value={form.series}
-                                  readOnly
-                                  style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
-                                />
-                              ) : (
-                                <select
-                                  className="so-select"
-                                  value={form.series || ""}
-                                  onChange={e => handleChange("series", e.target.value)}
-                                  disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                >
-                                  {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
-                                    <option key={i} value={opt}>{opt}</option>
-                                  ))}
-                                </select>
-                              )}
-                            </ClickToCopy>
+          {/* 2-Column Workspace Layout (Main Form + Live Summary Sidebar) matching BOM Detail */}
+          <div className="pl-layout">
+            <div className="pl-main-column">
+              {activeTab !== "Connections" ? (
+                <div className="pl-form-container">
+                  <fieldset disabled={isReadOnlyDoc} style={{ border: 'none', padding: 0, margin: 0 }}>
+                    {/* TAB 1: DETAILS */}
+                    {activeTab === "Details" && (
+                      <>
+                        {/* 1. General Details */}
+                        <div>
+                          <div className="pl-section-title">
+                            <div className="clp-section-number-badge">01</div>
+                            <span>{getDoctypeAlias('General')} Details</span>
                           </div>
-                          <div className="so-fg">
-                            <label className="so-label">Date <span className="so-star">*</span></label>
-                            <ClickToCopy text={form.date} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                              <input type="date" className="so-input" value={form.date} onChange={(e) => handleChange("date", e.target.value)} />
-                            </ClickToCopy>
-                          </div>
-                          <div className="so-fg">
-                            <label className="so-label">Required By</label>
-                            <input type="date" className="so-input" value={form.required_by} onChange={(e) => handleChange("required_by", e.target.value)} />
+                          <div className="pl-grid-2">
+                            <div className="pl-col">
+                              <div className="pl-field-group">
+                                <label className="pl-field-label">Series <span className="req">*</span></label>
+                                <ClickToCopy text={form.series} disabled={isReadOnlyDoc}>
+                                  {id && form.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(form.series) ? (
+                                    <input
+                                      className="pl-input"
+                                      type="text"
+                                      value={form.series}
+                                      readOnly
+                                    />
+                                  ) : (
+                                    <select
+                                      className="pl-select"
+                                      value={form.series || ""}
+                                      onChange={e => handleChange("series", e.target.value)}
+                                      disabled={isReadOnlyDoc}
+                                    >
+                                      {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
+                                        <option key={i} value={opt}>{opt}</option>
+                                      ))}
+                                    </select>
+                                  )}
+                                </ClickToCopy>
+                              </div>
+                              <div className="pl-field-group">
+                                <label className="pl-field-label">Date <span className="req">*</span></label>
+                                <ClickToCopy text={form.date} disabled={isReadOnlyDoc}>
+                                  <input type="date" className="pl-input" value={form.date} onChange={(e) => handleChange("date", e.target.value)} />
+                                </ClickToCopy>
+                              </div>
+                              <div className="pl-field-group">
+                                <label className="pl-field-label">Required By</label>
+                                <input type="date" className="pl-input" value={form.required_by} onChange={(e) => handleChange("required_by", e.target.value)} />
+                              </div>
+                            </div>
+
+                            <div className="pl-col">
+                              <div className="pl-field-group">
+                                <label className="pl-field-label">Supplier <span className="req">*</span></label>
+                                <ClickToCopy text={form.supplier} disabled={isReadOnlyDoc}>
+                                  <SearchableSelect
+                                    className="pl-input"
+                                    options={suppliers.map(s => ({ value: s.supplier_name || s.name || s.id, label: s.supplier_name || s.name }))}
+                                    value={form.supplier}
+                                    onChange={(val) => handleChange("supplier", val)}
+                                    placeholder="Select a supplier..."
+                                    onCreateNew={() => navigate('/create-supplier', {
+                                      state: {
+                                        returnTo: location.pathname,
+                                        preservedForm: form,
+                                        preservedItems: items,
+                                        preservedTaxes: taxes
+                                      }
+                                    })}
+                                    createNewText="+ Create a new Supplier"
+                                  />
+                                </ClickToCopy>
+                              </div>
+                              <div className="pl-checkbox-group" style={{ marginTop: "10px", gap: "10px" }}>
+                                <label className="pl-checkbox-label">
+                                  <input
+                                    type="checkbox"
+                                    className="pl-checkbox"
+                                    checked={form.apply_tax_withholding_amount}
+                                    onChange={(e) => handleChange("apply_tax_withholding_amount", e.target.checked)}
+                                  />
+                                  <span>Apply Tax Withholding Amount</span>
+                                </label>
+                                <label className="pl-checkbox-label">
+                                  <input
+                                    type="checkbox"
+                                    className="pl-checkbox"
+                                    checked={form.is_subcontracted}
+                                    onChange={(e) => handleChange("is_subcontracted", e.target.checked)}
+                                  />
+                                  <span>Is Subcontracted</span>
+                                </label>
+                              </div>
+                            </div>
                           </div>
                         </div>
-                        <div className="so-fg" style={{ gap: '16px' }}>
-                          <div className="so-fg">
-                            <label className="so-label">Supplier <span className="so-star">*</span></label>
-                            <ClickToCopy text={form.supplier} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+
+                        <div className="pl-section-divider" />
+
+                        {/* 2. Accounting Dimensions */}
+                        <div>
+                          <div className="pl-section-title">
+                            <div className="clp-section-number-badge">02</div>
+                            <span>Accounting &amp; Links</span>
+                          </div>
+                          <div className="pl-grid-2" style={{ marginTop: "12px" }}>
+                            <div className="pl-field-group">
+                              <label className="pl-field-label">Cost Center <span className="req">*</span></label>
                               <SearchableSelect
-                                options={suppliers.map(s => ({ value: s.supplier_name || s.name || s.id, label: s.supplier_name || s.name }))}
-                                value={form.supplier}
-                                onChange={(val) => handleChange("supplier", val)}
-                                placeholder="Select a supplier..."
-                                onCreateNew={() => navigate('/create-supplier', {
+                                className="pl-input"
+                                value={form.cost_center}
+                                onChange={(val) => handleChange("cost_center", val)}
+                                options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.id, label: c.cost_center_name || c.costCenterName || c.id }))}
+                                placeholder="Select Cost Center..."
+                                onCreateNew={() => setShowCostCenterModal(true)}
+                                createNewText="+ Create a new Cost Center"
+                                isReadOnly={isReadOnlyDoc}
+                              />
+                            </div>
+                            <div className="pl-field-group">
+                              <label className="pl-field-label">Project</label>
+                              <SearchableSelect
+                                className="pl-input"
+                                value={form.project}
+                                onChange={(val) => handleChange("project", val)}
+                                options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
+                                placeholder="Select Project..."
+                                onCreateNew={() => navigate("/create-project", {
                                   state: {
                                     returnTo: location.pathname,
                                     preservedForm: form,
@@ -1043,483 +3477,951 @@ const DetailPurchaseOrder = () => {
                                     preservedTaxes: taxes
                                   }
                                 })}
-                                createNewText="+ Create a new Supplier"
+                                createNewText="+ Create a new Project"
+                                isReadOnly={isReadOnlyDoc}
                               />
-                            </ClickToCopy>
-                          </div>
-                          <div style={{ marginTop: "16px", display: "flex", flexDirection: "column", gap: "10px" }}>
-                            <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569" }}>
-                              <input type="checkbox" checked={form.apply_tax_withholding_amount} onChange={(e) => handleChange("apply_tax_withholding_amount", e.target.checked)} />
-                              Apply Tax Withholding Amount
-                            </label>
-                            <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569" }}>
-                              <input type="checkbox" checked={form.is_subcontracted} onChange={(e) => handleChange("is_subcontracted", e.target.checked)} />
-                              Is Subcontracted
-                            </label>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </div>
 
-                    {/* 2. Accounting Dimensions */}
-                    <div className="so-card">
-                      <div className="so-card-header" style={{ cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }} onClick={() => setIsAccountingOpen(!isAccountingOpen)}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                          <div className="so-section-badge">2</div>
-                          <span className="so-card-title">Accounting & Links</span>
+                        <div className="pl-section-divider" />
+
+                        {/* 3. Currency and Price List */}
+                        <div>
+                          <div className="pl-section-title">
+                            <div className="clp-section-number-badge">03</div>
+                            <span>Currency and Price List</span>
+                          </div>
+                          <div className="pl-grid-2" style={{ marginTop: "12px" }}>
+                            <div className="pl-field-group">
+                              <label className="pl-field-label">Currency</label>
+                              <SearchableSelect
+                                className="pl-input"
+                                value={form.currency}
+                                onChange={(val) => {
+                                  if (val === "CREATE_NEW") {
+                                    navigate("/create-currency");
+                                  } else {
+                                    handleChange("currency", val);
+                                  }
+                                }}
+                                options={currencies.map((item) => ({
+                                  value: item.name || item.currency_name || item.id,
+                                  label: item.name || item.currency_name
+                                }))}
+                                placeholder="Select Currency..."
+                                isReadOnly={isReadOnlyDoc}
+                              />
+                            </div>
+
+                            {form.currency && companyCurrency && form.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
+                              <>
+                                <div className="pl-field-group">
+                                  <label className="pl-field-label">Exchange Rate</label>
+                                  <input
+                                    type="number"
+                                    className="pl-input"
+                                    name="exchange_rate"
+                                    value={form.exchange_rate ?? ''}
+                                    onChange={(e) => handleChange("exchange_rate", e.target.value)}
+                                    disabled={isReadOnlyDoc}
+                                  />
+                                  <div style={{ fontSize: '10.5px', color: 'var(--pl-text-muted, #6c757d)', marginTop: '2px' }}>
+                                    1 {form.currency || '[?]'} = {form.exchange_rate || 0} {companyCurrency || ''}
+                                  </div>
+                                </div>
+
+                                <div className="pl-field-group">
+                                  <label className="pl-field-label">Base Currency</label>
+                                  <input
+                                    type="text"
+                                    className="pl-input"
+                                    name="base_currency"
+                                    value={form.base_currency || ''}
+                                    readOnly
+                                  />
+                                </div>
+
+                                <div className="pl-field-group">
+                                  <label className="pl-field-label">Base Amount</label>
+                                  <input
+                                    type="number"
+                                    className="pl-input"
+                                    name="base_amount"
+                                    value={form.base_amount ?? ''}
+                                    onChange={(e) => handleChange("base_amount", e.target.value)}
+                                    disabled={isReadOnlyDoc}
+                                  />
+                                </div>
+                              </>
+                            )}
+
+                            <div className="pl-field-group">
+                              <label className="pl-field-label">Price List</label>
+                              <SearchableSelect
+                                className="pl-input"
+                                value={form.price_list}
+                                onChange={(val) => handleChange("price_list", val)}
+                                options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
+                                placeholder="Select Price List..."
+                                onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: `/purchase-orders/${id}` } })}
+                                createNewText="+ Create a new Price List"
+                                isReadOnly={isReadOnlyDoc}
+                              />
+                            </div>
+                          </div>
                         </div>
-                        {isAccountingOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                      </div>
-                      {isAccountingOpen && (
-                        <div className="so-two-col" style={{ marginTop: "16px" }}>
-                          <div className="so-fg">
-                            <label className="so-label">Cost Center <span className="so-star">*</span></label>
-                            <SearchableSelect
-                              value={form.cost_center}
-                              onChange={(val) => handleChange("cost_center", val)}
-                              options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.id, label: c.cost_center_name || c.costCenterName || c.id }))}
-                              placeholder="Select Cost Center..."
-                              onCreateNew={() => setShowCostCenterModal(true)}
-                              createNewText="+ Create a new Cost Center"
-                              isReadOnly={!isEditing}
+
+                        <div className="pl-section-divider" />
+
+                        {/* 4. Items Table */}
+                        <div>
+                          <div className="pl-section-title">
+                            <div className="clp-section-number-badge">04</div>
+                            <span>Items</span>
+                          </div>
+                          <div className="pl-grid-2" style={{ marginBottom: "16px" }}>
+                            <div className="pl-field-group">
+                              <label className="pl-field-label">Scan Barcode</label>
+                              <input
+                                type="text"
+                                className="pl-input"
+                                value={form.scan_barcode}
+                                onChange={(e) => handleChange("scan_barcode", e.target.value)}
+                                placeholder="Scan Barcode..."
+                                disabled={isReadOnlyDoc}
+                              />
+                            </div>
+                            <div className="pl-field-group">
+                              <label className="pl-field-label">Set Target Warehouse</label>
+                              <SearchableSelect
+                                className="pl-input"
+                                value={form.set_target_warehouse || ""}
+                                onChange={(val) => handleChange("set_target_warehouse", val)}
+                                options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
+                                placeholder="Search Warehouse..."
+                                isReadOnly={isReadOnlyDoc}
+                                onCreateNew={() => {
+                                  sessionStorage.setItem('warehouseModalIsOpen', 'true');
+                                  navigate("/warehouses", { state: { returnUrl: location.pathname } });
+                                }}
+                                createNewText="+ Create a new Warehouse"
+                              />
+                            </div>
+                          </div>
+                          <ItemTable
+                            isReadOnly={isReadOnlyDoc}
+                            items={items}
+                            setItems={setItems}
+                            currency={form.currency || ""}
+                            hideHeader={true}
+                          />
+                        </div>
+
+                        <div className="pl-section-divider" />
+
+                        {/* 5. Taxes and Charges */}
+                        <div>
+                          <div className="pl-section-title">
+                            <div className="clp-section-number-badge">05</div>
+                            <span>Taxes and Charges</span>
+                          </div>
+                          <div className="pl-grid-2" style={{ marginBottom: "16px" }}>
+                            <div className="pl-field-group">
+                              <label className="pl-field-label">Tax Category</label>
+                              <SearchableSelect
+                                className="pl-input"
+                                value={form.tax_category}
+                                onChange={(val) => handleChange("tax_category", val)}
+                                options={taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))}
+                                placeholder="Select Tax Category..."
+                                isReadOnly={isReadOnlyDoc}
+                                onCreateNew={() => navigate("/create-tax-category", {
+                                  state: {
+                                    returnUrl: location.pathname,
+                                    preservedForm: form,
+                                    preservedItems: items,
+                                    preservedTaxes: taxes
+                                  }
+                                })}
+                                createNewText="+ Create a new Tax Category"
+                              />
+                            </div>
+                            <div className="pl-field-group">
+                              <label className="pl-field-label">Shipping Rule</label>
+                              <input
+                                type="text"
+                                className="pl-input"
+                                value={form.shipping_rule}
+                                onChange={(e) => handleChange("shipping_rule", e.target.value)}
+                                disabled={isReadOnlyDoc}
+                              />
+                            </div>
+                            <div className="pl-field-group">
+                              <label className="pl-field-label">Incoterm</label>
+                              <input
+                                type="text"
+                                className="pl-input"
+                                value={form.incoterm}
+                                onChange={(e) => handleChange("incoterm", e.target.value)}
+                                disabled={isReadOnlyDoc}
+                              />
+                            </div>
+                            <div className="pl-field-group">
+                              <label className="pl-field-label">Purchase Taxes and Charges Template <span className="req">*</span></label>
+                              <SearchableSelect
+                                className="pl-input"
+                                value={form.purchase_taxes_and_charges_template}
+                                onChange={(val) => {
+                                  handleChange("purchase_taxes_and_charges_template", val);
+                                  if (val) fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setTaxes);
+                                }}
+                                options={purchaseTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
+                                placeholder="Select Template..."
+                                isReadOnly={isReadOnlyDoc}
+                                onCreateNew={() => navigate("/purchase-taxes-templates/new", {
+                                  state: {
+                                    returnUrl: location.pathname,
+                                    preservedForm: form,
+                                    preservedItems: items,
+                                    preservedTaxes: taxes
+                                  }
+                                })}
+                                createNewText="+ Create a new Template"
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <PurchaseTaxTable
+                              taxes={taxes}
+                              setTaxes={setTaxes}
+                              subtotal={form.total || 0}
+                              totalQuantity={form.total_quantity || 0}
+                              isReadOnly={isReadOnlyDoc}
                             />
                           </div>
-                          <div className="so-fg">
-                            <label className="so-label">Project</label>
+
+                          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "16px" }}>
+                            <div className="pl-field-group" style={{ maxWidth: "340px" }}>
+                              <label className="pl-field-label">Total Taxes and Charges ({(form?.currency || companyCurrency || '')})</label>
+                              <input
+                                type="text"
+                                className="pl-input"
+                                value={`${(form?.currency || companyCurrency || '')} ${(Number(form.total_taxes_and_charges) || 0).toFixed(2)}`}
+                                readOnly
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="pl-section-divider" />
+
+                        {/* 6. Totals */}
+                        <div>
+                          <div className="pl-section-title">
+                            <div className="clp-section-number-badge">06</div>
+                            <span>Totals</span>
+                          </div>
+                          <div className="pl-grid-2">
+                            <div className="pl-col">
+                              <div className="pl-field-group">
+                                <label className="pl-field-label">Grand Total ({(form?.currency || companyCurrency || '')})</label>
+                                <input
+                                  type="text"
+                                  className="pl-input"
+                                  value={`${(form?.currency || companyCurrency || '')} ${(Number(form.grand_total) || 0).toFixed(2)}`}
+                                  readOnly
+                                  style={{ fontWeight: 700, fontSize: "13px" }}
+                                />
+                              </div>
+                              <div className="pl-checkbox-group">
+                                <label className="pl-checkbox-label">
+                                  <input
+                                    type="checkbox"
+                                    className="pl-checkbox"
+                                    checked={form.disable_rounded_total}
+                                    onChange={(e) => handleChange("disable_rounded_total", e.target.checked)}
+                                    disabled={isReadOnlyDoc}
+                                  />
+                                  <span>Disable Rounded Total</span>
+                                </label>
+                              </div>
+                            </div>
+                            <div className="pl-col">
+                              <div className="pl-field-group">
+                                <label className="pl-field-label">Advance Paid</label>
+                                <input
+                                  type="text"
+                                  className="pl-input"
+                                  value={`${(form?.currency || companyCurrency || '')} ${(Number(form.advance_paid) || 0).toFixed(2)}`}
+                                  readOnly
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {/* TAB 2: ADDRESS & CONTACT */}
+                    {activeTab === "Address & Contact" && (
+                      <div>
+                        <div className="pl-section-title">
+                          <div className="clp-section-number-badge">01</div>
+                          <span>Address &amp; Contact</span>
+                        </div>
+                        <div style={{ marginBottom: "14px", fontSize: "12px", fontWeight: 600, color: "var(--pl-text-muted)" }}>
+                          Dynamic Mapped Office Locations
+                        </div>
+                        <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                      </div>
+                    )}
+
+                    {/* TAB 3: TERMS */}
+                    {activeTab === "Terms" && (
+                      <div>
+                        <div className="pl-section-title">
+                          <div className="clp-section-number-badge">01</div>
+                          <span>Terms &amp; Payment Schedule</span>
+                        </div>
+
+                        <div style={{ marginBottom: 24 }}>
+                          <div style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)", marginBottom: 12 }}>
+                            Payment Terms
+                          </div>
+
+                          <div className="pl-field-group" style={{ maxWidth: 360, marginBottom: 16 }}>
+                            <label className="pl-field-label">Payment Terms Template</label>
                             <SearchableSelect
-                              value={form.project}
-                              onChange={(val) => handleChange("project", val)}
-                              options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
-                              placeholder="Select Project..."
-                              onCreateNew={() => navigate("/create-project", {
+                              className="pl-input"
+                              value={form.payment_terms}
+                              onChange={(val) => handleChange("payment_terms", val)}
+                              options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
+                              placeholder="Select Template..."
+                              isReadOnly={isReadOnlyDoc}
+                              onCreateNew={() => navigate("/create-payment-terms-template", {
                                 state: {
-                                  returnTo: location.pathname,
+                                  returnUrl: location.pathname,
                                   preservedForm: form,
                                   preservedItems: items,
                                   preservedTaxes: taxes
                                 }
                               })}
-                              createNewText="+ Create a new Project"
-                              isReadOnly={!isEditing}
+                              createNewText="+ Create a new Template"
                             />
                           </div>
-                        </div>
-                      )}
-                    </div>
 
-                    {/* 3. Currency and Price List */}
-                    <div className="so-card">
-                      <div className="so-card-header" style={{ cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }} onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                          <div className="so-section-badge">3</div>
-                          <span className="so-card-title">Currency and Price List</span>
+                          <PaymentScheduleTable
+                            payment_schedule={payment_schedule}
+                            setPaymentSchedule={setPaymentSchedule}
+                            paymentTermsList={paymentTermsList}
+                            isReadOnly={isReadOnlyDoc}
+                          />
                         </div>
-                        {isCurrencyOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+
+                        <div className="pl-section-divider" />
+
+                        <TermsandCondition
+                          tcName={form.tc_name}
+                          onTcNameChange={(val) => handleChange('tc_name', val)}
+                          tcDetails={tcDetails}
+                          onTcDetailsChange={setTcDetails}
+                          termsList={termsList}
+                          isReadOnly={isReadOnlyDoc}
+                        />
                       </div>
-                      {isCurrencyOpen && (
-                        <div className="so-two-col" style={{ marginTop: "16px" }}>
-                          <div className="so-fg">
-                            <label className="so-label">Currency</label>
-                            <SearchableSelect
-                              value={form.currency}
-                              onChange={(val) => {
-                                if (val === "CREATE_NEW") {
-                                  navigate("/create-currency");
-                                } else {
-                                  handleChange("currency", val);
-                                }
-                              }}
-                              options={currencies.map((item) => ({
-                                value: item.name || item.currency_name || item.id,
-                                label: item.name || item.currency_name
-                              }))}
-                              placeholder="Select Currency..."
-                            />
+                    )}
+
+                    {/* TAB 4: MORE INFO */}
+                    {activeTab === "More Info" && (
+                      <div>
+                        <div className="pl-section-title">
+                          <div className="clp-section-number-badge">01</div>
+                          <span>More Information</span>
+                        </div>
+
+                        {/* Order Status Section */}
+                        <div style={{ marginBottom: "18px" }}>
+                          <div style={{ display: "flex", alignItems: "center", marginBottom: "12px" }}>
+                            <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--pl-card-title-color)" }}>Order Status</span>
                           </div>
-                          
-                          {form.currency && companyCurrency && form.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
-                            <>
-                              <div className="so-fg">
-                                <label className="so-label">Exchange Rate</label>
-                                <input
-                                  type="number"
-                                  className="so-input"
-                                  name="exchange_rate"
-                                  value={form.exchange_rate ?? ''}
-                                  onChange={(e) => handleChange("exchange_rate", e.target.value)}
-                                />
-                                <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
-                                  1 {form.currency || '[?]'} = {form.exchange_rate || 0} {companyCurrency || ''}
-                                </div>
-                              </div>
-                              
-                              <div className="so-fg">
-                                <label className="so-label">Base Currency</label>
+                          <div style={{ borderTop: "1px solid var(--pl-card-border)", paddingTop: "12px" }}>
+                            <div className="pl-field-group" style={{ maxWidth: "420px" }}>
+                              <label className="pl-field-label">Status <span className="req">*</span></label>
+                              <input
+                                type="text"
+                                className="pl-input"
+                                value={form.status}
+                                onChange={(e) => handleChange("status", e.target.value)}
+                                disabled={isReadOnlyDoc}
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="pl-section-divider" />
+
+                        {/* VAT Details Section */}
+                        <div style={{ marginBottom: "18px" }}>
+                          <div style={{ display: "flex", alignItems: "center", marginBottom: "12px" }}>
+                            <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--pl-card-title-color)" }}>{getDoctypeAlias('VAT')} Details</span>
+                          </div>
+                          <div className="pl-grid-2" style={{ borderTop: "1px solid var(--pl-card-border)", paddingTop: "12px" }}>
+                            <div className="pl-col">
+                              <div className="pl-field-group">
+                                <label className="pl-field-label">Permit Number</label>
                                 <input
                                   type="text"
-                                  className="so-input bg-gray-50"
-                                  name="base_currency"
-                                  value={form.base_currency || ''}
-                                  readOnly
+                                  className="pl-input"
+                                  value={form.permit_number}
+                                  onChange={(e) => handleChange("permit_number", e.target.value)}
+                                  disabled={isReadOnlyDoc}
                                 />
                               </div>
-                              
-                              <div className="so-fg">
-                                <label className="so-label">Base Amount</label>
+                              <div className="pl-field-group">
+                                <label className="pl-field-label">Reverse Charge Applicable</label>
+                                <select
+                                  className="pl-select"
+                                  value={form.reverse_charge_applicable_vat1}
+                                  onChange={(e) => handleChange("reverse_charge_applicable_vat1", e.target.value)}
+                                  disabled={isReadOnlyDoc}
+                                >
+                                  <option value="N">N</option>
+                                  <option value="Y">Y</option>
+                                </select>
+                              </div>
+                              <div className="pl-field-group">
+                                <label className="pl-field-label">Recoverable Standard Rated Expenses (AED)</label>
                                 <input
-                                  type="number"
-                                  className="so-input"
-                                  name="base_amount"
-                                  value={form.base_amount ?? ''}
-                                  onChange={(e) => handleChange("base_amount", e.target.value)}
+                                  type="text"
+                                  className="pl-input"
+                                  value={form.recoverable_standard_rated_expenses}
+                                  onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)}
+                                  disabled={isReadOnlyDoc}
                                 />
                               </div>
-                            </>
-                          )}
+                              <div className="pl-field-group">
+                                <label className="pl-field-label">Reverse Charge Applicable</label>
+                                <select
+                                  className="pl-select"
+                                  value={form.reverse_charge_applicable_vat2}
+                                  onChange={(e) => handleChange("reverse_charge_applicable_vat2", e.target.value)}
+                                  disabled={isReadOnlyDoc}
+                                >
+                                  <option value="N">N</option>
+                                  <option value="Y">Y</option>
+                                </select>
+                              </div>
+                            </div>
 
-                          <div className="so-fg">
-                            <label className="so-label">Price List</label>
-                            <SearchableSelect
-                              value={form.price_list}
-                              onChange={(val) => handleChange("price_list", val)}
-                              options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
-                              placeholder="Select Price List..."
-                              onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: `/purchase-orders/${id}` } })}
-                              createNewText="+ Create a new Price List"
-                            />
+                            <div className="pl-col">
+                              <div className="pl-field-group">
+                                <label className="pl-field-label">Print Heading</label>
+                                <input
+                                  type="text"
+                                  className="pl-input"
+                                  value={form.print_heading}
+                                  onChange={(e) => handleChange("print_heading", e.target.value)}
+                                  disabled={isReadOnlyDoc}
+                                />
+                              </div>
+                              <div className="pl-field-group">
+                                <label className="pl-field-label">Print Language</label>
+                                <input
+                                  type="text"
+                                  className="pl-input"
+                                  value={form.print_language}
+                                  onChange={(e) => handleChange("print_language", e.target.value)}
+                                  disabled={isReadOnlyDoc}
+                                />
+                              </div>
+                            </div>
                           </div>
                         </div>
-                      )}
-                    </div>
 
-                    {/* 4. Items Table */}
-                    <div className="so-card">
-                      <div className="so-card-header">
-                        <div className="so-section-badge">4</div>
-                        <span className="so-card-title">Items</span>
-                      </div>
-                      <div className="so-two-col" style={{ marginTop: "16px", marginBottom: "24px" }}>
-                        <div className="so-fg">
-                          <label className="so-label">Scan Barcode</label>
-                          <div style={{ position: 'relative' }}>
-                            <input
-                              type="text"
-                              className="so-input"
-                              value={form.scan_barcode || ""}
-                              onChange={(e) => handleChange("scan_barcode", e.target.value)}
-                              onKeyDown={handleBarcodeScan}
-                              placeholder={isScanningBarcode ? "Scanning..." : "Scan barcode & press Enter..."}
-                              disabled={!isEditing || isScanningBarcode}
-                            />
-                            <Barcode
-                              onClick={handleBarcodeScan}
-                              style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: isScanningBarcode ? '#10b981' : '#94a3b8', cursor: 'pointer' }}
-                              title="Scan barcode"
-                            />
+                        <div className="pl-section-divider" />
+
+                        {/* Auto Repeat Section */}
+                        <div style={{ marginBottom: "18px" }}>
+                          <div style={{ display: "flex", alignItems: "center", marginBottom: "12px" }}>
+                            <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--pl-card-title-color)" }}>Auto Repeat</span>
+                          </div>
+                          <div style={{ borderTop: "1px solid var(--pl-card-border)", paddingTop: "12px" }}>
+                            <div className="pl-grid-2">
+                              <div className="pl-field-group">
+                                <label className="pl-field-label">From Date</label>
+                                <input
+                                  type="date"
+                                  className="pl-input"
+                                  value={form.from_date}
+                                  onChange={(e) => handleChange("from_date", e.target.value)}
+                                  disabled={isReadOnlyDoc}
+                                />
+                              </div>
+                              <div className="pl-field-group">
+                                <label className="pl-field-label">To Date</label>
+                                <input
+                                  type="date"
+                                  className="pl-input"
+                                  value={form.to_date}
+                                  onChange={(e) => handleChange("to_date", e.target.value)}
+                                  disabled={isReadOnlyDoc}
+                                />
+                              </div>
+                            </div>
                           </div>
                         </div>
-                        <div className="so-fg">
-                          <label className="so-label">Set Target Warehouse</label>
-                          <SearchableSelect
-                            value={form.set_target_warehouse || ""}
-                            onChange={(val) => handleChange("set_target_warehouse", val)}
-                            options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
-                            placeholder="Search Warehouse..."
-                            isReadOnly={!isEditing}
-                            onCreateNew={() => {
-                              sessionStorage.setItem('warehouseModalIsOpen', 'true');
-                              navigate("/warehouses", { state: { returnUrl: location.pathname } });
-                            }}
-                            createNewText="+ Create a new Warehouse"
-                          />
-                        </div>
-                      </div>
-                      <ItemTable isReadOnly={form.status === "Submitted" || form.status === "Cancelled"} items={items} setItems={setItems} currency={form.currency || ""} />
-                    </div>
 
-                    {/* 5. Taxes and Charges */}
-                    <div className="so-card">
-                      <div className="so-card-header">
-                        <div className="so-section-badge">5</div>
-                        <span className="so-card-title">Taxes and Charges</span>
-                      </div>
-                      <div className="so-two-col" style={{ marginBottom: "20px" }}>
-                        <div className="so-fg">
-                          <label className="so-label">Tax Category</label>
-                          <SearchableSelect
-                            value={form.tax_category}
-                            onChange={(val) => handleChange("tax_category", val)}
-                            options={taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))}
-                            placeholder="Select Tax Category..."
-                            onCreateNew={() => navigate("/create-tax-category", {
-                              state: {
-                                returnUrl: location.pathname,
-                                preservedForm: form,
-                                preservedItems: items,
-                                preservedTaxes: taxes
-                              }
-                            })}
-                            createNewText="+ Create a new Tax Category"
-                            isReadOnly={!isEditing}
-                          />
-                        </div>
-                        <div className="so-fg">
-                          <label className="so-label">Shipping Rule</label>
-                          <input type="text" className="so-input" value={form.shipping_rule} onChange={(e) => handleChange("shipping_rule", e.target.value)} />
-                        </div>
-                        <div className="so-fg">
-                          <label className="so-label">Incoterm</label>
-                          <input type="text" className="so-input" value={form.incoterm} onChange={(e) => handleChange("incoterm", e.target.value)} />
+                        <div className="pl-section-divider" />
+
+                        {/* Additional Info Section */}
+                        <div>
+                          <div style={{ display: "flex", alignItems: "center", marginBottom: "12px" }}>
+                            <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--pl-card-title-color)" }}>Additional Info</span>
+                          </div>
+                          <div style={{ borderTop: "1px solid var(--pl-card-border)", paddingTop: "12px" }}>
+                            <div className="pl-checkbox-group">
+                              <label className="pl-checkbox-label">
+                                <input
+                                  type="checkbox"
+                                  className="pl-checkbox"
+                                  checked={form.is_internal_supplier}
+                                  onChange={(e) => handleChange("is_internal_supplier", e.target.checked)}
+                                  disabled={isReadOnlyDoc}
+                                />
+                                <span>Is Internal Supplier</span>
+                              </label>
+                            </div>
+                          </div>
                         </div>
                       </div>
-                      <div className="so-fg" style={{ width: "50%", paddingRight: "10px", marginBottom: "20px" }}>
-                        <label className="so-label">Purchase Taxes and Charges Template <span style={{ color: 'red' }}>*</span></label>
-                        <SearchableSelect
-                          value={form.purchase_taxes_and_charges_template}
-                          onChange={(val) => {
-                            handleChange("purchase_taxes_and_charges_template", val);
-                            if (val) fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setTaxes);
-                          }}
-                          options={purchaseTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
-                          placeholder="Select Template..."
-                          onCreateNew={() => navigate("/purchase-taxes-templates/new", {
-                            state: {
-                              returnUrl: location.pathname,
-                              preservedForm: form,
-                              preservedItems: items,
-                              preservedTaxes: taxes
-                            }
-                          })}
-                          createNewText="+ Create a new Template"
-                          isReadOnly={!isEditing}
-                        />
+                    )}
+                  </fieldset>
+                </div>
+              ) : (
+                /* TAB 5: CONNECTIONS */
+                <div className="mr-conn-card">
+                  {/* Card Header */}
+                  <div className="mr-conn-header">
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                      <div className="mr-conn-header-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="15" height="15">
+                          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                        </svg>
                       </div>
                       <div>
-                        <PurchaseTaxTable
-                          taxes={taxes}
-                          setTaxes={setTaxes}
-                          subtotal={form.total || 0}
-                          totalQuantity={form.total_quantity || 0}
-                          isReadOnly={!isEditing}
-                        />
-                      </div>
-                      <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "16px" }}>
-                        <div className="so-fg" style={{ width: "50%" }}>
-                          <label className="so-label">Total Taxes and Charges ({(form?.currency || companyCurrency || '')})</label>
-                          <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || '')} ${(form.total_taxes_and_charges || 0).toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                        <div className="mr-conn-title">Connections</div>
+                        <div className="mr-conn-subtitle">
+                          Linked Purchase Invoice ({purchaseInvoiceCount}), Purchase Receipt ({purchaseReceiptCount}) records
                         </div>
                       </div>
                     </div>
-
-                    {/* 6. Totals */}
-                    <div className="so-card">
-                      <div className="so-card-header">
-                        <div className="so-section-badge">6</div>
-                        <span className="so-card-title">Totals</span>
-                      </div>
-                      <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                        <div style={{ width: "50%", display: "flex", flexDirection: "column", gap: "16px" }}>
-                          <div className="so-fg">
-                            <label className="so-label">Grand Total ({(form?.currency || companyCurrency || '')})</label>
-                            <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || '')} ${(form.grand_total || 0).toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
-                          </div>
-                          <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569" }}>
-                            <input type="checkbox" checked={form.disable_rounded_total} onChange={(e) => handleChange("disable_rounded_total", e.target.checked)} />
-                            Disable Rounded Total
-                          </label>
-                          <div className="so-fg">
-                            <label className="so-label">Advance Paid</label>
-                            <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || '')} ${(form.advance_paid || 0).toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {activeTab === "Address & Contact" && (
-                  <div className="so-card">
-                    <div className="so-card-header">
-                      <div className="so-section-badge">7</div>
-                      <span className="so-card-title">Address</span>
-                    </div>
-                    <div className="section-title-wrapper">
-                      <h3 className="section-title">Dynamic Mapped Office Locations</h3>
-                    </div>
-                    <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
                   </div>
-                )}
 
-                {activeTab === "Terms" && (
-                  <div className="so-card">
-                    <div className="so-card-header">
-                      <div className="so-section-badge">8</div>
-                      <span className="so-card-title">Terms</span>
-                    </div>
-
-                    <div style={{ marginBottom: 28 }}>
-                      <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Payment Terms</p>
-
-                      <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
-                        <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>
-                          Payment Terms Template
-                        </label>
-                        <SearchableSelect
-                          value={form.payment_terms}
-                          onChange={(val) => handleChange("payment_terms", val)}
-                          options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
-                          placeholder="Select Template..."
-                          isReadOnly={false}
-                          onCreateNew={() => navigate("/create-payment-terms-template", {
-                            state: {
-                              returnUrl: location.pathname,
-                              preservedForm: form,
-                              preservedItems: items,
-                              preservedTaxes: taxes
-                            }
-                          })}
-                          createNewText="+ Create a new Template"
-                        />
+                  {/* Connection Row 1: Purchase Invoice */}
+                  <div
+                    className="mr-conn-row"
+                    onClick={handleCreatePurchaseInvoice}
+                    style={{ cursor: "pointer" }}
+                    title="Create Purchase Invoice with prefilled Purchase Order details"
+                  >
+                    <span className="mr-conn-label">
+                      Purchase Invoice
+                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                      <div
+                        className={`mr-conn-badge${purchaseInvoiceCount > 0 ? ' has-count' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/purchase-invoices?purchase_order_id=${encodeURIComponent(form.series || id)}`);
+                        }}
+                        title={purchaseInvoiceCount > 0 ? `View ${purchaseInvoiceCount} linked Purchase Invoice(s)` : "No linked Purchase Invoices"}
+                      >
+                        {purchaseInvoiceCount}
                       </div>
-
-                      <PaymentScheduleTable
-                        payment_schedule={payment_schedule}
-                        setPaymentSchedule={setPaymentSchedule}
-                        paymentTermsList={paymentTermsList}
-                        isReadOnly={false}
-                      />
+                      <button
+                        type="button"
+                        className="mr-conn-plus"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleCreatePurchaseInvoice();
+                        }}
+                        title="Create Purchase Invoice"
+                      >
+                        +
+                      </button>
                     </div>
+                  </div>
 
-                    <hr className="so-divider" />
+                  {/* Connection Row 2: Purchase Receipt */}
+                  <div
+                    className="mr-conn-row"
+                    onClick={handleCreatePurchaseReceipt}
+                    style={{ cursor: "pointer" }}
+                    title="Create Purchase Receipt with prefilled Purchase Order details"
+                  >
+                    <span className="mr-conn-label">
+                      Purchase Receipt
+                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                      <div
+                        className={`mr-conn-badge${purchaseReceiptCount > 0 ? ' has-count' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/purchase-receipts?purchase_order_id=${encodeURIComponent(form.series || id)}`);
+                        }}
+                        title={purchaseReceiptCount > 0 ? `View ${purchaseReceiptCount} linked Purchase Receipt(s)` : "No linked Purchase Receipts"}
+                      >
+                        {purchaseReceiptCount}
+                      </div>
+                      <button
+                        type="button"
+                        className="mr-conn-plus"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleCreatePurchaseReceipt();
+                        }}
+                        title="Create Purchase Receipt"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
 
-                    <TermsandCondition
-                      tcName={form.tc_name}
-                      onTcNameChange={(val) => handleChange('tc_name', val)}
-                      tcDetails={tcDetails}
-                      onTcDetailsChange={setTcDetails}
-                      termsList={termsList}
-                      isReadOnly={false}
+            {/* Right: Live Summary Sidebar (Accordion Style matching BOM Detail Exactly) */}
+            <aside className="pl-summary-column">
+              <div className="ls-panel">
+                <div className="ls-panel-head">
+                  <div className="ls-panel-title-wrap">
+                    <div className="ls-panel-icon">
+                      <ShoppingBag size={13} />
+                    </div>
+                    <span className="ls-panel-heading">Live Summary</span>
+                  </div>
+                  <span className="ls-panel-id">{form.series || (id ? `#${id}` : 'PO')}</span>
+                </div>
+
+                {/* Accordion 1: Quick Overview */}
+                <div className="ls-section">
+                  <div
+                    className="ls-row"
+                    onClick={() => toggleSidebarSection("overview")}
+                  >
+                    <div className="ls-row-left">
+                      <div className="ls-row-icon">
+                        <User size={12} />
+                      </div>
+                      <span className="ls-row-label">Quick Overview</span>
+                    </div>
+                    <div className="ls-row-right">
+                      <span className="ls-row-preview">{form.status || "Draft"}</span>
+                      <svg
+                        className={`ls-chevron ${openSections.overview ? "open" : ""}`}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                      >
+                        <polyline points="9 18 15 12 9 6" />
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div className={`ls-body ${openSections.overview ? "open" : ""}`}>
+                    <div className="ls-body-inner">
+                      <div className="ls-kv">
+                        <span className="ls-k">Status</span>
+                        <span className={`pl-status-pill ${form.status === "Submitted" ? "status-submitted" : form.status === "Cancelled" ? "status-cancelled" : ""}`} style={{ fontSize: "8.5px", padding: "1px 6px" }}>
+                          {form.status || "Draft"}
+                        </span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Supplier</span>
+                        <span className="ls-v">{form.supplier || "—"}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Date</span>
+                        <span className="ls-v">{form.date || "—"}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Required By</span>
+                        <span className="ls-v">{form.required_by || "—"}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Total Quantity</span>
+                        <span className="ls-v">{parseFloat(form.total_quantity || 0).toLocaleString()}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Grand Total</span>
+                        <span className="ls-v" style={{ color: "var(--pl-text, #0f172a)", fontWeight: 700 }}>
+                          {(form.currency || companyCurrency || '')} {Number(form.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Target Warehouse</span>
+                        <span className="ls-v">{form.set_target_warehouse || "—"}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Accordion 2: Items Summary */}
+                <div className="ls-section">
+                  <div
+                    className="ls-row"
+                    onClick={() => toggleSidebarSection("items")}
+                  >
+                    <div className="ls-row-left">
+                      <div className="ls-row-icon">
+                        <ShoppingBag size={12} />
+                      </div>
+                      <span className="ls-row-label">Items Summary</span>
+                    </div>
+                    <div className="ls-row-right">
+                      <span className="ls-row-preview">{items.length} item{items.length === 1 ? '' : 's'}</span>
+                      <svg
+                        className={`ls-chevron ${openSections.items ? "open" : ""}`}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                      >
+                        <polyline points="9 18 15 12 9 6" />
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div className={`ls-body ${openSections.items ? "open" : ""}`}>
+                    <div className="ls-body-inner" style={{ padding: '8px 16px 12px' }}>
+                      <div style={{ maxHeight: '180px', overflowY: 'auto' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
+                          <thead>
+                            <tr style={{ color: 'var(--pl-text-muted)', borderBottom: '1px solid var(--pl-td-border, #f1f5f9)' }}>
+                              <th style={{ textAlign: 'left', padding: '4px 0', fontWeight: 600 }}>Item</th>
+                              <th style={{ textAlign: 'right', padding: '4px 6px', fontWeight: 600 }}>Qty</th>
+                              <th style={{ textAlign: 'right', padding: '4px 0', fontWeight: 600 }}>Amount</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {items.length === 0 || (!items[0]?.item_code && items.length === 1 && !items[0]?.amount) ? (
+                              <tr>
+                                <td colSpan={3} style={{ textAlign: 'center', color: 'var(--pl-text-muted)', padding: '10px 0' }}>
+                                  No items
+                                </td>
+                              </tr>
+                            ) : (
+                              items.map((it, idx) => (
+                                <tr key={it.id || idx} style={{ borderBottom: '1px solid var(--pl-td-border, #f1f5f9)' }}>
+                                  <td style={{ padding: '5px 0', maxWidth: '110px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={it.item_name || it.item_code}>
+                                    <div style={{ fontWeight: 600, color: 'var(--pl-text, #1e293b)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                      {it.item_code || `Item ${idx + 1}`}
+                                    </div>
+                                    {it.item_name && it.item_name !== it.item_code && (
+                                      <div style={{ fontSize: '10px', color: 'var(--pl-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                        {it.item_name}
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td style={{ textAlign: 'right', padding: '5px 6px', color: 'var(--pl-text, #1e293b)', verticalAlign: 'top' }}>
+                                    {it.qty || 0}
+                                  </td>
+                                  <td style={{ textAlign: 'right', padding: '5px 0', fontWeight: 600, color: 'var(--pl-text, #1e293b)', verticalAlign: 'top' }}>
+                                    {Number(it.amount || 0).toFixed(2)}
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Accordion 3: Costing & Taxes */}
+                <div className="ls-section">
+                  <div
+                    className="ls-row"
+                    onClick={() => toggleSidebarSection("costing")}
+                  >
+                    <div className="ls-row-left">
+                      <div className="ls-row-icon">
+                        <DollarSign size={12} />
+                      </div>
+                      <span className="ls-row-label">Costing &amp; Taxes</span>
+                    </div>
+                    <div className="ls-row-right">
+                      <span className="ls-row-preview">{(form.currency || companyCurrency || '')} {Number(form.grand_total || 0).toFixed(2)}</span>
+                      <svg
+                        className={`ls-chevron ${openSections.costing ? "open" : ""}`}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                      >
+                        <polyline points="9 18 15 12 9 6" />
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div className={`ls-body ${openSections.costing ? "open" : ""}`}>
+                    <div className="ls-body-inner">
+                      <div className="ls-kv">
+                        <span className="ls-k">Net Total</span>
+                        <span className="ls-v">{(form.currency || companyCurrency || '')} {Number(form.total || 0).toFixed(2)}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Taxes &amp; Charges</span>
+                        <span className="ls-v">{(form.currency || companyCurrency || '')} {Number(form.total_taxes_and_charges || 0).toFixed(2)}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Grand Total</span>
+                        <span className="ls-v" style={{ fontWeight: 700, color: "var(--pl-text, #0f172a)" }}>
+                          {(form.currency || companyCurrency || '')} {Number(form.grand_total || 0).toFixed(2)}
+                        </span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Advance Paid</span>
+                        <span className="ls-v">{(form.currency || companyCurrency || '')} {Number(form.advance_paid || 0).toFixed(2)}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Currency</span>
+                        <span className="ls-v">{form.currency || companyCurrency || '—'}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Exchange Rate</span>
+                        <span className="ls-v">{form.exchange_rate || 1}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Accordion 4: Logistics & Terms */}
+                <div className="ls-section">
+                  <div
+                    className="ls-row"
+                    onClick={() => toggleSidebarSection("logistics")}
+                  >
+                    <div className="ls-row-left">
+                      <div className="ls-row-icon">
+                        <Truck size={12} />
+                      </div>
+                      <span className="ls-row-label">Logistics &amp; Terms</span>
+                    </div>
+                    <div className="ls-row-right">
+                      <span className="ls-row-preview">{form.set_target_warehouse || form.shipping_rule || "—"}</span>
+                      <svg
+                        className={`ls-chevron ${openSections.logistics ? "open" : ""}`}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                      >
+                        <polyline points="9 18 15 12 9 6" />
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div className={`ls-body ${openSections.logistics ? "open" : ""}`}>
+                    <div className="ls-body-inner">
+                      <div className="ls-kv"><span className="ls-k">Target Warehouse</span><span className="ls-v">{form.set_target_warehouse || "—"}</span></div>
+                      <div className="ls-kv"><span className="ls-k">Shipping Rule</span><span className="ls-v">{form.shipping_rule || "—"}</span></div>
+                      <div className="ls-kv"><span className="ls-k">Incoterm</span><span className="ls-v">{form.incoterm || "—"}</span></div>
+                      <div className="ls-kv"><span className="ls-k">Cost Center</span><span className="ls-v">{form.cost_center || "—"}</span></div>
+                      <div className="ls-kv"><span className="ls-k">Project</span><span className="ls-v">{form.project || "—"}</span></div>
+                      <div className="ls-kv"><span className="ls-k">Payment Terms</span><span className="ls-v">{form.payment_terms || "—"}</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Accordion 5: Audit & Lifecycle */}
+                <div className="ls-section">
+                  <div
+                    className="ls-row"
+                    onClick={() => toggleSidebarSection("audit")}
+                  >
+                    <div className="ls-row-left">
+                      <div className="ls-row-icon">
+                        <Clock size={12} />
+                      </div>
+                      <span className="ls-row-label">Audit &amp; Lifecycle</span>
+                    </div>
+                    <div className="ls-row-right">
+                      <span className="ls-row-preview">{form.status || "Draft"}</span>
+                      <svg
+                        className={`ls-chevron ${openSections.audit ? "open" : ""}`}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                      >
+                        <polyline points="9 18 15 12 9 6" />
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div className={`ls-body ${openSections.audit ? "open" : ""}`}>
+                    <div className="ls-body-inner">
+                      <div className="ls-kv">
+                        <span className="ls-k">Status</span>
+                        <span className="ls-v">{form.status || "Draft"}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Date</span>
+                        <span className="ls-v">{form.date || "—"}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Series</span>
+                        <span className="ls-v">{form.series || (id ? `#${id}` : '—')}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Owner</span>
+                        <span className="ls-v">{form.owner || "System"}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Record Actions (Matching BOM Detail Exactly) */}
+                <div className="ls-record-wrap">
+                  <div className="ls-record-head">
+                    <div className="ls-panel-icon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                      </svg>
+                    </div>
+                    <span className="ls-record-heading">Record Actions</span>
+                  </div>
+                  <div className="ls-record-body">
+                    <RecordSidebar
+                      doctype="purchase-orders"
+                      docId={id || "new"}
+                      assignedTo={assignedTo}
+                      onAssignedTo={setAssignedTo}
+                      ownerOptions={ownerOptions}
+                      tags={Array.isArray(tags) ? tags.join(", ") : (tags || "")}
+                      onTagsChange={(newTags) => setTags(typeof newTags === 'string' ? newTags.split(",").map(t => t.trim()).filter(Boolean) : newTags)}
+                      pendingAttachments={pendingAttachments}
+                      onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
+                      onRemovePendingAttachment={() => { }}
+                      refreshTrigger={sidebarRefresh}
                     />
                   </div>
-                )}
-
-                {activeTab === "More Info" && (
-                  <div className="so-card">
-                    <div className="so-card-header">
-                      <div className="so-section-badge">9</div>
-                      <span className="so-card-title">More Info</span>
-                    </div>
-
-                    {/* Order Status Section */}
-                    <div style={{ marginBottom: "24px" }}>
-                      <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsOrderStatusOpen(!isOrderStatusOpen)}>
-                        <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Order Status</h3>
-                        {isOrderStatusOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
-                      </div>
-                      {isOrderStatusOpen && (
-                        <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                          <div className="so-fg" style={{ maxWidth: "100%" }}>
-                            <label className="so-label">Status <span style={{ color: "#ef4444" }}>*</span></label>
-                            <input type="text" className="so-input" value={form.status} onChange={(e) => handleChange("status", e.target.value)} />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <hr className="so-divider" style={{ margin: "24px 0" }} />
-
-                    {/* VAT Details Section */}
-                    <div style={{ marginBottom: "24px" }}>
-                      <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsVatDetailsOpen(!isVatDetailsOpen)}>
-                        <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}> {getDoctypeAlias('VAT')} Details </h3>
-                        {isVatDetailsOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
-                      </div>
-                      {isVatDetailsOpen && (
-                        <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
-                          <div>
-                            <div className="so-fg" style={{ marginBottom: '16px' }}>
-                              <label className="so-label">Permit Number</label>
-                              <input type="text" className="so-input" value={form.permit_number} onChange={(e) => handleChange("permit_number", e.target.value)} />
-                            </div>
-                            <div className="so-fg" style={{ marginBottom: '16px' }}>
-                              <label className="so-label">Reverse Charge Applicable</label>
-                              <select className="so-input" value={form.reverse_charge_applicable_vat1} onChange={(e) => handleChange("reverse_charge_applicable_vat1", e.target.value)}>
-                                <option value="N">N</option>
-                                <option value="Y">Y</option>
-                              </select>
-                            </div>
-                            <div className="so-fg" style={{ marginBottom: '16px' }}>
-                              <label className="so-label">Recoverable Standard Rated Expenses (AED)</label>
-                              <input type="text" className="so-input" value={form.recoverable_standard_rated_expenses} onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)} />
-                            </div>
-                            <div className="so-fg">
-                              <label className="so-label">Reverse Charge Applicable</label>
-                              <select className="so-input" value={form.reverse_charge_applicable_vat2} onChange={(e) => handleChange("reverse_charge_applicable_vat2", e.target.value)}>
-                                <option value="N">N</option>
-                                <option value="Y">Y</option>
-                              </select>
-                            </div>
-                          </div>
-                          <div>
-                            <div className="so-fg" style={{ marginBottom: '16px' }}>
-                              <label className="so-label">Print Heading</label>
-                              <input type="text" className="so-input" value={form.print_heading} onChange={(e) => handleChange("print_heading", e.target.value)} />
-                            </div>
-                            <div className="so-fg">
-                              <label className="so-label">Print Language</label>
-                              <input type="text" className="so-input" value={form.print_language} onChange={(e) => handleChange("print_language", e.target.value)} />
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <hr className="so-divider" style={{ margin: "24px 0" }} />
-
-                    {/* Auto Repeat Section */}
-                    <div style={{ marginBottom: "24px" }}>
-                      <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsAutoRepeatOpen(!isAutoRepeatOpen)}>
-                        <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Auto Repeat</h3>
-                        {isAutoRepeatOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
-                      </div>
-                      {isAutoRepeatOpen && (
-                        <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: "16px" }}>
-                          <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "16px", maxWidth: "500px" }}>
-                            <label style={{ fontSize: "13px", fontWeight: "500", color: "#64748b", textTransform: "none", letterSpacing: "0" }}>From Date</label>
-                            <input type="date" value={form.from_date} onChange={(e) => handleChange("from_date", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} onClick={(e) => { if (form.status !== "Submitted" && form.status !== "Cancelled") { try { e.target.showPicker(); } catch (err) { } } }} style={{ width: "100%", height: "38px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "14px", color: "#1e293b", outline: "none", cursor: form.status === "Submitted" || form.status === "Cancelled" ? "not-allowed" : "pointer", backgroundColor: form.status === "Submitted" || form.status === "Cancelled" ? "#f8fafc" : "white" }} />
-                          </div>
-                          <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "16px", maxWidth: "500px" }}>
-                            <label style={{ fontSize: "13px", fontWeight: "500", color: "#64748b", textTransform: "none", letterSpacing: "0" }}>To Date</label>
-                            <input type="date" value={form.to_date} onChange={(e) => handleChange("to_date", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} onClick={(e) => { if (form.status !== "Submitted" && form.status !== "Cancelled") { try { e.target.showPicker(); } catch (err) { } } }} style={{ width: "100%", height: "38px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "14px", color: "#1e293b", outline: "none", cursor: form.status === "Submitted" || form.status === "Cancelled" ? "not-allowed" : "pointer", backgroundColor: form.status === "Submitted" || form.status === "Cancelled" ? "#f8fafc" : "white" }} />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <hr className="so-divider" style={{ margin: "24px 0" }} />
-
-                    {/* Additional Info Section */}
-                    <div>
-                      <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsAdditionalInfoOpen(!isAdditionalInfoOpen)}>
-                        <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Additional Info</h3>
-                        {isAdditionalInfoOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
-                      </div>
-                      {isAdditionalInfoOpen && (
-                        <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                          <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#334155", cursor: "pointer" }}>
-                            <input type="checkbox" checked={form.is_internal_supplier} onChange={(e) => handleChange("is_internal_supplier", e.target.checked)} style={{ width: "16px", height: "16px" }} />
-                            Is Internal Supplier
-                          </label>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </fieldset>
-            </div>
-          </main>
+                </div>
+              </div>
+            </aside>
+          </div>
         </div>
 
+        {/* Modals */}
         {showSupplierModal && (
           <div className="sub-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowSupplierModal(false); }} style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.5)", zIndex: 9999, display: "flex", justifyContent: "center", alignItems: "center" }}>
             <div data-no-close="true" onClick={e => e.stopPropagation()}>
@@ -1550,14 +4452,9 @@ const DetailPurchaseOrder = () => {
             }}
           />
         )}
-
       </div>
     </>
   );
 };
 
 export default DetailPurchaseOrder;
-
-
-
-
