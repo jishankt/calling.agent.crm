@@ -24,11 +24,15 @@ import AccountModal from "../accounts/AccountModal";
 import CompanyCreateModal from "../company/CompanyCreateModal";
 import AddToDoModal from "../lead/AddToDoModal";
 import PriceListModal from "../priceList/PriceListModal";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
 import TaxCategoryModal from "../tax/TaxCategoryModal";
 import CustomerModal from "../customer/CustomerModal";
 import CustomerGroupModal from "../customer/CustomerGroupModal";
 import ItemAttributeModal from "../item/ItemAttributeModal";
 import BarcodePreview from "./BarcodePreview";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const DEFAULT_BARCODE_TYPES = [
     { type: "CODE128", name: "Code 128", can_generate: true, is_numeric_only: false, description: "Standard high-density alphanumeric symbology for internal inventory tracking (Default)" },
@@ -1436,6 +1440,33 @@ export default function ItemDetail() {
     const [saving, setSaving] = useState(false);
     const [isDirty, setIsDirty] = useState(false);
     const [activeTab, setActiveTab] = useState("basic");
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+
+    const [discoveredSections, setDiscoveredSections] = useState(null);
+
+    const handleOpenCustomize = () => {
+        const formEl = document.getElementById("item-detail-form") || document.querySelector(".scroll-area") || document.querySelector(".item-detail-page");
+        if (formEl) {
+            setDiscoveredSections(discoverFormLayoutFromDOM(formEl));
+        }
+        setShowCustomizeModal(true);
+    };
+
+    // Central Global DocType Customisation Hook for ItemMaster
+    const itemCustom = useDocTypeCustomization("ItemMaster");
+    const {
+        getFieldProperty,
+        isFieldHidden,
+        isFieldRequired,
+        isFieldReadOnly,
+        getFieldValue,
+        setFieldValue,
+        prepareCustomFieldsForSave,
+        getSectionCustomFields,
+        getCustomSections,
+        capabilities,
+        customFields
+    } = itemCustom;
     const [imagePreview, setImagePreview] = useState(null);
     const fileInputRef = useRef(null);
 
@@ -1943,6 +1974,11 @@ export default function ItemDetail() {
     const handleSave = async () => {
         setSaving(true);
         try {
+            const { custom_fields, supports_persistence, warning } = prepareCustomFieldsForSave();
+            if (Object.keys(custom_fields).length > 0 && !supports_persistence) {
+                console.warn(warning);
+                alert("Notice: Custom fields on ItemMaster cannot be saved to the database yet. Standard item fields will be saved.");
+            }
             const emptyToNull = (value) => {
                 if (value === "" || value === null || value === undefined) return null;
                 return value;
@@ -2828,6 +2864,14 @@ export default function ItemDetail() {
                                     )}
                                 </div>
                             )}
+                            <button
+                                className="topbar-btn"
+                                onClick={handleOpenCustomize}
+                                title="Customize Item Form"
+                                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                            >
+                                <Settings size={16} /> Customize
+                            </button>
                             <button className="topbar-btn save-btn" onClick={handleSave} disabled={saving}>
                                 <Save size={16} /> {saving ? 'Saving...' : 'Save'}
                             </button>
@@ -2835,52 +2879,70 @@ export default function ItemDetail() {
                     </div>
 
                     {/* Content area */}
-                    <div className="scroll-area">
+                    <div id="item-detail-form" className="scroll-area">
                         {/* BASIC INFO TAB */}
-                        {activeTab === "basic" && (
-                            <>
+                        <div data-section="basic" data-section-label="Basic Info" data-section-columns="2" style={{ display: activeTab === "basic" ? "block" : "none" }}>
                                 <div className="form-section-card">
                                     <div className="section-title-wrapper">
                                         <div className="section-number">1</div>
                                         <h3>Basic Information</h3>
                                     </div>
                                     <div className="two-col-grid">
+                                        {!isFieldHidden("item_code") && (
                                         <div className="form-group">
-                                            <label>Item Code <span className="required-star">*</span></label>
-                                            <input type="text" value={form.item_code || ''} onChange={e => handleChange("item_code", e.target.value)} placeholder="e.g., ITEM-001" disabled={true} />
+                                            <label>{getFieldProperty("item_code").label || "Item Code"} <span className="required-star">*</span></label>
+                                            <input type="text" value={form.item_code || ''} onChange={e => handleChange("item_code", e.target.value)} placeholder={getFieldProperty("item_code").placeholder || "e.g., ITEM-001"} disabled={true} />
                                         </div>
+                                        )}
+                                        {!isFieldHidden("item_name") && (
                                         <div className="form-group">
-                                            <label>Item Name <span className="required-star">*</span></label>
-                                            <input type="text" value={form.item_name || ''} onChange={e => handleChange("item_name", e.target.value)} placeholder="Product name" />
+                                            <label>{getFieldProperty("item_name").label || "Item Name"} <span className="required-star">*</span></label>
+                                            <input type="text" value={form.item_name || ''} onChange={e => handleChange("item_name", e.target.value)} placeholder={getFieldProperty("item_name").placeholder || "Product name"} disabled={isFieldReadOnly("item_name")} />
                                         </div>
+                                        )}
+                                        {!isFieldHidden("alternate_name") && (
                                         <div className="form-group">
-                                            <label>Alternate Name</label>
-                                            <input type="text" value={form.alternate_name || ''} onChange={e => handleChange("alternate_name", e.target.value)} placeholder="Alternative name or alias" />
+                                            <label>{getFieldProperty("alternate_name").label || "Alternate Name"}</label>
+                                            <input type="text" value={form.alternate_name || ''} onChange={e => handleChange("alternate_name", e.target.value)} placeholder={getFieldProperty("alternate_name").placeholder || "Alternative name or alias"} disabled={isFieldReadOnly("alternate_name")} />
                                         </div>
+                                        )}
                                         {form.variant_of && (
                                             <div className="form-group">
                                                 <label>Variant Of (Template)</label>
                                                 <input type="text" value={form.variant_of} disabled={true} style={{ backgroundColor: '#f8fafc' }} />
                                             </div>
                                         )}
+                                        {!isFieldHidden("item_group") && (
                                         <div className="form-group">
-                                            <label>Item Group <span className="required-star">*</span></label>
+                                            <label>{getFieldProperty("item_group").label || "Item Group"} <span className="required-star">*</span></label>
                                             <SearchableSelect
                                                 options={itemGroups}
                                                 value={getGroupName(form.item_group_id)}
                                                 onChange={(val) => handleChange("item_group_id", getGroupId(val))}
-                                                placeholder="Select item group..."
+                                                placeholder={getFieldProperty("item_group").placeholder || "Select item group..."}
                                                 entityName="Item Group"
                                                 onCreateNew={() => openSubModal('new-item-group')}
                                                 canNavigate={true}
                                                 onNavigateToDetail={() => { if (form.item_group_id) { saveModalState(); navigate(`/items/groups/${form.item_group_id}`); } }}
                                                 required={true}
+                                                disabled={isFieldReadOnly("item_group")}
                                             />
                                         </div>
+                                        )}
                                         <div className="form-group">
-                                            <label>Brand</label>
+                                            <label>{getFieldProperty("brand").label || "Brand"}</label>
                                             <input type="text" value={form.brand || ''} onChange={e => handleChange("brand", e.target.value)} placeholder="Brand name" />
                                         </div>
+                                        {/* Custom Fields for ItemMaster */}
+                                        {customFields.map(cf => (
+                                            <DynamicCustomField
+                                                key={cf.fieldname}
+                                                field={cf}
+                                                value={getFieldValue(cf.fieldname)}
+                                                onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                                disabled={isFieldReadOnly(cf.fieldname)}
+                                            />
+                                        ))}
                                         <div className="form-group">
                                             <label>Model Number</label>
                                             <input type="text" value={form.model_number || ''} onChange={e => handleChange("model_number", e.target.value)} placeholder="Model number" />
@@ -3151,12 +3213,10 @@ export default function ItemDetail() {
                                         <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageUpload} />
                                     </div>
                                 </div>
-                            </>
-                        )}
+                        </div>
 
                         {/* INVENTORY TAB */}
-                        {activeTab === "inventory" && (
-                            <>
+                        <div data-section="inventory" data-section-label="Inventory" data-section-columns="2" style={{ display: activeTab === "inventory" ? "block" : "none" }}>
                                 <div className="form-section-card">
                                     <div className="section-title-wrapper">
                                         <div className="section-number">1</div>
@@ -3319,12 +3379,10 @@ export default function ItemDetail() {
                                         { label: "Material Request Type", field: "material_request_type", type: "select", width: "20%", options: ["Purchase", "Transfer", "Manufacture"], placeholder: "Select type..." },
                                     ]} rows={form.auto_reorder} onAdd={addAutoReorderRow} onDelete={removeAutoReorderRow} onRowChange={handleAutoReorderChange} emptyMessage="No auto reorder rules added yet." />
                                 </div>
-                            </>
-                        )}
+                        </div>
 
                         {/* VARIANTS TAB */}
-                        {activeTab === "variants" && (
-                            <>
+                        <div data-section="variants" data-section-label="Variants" data-section-columns="2" style={{ display: activeTab === "variants" ? "block" : "none" }}>
                                 <div className="form-section-card">
                                     <div className="section-title-wrapper">
                                         <div className="section-number">1</div>
@@ -3361,12 +3419,10 @@ export default function ItemDetail() {
                                         <div className="helper-text" style={{ marginTop: '12px' }}>Select an attribute (e.g. Color, Size) to automatically generate variants.</div>
                                     </div>
                                 )}
-                            </>
-                        )}
+                        </div>
 
                         {/* PURCHASING TAB */}
-                        {activeTab === "purchasing" && (
-                            <>
+                        <div data-section="purchasing" data-section-label="Purchasing" data-section-columns="2" style={{ display: activeTab === "purchasing" ? "block" : "none" }}>
                                 <div className="form-section-card">
                                     <div className="section-title-wrapper">
                                         <div className="section-number">1</div>
@@ -3439,12 +3495,10 @@ export default function ItemDetail() {
                                         </div>
                                     </div>
                                 </div>
-                            </>
-                        )}
+                        </div>
 
                         {/* SALES TAB */}
-                        {activeTab === "sales" && (
-                            <>
+                        <div data-section="sales" data-section-label="Sales" data-section-columns="2" style={{ display: activeTab === "sales" ? "block" : "none" }}>
                                 <div className="form-section-card">
                                     <div className="section-title-wrapper">
                                         <div className="section-number">1</div>
@@ -3491,12 +3545,10 @@ export default function ItemDetail() {
                                         { label: "Reference Code", field: "ref_code", width: "25%", required: true, placeholder: "Ref code" },
                                     ]} rows={form.customer_items} onAdd={addCustomerItemRow} onDelete={removeCustomerItemRow} onRowChange={handleCustomerItemChange} emptyMessage="No customer items added yet." />
                                 </div>
-                            </>
-                        )}
+                        </div>
 
                         {/* PRICING TAB */}
-                        {activeTab === "pricing" && (
-                            <>
+                        <div data-section="pricing" data-section-label="Pricing" data-section-columns="2" style={{ display: activeTab === "pricing" ? "block" : "none" }}>
                                 <div className="form-section-card">
                                     <div className="section-title-wrapper">
                                         <div className="section-number">1</div>
@@ -3544,12 +3596,10 @@ export default function ItemDetail() {
                                         { label: "Valid To", field: "valid_to", type: "date", width: "15%", placeholder: "To" },
                                     ]} rows={form.price_list_items} onAdd={addPriceListItemRow} onDelete={removePriceListItemRow} onRowChange={handlePriceListItemChange} emptyMessage="No price lists added yet." />
                                 </div>
-                            </>
-                        )}
+                        </div>
 
                         {/* TAX TAB */}
-                        {activeTab === "tax" && (
-                            <>
+                        <div data-section="tax" data-section-label="Tax" data-section-columns="2" style={{ display: activeTab === "tax" ? "block" : "none" }}>
                                 <div className="form-section-card">
                                     <div className="section-title-wrapper">
                                         <div className="section-number">1</div>
@@ -3577,11 +3627,10 @@ export default function ItemDetail() {
                                         { label: "Max Net Rate", field: "max_net_rate", type: "number", width: "12%", placeholder: "0", step: "any" },
                                     ]} rows={form.tax_mappings} onAdd={addTaxMappingRow} onDelete={removeTaxMappingRow} onRowChange={handleTaxMappingChange} emptyMessage="No tax mappings added yet." />
                                 </div>
-                            </>
-                        )}
+                        </div>
 
                         {/* MANUFACTURING TAB */}
-                        {activeTab === "manufacturing" && (
+                        <div data-section="manufacturing" data-section-label="Manufacturing" data-section-columns="2" style={{ display: activeTab === "manufacturing" ? "block" : "none" }}>
                             <div className="form-section-card">
                                 <div className="section-title-wrapper">
                                     <div className="section-number">1</div>
@@ -3603,10 +3652,10 @@ export default function ItemDetail() {
                                     </div>
                                 </div>
                             </div>
-                        )}
+                        </div>
 
                         {/* QUALITY TAB */}
-                        {activeTab === "quality" && (
+                        <div data-section="quality" data-section-label="Quality" data-section-columns="2" style={{ display: activeTab === "quality" ? "block" : "none" }}>
                             <div className="form-section-card">
                                 <div className="section-title-wrapper">
                                     <div className="section-number">1</div>
@@ -3618,11 +3667,10 @@ export default function ItemDetail() {
                                     <div className="form-group"><label className="checkbox-wrapper"><input type="checkbox" checked={form.outgoing_inspection || false} onChange={e => handleChange("outgoing_inspection", e.target.checked)} /><span>Outgoing Inspection</span></label><div className="helper-text">Inspect items before dispatch</div></div>
                                 </div>
                             </div>
-                        )}
+                        </div>
 
                         {/* ACCOUNTING TAB */}
-                        {activeTab === "accounting" && (
-                            <>
+                        <div data-section="accounting" data-section-label="Accounting" data-section-columns="2" style={{ display: activeTab === "accounting" ? "block" : "none" }}>
                                 <div className="form-section-card">
                                     <div className="section-title-wrapper">
                                         <div className="section-number">1</div>
@@ -3661,11 +3709,10 @@ export default function ItemDetail() {
                                         { label: "Expense Account", field: "expense_account", type: "select", width: "18%", options: accounts, entityName: "Account", onCreateNew: () => openSubModal('new-account') },
                                     ]} rows={form.company_defaults} onAdd={addCompanyDefaultRow} onDelete={removeCompanyDefaultRow} onRowChange={handleCompanyDefaultChange} emptyMessage="No company defaults added yet." />
                                 </div>
-                            </>
-                        )}
+                        </div>
 
                         {/* ACTIVITY TAB */}
-                        {activeTab === "activity" && (
+                        <div style={{ display: activeTab === "activity" ? "block" : "none" }}>
                             <div className="form-section-card">
                                 <div className="section-title-wrapper">
                                     <div className="section-number">1</div>
@@ -3678,7 +3725,7 @@ export default function ItemDetail() {
                                     </div>
                                 </div>
                             </div>
-                        )}
+                        </div>
                     </div>
                 </div>
 
@@ -3999,6 +4046,19 @@ export default function ItemDetail() {
                     document.body
                 )}
             </div>
+
+            {/* Customize Form Modal */}
+            <CustomizeFormModal
+                isOpen={showCustomizeModal}
+                onClose={() => setShowCustomizeModal(false)}
+                doctype="ItemMaster"
+                defaultSections={discoveredSections}
+                onSave={() => {
+                    if (itemCustom && typeof itemCustom.refresh === 'function') {
+                        itemCustom.refresh();
+                    }
+                }}
+            />
         </>
     );
 }

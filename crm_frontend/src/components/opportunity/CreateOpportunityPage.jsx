@@ -4,6 +4,9 @@ import { useEffect, useState, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import CustomizeFormModal from '../CustomizeFormModal';
+import CustomFormField from '../common/CustomFormField';
+import { discoverFormLayoutFromDOM } from '../../utils/globalLayoutDiscovery';
+import { isMatchingSection } from '../../utils/metaEngine';
 import ItemModal from '../item/ItemModal';
 import OpportunityTypeModal from '../opportunity/OpportunityTypeModal';
 import SalesStageModal from '../salesStage/SalesStageModal';
@@ -16,7 +19,8 @@ import ShareModal from '../lead/ShareModal';
 import NewSourcePage from '../subModals/NewSourcePage';
 import RecordSidebar from '../common/RecordSidebar';
 import { useCompanyCurrency } from '../../hooks/useCompanyCurrency';
-import { useCustomFormLayout } from '../../hooks/useCustomFormLayout';
+import { useDocTypeCustomization } from '../../hooks/useDocTypeCustomization';
+import { toSnake } from '../../utils/metaEngine';
 import DynamicCustomField from '../common/DynamicCustomField';
 import {
   Calendar as CalendarIcon,
@@ -46,7 +50,8 @@ import {
   Save,
   Clock,
   Briefcase,
-  X
+  X,
+  Settings
 } from 'lucide-react';
 
 /* ─────────────────────────────────────────────────────────────
@@ -1880,13 +1885,21 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Universal Custom Form Layout Hook
+  // Central Global DocType Customisation Hook
+  const oppCustom = useDocTypeCustomization('Opportunity', {
+    docstatus: pageInitialData?.docstatus,
+    custom_fields: pageInitialData?.custom_fields
+  });
   const {
     savedLayout,
     customFields,
     refresh: refreshCustomLayout,
     getFieldProperty,
+    isFieldHidden,
+    isFieldRequired,
+    isFieldReadOnly,
     isSectionHidden,
+    isSectionReadOnly,
     getSectionProperty,
     getSectionCustomFields,
     getFieldOrder,
@@ -1895,8 +1908,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     getSectionNumber,
     validateForm,
     getSectionGridProps,
-    getDynamicStepConfig
-  } = useCustomFormLayout('Opportunity', { docstatus: pageInitialData?.docstatus });
+    getDynamicStepConfig,
+    prepareCustomFieldsForSave
+  } = oppCustom;
   const [customValues, setCustomValues] = useState(() => {
     return pageInitialData?.custom_fields || {};
   });
@@ -1909,6 +1923,16 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const [showAddToDoModal, setShowAddToDoModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState([]);
+
+  const handleOpenCustomize = () => {
+    const formEl = document.getElementById('opportunity-form');
+    if (formEl) {
+      const discovered = discoverFormLayoutFromDOM(formEl);
+      setDiscoveredSections(discovered);
+    }
+    setShowCustomizeModal(true);
+  };
   const [isCreateItemModalOpen, setIsCreateItemModalOpen] = useState(() => {
     return sessionStorage.getItem('navigatingFromItemModal') === 'true' && (sessionStorage.getItem('itemModalReturnPath')?.includes('opportunit') || sessionStorage.getItem('itemReturnUrl')?.includes('opportunit'));
   });
@@ -2445,7 +2469,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
       items: items.length > 0 ? items : [],
       lead_id: formData.lead_id || null,
       custom_fields: {
-        ...customValues,
+        ...oppCustom.prepareCustomFieldsForSave(customValues).custom_fields,
         ...(savedLayout && Array.isArray(savedLayout) ? { _form_layout: savedLayout } : {})
       }
     };
@@ -2657,6 +2681,16 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
             <button
               type="button"
               className="clp-btn clp-btn-ghost"
+              onClick={handleOpenCustomize}
+              title="Customize Form"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <Settings size={14} />
+              <span>Customize</span>
+            </button>
+            <button
+              type="button"
+              className="clp-btn clp-btn-ghost"
               onClick={handleDiscard}
             >
               Discard
@@ -2747,17 +2781,22 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
             <div className="clp-main-content-layout">
 
               {/* Form Area */}
-              <div className="clp-form-column">
+              <div className="clp-form-column" id="opportunity-form">
 
                 {/* STEP 1: Opportunity & Party */}
-                {activeStep === 'main_info' && !isSectionHidden('main_info') && (
-                  <section className={`clp-section-card ${collapsedSections['main_info'] ? 'is-collapsed' : ''}`}>
+                <div style={{ display: activeStep === 'main_info' && !isSectionHidden('main_info') ? 'block' : 'none' }}>
+                  <section
+                    className={`clp-section-card ${collapsedSections['main_info'] ? 'is-collapsed' : ''}`}
+                    data-section="main_info"
+                    data-section-label={getSectionProperty('main_info', { label: 'Opportunity & Party' }).label}
+                    data-section-columns="2"
+                  >
                     <div className="clp-section-header" onClick={() => toggleSectionCollapse('main_info')}>
                       <div className="clp-section-header-left">
                         <div className="clp-section-number-badge">{getSectionNumber('main_info', 1)}</div>
                         <div className="clp-section-title-wrap">
                           <h2 className="clp-section-title">
-                            {getSectionProperty('main_info', { label: 'Opportunity & Party Information' }).label}
+                            {getSectionProperty('main_info', { label: 'Opportunity & Party' }).label}
                             {getSectionProperty('main_info', {}).mandatory && <span className="clp-required-star">*</span>}
                           </h2>
                           <p className="clp-section-desc">Series, Party identification, title, company, and primary contact channels</p>
@@ -2768,12 +2807,14 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                       </button>
                     </div>
 
-                    {!collapsedSections['main_info'] && (
-                      <div className="clp-section-body">
+                    <div className="clp-section-body" style={{ display: collapsedSections['main_info'] ? 'none' : 'block' }}>
+                      <div id="slot-section-main_info" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                         {(() => {
                           const standardFields = [
                             {
                               fieldname: 'series',
+                              label: 'Series',
+                              required: false,
                               order: 1,
                               render: () => (
                                 <div key="series" className="clp-form-group">
@@ -2795,6 +2836,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             },
                             {
                               fieldname: 'opportunity_date',
+                              label: 'Opportunity Date',
+                              required: false,
                               order: 2,
                               render: () => (
                                 <div key="opportunity_date" className="clp-form-group">
@@ -2814,6 +2857,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             },
                             {
                               fieldname: 'opportunity_from',
+                              label: 'Opportunity From',
+                              required: true,
                               order: 3,
                               render: () => (
                                 <div key="opportunity_from" className="clp-form-group">
@@ -2839,6 +2884,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             },
                             {
                               fieldname: 'lead_name',
+                              label: 'Lead Name',
+                              required: true,
                               order: 4,
                               render: () => (
                                 <div key="lead_name" className="clp-form-group">
@@ -2858,6 +2905,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             },
                             {
                               fieldname: 'title',
+                              label: 'Opportunity Title',
+                              required: true,
                               order: 5,
                               render: () => (
                                 <div key="title" className="clp-form-group">
@@ -2877,6 +2926,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             },
                             {
                               fieldname: 'company',
+                              label: 'Company / Organization',
+                              required: true,
                               order: 6,
                               render: () => (
                                 <div key="company" className="clp-form-group">
@@ -2896,6 +2947,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             },
                             {
                               fieldname: 'status',
+                              label: 'Status',
+                              required: false,
                               order: 7,
                               render: () => (
                                 <div key="status" className="clp-form-group">
@@ -2918,6 +2971,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             },
                             {
                               fieldname: 'contact_person',
+                              label: 'Contact Person',
+                              required: false,
                               order: 8,
                               render: () => (
                                 <div key="contact_person" className="clp-form-group">
@@ -2937,6 +2992,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             },
                             {
                               fieldname: 'job_title',
+                              label: 'Job Title',
+                              required: false,
                               order: 9,
                               render: () => (
                                 <div key="job_title" className="clp-form-group">
@@ -2956,6 +3013,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             },
                             {
                               fieldname: 'contact_email',
+                              label: 'Contact Email',
+                              required: false,
                               order: 10,
                               render: () => (
                                 <div key="contact_email" className="clp-form-group">
@@ -2975,6 +3034,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             },
                             {
                               fieldname: 'contact_phone',
+                              label: 'Mobile No',
+                              required: false,
                               order: 11,
                               render: () => (
                                 <div key="contact_phone" className="clp-form-group">
@@ -3002,6 +3063,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             },
                             {
                               fieldname: 'whatsapp',
+                              label: 'WhatsApp',
+                              required: false,
                               order: 12,
                               render: () => (
                                 <div key="whatsapp" className="clp-form-group">
@@ -3029,7 +3092,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             }
                           ];
 
-                          const { numCols, columnBuckets } = getSectionGridProps('main_info', standardFields);
+                          const { numCols, columnBuckets } = getSectionGridProps('main_info', 2, standardFields);
 
                           return (
                             <div
@@ -3054,19 +3117,44 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                 >
                                   {colItems.map((item) => {
                                     if (item.render) {
-                                      return item.render();
+                                      return (
+                                        <CustomFormField
+                                          key={item.fieldname}
+                                          fieldname={item.fieldname}
+                                          section="main_info"
+                                          customization={oppCustom}
+                                          label={item.label}
+                                          required={item.required}
+                                          showLabel={false}
+                                        >
+                                          {item.render()}
+                                        </CustomFormField>
+                                      );
                                     }
                                     if (item.is_custom) {
-                                      const cf = item.field;
+                                      const cf = item.field || item;
+                                      if (!cf || !cf.fieldname) return null;
                                       return (
-                                        <div key={cf.fieldname} className="clp-form-group">
-                                          <DynamicCustomField
-                                            field={cf}
-                                            value={customValues[cf.fieldname]}
-                                            onChange={(val) => setCustomValues(prev => ({ ...prev, [cf.fieldname]: val }))}
-                                            disabled={cf.read_only}
-                                          />
-                                        </div>
+                                        <CustomFormField
+                                          key={cf.fieldname}
+                                          fieldname={cf.fieldname}
+                                          section="main_info"
+                                          customization={oppCustom}
+                                          label={cf.label}
+                                          required={cf.reqd || cf.required}
+                                          readOnly={cf.read_only}
+                                          isCustom={true}
+                                          showLabel={false}
+                                        >
+                                          <div className="clp-form-group">
+                                            <DynamicCustomField
+                                              field={cf}
+                                              value={customValues[cf.fieldname] !== undefined ? customValues[cf.fieldname] : (customValues[toSnake(cf.fieldname)] || "")}
+                                              onChange={(val) => setCustomValues(prev => ({ ...prev, [cf.fieldname]: val, [toSnake(cf.fieldname)]: val }))}
+                                              disabled={Boolean(cf.read_only || isFieldReadOnly(cf.fieldname) || isSectionReadOnly('main_info'))}
+                                            />
+                                          </div>
+                                        </CustomFormField>
                                       );
                                     }
                                     return null;
@@ -3089,19 +3177,23 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           </button>
                         </div>
                       </div>
-                    )}
                   </section>
-                )}
+                </div>
 
                 {/* STEP 2: Deal & Financials */}
-                {activeStep === 'deal_info' && !isSectionHidden('deal_info') && (
-                  <section className={`clp-section-card ${collapsedSections['deal_info'] ? 'is-collapsed' : ''}`}>
+                <div style={{ display: activeStep === 'deal_info' && !isSectionHidden('deal_info') ? 'block' : 'none' }}>
+                  <section
+                    className={`clp-section-card ${collapsedSections['deal_info'] ? 'is-collapsed' : ''}`}
+                    data-section="deal_info"
+                    data-section-label={getSectionProperty('deal_info', { label: 'Deal & Financials' }).label}
+                    data-section-columns="2"
+                  >
                     <div className="clp-section-header" onClick={() => toggleSectionCollapse('deal_info')}>
                       <div className="clp-section-header-left">
                         <div className="clp-section-number-badge">{getSectionNumber('deal_info', 2)}</div>
                         <div className="clp-section-title-wrap">
                           <h2 className="clp-section-title">
-                            {getSectionProperty('deal_info', { label: 'Deal & Financial Information' }).label}
+                            {getSectionProperty('deal_info', { label: 'Deal & Financials' }).label}
                             {getSectionProperty('deal_info', {}).mandatory && <span className="clp-required-star">*</span>}
                           </h2>
                           <p className="clp-section-desc">Territory, currency, sales stage, win probability, deal value, and expected closing date</p>
@@ -3112,12 +3204,13 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                       </button>
                     </div>
 
-                    {!collapsedSections['deal_info'] && (
-                      <div className="clp-section-body">
-                        <div className="clp-grid-3">
+                    <div className="clp-section-body" style={{ display: collapsedSections['deal_info'] ? 'none' : 'block' }}>
+                      <div className="clp-grid-3">
+                        <div id="slot-section-deal_info" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
 
                           {/* Territory */}
-                          {!getFieldProperty('territory', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="territory" section="deal_info" customization={oppCustom} label="Territory" required={false} defaultOrder={1} showLabel={false}>
+                            {!getFieldProperty('territory', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('territory', 1) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('territory', { label: 'Territory' }).label}{getFieldProperty('territory', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3132,9 +3225,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* Currency */}
-                          {!getFieldProperty('currency', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="currency" section="deal_info" customization={oppCustom} label="Currency" required={false} defaultOrder={2} showLabel={false}>
+                            {!getFieldProperty('currency', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('currency', 2) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('currency', { label: 'Currency' }).label}{getFieldProperty('currency', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3146,9 +3241,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* Sales Stage */}
-                          {!getFieldProperty('stage', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="stage" section="deal_info" customization={oppCustom} label="Sales Stage" required={true} defaultOrder={3} showLabel={false}>
+                            {!getFieldProperty('stage', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('stage', 3) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('stage', { label: 'Sales Stage' }).label}{getFieldProperty('stage', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3164,9 +3261,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* Probability */}
-                          {!getFieldProperty('probability', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="probability" section="deal_info" customization={oppCustom} label="Probability (%)" required={false} defaultOrder={4} showLabel={false}>
+                            {!getFieldProperty('probability', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('probability', 4) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('probability', { label: 'Probability (%)' }).label}{getFieldProperty('probability', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3183,9 +3282,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* Deal Value */}
-                          {!getFieldProperty('deal_value', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="deal_value" section="deal_info" customization={oppCustom} label="Deal Value / Amount" required={false} defaultOrder={5} showLabel={false}>
+                            {!getFieldProperty('deal_value', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('deal_value', 5) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('deal_value', { label: 'Deal Value / Amount' }).label}{getFieldProperty('deal_value', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3200,9 +3301,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* Expected Closing Date */}
-                          {!getFieldProperty('closing_date', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="closing_date" section="deal_info" customization={oppCustom} label="Expected Closing Date" required={true} defaultOrder={6} showLabel={false}>
+                            {!getFieldProperty('closing_date', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('closing_date', 6) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('closing_date', { label: 'Expected Closing Date' }).label} <span className="clp-required-star">*</span></span>
@@ -3218,17 +3321,29 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* Dynamic Custom Fields in Section 2 (deal_info) */}
                           {getSectionCustomFields('deal_info').filter(cf => !cf.hidden).map(cf => (
-                            <div key={cf.fieldname} style={{ order: getFieldOrder(cf.fieldname, 10) }}>
-                              <DynamicCustomField
-                                field={cf}
-                                value={customValues[cf.fieldname]}
-                                onChange={(val) => setCustomValues(prev => ({ ...prev, [cf.fieldname]: val }))}
-                                disabled={cf.read_only}
-                              />
-                            </div>
+                            <CustomFormField
+                              key={cf.fieldname}
+                              fieldname={cf.fieldname}
+                              section="deal_info"
+                              customization={oppCustom}
+                              label={cf.label}
+                              required={cf.reqd || cf.required}
+                              readOnly={cf.read_only}
+                              showLabel={false}
+                            >
+                              <div className="clp-form-group">
+                                <DynamicCustomField
+                                  field={cf}
+                                  value={customValues[cf.fieldname]}
+                                  onChange={(val) => setCustomValues(prev => ({ ...prev, [cf.fieldname]: val }))}
+                                  disabled={cf.read_only}
+                                />
+                              </div>
+                            </CustomFormField>
                           ))}
 
                         </div>
@@ -3251,19 +3366,23 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           </button>
                         </div>
                       </div>
-                    )}
                   </section>
-                )}
+                </div>
 
                 {/* STEP 3: Organization & Source */}
-                {activeStep === 'org_info' && !isSectionHidden('org_info') && (
-                  <section className={`clp-section-card ${collapsedSections['org_info'] ? 'is-collapsed' : ''}`}>
+                <div style={{ display: activeStep === 'org_info' && !isSectionHidden('org_info') ? 'block' : 'none' }}>
+                  <section
+                    className={`clp-section-card ${collapsedSections['org_info'] ? 'is-collapsed' : ''}`}
+                    data-section="org_info"
+                    data-section-label={getSectionProperty('org_info', { label: 'Organization & Source' }).label}
+                    data-section-columns="2"
+                  >
                     <div className="clp-section-header" onClick={() => toggleSectionCollapse('org_info')}>
                       <div className="clp-section-header-left">
                         <div className="clp-section-number-badge">{getSectionNumber('org_info', 3)}</div>
                         <div className="clp-section-title-wrap">
                           <h2 className="clp-section-title">
-                            {getSectionProperty('org_info', { label: 'Organization & Lead Source' }).label}
+                            {getSectionProperty('org_info', { label: 'Organization & Source' }).label}
                             {getSectionProperty('org_info', {}).mandatory && <span className="clp-required-star">*</span>}
                           </h2>
                           <p className="clp-section-desc">Acquisition channels, opportunity type, owner, industry, and geographic jurisdiction</p>
@@ -3274,12 +3393,13 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                       </button>
                     </div>
 
-                    {!collapsedSections['org_info'] && (
-                      <div className="clp-section-body">
-                        <div className="clp-grid-3">
+                    <div className="clp-section-body" style={{ display: collapsedSections['org_info'] ? 'none' : 'block' }}>
+                      <div className="clp-grid-3">
+                        <div id="slot-section-org_info" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
 
                           {/* Lead Source */}
-                          {!getFieldProperty('lead_source', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="lead_source" section="org_info" customization={oppCustom} label="Lead Source" required={false} defaultOrder={1} showLabel={false}>
+                            {!getFieldProperty('lead_source', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('lead_source', 1) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('lead_source', { label: 'Lead Source' }).label}{getFieldProperty('lead_source', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3295,9 +3415,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* Opportunity Type */}
-                          {!getFieldProperty('opportunity_type', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="opportunity_type" section="org_info" customization={oppCustom} label="Opportunity Type" required={false} defaultOrder={2} showLabel={false}>
+                            {!getFieldProperty('opportunity_type', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('opportunity_type', 2) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('opportunity_type', { label: 'Opportunity Type' }).label}{getFieldProperty('opportunity_type', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3313,9 +3435,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* Opportunity Owner */}
-                          {!getFieldProperty('opportunity_owner', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="opportunity_owner" section="org_info" customization={oppCustom} label="Opportunity Owner" required={false} defaultOrder={3} showLabel={false}>
+                            {!getFieldProperty('opportunity_owner', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('opportunity_owner', 3) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('opportunity_owner', { label: 'Opportunity Owner' }).label}{getFieldProperty('opportunity_owner', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3330,9 +3454,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* Assigned To */}
-                          {!getFieldProperty('assigned_to', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="assigned_to" section="org_info" customization={oppCustom} label="Assigned To" required={false} defaultOrder={4} showLabel={false}>
+                            {!getFieldProperty('assigned_to', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('assigned_to', 4) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('assigned_to', { label: 'Assigned To' }).label}{getFieldProperty('assigned_to', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3347,9 +3473,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* Industry */}
-                          {!getFieldProperty('industry', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="industry" section="org_info" customization={oppCustom} label="Industry" required={false} defaultOrder={5} showLabel={false}>
+                            {!getFieldProperty('industry', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('industry', 5) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('industry', { label: 'Industry' }).label}{getFieldProperty('industry', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3364,9 +3492,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* Market Segment */}
-                          {!getFieldProperty('market_segment', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="market_segment" section="org_info" customization={oppCustom} label="Market Segment" required={false} defaultOrder={6} showLabel={false}>
+                            {!getFieldProperty('market_segment', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('market_segment', 6) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('market_segment', { label: 'Market Segment' }).label}{getFieldProperty('market_segment', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3381,9 +3511,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* No of Employees */}
-                          {!getFieldProperty('no_of_employees', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="no_of_employees" section="org_info" customization={oppCustom} label="No. of Employees" required={false} defaultOrder={7} showLabel={false}>
+                            {!getFieldProperty('no_of_employees', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('no_of_employees', 7) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('no_of_employees', { label: 'No. of Employees' }).label}{getFieldProperty('no_of_employees', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3403,9 +3535,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               </select>
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* Annual Revenue */}
-                          {!getFieldProperty('annual_revenue', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="annual_revenue" section="org_info" customization={oppCustom} label="Annual Revenue" required={false} defaultOrder={8} showLabel={false}>
+                            {!getFieldProperty('annual_revenue', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('annual_revenue', 8) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('annual_revenue', { label: 'Annual Revenue' }).label}{getFieldProperty('annual_revenue', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3420,9 +3554,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* Website */}
-                          {!getFieldProperty('website', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="website" section="org_info" customization={oppCustom} label="Website" required={false} defaultOrder={9} showLabel={false}>
+                            {!getFieldProperty('website', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('website', 9) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('website', { label: 'Website' }).label}{getFieldProperty('website', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3437,9 +3573,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* Country */}
-                          {!getFieldProperty('country', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="country" section="org_info" customization={oppCustom} label="Country" required={false} defaultOrder={10} showLabel={false}>
+                            {!getFieldProperty('country', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('country', 10) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('country', { label: 'Country' }).label}{getFieldProperty('country', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3465,9 +3603,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* State / Province */}
-                          {!getFieldProperty('state_province', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="state_province" section="org_info" customization={oppCustom} label="State / Province" required={false} defaultOrder={11} showLabel={false}>
+                            {!getFieldProperty('state_province', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('state_province', 11) }}>
                               <label className="clp-label">
                                 <span>{formData.country === 'United Arab Emirates' ? 'Emirate' : getFieldProperty('state_province', { label: 'State / Province' }).label}{getFieldProperty('state_province', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3482,9 +3622,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* City */}
-                          {!getFieldProperty('city', { hidden: false }).hidden && (
+                          <CustomFormField fieldname="city" section="org_info" customization={oppCustom} label="City" required={false} defaultOrder={12} showLabel={false}>
+                            {!getFieldProperty('city', { hidden: false }).hidden && (
                             <div className="clp-form-group" style={{ order: getFieldOrder('city', 12) }}>
                               <label className="clp-label">
                                 <span>{getFieldProperty('city', { label: 'City' }).label}{getFieldProperty('city', {}).required && <span className="clp-required-star">*</span>}</span>
@@ -3499,17 +3641,29 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           )}
+                          </CustomFormField>
 
                           {/* Dynamic Custom Fields in Section 3 (org_info) */}
                           {getSectionCustomFields('org_info').filter(cf => !cf.hidden).map(cf => (
-                            <div key={cf.fieldname} style={{ order: getFieldOrder(cf.fieldname, 15) }}>
-                              <DynamicCustomField
-                                field={cf}
-                                value={customValues[cf.fieldname]}
-                                onChange={(val) => setCustomValues(prev => ({ ...prev, [cf.fieldname]: val }))}
-                                disabled={cf.read_only}
-                              />
-                            </div>
+                            <CustomFormField
+                              key={cf.fieldname}
+                              fieldname={cf.fieldname}
+                              section="org_info"
+                              customization={oppCustom}
+                              label={cf.label}
+                              required={cf.reqd || cf.required}
+                              readOnly={cf.read_only}
+                              showLabel={false}
+                            >
+                              <div className="clp-form-group">
+                                <DynamicCustomField
+                                  field={cf}
+                                  value={customValues[cf.fieldname]}
+                                  onChange={(val) => setCustomValues(prev => ({ ...prev, [cf.fieldname]: val }))}
+                                  disabled={cf.read_only}
+                                />
+                              </div>
+                            </CustomFormField>
                           ))}
 
                         </div>
@@ -3532,114 +3686,127 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           </button>
                         </div>
                       </div>
-                    )}
                   </section>
-                )}
+                </div>
 
                 {/* STEP 4: Locations & Items */}
-                {activeStep === 'items_locations' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-
-                    {/* Mapped Address Section */}
-                    {!getFieldProperty('addresses', { hidden: false }).hidden && (
-                      <section className={`clp-section-card ${collapsedSections['sec_addresses'] ? 'is-collapsed' : ''}`}>
-                        <div className="clp-section-header" onClick={() => toggleSectionCollapse('sec_addresses')}>
-                          <div className="clp-section-header-left">
-                            <div className="clp-section-number-badge">4A</div>
-                            <div className="clp-section-title-wrap">
-                              <h2 className="clp-section-title">{getFieldProperty('addresses', { label: 'Office & Shipping Addresses' }).label}</h2>
-                              <p className="clp-section-desc">Dynamic locations mapped to this Opportunity</p>
-                            </div>
-                          </div>
-                          <button type="button" className="clp-section-toggle-btn">
-                            {collapsedSections['sec_addresses'] ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
-                          </button>
+                <div style={{ display: activeStep === 'items_locations' && !isSectionHidden('items_locations') ? 'block' : 'none' }}>
+                  <section
+                    className={`clp-section-card ${collapsedSections['items_locations'] ? 'is-collapsed' : ''}`}
+                    data-section="items_locations"
+                    data-section-label={getSectionProperty('items_locations', { label: 'Locations & Items' }).label}
+                    data-section-columns="1"
+                  >
+                    <div className="clp-section-header" onClick={() => toggleSectionCollapse('items_locations')}>
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">{getSectionNumber('items_locations', 4)}</div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">
+                            {getSectionProperty('items_locations', { label: 'Locations & Items' }).label}
+                            {getSectionProperty('items_locations', {}).mandatory && <span className="clp-required-star">*</span>}
+                          </h2>
+                          <p className="clp-section-desc">Address locations, quotations, and item specifications</p>
                         </div>
+                      </div>
+                      <button type="button" className="clp-section-toggle-btn">
+                        {collapsedSections['items_locations'] ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+                      </button>
+                    </div>
 
-                        {!collapsedSections['sec_addresses'] && (
-                          <div className="clp-section-body">
-                            <GlobalAddressSection
-                              addresses={addresses}
-                              setAddresses={setAddresses}
-                              isReadOnly={getFieldProperty('addresses', {}).read_only}
-                            />
-                          </div>
-                        )}
-                      </section>
-                    )}
+                    <div className="clp-section-body" style={{ display: collapsedSections['items_locations'] ? 'none' : 'block' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                        <div id="slot-section-items_locations" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
 
-                    {/* Products / Items Table Section */}
-                    {!getFieldProperty('items', { hidden: false }).hidden && (
-                      <section className={`clp-section-card ${collapsedSections['sec_items'] ? 'is-collapsed' : ''}`}>
-                        <div className="clp-section-header" onClick={() => toggleSectionCollapse('sec_items')}>
-                          <div className="clp-section-header-left">
-                            <div className="clp-section-number-badge">4B</div>
-                            <div className="clp-section-title-wrap">
-                              <h2 className="clp-section-title">
-                                {getFieldProperty('items', { label: 'Items & Products Specification' }).label}
-                                {getFieldProperty('items', {}).required && <span className="clp-required-star">*</span>}
-                              </h2>
-                              <p className="clp-section-desc">Quoted items, quantities, rates, and amounts</p>
+                          {/* Mapped Address Section */}
+                          {!getFieldProperty('addresses', { hidden: false }).hidden && (
+                            <div className="clp-section-card" style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '16px' }}>
+                              <div style={{ marginBottom: '12px' }}>
+                                <h3 style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b', margin: 0 }}>
+                                  {getFieldProperty('addresses', { label: 'Office & Shipping Addresses' }).label}
+                                </h3>
+                                <p style={{ fontSize: '12px', color: '#64748b', margin: '2px 0 0 0' }}>Dynamic locations mapped to this Opportunity</p>
+                              </div>
+                              <GlobalAddressSection
+                                addresses={addresses}
+                                setAddresses={setAddresses}
+                                isReadOnly={getFieldProperty('addresses', {}).read_only}
+                              />
                             </div>
-                          </div>
-                          <button type="button" className="clp-section-toggle-btn">
-                            {collapsedSections['sec_items'] ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
-                          </button>
-                        </div>
+                          )}
 
-                        {!collapsedSections['sec_items'] && (
-                          <div className="clp-section-body">
-                            <ItemTable
-                              items={items}
-                              setItems={setItems}
-                              currency={formData.currency || ''}
-                              onCreateNewItem={launchItemCreationForm}
-                              parentDocType="Opportunity"
-                              isReadOnly={getFieldProperty('items', {}).read_only}
-                            />
+                          {/* Products / Items Table Section */}
+                          {!getFieldProperty('items', { hidden: false }).hidden && (
+                            <div className="clp-section-card" style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '16px' }}>
+                              <div style={{ marginBottom: '12px' }}>
+                                <h3 style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b', margin: 0 }}>
+                                  {getFieldProperty('items', { label: 'Items & Products Specification' }).label}
+                                  {getFieldProperty('items', {}).required && <span className="clp-required-star" style={{ color: '#ef4444' }}>*</span>}
+                                </h3>
+                                <p style={{ fontSize: '12px', color: '#64748b', margin: '2px 0 0 0' }}>Quoted items, quantities, rates, and amounts</p>
+                              </div>
+                              <ItemTable
+                                items={items}
+                                setItems={setItems}
+                                currency={formData.currency || ''}
+                                onCreateNewItem={launchItemCreationForm}
+                                parentDocType="Opportunity"
+                                isReadOnly={getFieldProperty('items', {}).read_only}
+                              />
+                            </div>
+                          )}
 
-                            {/* Dynamic Custom Fields placed in Additional Info */}
-                            {getSectionCustomFields('additional_info').length > 0 && (
-                              <div style={{ marginTop: '20px' }}>
-                                <h4 style={{ fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '10px' }}>Additional Information Fields</h4>
-                                <div className="clp-grid-3">
-                                  {getSectionCustomFields('additional_info').filter(cf => !cf.hidden).map(cf => (
-                                    <div className="clp-form-group" key={cf.fieldname}>
+                          {/* Dynamic Custom Fields in Step 4 (items_locations) */}
+                          {getSectionCustomFields('items_locations').filter(cf => !cf.hidden).length > 0 && (
+                            <div style={{ marginTop: '16px' }}>
+                              <h4 style={{ fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '10px' }}>Custom Fields</h4>
+                              <div className="clp-grid-3">
+                                {getSectionCustomFields('items_locations').filter(cf => !cf.hidden).map(cf => (
+                                  <CustomFormField
+                                    key={cf.fieldname}
+                                    fieldname={cf.fieldname}
+                                    section="items_locations"
+                                    customization={oppCustom}
+                                    label={cf.label}
+                                    required={cf.reqd || cf.required}
+                                    readOnly={cf.read_only}
+                                    showLabel={false}
+                                  >
+                                    <div className="clp-form-group">
                                       <DynamicCustomField
                                         field={cf}
                                         value={customValues[cf.fieldname]}
-                                        onChange={(val) => handleCustomValueChange(cf.fieldname, val)}
+                                        onChange={(val) => setCustomValues(prev => ({ ...prev, [cf.fieldname]: val }))}
                                         disabled={cf.read_only}
                                       />
                                     </div>
-                                  ))}
-                                </div>
+                                  </CustomFormField>
+                                ))}
                               </div>
-                            )}
-                          </div>
-                        )}
-                      </section>
-                    )}
+                            </div>
+                          )}
 
-                    {/* Step 4 Navigation Footer */}
-                    <div className="clp-section-footer" style={{ marginTop: '8px' }}>
-                      <button
-                        type="button"
-                        className="clp-btn clp-btn-ghost"
-                        onClick={handlePrevStep}
-                      >
-                        <ChevronLeft size={14} /> Previous
-                      </button>
-                      <button
-                        type="button"
-                        className="clp-btn clp-btn-primary"
-                        onClick={handleNextStep}
-                      >
-                        Next: {nextStepTitle} <ChevronRight size={14} />
-                      </button>
-                    </div>
-                  </div>
-                )}
+                        </div>
+
+                        {/* Step 4 Navigation Footer */}
+                        <div className="clp-section-footer" style={{ marginTop: '16px' }}>
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-ghost"
+                            onClick={handlePrevStep}
+                          >
+                            <ChevronLeft size={14} /> Previous
+                          </button>
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-primary"
+                            onClick={handleNextStep}
+                          >
+                            Next: {nextStepTitle} <ChevronRight size={14} />
+                          </button>
+                        </div>
+                      </div>
+                  </section>
+                </div>
 
                 {/* USER-CREATED CUSTOM SECTIONS (Each renders as its own step) */}
                 {(() => {
@@ -3668,6 +3835,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                         </div>
                       </div>
                       <div className="clp-section-body">
+                        <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                        <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                        {sec.label && <div id={`slot-section-${toSnake(sec.label)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>}
                         {visibleFields.length > 0 ? (
                           (() => {
                             if (hasCustomCol || numCols > 2) {
@@ -3678,7 +3848,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                   cIdx = parseInt(f.custom_column.replace("col_", ""), 10);
                                 }
                                 if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
-                                  cIdx = idx % Math.min(2, numCols);
+                                  cIdx = idx % numCols;
                                 }
                                 columnBuckets[cIdx].push(f);
                               });
@@ -3764,7 +3934,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                 })()}
 
                 {/* STEP 5: Review & Save */}
-                {activeStep === 'review_save' && (
+                <div style={{ display: activeStep === 'review_save' ? 'block' : 'none' }}>
                   <section className="clp-section-card">
                     <div className="clp-section-header">
                       <div className="clp-section-header-left">
@@ -3952,7 +4122,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                       </div>
                     </div>
                   </section>
-                )}
+                </div>
               </div>
             </div>
 
@@ -4054,9 +4224,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           isOpen={showCustomizeModal}
           onClose={() => setShowCustomizeModal(false)}
           doctype="Opportunity"
+          defaultSections={discoveredSections}
           onSave={() => {
             refreshCustomLayout();
-            setShowCustomizeModal(false);
           }}
         />
       )}

@@ -2,6 +2,7 @@ import uuid
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy import text
 
 from app import models, schemas
@@ -108,6 +109,9 @@ def update_employee(
         
         for key, value in update_data.items():
             setattr(db_employee, key, value)
+            
+        if "custom_fields" in update_data:
+            flag_modified(db_employee, "custom_fields")
             
         if edu_quals_data is not None:
             db.query(models.EmployeeEducationalQualification).filter(models.EmployeeEducationalQualification.employee_id == db_employee.id).delete()

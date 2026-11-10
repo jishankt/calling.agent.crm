@@ -46,6 +46,7 @@ def create_stock_entry(entry: StockEntryCreate, db: Session = Depends(get_db), c
             project=entry.project,
             cost_center=entry.cost_center,
             add_to_transit=entry.add_to_transit,
+            custom_fields=entry.custom_fields or {},
             created_by=user_email
         )
         db.add(db_entry)

@@ -114,6 +114,7 @@ def create_stock_reconciliation(entry: StockReconciliationCreate, db: Session = 
         project=entry.project,
         status="Draft",
         amended_from=entry.amended_from,
+        custom_fields=entry.custom_fields or {},
         created_by=user_email
     )
     db.add(db_entry)

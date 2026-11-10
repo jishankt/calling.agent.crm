@@ -1,7 +1,7 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { ChevronDown, ChevronUp, Plus, Barcode } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Barcode, Settings, MoreVertical } from "lucide-react";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import { API_BASE_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
@@ -16,6 +16,12 @@ import AccountModal from "../accounts/AccountModal";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { getExchangeRate } from "../../services/exchangeRateService";
 import ClickToCopy from "../common/ClickToCopy";
+import CustomizeFormModal from "../CustomizeFormModal";
+import CustomFormField from "../common/CustomFormField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { toSnake } from "../../utils/metaEngine";
 
 const PurchaseInvoiceDetail = () => {
     const companyCurrency = useCompanyCurrency();
@@ -118,8 +124,120 @@ const PurchaseInvoiceDetail = () => {
         instructions: "",
         is_internal_supplier: false,
         remarks: "",
-        supplier_group: ""
+        supplier_group: "",
+        custom_fields: {}
     });
+
+    const purchaseInvoiceCustom = useDocTypeCustomization("Purchase Invoice", {
+        form, setForm, custom_fields: form?.custom_fields
+    });
+    const {
+        getFieldProperty = (fn, def = {}) => ({ ...def }),
+        isFieldHidden = () => false,
+        isFieldRequired = () => false,
+        isFieldReadOnly = () => false,
+        getFieldOrder = (fn, def = 0) => def,
+        isSectionHidden = () => false,
+        getSectionProperty = (sec, def = {}) => ({ ...def }),
+        getSectionOrder = (sec, def = 0) => def,
+        validateForm: validateInvoiceForm
+    } = purchaseInvoiceCustom || {};
+
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState([]);
+    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+
+    const handleOpenCustomize = () => {
+        const formEl = document.getElementById('purchase-invoice-form');
+        if (formEl) {
+            const discovered = discoverFormLayoutFromDOM(formEl);
+            if (discovered && discovered.length > 0) {
+                setDiscoveredSections(discovered);
+            }
+        }
+        setShowCustomizeModal(true);
+    };
+
+    const renderCustomFieldsForSection = (secKeyOrLabel) => {
+        let fields = [];
+        if (purchaseInvoiceCustom && typeof purchaseInvoiceCustom.getSectionCustomFields === 'function') {
+            fields = purchaseInvoiceCustom.getSectionCustomFields(secKeyOrLabel);
+        }
+        if ((!fields || fields.length === 0) && purchaseInvoiceCustom?.customFields && purchaseInvoiceCustom.customFields.length > 0) {
+            const targetNorm = String(secKeyOrLabel || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            fields = purchaseInvoiceCustom.customFields.filter(f => {
+                const fSecNorm = String(f.section || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                return fSecNorm === targetNorm || fSecNorm.includes(targetNorm) || targetNorm.includes(fSecNorm) ||
+                       (targetNorm.includes('detail') && (fSecNorm === '' || fSecNorm === 'default'));
+            });
+        }
+        if (!fields || fields.length === 0) return null;
+        return fields.map(f => {
+            const fn = f.fieldname;
+            if (purchaseInvoiceCustom?.isFieldHidden?.(fn)) return null;
+            return (
+                <CustomFormField
+                    key={fn}
+                    fieldname={fn}
+                    section={secKeyOrLabel}
+                    customization={purchaseInvoiceCustom}
+                    label={f.label}
+                    required={f.reqd || f.required}
+                    readOnly={f.read_only}
+                    wrapperClassName="so-fg"
+                    showLabel={false}
+                >
+                    <DynamicCustomField
+                        field={f}
+                        value={form.custom_fields?.[fn] || ''}
+                        onChange={(val) => {
+                            setForm(prev => ({
+                                ...prev,
+                                custom_fields: { ...(prev.custom_fields || {}), [fn]: val }
+                            }));
+                        }}
+                    />
+                </CustomFormField>
+            );
+        });
+    };
+
+    const getCustomSections = () => {
+        if (!purchaseInvoiceCustom?.sections || purchaseInvoiceCustom.sections.length === 0) return [];
+        const STANDARD_KEYS = new Set([
+            'primary_details', 'supplier_invoice', 'accounting_dimensions',
+            'currency_and_price_list', 'items', 'taxes_and_charges',
+            'totals', 'additional_discount', 'advance_payments', 'write_off',
+            'address_and_contact', 'terms', 'more_info'
+        ]);
+        return purchaseInvoiceCustom.sections.filter(s => {
+            const k = toSnake(s.key || s.id || s.label || '');
+            return !STANDARD_KEYS.has(k);
+        });
+    };
+
+    const renderCustomSection = (sec) => {
+        if (!sec || sec.hidden || purchaseInvoiceCustom?.isSectionHidden?.(sec.key)) return null;
+        return (
+            <div
+                key={sec.key}
+                className="so-card"
+                data-section={sec.key}
+                data-section-key={sec.key}
+                data-section-label={sec.label || 'Custom Section'}
+                data-custom-section="true"
+            >
+                <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                <div className="so-card-header">
+                    <span className="so-card-title">{sec.label || 'Custom Section'}</span>
+                    {sec.mandatory && <span style={{ color: '#ef4444', marginLeft: 4 }}>*</span>}
+                </div>
+                <div className="grid-2">
+                    {renderCustomFieldsForSection(sec.key)}
+                </div>
+            </div>
+        );
+    };
 
     const [items, setItems] = useState([{ id: Date.now(), item_code: "", qty: 0, uom: "Nos", rate: 0, amount: 0 }]);
     const [advances, setAdvances] = useState([]);
@@ -595,6 +713,9 @@ const PurchaseInvoiceDetail = () => {
             const confirmSubmit = window.confirm("Would you like to submit?");
             if (!confirmSubmit) return;
         }
+
+        if (typeof validateInvoiceForm === 'function' && !validateInvoiceForm()) return;
+
         // Validation for required fields
         const requiredFields = [
             { field: 'series', label: 'Series' },
@@ -652,7 +773,8 @@ const PurchaseInvoiceDetail = () => {
                 due_date: formatDate(ps.due_date),
                 invoice_portion: parseFloat(ps.invoice_portion) || 0,
                 payment_amount: parseFloat(ps.payment_amount) || 0
-            }))
+            })),
+            custom_fields: { ...(form.custom_fields || {}) }
         };
 
         try {
@@ -758,6 +880,44 @@ const PurchaseInvoiceDetail = () => {
                         </span>
                     </div>
                     <div className="so-topbar-right">
+                        {/* 3-Dots Action Menu */}
+                        <div style={{ position: 'relative' }}>
+                            <button
+                                type="button"
+                                className="so-btn-icon"
+                                onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
+                                title="More Options"
+                                style={{ width: '36px', height: '36px', borderRadius: '7px', background: '#ffffff', border: '1px solid #e2e8f0', color: '#64748b', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                            >
+                                <MoreVertical size={16} />
+                            </button>
+                            {isMoreMenuOpen && (
+                                <div style={{
+                                    position: 'absolute', top: 'calc(100% + 4px)', right: 0,
+                                    background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '10px',
+                                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 99,
+                                    minWidth: '170px', padding: '6px'
+                                }}>
+                                    <div
+                                        onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
+                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}
+                                        onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                    >
+                                        <Settings size={14} /> Customize Form
+                                    </div>
+                                    <div
+                                        onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
+                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}
+                                        onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                    >
+                                        Print
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
                         {form.status !== "Submitted" && form.status !== "Cancelled" && (
                             <div style={{ display: "flex", gap: "10px" }}>
                                 <button className="so-btn" style={{ background: '#cbd5e1', color: '#1e293b' }} onClick={() => handleSave()}>
@@ -913,352 +1073,489 @@ const PurchaseInvoiceDetail = () => {
                         </div>
                     </aside>
 
-                    <main className="so-main">
+                    <main className="so-main" id="purchase-invoice-form">
                         <fieldset disabled={form.status === "Submitted" || form.status === "Cancelled"} style={{ border: 'none', padding: 0, margin: 0, minWidth: 0 }}>
-                            {activeTab === "Details" && (
-                                <>
-                                    {/* General Details */}
-                                    <div className="so-card" style={{ padding: '24px', marginBottom: '24px' }}>
+                            <div style={{ display: activeTab === "Details" ? "block" : "none" }}>
+                                {/* 1. Details */}
+                                {!isSectionHidden('primary_details') && (
+                                    <div className="so-card" data-section="primary_details" data-section-key="primary_details" data-section-label="Details" style={{ padding: '24px', marginBottom: '24px', order: getSectionOrder('primary_details', 1) }}>
+                                        <div id="slot-section-primary_details" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="grid-2">
                                             <div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Series <span className="so-star">*</span></label>
-                                                    <ClickToCopy text={form.series} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                        {id && form.series && !seriesOptions.includes(form.series) ? (
-                                                            <input
-                                                                className="so-input"
-                                                                type="text"
-                                                                value={form.series}
-                                                                readOnly
-                                                                style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
-                                                            />
-                                                        ) : (
-                                                            <select className="so-select" value={form.series || ""} onChange={e => handleChange("series", e.target.value)}>
-                                                                {seriesOptions.map((opt, i) => (
-                                                                    <option key={i} value={opt}>{opt}</option>
-                                                                ))}
-                                                            </select>
-                                                        )}
-                                                    </ClickToCopy>
-                                                </div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Supplier <span className="so-star">*</span></label>
-                                                    <ClickToCopy text={form.supplier} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                        <SearchableSelect
-                                                            options={suppliers.map(s => ({ value: s.supplier_name || s.name || s.id, label: s.supplier_name || s.name }))}
-                                                            value={form.supplier}
-                                                            onChange={(val) => handleChange("supplier", val)}
-                                                            placeholder="Select a supplier..."
-                                                            onCreateNew={() => navigate('/create-supplier', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items } })}
-                                                            disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                        />
-                                                    </ClickToCopy>
-                                                </div>
-                                                <div className="so-fg" style={{ marginTop: '16px' }}>
-                                                    <label className="so-label">Due Date</label>
-                                                    <input type="date" className="so-input" value={form.due_date} onChange={e => handleChange("due_date", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                </div>
+                                                <CustomFormField fieldname="series" label="Series" section="primary_details" customization={purchaseInvoiceCustom} required={true} defaultOrder={1} showLabel={false}>
+                                                    {!isFieldHidden('series') && (
+                                                        <div className="so-fg" style={{ order: getFieldOrder('series', 1) }}>
+                                                            <label className="so-label">{getFieldProperty('series', { label: 'Series' }).label} <span className="so-star">*</span></label>
+                                                            <ClickToCopy text={form.series} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('series')}>
+                                                                {id && form.series && !seriesOptions.includes(form.series) ? (
+                                                                    <input
+                                                                        className="so-input"
+                                                                        type="text"
+                                                                        value={form.series}
+                                                                        readOnly
+                                                                        style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
+                                                                    />
+                                                                ) : (
+                                                                    <select className="so-select" value={form.series || ""} onChange={e => handleChange("series", e.target.value)} disabled={isFieldReadOnly('series')}>
+                                                                        {seriesOptions.map((opt, i) => (
+                                                                            <option key={i} value={opt}>{opt}</option>
+                                                                        ))}
+                                                                    </select>
+                                                                )}
+                                                            </ClickToCopy>
+                                                        </div>
+                                                    )}
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="supplier" label="Supplier" section="primary_details" customization={purchaseInvoiceCustom} required={true} defaultOrder={2} showLabel={false}>
+                                                    {!isFieldHidden('supplier') && (
+                                                        <div className="so-fg" style={{ order: getFieldOrder('supplier', 2) }}>
+                                                            <label className="so-label">{getFieldProperty('supplier', { label: 'Supplier' }).label} <span className="so-star">*</span></label>
+                                                            <ClickToCopy text={form.supplier} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('supplier')}>
+                                                                <SearchableSelect
+                                                                    options={suppliers.map(s => ({ value: s.supplier_name || s.name || s.id, label: s.supplier_name || s.name }))}
+                                                                    value={form.supplier}
+                                                                    onChange={(val) => handleChange("supplier", val)}
+                                                                    placeholder="Select a supplier..."
+                                                                    onCreateNew={() => navigate('/create-supplier', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items } })}
+                                                                    disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('supplier')}
+                                                                />
+                                                            </ClickToCopy>
+                                                        </div>
+                                                    )}
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="due_date" label="Due Date" section="primary_details" customization={purchaseInvoiceCustom} defaultOrder={3} showLabel={false}>
+                                                    {!isFieldHidden('due_date') && (
+                                                        <div className="so-fg" style={{ marginTop: '16px', order: getFieldOrder('due_date', 3) }}>
+                                                            <label className="so-label">{getFieldProperty('due_date', { label: 'Due Date' }).label}{isFieldRequired('due_date') && <span className="so-star">*</span>}</label>
+                                                            <input type="date" className="so-input" value={form.due_date} onChange={e => handleChange("due_date", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('due_date')} />
+                                                        </div>
+                                                    )}
+                                                </CustomFormField>
                                             </div>
                                             <div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Date <span className="so-star">*</span></label>
-                                                    <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                    <ClickToCopy text={form.date} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                        <input
-                                                            type="date"
-                                                            className="so-input hide-date-icon"
-                                                            value={form.date}
-                                                            onChange={(e) => handleChange("date", e.target.value)}
-                                                            readOnly={!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled"}
-                                                            style={(!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled") ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
-                                                            onClick={(e) => { if (form.edit_posting_date_and_time && form.status !== "Submitted" && form.status !== "Cancelled" && e.target.showPicker) e.target.showPicker(); }}
-                                                        />
-                                                    </ClickToCopy>
-                                                </div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Posting Time</label>
-                                                    <style>{`.hide-time-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                    <input
-                                                        type="time"
-                                                        step="1"
-                                                        className="so-input hide-time-icon"
-                                                        value={form.posting_time}
-                                                        onChange={(e) => handleChange("posting_time", e.target.value)}
-                                                        readOnly={!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled"}
-                                                        style={(!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled") ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
-                                                        onClick={(e) => { if (form.edit_posting_date_and_time && form.status !== "Submitted" && form.status !== "Cancelled" && e.target.showPicker) e.target.showPicker(); }}
-                                                    />
-                                                </div>
-                                                <div className="checkbox-group" style={{ marginTop: '8px' }}>
-                                                    <input type="checkbox" id="edit_posting" checked={form.edit_posting_date_and_time} onChange={e => handleChange("edit_posting_date_and_time", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                    <label htmlFor="edit_posting">Edit Posting Date and Time</label>
-                                                </div>
+                                                <CustomFormField fieldname="date" label="Date" section="primary_details" customization={purchaseInvoiceCustom} required={true} defaultOrder={4} showLabel={false}>
+                                                    {!isFieldHidden('date') && !isFieldHidden('posting_date') && (
+                                                        <div className="so-fg" style={{ order: getFieldOrder('date', 4) }}>
+                                                            <label className="so-label">{getFieldProperty('date', { label: 'Date' }).label} <span className="so-star">*</span></label>
+                                                            <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
+                                                            <ClickToCopy text={form.date} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('date')}>
+                                                                <input
+                                                                    type="date"
+                                                                    className="so-input hide-date-icon"
+                                                                    value={form.date}
+                                                                    onChange={(e) => handleChange("date", e.target.value)}
+                                                                    readOnly={!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('date')}
+                                                                    style={(!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('date')) ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
+                                                                    onClick={(e) => { if (form.edit_posting_date_and_time && form.status !== "Submitted" && form.status !== "Cancelled" && !isFieldReadOnly('date') && e.target.showPicker) e.target.showPicker(); }}
+                                                                />
+                                                            </ClickToCopy>
+                                                        </div>
+                                                    )}
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="posting_time" label="Posting Time" section="primary_details" customization={purchaseInvoiceCustom} defaultOrder={5} showLabel={false}>
+                                                    {!isFieldHidden('posting_time') && (
+                                                        <div className="so-fg" style={{ order: getFieldOrder('posting_time', 5) }}>
+                                                            <label className="so-label">{getFieldProperty('posting_time', { label: 'Posting Time' }).label}{isFieldRequired('posting_time') && <span className="so-star">*</span>}</label>
+                                                            <style>{`.hide-time-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
+                                                            <input
+                                                                type="time"
+                                                                step="1"
+                                                                className="so-input hide-time-icon"
+                                                                value={form.posting_time}
+                                                                onChange={(e) => handleChange("posting_time", e.target.value)}
+                                                                readOnly={!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('posting_time')}
+                                                                style={(!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('posting_time')) ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
+                                                                onClick={(e) => { if (form.edit_posting_date_and_time && form.status !== "Submitted" && form.status !== "Cancelled" && !isFieldReadOnly('posting_time') && e.target.showPicker) e.target.showPicker(); }}
+                                                            />
+                                                        </div>
+                                                    )}
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="edit_posting_date_and_time" label="Edit Posting Date and Time" section="primary_details" customization={purchaseInvoiceCustom} defaultOrder={6} showLabel={false}>
+                                                    {!isFieldHidden('edit_posting_date_and_time') && (
+                                                        <div className="checkbox-group" style={{ marginTop: '8px', order: getFieldOrder('edit_posting_date_and_time', 6) }}>
+                                                            <input type="checkbox" id="edit_posting" checked={form.edit_posting_date_and_time} onChange={e => handleChange("edit_posting_date_and_time", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('edit_posting_date_and_time')} />
+                                                            <label htmlFor="edit_posting">{getFieldProperty('edit_posting_date_and_time', { label: 'Edit Posting Date and Time' }).label}</label>
+                                                        </div>
+                                                    )}
+                                                </CustomFormField>
                                             </div>
                                         </div>
 
                                         <div style={{ marginTop: '12px' }}>
-                                            <div className="checkbox-group">
-                                                <input type="checkbox" id="is_paid" checked={form.is_paid} onChange={e => handleChange("is_paid", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                <label htmlFor="is_paid">Is Paid</label>
-                                            </div>
-                                            <div className="checkbox-group">
-                                                <input type="checkbox" id="is_return" checked={form.is_return} onChange={e => handleChange("is_return", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                <label htmlFor="is_return">Is Return (Debit Note)</label>
-                                            </div>
-                                            <div className="checkbox-group">
-                                                <input type="checkbox" id="apply_tax" checked={form.apply_tax_withholding_amount} onChange={e => handleChange("apply_tax_withholding_amount", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                <label htmlFor="apply_tax">Apply Tax Withholding Amount</label>
-                                            </div>
+                                            <CustomFormField fieldname="is_paid" label="Is Paid" section="primary_details" customization={purchaseInvoiceCustom} defaultOrder={7} showLabel={false}>
+                                                {!isFieldHidden('is_paid') && (
+                                                    <div className="checkbox-group" style={{ order: getFieldOrder('is_paid', 7) }}>
+                                                        <input type="checkbox" id="is_paid" checked={form.is_paid} onChange={e => handleChange("is_paid", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('is_paid')} />
+                                                        <label htmlFor="is_paid">{getFieldProperty('is_paid', { label: 'Is Paid' }).label}</label>
+                                                    </div>
+                                                )}
+                                            </CustomFormField>
+                                            <CustomFormField fieldname="is_return" label="Is Return (Debit Note)" section="primary_details" customization={purchaseInvoiceCustom} defaultOrder={8} showLabel={false}>
+                                                {!isFieldHidden('is_return') && (
+                                                    <div className="checkbox-group" style={{ order: getFieldOrder('is_return', 8) }}>
+                                                        <input type="checkbox" id="is_return" checked={form.is_return} onChange={e => handleChange("is_return", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('is_return')} />
+                                                        <label htmlFor="is_return">{getFieldProperty('is_return', { label: 'Is Return (Debit Note)' }).label}</label>
+                                                    </div>
+                                                )}
+                                            </CustomFormField>
+                                            <CustomFormField fieldname="apply_tax_withholding_amount" label="Apply Tax Withholding Amount" section="primary_details" customization={purchaseInvoiceCustom} defaultOrder={9} showLabel={false}>
+                                                {!isFieldHidden('apply_tax_withholding_amount') && (
+                                                    <div className="checkbox-group" style={{ order: getFieldOrder('apply_tax_withholding_amount', 9) }}>
+                                                        <input type="checkbox" id="apply_tax" checked={form.apply_tax_withholding_amount} onChange={e => handleChange("apply_tax_withholding_amount", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('apply_tax_withholding_amount')} />
+                                                        <label htmlFor="apply_tax">{getFieldProperty('apply_tax_withholding_amount', { label: 'Apply Tax Withholding Amount' }).label}</label>
+                                                    </div>
+                                                )}
+                                            </CustomFormField>
                                         </div>
+                                        {renderCustomFieldsForSection('primary_details')}
                                     </div>
+                                )}
 
-                                    {/* Supplier Invoice */}
-                                    <div className="so-card" style={{ marginTop: '24px' }}>
+                                {/* 2. Supplier Invoice */}
+                                {!isSectionHidden('supplier_invoice') && (
+                                    <div className="so-card" data-section="supplier_invoice" data-section-key="supplier_invoice" data-section-label="Supplier Invoice" style={{ marginTop: '24px', order: getSectionOrder('supplier_invoice', 2) }}>
+                                        <div id="slot-section-supplier_invoice" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header" onClick={() => setIsSupplierInvoiceOpen(!isSupplierInvoiceOpen)}>
                                             <div className="so-card-header-left">
-                                                <span className="so-card-title">Supplier Invoice</span>
-                                                {isSupplierInvoiceOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                                <span className="so-card-title">{getSectionProperty('supplier_invoice', { label: 'Supplier Invoice' }).label}</span>
                                             </div>
+                                            {isSupplierInvoiceOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                         </div>
                                         {isSupplierInvoiceOpen && (
-                                            <div className="grid-2">
-                                                <div className="so-fg">
-                                                    <label className="so-label">Supplier Invoice No</label>
-                                                    <input type="text" className="so-input" value={form.supplier_invoice_no} onChange={e => handleChange("supplier_invoice_no", e.target.value)} />
+                                            <div className="so-card-content">
+                                                <div className="grid-2">
+                                                    <CustomFormField fieldname="supplier_invoice_no" label="Supplier Invoice No" section="supplier_invoice" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
+                                                        {!isFieldHidden('supplier_invoice_no') && !isFieldHidden('bill_no') && (
+                                                            <div className="so-fg" style={{ order: getFieldOrder('supplier_invoice_no', 1) }}>
+                                                                <label className="so-label">{getFieldProperty('supplier_invoice_no', { label: 'Supplier Invoice No' }).label}{isFieldRequired('supplier_invoice_no') && <span className="so-star">*</span>}</label>
+                                                                <input type="text" className="so-input" value={form.supplier_invoice_no} onChange={e => handleChange("supplier_invoice_no", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('supplier_invoice_no')} />
+                                                            </div>
+                                                        )}
+                                                    </CustomFormField>
+                                                    <CustomFormField fieldname="supplier_invoice_date" label="Supplier Invoice Date" section="supplier_invoice" customization={purchaseInvoiceCustom} defaultOrder={2} showLabel={false}>
+                                                        {!isFieldHidden('supplier_invoice_date') && !isFieldHidden('bill_date') && (
+                                                            <div className="so-fg" style={{ order: getFieldOrder('supplier_invoice_date', 2) }}>
+                                                                <label className="so-label">{getFieldProperty('supplier_invoice_date', { label: 'Supplier Invoice Date' }).label}{isFieldRequired('supplier_invoice_date') && <span className="so-star">*</span>}</label>
+                                                                <input type="date" className="so-input" value={form.supplier_invoice_date} onChange={e => handleChange("supplier_invoice_date", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('supplier_invoice_date')} />
+                                                            </div>
+                                                        )}
+                                                    </CustomFormField>
                                                 </div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Supplier Invoice Date</label>
-                                                    <input type="date" className="so-input" value={form.supplier_invoice_date} onChange={e => handleChange("supplier_invoice_date", e.target.value)} />
-                                                </div>
+                                                {renderCustomFieldsForSection('supplier_invoice')}
                                             </div>
                                         )}
                                     </div>
+                                )}
 
-                                    {/* Accounting Dimensions */}
-                                    <div className="so-card">
+                                {/* 3. Accounting Dimensions */}
+                                {!isSectionHidden('accounting_dimensions') && (
+                                    <div className="so-card" data-section="accounting_dimensions" data-section-key="accounting_dimensions" data-section-label="Accounting Dimensions" style={{ order: getSectionOrder('accounting_dimensions', 3) }}>
+                                        <div id="slot-section-accounting_dimensions" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header" onClick={() => setIsAccountingOpen(!isAccountingOpen)}>
                                             <div className="so-card-header-left">
-                                                <span className="so-card-title">Accounting Dimensions</span>
-                                                {isAccountingOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                                <span className="so-card-title">{getSectionProperty('accounting_dimensions', { label: 'Accounting Dimensions' }).label}</span>
                                             </div>
+                                            {isAccountingOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                         </div>
                                         {isAccountingOpen && (
-                                            <div className="grid-2">
-                                                <div className="so-fg">
-                                                    <label className="so-label">Cost Center <span className="so-star">*</span></label>
-                                                    <SearchableSelect
-                                                        options={costCenters.map(cc => ({ value: cc.name || cc.cost_center_name || cc.id, label: cc.name || cc.cost_center_name || cc.id || JSON.stringify(cc) }))}
-                                                        value={form.cost_center}
-                                                        onChange={(val) => handleChange("cost_center", val)}
-                                                        placeholder="Select Cost Center..."
-                                                        isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                                        onCreateNew={() => navigate('/cost-centers/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
-                                                        createNewText="+ Create a new Cost Center"
-                                                        disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                    />
+                                            <div className="so-card-content">
+                                                <div className="grid-2">
+                                                    <CustomFormField fieldname="cost_center" label="Cost Center" section="accounting_dimensions" customization={purchaseInvoiceCustom} required={true} defaultOrder={1} showLabel={false}>
+                                                        {!isFieldHidden('cost_center') && (
+                                                            <div className="so-fg" style={{ order: getFieldOrder('cost_center', 1) }}>
+                                                                <label className="so-label">{getFieldProperty('cost_center', { label: 'Cost Center' }).label} <span className="so-star">*</span></label>
+                                                                <SearchableSelect
+                                                                    options={costCenters.map(cc => ({ value: cc.name || cc.cost_center_name || cc.id, label: cc.name || cc.cost_center_name || cc.id || JSON.stringify(cc) }))}
+                                                                    value={form.cost_center}
+                                                                    onChange={(val) => handleChange("cost_center", val)}
+                                                                    placeholder="Select Cost Center..."
+                                                                    isReadOnly={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('cost_center')}
+                                                                    onCreateNew={() => navigate('/cost-centers/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                                    createNewText="+ Create a new Cost Center"
+                                                                    disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('cost_center')}
+                                                                />
+                                                            </div>
+                                                        )}
+                                                    </CustomFormField>
+                                                    <CustomFormField fieldname="project" label="Project" section="accounting_dimensions" customization={purchaseInvoiceCustom} defaultOrder={2} showLabel={false}>
+                                                        {!isFieldHidden('project') && (
+                                                            <div className="so-fg" style={{ order: getFieldOrder('project', 2) }}>
+                                                                <label className="so-label">{getFieldProperty('project', { label: 'Project' }).label}{isFieldRequired('project') && <span className="so-star">*</span>}</label>
+                                                                <SearchableSelect
+                                                                    options={projects.map(p => ({ value: p.name || p.project_name || p.id, label: p.name || p.project_name || p.id || JSON.stringify(p) }))}
+                                                                    value={form.project}
+                                                                    onChange={(val) => handleChange("project", val)}
+                                                                    placeholder="Select Project..."
+                                                                    isReadOnly={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('project')}
+                                                                    onCreateNew={() => navigate('/create-project', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                                    createNewText="+ Create a new Project"
+                                                                    disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('project')}
+                                                                />
+                                                            </div>
+                                                        )}
+                                                    </CustomFormField>
                                                 </div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Project</label>
-                                                    <SearchableSelect
-                                                        options={projects.map(p => ({ value: p.name || p.project_name || p.id, label: p.name || p.project_name || p.id || JSON.stringify(p) }))}
-                                                        value={form.project}
-                                                        onChange={(val) => handleChange("project", val)}
-                                                        placeholder="Select Project..."
-                                                        isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                                        onCreateNew={() => navigate('/create-project', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
-                                                        createNewText="+ Create a new Project"
-                                                        disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                    />
-                                                </div>
+                                                {renderCustomFieldsForSection('accounting_dimensions')}
                                             </div>
                                         )}
                                     </div>
+                                )}
 
-                                    {/* Currency and Price List */}
-                                    <div className="so-card">
+                                {/* 4. Currency and Price List */}
+                                {!isSectionHidden('currency_and_price_list') && (
+                                    <div className="so-card" data-section="currency_and_price_list" data-section-key="currency_and_price_list" data-section-label="Currency and Price List" style={{ order: getSectionOrder('currency_and_price_list', 4) }}>
+                                        <div id="slot-section-currency_and_price_list" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header" onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}>
                                             <div className="so-card-header-left">
-                                                <span className="so-card-title">Currency and Price List</span>
-                                                {isCurrencyOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                                <span className="so-card-title">{getSectionProperty('currency_and_price_list', { label: 'Currency and Price List' }).label}</span>
                                             </div>
+                                            {isCurrencyOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                         </div>
                                         {isCurrencyOpen && (
-                                            <div className="grid-2">
-                                                <div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Currency</label>
-                                                        <SearchableSelect
-                                                            options={currencies.map(c => ({ value: c.name || c.currency_name || c.id, label: c.name || c.currency_name || c.id || JSON.stringify(c) }))}
-                                                            value={form.currency}
-                                                            onChange={(val) => handleChange("currency", val)}
-                                                            placeholder="Select Currency..."
-                                                            isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                                            disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                        />
-                                                    </div>
-                                                    {form.currency && companyCurrency && form.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
-                                                        <>
-                                                            <div className="so-fg">
-                                                                <label className="so-label">Exchange Rate</label>
-                                                                <input
-                                                                    type="number"
-                                                                    className="so-input"
-                                                                    name="exchange_rate"
-                                                                    value={form.exchange_rate ?? ''}
-                                                                    onChange={(e) => handleChange("exchange_rate", e.target.value)}
-                                                                />
-                                                                <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
-                                                                    1 {form.currency || '[?]'} = {form.exchange_rate || 0} {companyCurrency || ''}
+                                            <div className="so-card-content">
+                                                <div className="grid-2">
+                                                    <div>
+                                                        <CustomFormField fieldname="currency" label="Currency" section="currency_and_price_list" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
+                                                            {!isFieldHidden('currency') && (
+                                                                <div className="so-fg" style={{ order: getFieldOrder('currency', 1) }}>
+                                                                    <label className="so-label">{getFieldProperty('currency', { label: 'Currency' }).label}{isFieldRequired('currency') && <span className="so-star">*</span>}</label>
+                                                                    <SearchableSelect
+                                                                        options={currencies.map(c => ({ value: c.name || c.currency_name || c.id, label: c.name || c.currency_name || c.id || JSON.stringify(c) }))}
+                                                                        value={form.currency}
+                                                                        onChange={(val) => handleChange("currency", val)}
+                                                                        placeholder="Select Currency..."
+                                                                        isReadOnly={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('currency')}
+                                                                        disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('currency')}
+                                                                    />
                                                                 </div>
-                                                            </div>
-                                                            <div className="so-fg">
-                                                                <label className="so-label">Base Currency</label>
-                                                                <input
-                                                                    type="text"
-                                                                    className="so-input bg-gray-50"
-                                                                    name="base_currency"
-                                                                    value={form.base_currency || ''}
-                                                                    readOnly
-                                                                />
-                                                            </div>
-                                                            <div className="so-fg">
-                                                                <label className="so-label">Base Amount</label>
-                                                                <input
-                                                                    type="number"
-                                                                    className="so-input"
-                                                                    name="base_amount"
-                                                                    value={form.base_amount ?? ''}
-                                                                    onChange={(e) => handleChange("base_amount", e.target.value)}
-                                                                />
-                                                            </div>
-                                                        </>
-                                                    )}
-                                                    <div className="checkbox-group">
-                                                        <input type="checkbox" id="use_trans_date" checked={form.use_transaction_date_exchange_rate} onChange={e => handleChange("use_transaction_date_exchange_rate", e.target.checked)} />
-                                                        <label htmlFor="use_trans_date">Use Transaction Date Exchange Rate</label>
+                                                            )}
+                                                        </CustomFormField>
+                                                        {form.currency && companyCurrency && form.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
+                                                            <>
+                                                                <CustomFormField fieldname="exchange_rate" label="Exchange Rate" section="currency_and_price_list" customization={purchaseInvoiceCustom} defaultOrder={2} showLabel={false}>
+                                                                    {!isFieldHidden('exchange_rate') && (
+                                                                        <div className="so-fg" style={{ order: getFieldOrder('exchange_rate', 2) }}>
+                                                                            <label className="so-label">{getFieldProperty('exchange_rate', { label: 'Exchange Rate' }).label}{isFieldRequired('exchange_rate') && <span className="so-star">*</span>}</label>
+                                                                            <input
+                                                                                type="number"
+                                                                                className="so-input"
+                                                                                name="exchange_rate"
+                                                                                value={form.exchange_rate ?? ''}
+                                                                                onChange={(e) => handleChange("exchange_rate", e.target.value)}
+                                                                                readOnly={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('exchange_rate')}
+                                                                            />
+                                                                            <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
+                                                                                1 {form.currency || '[?]'} = {form.exchange_rate || 0} {companyCurrency || ''}
+                                                                            </div>
+                                                                        </div>
+                                                                    )}
+                                                                </CustomFormField>
+                                                                <CustomFormField fieldname="base_currency" label="Base Currency" section="currency_and_price_list" customization={purchaseInvoiceCustom} defaultOrder={3} showLabel={false}>
+                                                                    {!isFieldHidden('base_currency') && (
+                                                                        <div className="so-fg" style={{ order: getFieldOrder('base_currency', 3) }}>
+                                                                            <label className="so-label">{getFieldProperty('base_currency', { label: 'Base Currency' }).label}</label>
+                                                                            <input
+                                                                                type="text"
+                                                                                className="so-input bg-gray-50"
+                                                                                name="base_currency"
+                                                                                value={form.base_currency || ''}
+                                                                                readOnly
+                                                                            />
+                                                                        </div>
+                                                                    )}
+                                                                </CustomFormField>
+                                                                <CustomFormField fieldname="base_amount" label="Base Amount" section="currency_and_price_list" customization={purchaseInvoiceCustom} defaultOrder={4} showLabel={false}>
+                                                                    {!isFieldHidden('base_amount') && (
+                                                                        <div className="so-fg" style={{ order: getFieldOrder('base_amount', 4) }}>
+                                                                            <label className="so-label">{getFieldProperty('base_amount', { label: 'Base Amount' }).label}</label>
+                                                                            <input
+                                                                                type="number"
+                                                                                className="so-input"
+                                                                                name="base_amount"
+                                                                                value={form.base_amount ?? ''}
+                                                                                onChange={(e) => handleChange("base_amount", e.target.value)}
+                                                                                readOnly={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('base_amount')}
+                                                                            />
+                                                                        </div>
+                                                                    )}
+                                                                </CustomFormField>
+                                                            </>
+                                                        )}
+                                                        <CustomFormField fieldname="use_transaction_date_exchange_rate" label="Use Transaction Date Exchange Rate" section="currency_and_price_list" customization={purchaseInvoiceCustom} defaultOrder={5} showLabel={false}>
+                                                            {!isFieldHidden('use_transaction_date_exchange_rate') && (
+                                                                <div className="checkbox-group" style={{ order: getFieldOrder('use_transaction_date_exchange_rate', 5) }}>
+                                                                    <input type="checkbox" id="use_trans_date" checked={form.use_transaction_date_exchange_rate} onChange={e => handleChange("use_transaction_date_exchange_rate", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('use_transaction_date_exchange_rate')} />
+                                                                    <label htmlFor="use_trans_date">{getFieldProperty('use_transaction_date_exchange_rate', { label: 'Use Transaction Date Exchange Rate' }).label}</label>
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
+                                                    </div>
+                                                    <div>
+                                                        <CustomFormField fieldname="price_list" label="Price List" section="currency_and_price_list" customization={purchaseInvoiceCustom} defaultOrder={6} showLabel={false}>
+                                                            {!isFieldHidden('price_list') && (
+                                                                <div className="so-fg" style={{ order: getFieldOrder('price_list', 6) }}>
+                                                                    <label className="so-label">{getFieldProperty('price_list', { label: 'Price List' }).label}{isFieldRequired('price_list') && <span className="so-star">*</span>}</label>
+                                                                    <SearchableSelect
+                                                                        options={priceLists.map(pl => ({ value: pl.name || pl.price_list_name || pl.id, label: pl.name || pl.price_list_name || pl.id || JSON.stringify(pl) }))}
+                                                                        value={form.price_list}
+                                                                        onChange={(val) => handleChange("price_list", val)}
+                                                                        placeholder="Select Price List..."
+                                                                        isReadOnly={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('price_list')}
+                                                                        onCreateNew={() => navigate('/price-lists/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                                        createNewText="+ Create a new Price List"
+                                                                        disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('price_list')}
+                                                                    />
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="ignore_pricing_rule" label="Ignore Pricing Rule" section="currency_and_price_list" customization={purchaseInvoiceCustom} defaultOrder={7} showLabel={false}>
+                                                            {!isFieldHidden('ignore_pricing_rule') && (
+                                                                <div className="checkbox-group" style={{ order: getFieldOrder('ignore_pricing_rule', 7) }}>
+                                                                    <input type="checkbox" id="ignore_pricing" checked={form.ignore_pricing_rule} onChange={e => handleChange("ignore_pricing_rule", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('ignore_pricing_rule')} />
+                                                                    <label htmlFor="ignore_pricing">{getFieldProperty('ignore_pricing_rule', { label: 'Ignore Pricing Rule' }).label}</label>
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
                                                     </div>
                                                 </div>
-                                                <div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Price List</label>
-                                                        <SearchableSelect
-                                                            options={priceLists.map(pl => ({ value: pl.name || pl.price_list_name || pl.id, label: pl.name || pl.price_list_name || pl.id || JSON.stringify(pl) }))}
-                                                            value={form.price_list}
-                                                            onChange={(val) => handleChange("price_list", val)}
-                                                            placeholder="Select Price List..."
-                                                            isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                                            onCreateNew={() => navigate('/price-lists/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
-                                                            createNewText="+ Create a new Price List"
-                                                            disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                        />
-                                                    </div>
-                                                    <div className="checkbox-group">
-                                                        <input type="checkbox" id="ignore_pricing" checked={form.ignore_pricing_rule} onChange={e => handleChange("ignore_pricing_rule", e.target.checked)} />
-                                                        <label htmlFor="ignore_pricing">Ignore Pricing Rule</label>
-                                                    </div>
-                                                </div>
+                                                {renderCustomFieldsForSection('currency_and_price_list')}
                                             </div>
                                         )}
                                     </div>
+                                )}
 
-                                    {/* Items */}
-                                    <div className="so-card">
+                                {/* 5. Items */}
+                                {!isSectionHidden('items') && (
+                                    <div className="so-card" data-section="items" data-section-key="items" data-section-label="Items" style={{ order: getSectionOrder('items', 5) }}>
+                                        <div id="slot-section-items" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header" onClick={() => setIsItemsOpen(!isItemsOpen)}>
                                             <div className="so-card-header-left">
-                                                <span className="so-card-title">Items</span>
-                                                {isItemsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                                <span className="so-card-title">{getSectionProperty('items', { label: 'Items' }).label}</span>
                                             </div>
+                                            {isItemsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                         </div>
                                         {isItemsOpen && (
-                                            <div>
+                                            <div className="so-card-content">
                                                 <div className="grid-2" style={{ marginBottom: "16px" }}>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Scan Barcode</label>
-                                                        <div style={{ position: 'relative' }}>
-                                                            <input
-                                                                type="text"
-                                                                className="so-input"
-                                                                value={form.scan_barcode || ""}
-                                                                onChange={e => handleChange("scan_barcode", e.target.value)}
-                                                                onKeyDown={handleBarcodeScan}
-                                                                placeholder={isScanningBarcode ? "Scanning..." : "Scan barcode & press Enter..."}
-                                                                disabled={form.status === "Submitted" || form.status === "Cancelled" || isScanningBarcode}
-                                                            />
-                                                            <Barcode
-                                                                onClick={handleBarcodeScan}
-                                                                style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: isScanningBarcode ? '#10b981' : '#94a3b8', cursor: 'pointer' }}
-                                                                title="Scan barcode"
-                                                            />
-                                                        </div>
-                                                    </div>
+                                                    <CustomFormField fieldname="scan_barcode" label="Scan Barcode" section="items" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
+                                                        {!isFieldHidden('scan_barcode') && (
+                                                            <div className="so-fg" style={{ order: getFieldOrder('scan_barcode', 1) }}>
+                                                                <label className="so-label">{getFieldProperty('scan_barcode', { label: 'Scan Barcode' }).label}</label>
+                                                                <div style={{ position: 'relative' }}>
+                                                                    <input
+                                                                        type="text"
+                                                                        className="so-input"
+                                                                        value={form.scan_barcode || ""}
+                                                                        onChange={e => handleChange("scan_barcode", e.target.value)}
+                                                                        onKeyDown={handleBarcodeScan}
+                                                                        placeholder={isScanningBarcode ? "Scanning..." : "Scan barcode & press Enter..."}
+                                                                        disabled={form.status === "Submitted" || form.status === "Cancelled" || isScanningBarcode || isFieldReadOnly('scan_barcode')}
+                                                                    />
+                                                                    <Barcode
+                                                                        onClick={handleBarcodeScan}
+                                                                        style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: isScanningBarcode ? '#10b981' : '#94a3b8', cursor: 'pointer' }}
+                                                                        title="Scan barcode"
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </CustomFormField>
                                                     <div>
-                                                        <div className="checkbox-group">
-                                                            <input type="checkbox" id="update_stock" checked={form.update_stock} onChange={e => handleChange("update_stock", e.target.checked)} />
-                                                            <label htmlFor="update_stock">Update Stock</label>
-                                                        </div>
-                                                        <div className="checkbox-group">
-                                                            <input type="checkbox" id="is_sub" checked={form.is_subcontracted} onChange={e => handleChange("is_subcontracted", e.target.checked)} />
-                                                            <label htmlFor="is_sub">Is Subcontracted</label>
-                                                        </div>
+                                                        <CustomFormField fieldname="update_stock" label="Update Stock" section="items" customization={purchaseInvoiceCustom} defaultOrder={2} showLabel={false}>
+                                                            {!isFieldHidden('update_stock') && (
+                                                                <div className="checkbox-group" style={{ order: getFieldOrder('update_stock', 2) }}>
+                                                                    <input type="checkbox" id="update_stock" checked={form.update_stock} onChange={e => handleChange("update_stock", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('update_stock')} />
+                                                                    <label htmlFor="update_stock">{getFieldProperty('update_stock', { label: 'Update Stock' }).label}</label>
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="is_subcontracted" label="Is Subcontracted" section="items" customization={purchaseInvoiceCustom} defaultOrder={3} showLabel={false}>
+                                                            {!isFieldHidden('is_subcontracted') && (
+                                                                <div className="checkbox-group" style={{ order: getFieldOrder('is_subcontracted', 3) }}>
+                                                                    <input type="checkbox" id="is_sub" checked={form.is_subcontracted} onChange={e => handleChange("is_subcontracted", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('is_subcontracted')} />
+                                                                    <label htmlFor="is_sub">{getFieldProperty('is_subcontracted', { label: 'Is Subcontracted' }).label}</label>
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
                                                     </div>
                                                 </div>
                                                 <div className="so-fg">
                                                     <label className="so-label" style={{ textTransform: "none" }}>Items</label>
                                                     <ItemTable isReadOnly={form.status === "Submitted" || form.status === "Cancelled"} items={items} setItems={setItems} currency={form.currency || ""} />
                                                 </div>
+                                                {renderCustomFieldsForSection('items')}
                                             </div>
                                         )}
                                     </div>
+                                )}
 
-                                    {/* Taxes and Charges */}
-                                    <div className="so-card">
+                                {/* 6. Taxes and Charges */}
+                                {!isSectionHidden('taxes_and_charges') && (
+                                    <div className="so-card" data-section="taxes_and_charges" data-section-key="taxes_and_charges" data-section-label="Taxes and Charges" style={{ order: getSectionOrder('taxes_and_charges', 6) }}>
+                                        <div id="slot-section-taxes_and_charges" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header" onClick={() => setIsTaxesOpen(!isTaxesOpen)}>
                                             <div className="so-card-header-left">
-                                                <span className="so-card-title">Taxes and Charges</span>
-                                                {isTaxesOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                                <span className="so-card-title">{getSectionProperty('taxes_and_charges', { label: 'Taxes and Charges' }).label}</span>
                                             </div>
+                                            {isTaxesOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                         </div>
                                         {isTaxesOpen && (
-                                            <div>
+                                            <div className="so-card-content">
                                                 <div className="grid-2" style={{ gridTemplateColumns: "1fr 1fr 1fr", marginBottom: "16px" }}>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Tax Category</label>
-                                                        <SearchableSelect
-                                                            options={taxCategories.map(tc => ({ value: tc.title || tc.name || tc.tax_category_name || tc.id, label: tc.title || tc.name || tc.tax_category_name || tc.id || JSON.stringify(tc) }))}
-                                                            value={form.tax_category}
-                                                            onChange={(val) => handleChange("tax_category", val)}
-                                                            placeholder="Select Tax Category..."
-                                                            isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                                            onCreateNew={() => navigate('/create-tax-category', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
-                                                            createNewText="+ Create a new Tax Category"
-                                                            disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                        />
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Shipping Rule</label>
-                                                        <input type="text" className="so-input" value={form.shipping_rule} onChange={e => handleChange("shipping_rule", e.target.value)} />
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Incoterm</label>
-                                                        <input type="text" className="so-input" value={form.incoterm} onChange={e => handleChange("incoterm", e.target.value)} />
-                                                    </div>
+                                                    <CustomFormField fieldname="tax_category" label="Tax Category" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
+                                                        {!isFieldHidden('tax_category') && (
+                                                            <div className="so-fg" style={{ order: getFieldOrder('tax_category', 1) }}>
+                                                                <label className="so-label">{getFieldProperty('tax_category', { label: 'Tax Category' }).label}{isFieldRequired('tax_category') && <span className="so-star">*</span>}</label>
+                                                                <SearchableSelect
+                                                                    options={taxCategories.map(tc => ({ value: tc.title || tc.name || tc.tax_category_name || tc.id, label: tc.title || tc.name || tc.tax_category_name || tc.id || JSON.stringify(tc) }))}
+                                                                    value={form.tax_category}
+                                                                    onChange={(val) => handleChange("tax_category", val)}
+                                                                    placeholder="Select Tax Category..."
+                                                                    isReadOnly={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('tax_category')}
+                                                                    onCreateNew={() => navigate('/create-tax-category', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                                    createNewText="+ Create a new Tax Category"
+                                                                    disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('tax_category')}
+                                                                />
+                                                            </div>
+                                                        )}
+                                                    </CustomFormField>
+                                                    <CustomFormField fieldname="shipping_rule" label="Shipping Rule" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={2} showLabel={false}>
+                                                        {!isFieldHidden('shipping_rule') && (
+                                                            <div className="so-fg" style={{ order: getFieldOrder('shipping_rule', 2) }}>
+                                                                <label className="so-label">{getFieldProperty('shipping_rule', { label: 'Shipping Rule' }).label}{isFieldRequired('shipping_rule') && <span className="so-star">*</span>}</label>
+                                                                <input type="text" className="so-input" value={form.shipping_rule} onChange={e => handleChange("shipping_rule", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('shipping_rule')} />
+                                                            </div>
+                                                        )}
+                                                    </CustomFormField>
+                                                    <CustomFormField fieldname="incoterm" label="Incoterm" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={3} showLabel={false}>
+                                                        {!isFieldHidden('incoterm') && (
+                                                            <div className="so-fg" style={{ order: getFieldOrder('incoterm', 3) }}>
+                                                                <label className="so-label">{getFieldProperty('incoterm', { label: 'Incoterm' }).label}{isFieldRequired('incoterm') && <span className="so-star">*</span>}</label>
+                                                                <input type="text" className="so-input" value={form.incoterm} onChange={e => handleChange("incoterm", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('incoterm')} />
+                                                            </div>
+                                                        )}
+                                                    </CustomFormField>
                                                 </div>
-                                                <div className="so-fg" style={{ width: "33%" }}>
-                                                    <label className="so-label">Purchase Taxes and Charges Template</label>
-                                                    <SearchableSelect
-                                                        options={purchaseTaxesTemplates.map(t => ({ value: t.name || t.title || t.id, label: t.name || t.title || t.id || JSON.stringify(t) }))}
-                                                        value={form.purchase_taxes_and_charges_template}
-                                                        onChange={(val) => {
-                                                            handleChange("purchase_taxes_and_charges_template", val);
-                                                            fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setTaxes);
-                                                        }}
-                                                        placeholder="Select Template..."
-                                                        isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                                        onCreateNew={() => navigate('/purchase-taxes-templates/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
-                                                        createNewText="+ Create a new Template"
-                                                        disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                    />
-                                                </div>
+                                                <CustomFormField fieldname="purchase_taxes_and_charges_template" label="Purchase Taxes and Charges Template" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={4} showLabel={false}>
+                                                    {!isFieldHidden('purchase_taxes_and_charges_template') && (
+                                                        <div className="so-fg" style={{ width: "33%", order: getFieldOrder('purchase_taxes_and_charges_template', 4) }}>
+                                                            <label className="so-label">{getFieldProperty('purchase_taxes_and_charges_template', { label: 'Purchase Taxes and Charges Template' }).label}{isFieldRequired('purchase_taxes_and_charges_template') && <span className="so-star">*</span>}</label>
+                                                            <SearchableSelect
+                                                                options={purchaseTaxesTemplates.map(t => ({ value: t.name || t.title || t.id, label: t.name || t.title || t.id || JSON.stringify(t) }))}
+                                                                value={form.purchase_taxes_and_charges_template}
+                                                                onChange={(val) => {
+                                                                    handleChange("purchase_taxes_and_charges_template", val);
+                                                                    fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setTaxes);
+                                                                }}
+                                                                placeholder="Select Template..."
+                                                                isReadOnly={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('purchase_taxes_and_charges_template')}
+                                                                onCreateNew={() => navigate('/purchase-taxes-templates/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                                createNewText="+ Create a new Template"
+                                                                disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('purchase_taxes_and_charges_template')}
+                                                            />
+                                                        </div>
+                                                    )}
+                                                </CustomFormField>
 
                                                 <div className="so-fg" style={{ marginTop: "16px" }}>
                                                     <label className="so-label" style={{ textTransform: "none" }}>Purchase Taxes and Charges</label>
@@ -1272,106 +1569,163 @@ const PurchaseInvoiceDetail = () => {
 
                                                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '24px' }}>
                                                     <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Taxes and Charges Added ({form?.currency || companyCurrency || ''})</label>
-                                                            <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.taxes_and_charges_added} />
-                                                        </div>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Taxes and Charges Deducted ({form?.currency || companyCurrency || ''})</label>
-                                                            <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.taxes_and_charges_deducted} />
-                                                        </div>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Total Taxes and Charges ({form?.currency || companyCurrency || ''})</label>
-                                                            <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.total_taxes_and_charges} />
-                                                        </div>
+                                                        <CustomFormField fieldname="taxes_and_charges_added" label="Taxes and Charges Added" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={5} showLabel={false}>
+                                                            {!isFieldHidden('taxes_and_charges_added') && (
+                                                                <div className="so-fg" style={{ order: getFieldOrder('taxes_and_charges_added', 5) }}>
+                                                                    <label className="so-label">{getFieldProperty('taxes_and_charges_added', { label: 'Taxes and Charges Added' }).label} ({form?.currency || companyCurrency || ''})</label>
+                                                                    <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.taxes_and_charges_added} />
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="taxes_and_charges_deducted" label="Taxes and Charges Deducted" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={6} showLabel={false}>
+                                                            {!isFieldHidden('taxes_and_charges_deducted') && (
+                                                                <div className="so-fg" style={{ order: getFieldOrder('taxes_and_charges_deducted', 6) }}>
+                                                                    <label className="so-label">{getFieldProperty('taxes_and_charges_deducted', { label: 'Taxes and Charges Deducted' }).label} ({form?.currency || companyCurrency || ''})</label>
+                                                                    <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.taxes_and_charges_deducted} />
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="total_taxes_and_charges" label="Total Taxes and Charges" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={7} showLabel={false}>
+                                                            {!isFieldHidden('total_taxes_and_charges') && (
+                                                                <div className="so-fg" style={{ order: getFieldOrder('total_taxes_and_charges', 7) }}>
+                                                                    <label className="so-label">{getFieldProperty('total_taxes_and_charges', { label: 'Total Taxes and Charges' }).label} ({form?.currency || companyCurrency || ''})</label>
+                                                                    <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.total_taxes_and_charges} />
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
                                                     </div>
                                                 </div>
+                                                {renderCustomFieldsForSection('taxes_and_charges')}
                                             </div>
                                         )}
                                     </div>
+                                )}
 
-                                    {/* Totals */}
-                                    <div className="so-card">
+                                {/* 7. Totals */}
+                                {!isSectionHidden('totals') && (
+                                    <div className="so-card" data-section="totals" data-section-key="totals" data-section-label="Totals" style={{ order: getSectionOrder('totals', 7) }}>
+                                        <div id="slot-section-totals" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header" onClick={() => setIsTotalsOpen(!isTotalsOpen)}>
                                             <div className="so-card-header-left">
-                                                <span className="so-card-title">Totals</span>
-                                                {isTotalsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                                <span className="so-card-title">{getSectionProperty('totals', { label: 'Totals' }).label}</span>
                                             </div>
+                                            {isTotalsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                         </div>
                                         {isTotalsOpen && (
-                                            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                                                <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Grand Total ({form?.currency || companyCurrency || ''})</label>
-                                                        <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.grand_total} />
-                                                    </div>
-                                                    <div className="checkbox-group">
-                                                        <input type="checkbox" id="round_off" checked={form.use_company_default_round_off_cost_center} onChange={e => handleChange("use_company_default_round_off_cost_center", e.target.checked)} />
-                                                        <label htmlFor="round_off">Use Company Default Round Off Cost Center</label>
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Total Advance ({form?.currency || companyCurrency || ''})</label>
-                                                        <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.total_advance} />
+                                            <div className="so-card-content">
+                                                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                                    <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                                        <CustomFormField fieldname="grand_total" label="Grand Total" section="totals" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
+                                                            {!isFieldHidden('grand_total') && (
+                                                                <div className="so-fg" style={{ order: getFieldOrder('grand_total', 1) }}>
+                                                                    <label className="so-label">{getFieldProperty('grand_total', { label: 'Grand Total' }).label} ({form?.currency || companyCurrency || ''})</label>
+                                                                    <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.grand_total} />
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="use_company_default_round_off_cost_center" label="Use Company Default Round Off Cost Center" section="totals" customization={purchaseInvoiceCustom} defaultOrder={2} showLabel={false}>
+                                                            {!isFieldHidden('use_company_default_round_off_cost_center') && (
+                                                                <div className="checkbox-group" style={{ order: getFieldOrder('use_company_default_round_off_cost_center', 2) }}>
+                                                                    <input type="checkbox" id="round_off" checked={form.use_company_default_round_off_cost_center} onChange={e => handleChange("use_company_default_round_off_cost_center", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('use_company_default_round_off_cost_center')} />
+                                                                    <label htmlFor="round_off">{getFieldProperty('use_company_default_round_off_cost_center', { label: 'Use Company Default Round Off Cost Center' }).label}</label>
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="total_advance" label="Total Advance" section="totals" customization={purchaseInvoiceCustom} defaultOrder={3} showLabel={false}>
+                                                            {!isFieldHidden('total_advance') && (
+                                                                <div className="so-fg" style={{ order: getFieldOrder('total_advance', 3) }}>
+                                                                    <label className="so-label">{getFieldProperty('total_advance', { label: 'Total Advance' }).label} ({form?.currency || companyCurrency || ''})</label>
+                                                                    <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.total_advance} />
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
                                                     </div>
                                                 </div>
+                                                {renderCustomFieldsForSection('totals')}
                                             </div>
                                         )}
                                     </div>
+                                )}
 
-                                    {/* Additional Discount */}
-                                    <div className="so-card">
+                                {/* 8. Additional Discount */}
+                                {!isSectionHidden('additional_discount') && (
+                                    <div className="so-card" data-section="additional_discount" data-section-key="additional_discount" data-section-label="Additional Discount" style={{ order: getSectionOrder('additional_discount', 8) }}>
+                                        <div id="slot-section-additional_discount" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header" onClick={() => setIsAdditionalDiscountOpen(!isAdditionalDiscountOpen)}>
                                             <div className="so-card-header-left">
-                                                <span className="so-card-title">Additional Discount</span>
-                                                {isAdditionalDiscountOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                                <span className="so-card-title">{getSectionProperty('additional_discount', { label: 'Additional Discount' }).label}</span>
                                             </div>
+                                            {isAdditionalDiscountOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                         </div>
                                         {isAdditionalDiscountOpen && (
-                                            <div className="grid-2">
-                                                <div className="so-fg">
-                                                    <label className="so-label">Apply Additional Discount On</label>
-                                                    <select className="so-select" value={form.apply_additional_discount_on} onChange={e => handleChange("apply_additional_discount_on", e.target.value)}>
-                                                        <option>Grand Total</option>
-                                                        <option>Net Total</option>
-                                                    </select>
-                                                </div>
-                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Additional Discount Percentage</label>
-                                                        <input type="text" className="so-input" value={form.additional_discount_percentage} onChange={e => handleChange("additional_discount_percentage", e.target.value)} />
+                                            <div className="so-card-content">
+                                                <div className="grid-2">
+                                                    <CustomFormField fieldname="apply_additional_discount_on" label="Apply Additional Discount On" section="additional_discount" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
+                                                        {!isFieldHidden('apply_additional_discount_on') && (
+                                                            <div className="so-fg" style={{ order: getFieldOrder('apply_additional_discount_on', 1) }}>
+                                                                <label className="so-label">{getFieldProperty('apply_additional_discount_on', { label: 'Apply Additional Discount On' }).label}</label>
+                                                                <select className="so-select" value={form.apply_additional_discount_on} onChange={e => handleChange("apply_additional_discount_on", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('apply_additional_discount_on')}>
+                                                                    <option>Grand Total</option>
+                                                                    <option>Net Total</option>
+                                                                </select>
+                                                            </div>
+                                                        )}
+                                                    </CustomFormField>
+                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                                        <CustomFormField fieldname="additional_discount_percentage" label="Additional Discount Percentage" section="additional_discount" customization={purchaseInvoiceCustom} defaultOrder={2} showLabel={false}>
+                                                            {!isFieldHidden('additional_discount_percentage') && (
+                                                                <div className="so-fg" style={{ order: getFieldOrder('additional_discount_percentage', 2) }}>
+                                                                    <label className="so-label">{getFieldProperty('additional_discount_percentage', { label: 'Additional Discount Percentage' }).label}</label>
+                                                                    <input type="text" className="so-input" value={form.additional_discount_percentage} onChange={e => handleChange("additional_discount_percentage", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('additional_discount_percentage')} />
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="additional_discount_amount" label="Additional Discount Amount" section="additional_discount" customization={purchaseInvoiceCustom} defaultOrder={3} showLabel={false}>
+                                                            {!isFieldHidden('additional_discount_amount') && (
+                                                                <div className="so-fg" style={{ order: getFieldOrder('additional_discount_amount', 3) }}>
+                                                                    <label className="so-label">{getFieldProperty('additional_discount_amount', { label: 'Additional Discount Amount' }).label} ({form?.currency || companyCurrency || ''})</label>
+                                                                    <input type="text" className="so-input" value={form.additional_discount_amount} onChange={e => handleChange("additional_discount_amount", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('additional_discount_amount')} />
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
                                                     </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Additional Discount Amount ({form?.currency || companyCurrency || ''})</label>
-                                                        <input type="text" className="so-input" value={form.additional_discount_amount} onChange={e => handleChange("additional_discount_amount", e.target.value)} />
-                                                    </div>
                                                 </div>
+                                                {renderCustomFieldsForSection('additional_discount')}
                                             </div>
                                         )}
                                     </div>
-                                </>
-                            )}
+                                )}
 
-                            {activeTab === "Payments" && (
-                                <>
-                                    <div className="so-card">
+                                {getCustomSections().map(renderCustomSection)}
+                            </div>
+
+                            {/* Tab 2: Payments */}
+                            <div style={{ display: activeTab === "Payments" ? "block" : "none" }}>
+                                {!isSectionHidden('advance_payments') && (
+                                    <div className="so-card" data-section="advance_payments" data-section-key="advance_payments" data-section-label="Advance Payments" style={{ order: getSectionOrder('advance_payments', 9) }}>
+                                        <div id="slot-section-advance_payments" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header" onClick={() => setIsAdvancePaymentsOpen(!isAdvancePaymentsOpen)}>
                                             <div className="so-card-header-left">
-                                                <span className="so-card-title">Advance Payments</span>
+                                                <span className="so-card-title">{getSectionProperty('advance_payments', { label: 'Advance Payments' }).label}</span>
                                                 {isAdvancePaymentsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                             </div>
                                         </div>
                                         {isAdvancePaymentsOpen && (
                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                                                <div className="checkbox-group">
-                                                    <input
-                                                        type="checkbox"
-                                                        id="fifo"
-                                                        checked={form.set_advances_and_allocate_fifo}
-                                                        onChange={e => handleChange("set_advances_and_allocate_fifo", e.target.checked)}
-                                                        disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                    />
-                                                    <label htmlFor="fifo">Set Advances and Allocate (FIFO)</label>
-                                                </div>
+                                                <CustomFormField fieldname="set_advances_and_allocate_fifo" label="Set Advances and Allocate (FIFO)" section="advance_payments" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
+                                                    {!isFieldHidden('set_advances_and_allocate_fifo') && (
+                                                        <div className="checkbox-group" style={{ order: getFieldOrder('set_advances_and_allocate_fifo', 1) }}>
+                                                            <input
+                                                                type="checkbox"
+                                                                id="fifo"
+                                                                checked={form.set_advances_and_allocate_fifo}
+                                                                onChange={e => handleChange("set_advances_and_allocate_fifo", e.target.checked)}
+                                                                disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('set_advances_and_allocate_fifo')}
+                                                            />
+                                                            <label htmlFor="fifo">{getFieldProperty('set_advances_and_allocate_fifo', { label: 'Set Advances and Allocate (FIFO)' }).label}</label>
+                                                        </div>
+                                                    )}
+                                                </CustomFormField>
                                                 <div>
                                                     <button type="button" style={{
                                                         border: '1px solid #cbd5e1', background: '#fff', color: '#475569',
@@ -1385,311 +1739,381 @@ const PurchaseInvoiceDetail = () => {
                                                     setAdvances={setAdvances}
                                                     readOnly={form.status === "Submitted" || form.status === "Cancelled"}
                                                 />
+                                                {renderCustomFieldsForSection('advance_payments')}
                                             </div>
                                         )}
                                     </div>
+                                )}
 
-                                    <div className="so-card">
+                                {!isSectionHidden('write_off') && (
+                                    <div className="so-card" data-section="write_off" data-section-key="write_off" data-section-label="Write Off" style={{ marginTop: '24px', order: getSectionOrder('write_off', 10) }}>
+                                        <div id="slot-section-write_off" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header" onClick={() => setIsWriteOffOpen(!isWriteOffOpen)}>
                                             <div className="so-card-header-left">
-                                                <span className="so-card-title">Write Off</span>
+                                                <span className="so-card-title">{getSectionProperty('write_off', { label: 'Write Off' }).label}</span>
                                                 {isWriteOffOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                             </div>
                                         </div>
                                         {isWriteOffOpen && (
-                                            <div className="so-fg" style={{ width: '50%' }}>
-                                                <label className="so-label">Write Off Amount (AED)</label>
-                                                <input
-                                                    type="text"
-                                                    className="so-input"
-                                                    value={form.write_off_amount}
-                                                    onChange={e => handleChange("write_off_amount", e.target.value)}
-                                                    readOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                                />
+                                            <div className="so-card-content">
+                                                <CustomFormField fieldname="write_off_amount" label="Write Off Amount" section="write_off" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
+                                                    {!isFieldHidden('write_off_amount') && (
+                                                        <div className="so-fg" style={{ width: '50%', order: getFieldOrder('write_off_amount', 1) }}>
+                                                            <label className="so-label">{getFieldProperty('write_off_amount', { label: 'Write Off Amount' }).label} (AED)</label>
+                                                            <input
+                                                                type="text"
+                                                                className="so-input"
+                                                                value={form.write_off_amount}
+                                                                onChange={e => handleChange("write_off_amount", e.target.value)}
+                                                                readOnly={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('write_off_amount')}
+                                                            />
+                                                        </div>
+                                                    )}
+                                                </CustomFormField>
+                                                {renderCustomFieldsForSection('write_off')}
                                             </div>
                                         )}
                                     </div>
-                                </>
-                            )}
+                                )}
+                            </div>
 
-                            {activeTab === "Address & Contact" && (
-                                <div className="so-card">
-                                    <div className="so-card-header">
-                                        <span className="so-card-title">Address</span>
+                            {/* Tab 3: Address & Contact */}
+                            <div style={{ display: activeTab === "Address & Contact" ? "block" : "none" }}>
+                                {!isSectionHidden('address_and_contact') && (
+                                    <div className="so-card" data-section="address_and_contact" data-section-key="address_and_contact" data-section-label="Address & Contact" style={{ order: getSectionOrder('address_and_contact', 11) }}>
+                                        <div id="slot-section-address_and_contact" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                        <div className="so-card-header">
+                                            <span className="so-card-title">{getSectionProperty('address_and_contact', { label: 'Address & Contact' }).label}</span>
+                                        </div>
+                                        <div className="section-title-wrapper">
+                                            <h3 className="section-title" style={{ fontSize: '13px', marginBottom: '16px', color: '#475569' }}>Dynamic Mapped Office Locations</h3>
+                                        </div>
+                                        <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                                        {renderCustomFieldsForSection('address_and_contact')}
                                     </div>
-                                    <div className="section-title-wrapper">
-                                        <h3 className="section-title" style={{ fontSize: '13px', marginBottom: '16px', color: '#475569' }}>Dynamic Mapped Office Locations</h3>
-                                    </div>
-                                    <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
-                                </div>
-                            )}
+                                )}
+                            </div>
 
-                            {activeTab === "Terms" && (
-                                <div className="so-card">
-                                    <div className="so-card-header">
-                                        <span className="so-card-title">Terms</span>
-                                    </div>
+                            {/* Tab 4: Terms */}
+                            <div style={{ display: activeTab === "Terms" ? "block" : "none" }}>
+                                {!isSectionHidden('terms') && (
+                                    <div className="so-card" data-section="terms" data-section-key="terms" data-section-label="Terms and Conditions" style={{ order: getSectionOrder('terms', 12) }}>
+                                        <div id="slot-section-terms" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                        <div className="so-card-header">
+                                            <span className="so-card-title">{getSectionProperty('terms', { label: 'Terms and Conditions' }).label}</span>
+                                        </div>
 
-                                    <div style={{ marginBottom: 28 }}>
-                                        <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Payment Terms</p>
+                                        <div style={{ marginBottom: 28 }}>
+                                            <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Payment Terms</p>
 
-                                        <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
-                                            <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>
-                                                Payment Terms Template
-                                            </label>
-                                            <SearchableSelect
-                                                value={form.payment_terms}
-                                                onChange={(val) => handleChange("payment_terms", val)}
-                                                options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
-                                                placeholder="Select Template..."
+                                            <CustomFormField fieldname="payment_terms" label="Payment Terms Template" section="terms" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
+                                                {!isFieldHidden('payment_terms') && (
+                                                    <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20, order: getFieldOrder('payment_terms', 1) }}>
+                                                        <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>
+                                                            {getFieldProperty('payment_terms', { label: 'Payment Terms Template' }).label}
+                                                        </label>
+                                                        <SearchableSelect
+                                                            value={form.payment_terms}
+                                                            onChange={(val) => handleChange("payment_terms", val)}
+                                                            options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
+                                                            placeholder="Select Template..."
+                                                            isReadOnly={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('payment_terms')}
+                                                            onCreateNew={() => navigate("/create-payment-terms-template", {
+                                                                state: {
+                                                                    returnUrl: location.pathname,
+                                                                    preservedForm: form,
+                                                                    preservedItems: items,
+                                                                    preservedTaxes: taxes
+                                                                }
+                                                            })}
+                                                            createNewText="+ Create a new Template"
+                                                        />
+                                                    </div>
+                                                )}
+                                            </CustomFormField>
+
+                                            <PaymentScheduleTable
+                                                payment_schedule={payment_schedule}
+                                                setPaymentSchedule={setPaymentSchedule}
+                                                paymentTermsList={paymentTermsList}
                                                 isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                                onCreateNew={() => navigate("/create-payment-terms-template", {
-                                                    state: {
-                                                        returnUrl: location.pathname,
-                                                        preservedForm: form,
-                                                        preservedItems: items,
-                                                        preservedTaxes: taxes
-                                                    }
-                                                })}
-                                                createNewText="+ Create a new Template"
                                             />
                                         </div>
 
-                                        <PaymentScheduleTable
-                                            payment_schedule={payment_schedule}
-                                            setPaymentSchedule={setPaymentSchedule}
-                                            paymentTermsList={paymentTermsList}
-                                            isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                        />
+                                        <hr className="so-divider" style={{ border: 'none', borderTop: '1px solid #eef2f6', margin: '0 0 28px 0' }} />
+
+                                        <CustomFormField fieldname="tc_name" label="Terms and Conditions" section="terms" customization={purchaseInvoiceCustom} defaultOrder={2} showLabel={false}>
+                                            {!isFieldHidden('tc_name') && (
+                                                <div style={{ order: getFieldOrder('tc_name', 2) }}>
+                                                    <TermsandCondition
+                                                        tcName={form.tc_name}
+                                                        onTcNameChange={(val) => handleChange('tc_name', val)}
+                                                        tcDetails={tcDetails}
+                                                        onTcDetailsChange={setTcDetails}
+                                                        termsList={termsList}
+                                                        isReadOnly={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('tc_name')}
+                                                    />
+                                                </div>
+                                            )}
+                                        </CustomFormField>
+                                        {renderCustomFieldsForSection('terms')}
                                     </div>
+                                )}
+                            </div>
 
-                                    <hr className="so-divider" style={{ border: 'none', borderTop: '1px solid #eef2f6', margin: '0 0 28px 0' }} />
-
-                                    <TermsandCondition
-                                        tcName={form.tc_name}
-                                        onTcNameChange={(val) => handleChange('tc_name', val)}
-                                        tcDetails={tcDetails}
-                                        onTcDetailsChange={setTcDetails}
-                                        termsList={termsList}
-                                        isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                    />
-                                </div>
-                            )}
-
-                            {activeTab === "More Info" && (
-                                <div className="so-card">
-                                    <div className="so-card-header">
-                                        <span className="so-card-title">More Info</span>
-                                    </div>
-                                    <div style={{ marginBottom: '24px' }}>
-                                        <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsStatusOpen(!isStatusOpen)}>
-                                            <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Status</h3>
-                                            {isStatusOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                            {/* Tab 5: More Info */}
+                            <div style={{ display: activeTab === "More Info" ? "block" : "none" }}>
+                                {!isSectionHidden('more_info') && (
+                                    <div className="so-card" data-section="more_info" data-section-key="more_info" data-section-label="More Information" style={{ order: getSectionOrder('more_info', 13) }}>
+                                        <div id="slot-section-more_info" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                        <div className="so-card-header">
+                                            <span className="so-card-title">{getSectionProperty('more_info', { label: 'More Information' }).label}</span>
                                         </div>
-                                        {isStatusOpen && (
-                                            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                                                <div className="grid-2">
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Status</label>
-                                                        <select className="so-input" value={form.status} onChange={(e) => handleChange("status", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                            <option value="Draft">Draft</option>
-                                                            <option value="Return">Return</option>
-                                                            <option value="Debit Note Issued">Debit Note Issued</option>
-                                                            <option value="Submitted">Submitted</option>
-                                                            <option value="Paid">Paid</option>
-                                                            <option value="Partly Paid">Partly Paid</option>
-                                                            <option value="Unpaid">Unpaid</option>
-                                                            <option value="Overdue">Overdue</option>
-                                                            <option value="Cancelled">Cancelled</option>
-                                                            <option value="Internal Transfer">Internal Transfer</option>
-                                                        </select>
+                                        <div style={{ marginBottom: '24px' }}>
+                                            <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsStatusOpen(!isStatusOpen)}>
+                                                <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Status</h3>
+                                                {isStatusOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                                            </div>
+                                            {isStatusOpen && (
+                                                <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
+                                                    <div className="grid-2">
+                                                        <CustomFormField fieldname="status" label="Status" section="more_info" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
+                                                            {!isFieldHidden('status') && (
+                                                                <div className="so-fg" style={{ order: getFieldOrder('status', 1) }}>
+                                                                    <label className="so-label">{getFieldProperty('status', { label: 'Status' }).label}</label>
+                                                                    <select className="so-input" value={form.status} onChange={(e) => handleChange("status", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('status')}>
+                                                                        <option value="Draft">Draft</option>
+                                                                        <option value="Return">Return</option>
+                                                                        <option value="Debit Note Issued">Debit Note Issued</option>
+                                                                        <option value="Submitted">Submitted</option>
+                                                                        <option value="Paid">Paid</option>
+                                                                        <option value="Partly Paid">Partly Paid</option>
+                                                                        <option value="Unpaid">Unpaid</option>
+                                                                        <option value="Overdue">Overdue</option>
+                                                                        <option value="Cancelled">Cancelled</option>
+                                                                        <option value="Internal Transfer">Internal Transfer</option>
+                                                                    </select>
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
                                                     </div>
                                                 </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div style={{ marginBottom: '24px' }}>
-                                        <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsAccountingOpen(!isAccountingOpen)}>
-                                            <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}> {getDoctypeAlias('Accounting')} Details </h3>
-                                            {isAccountingOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                                            )}
                                         </div>
-                                        {isAccountingOpen && (
-                                            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                                                <div className="grid-2">
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Credit To <span style={{ color: 'red' }}>*</span></label>
-                                                        <SearchableSelect
-                                                            value={form.credit_to}
-                                                            onChange={(val) => handleChange("credit_to", val)}
-                                                            options={accountsList}
-                                                            placeholder="Select Account"
-                                                            isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                                            onCreateNew={() => setShowAccountModal(true)}
-                                                            createNewText="+ Create a new Account"
-                                                        />
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Is Opening Entry</label>
-                                                        <select className="so-input" value={form.is_opening_entry} onChange={(e) => handleChange("is_opening_entry", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                            <option value="No">No</option>
-                                                            <option value="Yes">Yes</option>
-                                                        </select>
+
+                                        <div style={{ marginBottom: '24px' }}>
+                                            <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsAccountingOpen(!isAccountingOpen)}>
+                                                <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}> {getDoctypeAlias('Accounting')} Details </h3>
+                                                {isAccountingOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                                            </div>
+                                            {isAccountingOpen && (
+                                                <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
+                                                    <div className="grid-2">
+                                                        <CustomFormField fieldname="credit_to" label="Credit To" section="more_info" customization={purchaseInvoiceCustom} required={true} defaultOrder={2} showLabel={false}>
+                                                            {!isFieldHidden('credit_to') && (
+                                                                <div className="so-fg" style={{ order: getFieldOrder('credit_to', 2) }}>
+                                                                    <label className="so-label">{getFieldProperty('credit_to', { label: 'Credit To' }).label} <span style={{ color: 'red' }}>*</span></label>
+                                                                    <SearchableSelect
+                                                                        value={form.credit_to}
+                                                                        onChange={(val) => handleChange("credit_to", val)}
+                                                                        options={accountsList}
+                                                                        placeholder="Select Account"
+                                                                        isReadOnly={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('credit_to')}
+                                                                        onCreateNew={() => setShowAccountModal(true)}
+                                                                        createNewText="+ Create a new Account"
+                                                                        disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('credit_to')}
+                                                                    />
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="is_opening_entry" label="Is Opening Entry" section="more_info" customization={purchaseInvoiceCustom} defaultOrder={3} showLabel={false}>
+                                                            {!isFieldHidden('is_opening_entry') && (
+                                                                <div className="so-fg" style={{ order: getFieldOrder('is_opening_entry', 3) }}>
+                                                                    <label className="so-label">{getFieldProperty('is_opening_entry', { label: 'Is Opening Entry' }).label}</label>
+                                                                    <select className="so-input" value={form.is_opening_entry} onChange={(e) => handleChange("is_opening_entry", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('is_opening_entry')}>
+                                                                        <option value="No">No</option>
+                                                                        <option value="Yes">Yes</option>
+                                                                    </select>
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
                                                     </div>
                                                 </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div style={{ marginBottom: '24px' }}>
-                                        <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsVatDetailsOpen(!isVatDetailsOpen)}>
-                                            <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}> {getDoctypeAlias('VAT')} Details </h3>
-                                            {isVatDetailsOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                                            )}
                                         </div>
-                                        {isVatDetailsOpen && (
-                                            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                                                <div className="grid-2">
-                                                    <div>
-                                                        <div className="so-fg" style={{ marginBottom: '16px' }}>
-                                                            <label className="so-label">Permit Number</label>
-                                                            <input type="text" className="so-input" value={form.permit_number} onChange={(e) => handleChange("permit_number", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                        </div>
-                                                        <div className="so-fg" style={{ marginBottom: '16px' }}>
-                                                            <label className="so-label">Recoverable Standard Rated Expenses (AED)</label>
-                                                            <input type="text" className="so-input" value={form.recoverable_standard_rated_expenses} onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                        </div>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Reverse Charge Applicable</label>
-                                                            <select className="so-input" value={form.reverse_charge_applicable} onChange={(e) => handleChange("reverse_charge_applicable", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                                <option value="N">N</option>
-                                                                <option value="Y">Y</option>
-                                                            </select>
-                                                        </div>
-                                                    </div>
-                                                    <div>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Print Heading</label>
-                                                            <input type="text" className="so-input" value={form.print_heading} onChange={(e) => handleChange("print_heading", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
 
-                                    <div style={{ marginBottom: '24px' }}>
-                                        <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsGstDetailsOpen(!isGstDetailsOpen)}>
-                                            <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}> {getDoctypeAlias('GST')} Details </h3>
-                                            {isGstDetailsOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
-                                        </div>
-                                        {isGstDetailsOpen && (
-                                            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                                                <div className="grid-2">
-                                                    <div>
-                                                        <div className="so-fg" style={{ marginBottom: "16px" }}>
-                                                            <label className="so-label">GST Category</label>
-                                                            <select className="so-input" value={form.gst_category} onChange={(e) => handleChange("gst_category", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                                <option value="">Select...</option>
-                                                                <option value="Registered Regular">Registered Regular</option>
-                                                                <option value="Registered Composition">Registered Composition</option>
-                                                                <option value="Unregistered">Unregistered</option>
-                                                                <option value="SEZ">SEZ</option>
-                                                                <option value="Overseas">Overseas</option>
-                                                                <option value="UIN Holders">UIN Holders</option>
-                                                            </select>
+                                        <div style={{ marginBottom: '24px' }}>
+                                            <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsVatDetailsOpen(!isVatDetailsOpen)}>
+                                                <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}> {getDoctypeAlias('VAT')} Details </h3>
+                                                {isVatDetailsOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                                            </div>
+                                            {isVatDetailsOpen && (
+                                                <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
+                                                    <div className="grid-2">
+                                                        <div>
+                                                            <div className="so-fg" style={{ marginBottom: '16px' }}>
+                                                                <label className="so-label">Permit Number</label>
+                                                                <input type="text" className="so-input" value={form.permit_number} onChange={(e) => handleChange("permit_number", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                            </div>
+                                                            <div className="so-fg" style={{ marginBottom: '16px' }}>
+                                                                <label className="so-label">Recoverable Standard Rated Expenses (AED)</label>
+                                                                <input type="text" className="so-input" value={form.recoverable_standard_rated_expenses} onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                            </div>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Reverse Charge Applicable</label>
+                                                                <select className="so-input" value={form.reverse_charge_applicable} onChange={(e) => handleChange("reverse_charge_applicable", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                                    <option value="N">N</option>
+                                                                    <option value="Y">Y</option>
+                                                                </select>
+                                                            </div>
                                                         </div>
-                                                        <div className="so-fg" style={{ marginBottom: "16px" }}>
-                                                            <label className="so-label">Invoice Copy</label>
-                                                            <select className="so-input" value={form.invoice_copy} onChange={(e) => handleChange("invoice_copy", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                                <option value="Original for Recipient">Original for Recipient</option>
-                                                                <option value="Duplicate for Transporter">Duplicate for Transporter</option>
-                                                                <option value="Duplicate for Supplier">Duplicate for Supplier</option>
-                                                                <option value="Triplicate for Supplier">Triplicate for Supplier</option>
-                                                            </select>
-                                                        </div>
-                                                        <div className="so-fg" style={{ marginBottom: "16px" }}>
-                                                            <label className="so-label">Reverse Charge Applicable</label>
-                                                            <select className="so-input" value={form.reverse_charge_applicable} onChange={(e) => handleChange("reverse_charge_applicable", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                                <option value="N">N</option>
-                                                                <option value="Y">Y</option>
-                                                            </select>
-                                                        </div>
-                                                        <div className="so-fg" style={{ marginBottom: "16px" }}>
-                                                            <label className="so-label">Invoice Type</label>
-                                                            <select className="so-input" value={form.invoice_type} onChange={(e) => handleChange("invoice_type", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                                <option value="Regular">Regular</option>
-                                                                <option value="SEZ">SEZ</option>
-                                                                <option value="Export">Export</option>
-                                                                <option value="Deemed Export">Deemed Export</option>
-                                                            </select>
-                                                        </div>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">E-commerce GSTIN</label>
-                                                            <input type="text" className="so-input" value={form.ecommerce_gstin} onChange={(e) => handleChange("ecommerce_gstin", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                        </div>
-                                                    </div>
-                                                    <div>
-                                                        <div className="so-fg" style={{ marginBottom: "16px" }}>
-                                                            <label className="so-label">Eligibility For ITC</label>
-                                                            <select className="so-input" value={form.eligibility_for_itc} onChange={(e) => handleChange("eligibility_for_itc", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                                <option value="Input Service Distributor">Input Service Distributor</option>
-                                                                <option value="Import Of Service">Import Of Service</option>
-                                                                <option value="Import Of Capital Goods">Import Of Capital Goods</option>
-                                                                <option value="ITC on Reverse Charge">ITC on Reverse Charge</option>
-                                                                <option value="Ineligible As Per Section 17(5)">Ineligible As Per Section 17(5)</option>
-                                                                <option value="Ineligible Others">Ineligible Others</option>
-                                                                <option value="All Other ITC">All Other ITC</option>
-                                                            </select>
-                                                        </div>
-                                                        <div className="so-fg" style={{ marginBottom: "16px" }}>
-                                                            <label className="so-label">Availed ITC Integrated Tax</label>
-                                                            <input type="text" className="so-input" value={form.availed_itc_integrated_tax} onChange={(e) => handleChange("availed_itc_integrated_tax", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                        </div>
-                                                        <div className="so-fg" style={{ marginBottom: "16px" }}>
-                                                            <label className="so-label">Availed ITC Central Tax</label>
-                                                            <input type="text" className="so-input" value={form.availed_itc_central_tax} onChange={(e) => handleChange("availed_itc_central_tax", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                        </div>
-                                                        <div className="so-fg" style={{ marginBottom: "16px" }}>
-                                                            <label className="so-label">Availed ITC State/UT Tax</label>
-                                                            <input type="text" className="so-input" value={form.availed_itc_state_tax} onChange={(e) => handleChange("availed_itc_state_tax", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                        </div>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Availed ITC Cess</label>
-                                                            <input type="text" className="so-input" value={form.availed_itc_cess} onChange={(e) => handleChange("availed_itc_cess", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                        <div>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Print Heading</label>
+                                                                <input type="text" className="so-input" value={form.print_heading} onChange={(e) => handleChange("print_heading", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div style={{ marginBottom: '24px' }}>
-                                        <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsAdditionalInfoOpen(!isAdditionalInfoOpen)}>
-                                            <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Additional Info</h3>
-                                            {isAdditionalInfoOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                                            )}
                                         </div>
-                                        {isAdditionalInfoOpen && (
-                                            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                                                <div className="grid-2" style={{ marginBottom: "16px" }}>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Instructions</label>
-                                                        <textarea className="so-input" rows="4" style={{ resize: "vertical" }} value={form.instructions} onChange={(e) => handleChange("instructions", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Remarks</label>
-                                                        <textarea className="so-input" rows="4" style={{ resize: "vertical" }} value={form.remarks} onChange={(e) => handleChange("remarks", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
+
+                                        <div style={{ marginBottom: '24px' }}>
+                                            <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsGstDetailsOpen(!isGstDetailsOpen)}>
+                                                <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}> {getDoctypeAlias('GST')} Details </h3>
+                                                {isGstDetailsOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                                            </div>
+                                            {isGstDetailsOpen && (
+                                                <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
+                                                    <div className="grid-2">
+                                                        <div>
+                                                            <div className="so-fg" style={{ marginBottom: "16px" }}>
+                                                                <label className="so-label">GST Category</label>
+                                                                <select className="so-input" value={form.gst_category} onChange={(e) => handleChange("gst_category", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                                    <option value="">Select...</option>
+                                                                    <option value="Registered Regular">Registered Regular</option>
+                                                                    <option value="Registered Composition">Registered Composition</option>
+                                                                    <option value="Unregistered">Unregistered</option>
+                                                                    <option value="SEZ">SEZ</option>
+                                                                    <option value="Overseas">Overseas</option>
+                                                                    <option value="UIN Holders">UIN Holders</option>
+                                                                </select>
+                                                            </div>
+                                                            <div className="so-fg" style={{ marginBottom: "16px" }}>
+                                                                <label className="so-label">Invoice Copy</label>
+                                                                <select className="so-input" value={form.invoice_copy} onChange={(e) => handleChange("invoice_copy", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                                    <option value="Original for Recipient">Original for Recipient</option>
+                                                                    <option value="Duplicate for Transporter">Duplicate for Transporter</option>
+                                                                    <option value="Duplicate for Supplier">Duplicate for Supplier</option>
+                                                                    <option value="Triplicate for Supplier">Triplicate for Supplier</option>
+                                                                </select>
+                                                            </div>
+                                                            <div className="so-fg" style={{ marginBottom: "16px" }}>
+                                                                <label className="so-label">Reverse Charge Applicable</label>
+                                                                <select className="so-input" value={form.reverse_charge_applicable} onChange={(e) => handleChange("reverse_charge_applicable", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                                    <option value="N">N</option>
+                                                                    <option value="Y">Y</option>
+                                                                </select>
+                                                            </div>
+                                                            <div className="so-fg" style={{ marginBottom: "16px" }}>
+                                                                <label className="so-label">Invoice Type</label>
+                                                                <select className="so-input" value={form.invoice_type} onChange={(e) => handleChange("invoice_type", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                                    <option value="Regular">Regular</option>
+                                                                    <option value="SEZ">SEZ</option>
+                                                                    <option value="Export">Export</option>
+                                                                    <option value="Deemed Export">Deemed Export</option>
+                                                                </select>
+                                                            </div>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">E-commerce GSTIN</label>
+                                                                <input type="text" className="so-input" value={form.ecommerce_gstin} onChange={(e) => handleChange("ecommerce_gstin", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                            </div>
+                                                        </div>
+                                                        <div>
+                                                            <div className="so-fg" style={{ marginBottom: "16px" }}>
+                                                                <label className="so-label">Eligibility For ITC</label>
+                                                                <select className="so-input" value={form.eligibility_for_itc} onChange={(e) => handleChange("eligibility_for_itc", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                                    <option value="Input Service Distributor">Input Service Distributor</option>
+                                                                    <option value="Import Of Service">Import Of Service</option>
+                                                                    <option value="Import Of Capital Goods">Import Of Capital Goods</option>
+                                                                    <option value="ITC on Reverse Charge">ITC on Reverse Charge</option>
+                                                                    <option value="Ineligible As Per Section 17(5)">Ineligible As Per Section 17(5)</option>
+                                                                    <option value="Ineligible Others">Ineligible Others</option>
+                                                                    <option value="All Other ITC">All Other ITC</option>
+                                                                </select>
+                                                            </div>
+                                                            <div className="so-fg" style={{ marginBottom: "16px" }}>
+                                                                <label className="so-label">Availed ITC Integrated Tax</label>
+                                                                <input type="text" className="so-input" value={form.availed_itc_integrated_tax} onChange={(e) => handleChange("availed_itc_integrated_tax", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                            </div>
+                                                            <div className="so-fg" style={{ marginBottom: "16px" }}>
+                                                                <label className="so-label">Availed ITC Central Tax</label>
+                                                                <input type="text" className="so-input" value={form.availed_itc_central_tax} onChange={(e) => handleChange("availed_itc_central_tax", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                            </div>
+                                                            <div className="so-fg" style={{ marginBottom: "16px" }}>
+                                                                <label className="so-label">Availed ITC State/UT Tax</label>
+                                                                <input type="text" className="so-input" value={form.availed_itc_state_tax} onChange={(e) => handleChange("availed_itc_state_tax", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                            </div>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Availed ITC Cess</label>
+                                                                <input type="text" className="so-input" value={form.availed_itc_cess} onChange={(e) => handleChange("availed_itc_cess", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                            </div>
+                                                        </div>
                                                     </div>
                                                 </div>
-                                                <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#334155", cursor: "pointer" }}>
-                                                    <input type="checkbox" checked={form.is_internal_supplier} onChange={(e) => handleChange("is_internal_supplier", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} style={{ width: "16px", height: "16px" }} />
-                                                    Is Internal Supplier
-                                                </label>
+                                            )}
+                                        </div>
+
+                                        <div style={{ marginBottom: '24px' }}>
+                                            <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsAdditionalInfoOpen(!isAdditionalInfoOpen)}>
+                                                <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Additional Info</h3>
+                                                {isAdditionalInfoOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
                                             </div>
-                                        )}
+                                            {isAdditionalInfoOpen && (
+                                                <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
+                                                    <div className="grid-2" style={{ marginBottom: "16px" }}>
+                                                        <CustomFormField fieldname="instructions" label="Instructions" section="more_info" customization={purchaseInvoiceCustom} defaultOrder={4} showLabel={false}>
+                                                            {!isFieldHidden('instructions') && (
+                                                                <div className="so-fg" style={{ order: getFieldOrder('instructions', 4) }}>
+                                                                    <label className="so-label">{getFieldProperty('instructions', { label: 'Instructions' }).label}</label>
+                                                                    <textarea className="so-input" rows="4" style={{ resize: "vertical" }} value={form.instructions} onChange={(e) => handleChange("instructions", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('instructions')} />
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="remarks" label="Remarks" section="more_info" customization={purchaseInvoiceCustom} defaultOrder={5} showLabel={false}>
+                                                            {!isFieldHidden('remarks') && (
+                                                                <div className="so-fg" style={{ order: getFieldOrder('remarks', 5) }}>
+                                                                    <label className="so-label">{getFieldProperty('remarks', { label: 'Remarks' }).label}</label>
+                                                                    <textarea className="so-input" rows="4" style={{ resize: "vertical" }} value={form.remarks} onChange={(e) => handleChange("remarks", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('remarks')} />
+                                                                </div>
+                                                            )}
+                                                        </CustomFormField>
+                                                    </div>
+                                                    <CustomFormField fieldname="is_internal_supplier" label="Is Internal Supplier" section="more_info" customization={purchaseInvoiceCustom} defaultOrder={6} showLabel={false}>
+                                                        {!isFieldHidden('is_internal_supplier') && (
+                                                            <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#334155", cursor: "pointer", order: getFieldOrder('is_internal_supplier', 6) }}>
+                                                                <input type="checkbox" checked={form.is_internal_supplier} onChange={(e) => handleChange("is_internal_supplier", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('is_internal_supplier')} style={{ width: "16px", height: "16px" }} />
+                                                                {getFieldProperty('is_internal_supplier', { label: 'Is Internal Supplier' }).label}
+                                                            </label>
+                                                        )}
+                                                    </CustomFormField>
+                                                </div>
+                                            )}
+                                        </div>
+                                        {renderCustomFieldsForSection('more_info')}
                                     </div>
-                                </div>
-                            )}
+                                )}
+                            </div>
                         </fieldset>
+
+                        <CustomizeFormModal
+                            isOpen={showCustomizeModal}
+                            onClose={() => setShowCustomizeModal(false)}
+                            doctype="Purchase Invoice"
+                            defaultSections={discoveredSections}
+                            discoveredSections={discoveredSections}
+                            onSave={() => purchaseInvoiceCustom?.refetchCustomFields?.()}
+                        />
                     </main>
                 </div>
             </div>

@@ -21,8 +21,16 @@ import { API_BASE_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import ClickToCopy from "../common/ClickToCopy";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { Settings } from "lucide-react";
+import CustomizeFormModal from "../CustomizeFormModal";
+import CustomFormField from "../common/CustomFormField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 
 const CreateSupplierQuotation = () => {
+    const sqCustom = useDocTypeCustomization("SupplierQuotation");
+    const { validateForm: validateSqForm } = sqCustom;
     const navigate = useNavigate();
     const location = useLocation();
     const companyCurrency = useCompanyCurrency();
@@ -35,6 +43,61 @@ const CreateSupplierQuotation = () => {
     const [isItemModalOpen, setIsItemModalOpen] = useState(false);
     const [selectedItemIndex, setSelectedItemIndex] = useState(null);
     const [isPrintSettingsOpen, setIsPrintSettingsOpen] = useState(true);
+
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState([]);
+
+    const handleOpenCustomize = () => {
+        const formEl = document.getElementById('supplier-quotation-form');
+        if (formEl) {
+            const discovered = discoverFormLayoutFromDOM(formEl);
+            setDiscoveredSections(discovered);
+        }
+        setShowCustomizeModal(true);
+    };
+
+    const renderCustomFieldsForSection = (secKeyOrLabel) => {
+        let fields = [];
+        if (sqCustom && typeof sqCustom.getSectionCustomFields === 'function') {
+            fields = sqCustom.getSectionCustomFields(secKeyOrLabel);
+        }
+        if ((!fields || fields.length === 0) && sqCustom?.customFields && sqCustom.customFields.length > 0) {
+            const targetNorm = String(secKeyOrLabel || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            fields = sqCustom.customFields.filter(f => {
+                const fSecNorm = String(f.section || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                return fSecNorm === targetNorm || fSecNorm.includes(targetNorm) || targetNorm.includes(fSecNorm) ||
+                       (targetNorm.includes('general') && (fSecNorm === '' || fSecNorm === 'default'));
+            });
+        }
+        if (!fields || fields.length === 0) return null;
+        return fields.map(f => {
+            const fn = f.fieldname;
+            if (sqCustom?.isFieldHidden?.(fn)) return null;
+            return (
+                <CustomFormField
+                    key={fn}
+                    fieldname={fn}
+                    section={secKeyOrLabel}
+                    customization={sqCustom}
+                    label={f.label}
+                    required={f.reqd || f.required}
+                    readOnly={f.read_only}
+                    wrapperClassName="so-fg"
+                 showLabel={false}>
+                    <DynamicCustomField
+                        field={f}
+                        value={formData.custom_fields?.[fn] || ''}
+                        onChange={(val) => {
+                            setFormData(prev => ({
+                                ...prev,
+                                custom_fields: { ...(prev.custom_fields || {}), [fn]: val }
+                            }));
+                        }}
+                    />
+                </CustomFormField>
+            );
+        });
+    };
 
     const [formData, setFormData] = useState(() => {
         const hasPrefill = location.state?.sqPrefillData || sessionStorage.getItem('sqPrefillData');
@@ -961,6 +1024,13 @@ const CreateSupplierQuotation = () => {
 
     const handleSubmit = async (e) => {
         if (e) e.preventDefault();
+        if (validateSqForm) {
+            const valRes = validateSqForm(formData);
+            if (!valRes.valid) {
+                alert(valRes.message || `Please fill in required fields: ${valRes.errors.join(", ")}`);
+                return;
+            }
+        }
 
         const requiredFields = [
             { field: 'supplier', name: 'Supplier' },
@@ -1427,6 +1497,14 @@ const CreateSupplierQuotation = () => {
                     </div>
 
                     <div className="so-topbar-right">
+                        <button
+                            type="button"
+                            className="so-btn so-btn-secondary"
+                            onClick={handleOpenCustomize}
+                            style={{ display: "inline-flex", alignItems: "center", gap: "6px", marginRight: "8px" }}
+                        >
+                            <Settings size={15} /> Customize Form
+                        </button>
 
                         {docStatus === "Draft" && !isSaved && (
                             <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit}>
@@ -1517,21 +1595,23 @@ const CreateSupplierQuotation = () => {
 
                     {/* MAIN */}
                     <main className="so-main">
-                        <form onSubmit={handleSubmit}>
+                        <form onSubmit={handleSubmit} id="supplier-quotation-form">
                             <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0 }}>
 
                                 {/* ══ DETAILS TAB — all sections except Terms ══ */}
-                                {activeSection === "details" && (
+                                <div style={{ display: activeSection === "details" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
                                     <div className="so-content-section">
                                         {/* 1. Basic Information */}
-                                        <div className="so-card">
+                                        <div className="so-card" data-section="basic_information" data-section-key="basic_information" data-section-label="Basic Information">
+                                            <div id="slot-section-basic_information" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">1</div>
                                                 <span className="so-card-title">Basic Information</span>
                                             </div>
                                             <div className="so-card-content">
                                                 <div className="so-two-col">
-                                                    <div className="so-fg">
+                                                    <CustomFormField fieldname="series" label="Series" section="basic_information" customization={sqCustom} showLabel={false}>
+<div className="so-fg">
                                                         <label className="so-label">Series<span className="so-required">*</span></label>
                                                         <SearchableSelect
                                                             value={formData.series}
@@ -1541,14 +1621,18 @@ const CreateSupplierQuotation = () => {
                                                             isReadOnly={isReadOnly}
                                                         />
                                                     </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Status</label>
-                                                        <input type="text" className="so-input so-readonly" value={docStatus} readOnly />
-                                                    </div>
+</CustomFormField>
+                                                    <CustomFormField fieldname="status" label="Status" section="basic_information" customization={sqCustom} showLabel={false}>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Status</label>
+                                                            <input type="text" name="status" className="so-input so-readonly" value={docStatus} readOnly />
+                                                        </div>
+                                                    </CustomFormField>
                                                 </div>
 
                                                 <div className="so-two-col" style={{ marginTop: '16px' }}>
-                                                    <div className="so-fg">
+                                                    <CustomFormField fieldname="supplier" label="Supplier" section="basic_information" customization={sqCustom} showLabel={false}>
+<div className="so-fg">
                                                         <label className="so-label">Supplier<span className="so-required">*</span></label>
                                                         <SearchableSelect
                                                             value={formData.supplier}
@@ -1560,31 +1644,42 @@ const CreateSupplierQuotation = () => {
                                                             createNewText="+ Create a new Supplier"
                                                         />
                                                     </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Quotation Number</label>
-                                                        <input type="text" className="so-input" value={formData.quotation_number || ''} onChange={(e) => setFormData({ ...formData, quotation_number: e.target.value })} readOnly={isReadOnly} />
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Valid Till</label>
-                                                        <input type="date" className="so-input" value={formData.valid_till || ''} onChange={(e) => setFormData({ ...formData, valid_till: e.target.value })} readOnly={isReadOnly} />
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Date<span className="so-required">*</span></label>
-                                                        <input type="date" className="so-input" value={formData.date || ''} onChange={(e) => setFormData({ ...formData, date: e.target.value })} readOnly={isReadOnly} />
-                                                    </div>
+</CustomFormField>
+                                                    <CustomFormField fieldname="quotation_number" label="Quotation Number" section="basic_information" customization={sqCustom} showLabel={false}>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Quotation Number</label>
+                                                            <input type="text" name="quotation_number" className="so-input" value={formData.quotation_number || ''} onChange={(e) => setFormData({ ...formData, quotation_number: e.target.value })} readOnly={isReadOnly} />
+                                                        </div>
+                                                    </CustomFormField>
+                                                    <CustomFormField fieldname="valid_till" label="Valid Till" section="basic_information" customization={sqCustom} showLabel={false}>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Valid Till</label>
+                                                            <input type="date" className="so-input" value={formData.valid_till || ''} onChange={(e) => setFormData({ ...formData, valid_till: e.target.value })} readOnly={isReadOnly} />
+                                                        </div>
+                                                    </CustomFormField>
+                                                    <CustomFormField fieldname="date" label="Date" section="basic_information" customization={sqCustom} showLabel={false}>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Date<span className="so-required">*</span></label>
+                                                            <input type="date" className="so-input" value={formData.date || ''} onChange={(e) => setFormData({ ...formData, date: e.target.value })} readOnly={isReadOnly} />
+                                                        </div>
+                                                    </CustomFormField>
                                                 </div>
                                             </div>
-                                        </div>
+                                        
+{renderCustomFieldsForSection("basic_information")}
+</div>
 
                                         {/* 2. Accounting Dimensions */}
-                                        <div className="so-card">
+                                        <div className="so-card" data-section="accounting_dimensions" data-section-key="accounting_dimensions" data-section-label="Accounting Dimensions">
+                                            <div id="slot-section-accounting_dimensions" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">2</div>
                                                 <span className="so-card-title">Accounting Dimensions</span>
                                             </div>
                                             <div className="so-card-content">
                                                 <div className="so-two-col">
-                                                    <div className="so-fg">
+                                                    <CustomFormField fieldname="cost_center" label="Cost Center" section="accounting_dimensions" customization={sqCustom} showLabel={false}>
+<div className="so-fg">
                                                         <label className="so-label">Cost Center</label>
                                                         <SearchableSelect
                                                             value={formData.cost_center}
@@ -1596,7 +1691,9 @@ const CreateSupplierQuotation = () => {
                                                             createNewText="+ Create new Cost Center"
                                                         />
                                                     </div>
-                                                    <div className="so-fg">
+</CustomFormField>
+                                                    <CustomFormField fieldname="project" label="Project" section="accounting_dimensions" customization={sqCustom} showLabel={false}>
+<div className="so-fg">
                                                         <label className="so-label">Project</label>
                                                         <SearchableSelect
                                                             value={formData.project}
@@ -1608,19 +1705,24 @@ const CreateSupplierQuotation = () => {
                                                             createNewText="+ Create new Project"
                                                         />
                                                     </div>
+</CustomFormField>
                                                 </div>
                                             </div>
-                                        </div>
+                                        
+{renderCustomFieldsForSection("accounting_dimensions")}
+</div>
 
                                         {/* 3. Currency and Price List */}
-                                        <div className="so-card">
+                                        <div className="so-card" data-section="currency_and_price_list" data-section-key="currency_and_price_list" data-section-label="Currency and Price List">
+                                            <div id="slot-section-currency_and_price_list" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">3</div>
                                                 <span className="so-card-title">Currency and Price List</span>
                                             </div>
                                             <div className="so-card-content">
                                                 <div className="so-two-col">
-                                                    <div className="so-fg">
+                                                    <CustomFormField fieldname="currency" label="Currency" section="currency_and_price_list" customization={sqCustom} showLabel={false}>
+<div className="so-fg">
                                                         <label className="so-label">Currency<span className="so-required">*</span></label>
                                                         <SearchableSelect
                                                             value={formData.currency}
@@ -1633,18 +1735,21 @@ const CreateSupplierQuotation = () => {
                                                             isReadOnly={isReadOnly}
                                                         />
                                                     </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Price List</label>
-                                                        <SearchableSelect
-                                                            value={formData.price_list}
-                                                            onChange={(val) => setFormData({ ...formData, price_list: val })}
-                                                            options={priceLists.map(p => ({ value: p.price_list_name || p.id, label: p.price_list_name }))}
-                                                            placeholder="Select Price List..."
-                                                            isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate('/price-lists/new', { state: { returnUrl: '/supplier-quotations/new' } })}
-                                                            createNewText="+ Create new Price List"
-                                                        />
-                                                    </div>
+</CustomFormField>
+                                                    <CustomFormField fieldname="price_list" label="Price List" section="currency_and_price_list" customization={sqCustom} showLabel={false}>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Price List</label>
+                                                            <SearchableSelect
+                                                                value={formData.price_list}
+                                                                onChange={(val) => setFormData({ ...formData, price_list: val })}
+                                                                options={priceLists.map(p => ({ value: p.price_list_name || p.id, label: p.price_list_name }))}
+                                                                placeholder="Select Price List..."
+                                                                isReadOnly={isReadOnly}
+                                                                onCreateNew={() => navigate('/price-lists/new', { state: { returnUrl: '/supplier-quotations/new' } })}
+                                                                createNewText="+ Create new Price List"
+                                                            />
+                                                        </div>
+                                                    </CustomFormField>
                                                 </div>
                                                 {formData.currency && companyCurrency && formData.currency !== companyCurrency && (
                                                     <>
@@ -1696,55 +1801,63 @@ const CreateSupplierQuotation = () => {
                                                     </div>
                                                 </div>
                                             </div>
+{renderCustomFieldsForSection("currency_and_price_list")}
                                         </div>
 
                                         {/* 4. Items */}
-
-                                        <div className="so-card-content">
-                                            <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} sectionNumber={4} currency={currentCurrency} />
-
+                                        <div className="so-card" data-section="items" data-section-key="items" data-section-label="Items">
+                                            <div id="slot-section-items" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                            <div className="so-card-content">
+                                                <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} sectionNumber={4} currency={currentCurrency} />
+                                                {renderCustomFieldsForSection("items")}
+                                            </div>
                                         </div>
 
                                         {/* 5. Taxes and Charges */}
-                                        <div className="so-card">
+                                        <div className="so-card" data-section="taxes_and_charges" data-section-key="taxes_and_charges" data-section-label="Taxes and Charges">
+                                            <div id="slot-section-taxes_and_charges" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">5</div>
                                                 <span className="so-card-title">Taxes and Charges</span>
                                             </div>
                                             <div className="so-card-content">
                                                 <div className="so-two-col">
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Tax Category</label>
-                                                        <SearchableSelect
-                                                            value={formData.tax_category}
-                                                            onChange={(val) => setFormData({ ...formData, tax_category: val })}
-                                                            options={taxCategories.map(t => ({ value: t.title || t.tax_category_name || t.id, label: t.title || t.tax_category_name }))}
-                                                            placeholder="Select Tax Category..."
-                                                            isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate('/create-tax-category', { state: { returnUrl: '/supplier-quotations/new' } })}
-                                                            createNewText="+ Create new Tax Category"
-                                                        />
-                                                    </div>
+                                                    <CustomFormField fieldname="tax_category" label="Tax Category" section="taxes_and_charges" customization={sqCustom} showLabel={false}>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Tax Category</label>
+                                                            <SearchableSelect
+                                                                value={formData.tax_category}
+                                                                onChange={(val) => setFormData({ ...formData, tax_category: val })}
+                                                                options={taxCategories.map(t => ({ value: t.title || t.tax_category_name || t.id, label: t.title || t.tax_category_name }))}
+                                                                placeholder="Select Tax Category..."
+                                                                isReadOnly={isReadOnly}
+                                                                onCreateNew={() => navigate('/create-tax-category', { state: { returnUrl: '/supplier-quotations/new' } })}
+                                                                createNewText="+ Create new Tax Category"
+                                                            />
+                                                        </div>
+                                                    </CustomFormField>
 
                                                 </div>
 
                                                 <div className="so-two-col">
 
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Purchase Taxes and Charges Template</label>
-                                                        <SearchableSelect
-                                                            value={formData.taxes_template || formData.purchase_taxes_and_charges_template || ''}
-                                                            onChange={(val) => {
-                                                                setFormData({ ...formData, taxes_template: val, purchase_taxes_and_charges_template: val });
-                                                                fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setTaxes);
-                                                            }}
-                                                            options={(purchaseTaxesTemplates || []).map(t => ({ value: t.title || t.template_name || t.name || String(t.id || ''), label: t.title || t.template_name || t.name || String(t.id || '') }))}
-                                                            placeholder="Select Template..."
-                                                            isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate('/purchase-taxes-templates/new', { state: { returnUrl: '/supplier-quotations/new' } })}
-                                                            createNewText="+ Create new Template"
-                                                        />
-                                                    </div>
+                                                    <CustomFormField fieldname="taxes_template" label="Purchase Taxes and Charges Template" section="taxes_and_charges" customization={sqCustom} showLabel={false}>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Purchase Taxes and Charges Template</label>
+                                                            <SearchableSelect
+                                                                value={formData.taxes_template || formData.purchase_taxes_and_charges_template || ''}
+                                                                onChange={(val) => {
+                                                                    setFormData({ ...formData, taxes_template: val, purchase_taxes_and_charges_template: val });
+                                                                    fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setTaxes);
+                                                                }}
+                                                                options={(purchaseTaxesTemplates || []).map(t => ({ value: t.title || t.template_name || t.name || String(t.id || ''), label: t.title || t.template_name || t.name || String(t.id || '') }))}
+                                                                placeholder="Select Template..."
+                                                                isReadOnly={isReadOnly}
+                                                                onCreateNew={() => navigate('/purchase-taxes-templates/new', { state: { returnUrl: '/supplier-quotations/new' } })}
+                                                                createNewText="+ Create new Template"
+                                                            />
+                                                        </div>
+                                                    </CustomFormField>
                                                 </div>
 
                                                 <div style={{ marginTop: '20px' }}>
@@ -1779,10 +1892,13 @@ const CreateSupplierQuotation = () => {
                                                     </div>
                                                 </div>
                                             </div>
-                                        </div>
+                                        
+{renderCustomFieldsForSection("taxes_and_charges")}
+</div>
 
                                         {/* 6. Additional Discount */}
-                                        <div className="so-card">
+                                        <div className="so-card" data-section="additional_discount" data-section-key="additional_discount" data-section-label="Additional Discount">
+                                            <div id="slot-section-additional_discount" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">6</div>
                                                 <span className="so-card-title">Additional Discount</span>
@@ -1812,7 +1928,8 @@ const CreateSupplierQuotation = () => {
                                         </div>
 
                                         {/* 7. Totals */}
-                                        <div className="so-card">
+                                        <div className="so-card" data-section="totals" data-section-key="totals" data-section-label="Totals">
+                                            <div id="slot-section-totals" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">7</div>
                                                 <span className="so-card-title">Totals</span>
@@ -1855,9 +1972,9 @@ const CreateSupplierQuotation = () => {
                                             </div>
                                         </div>
                                     </div>
-                                )}
-                                {activeSection === "Address & Contact" && (
-                                    <div className="so-card">
+                                </div>
+                                <div style={{ display: activeSection === "Address & Contact" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
+                                    <div className="so-card" data-section="address_and_contact" data-section-key="address_and_contact" data-section-label="Address & Contact"><div id="slot-section-address_and_contact" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header">
                                             <div className="so-section-badge">7</div>
                                             <span className="so-card-title">Address</span>
@@ -1868,13 +1985,13 @@ const CreateSupplierQuotation = () => {
                                         <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
 
                                     </div>
-                                )}
+                                </div>
 
                                 {/* ══ TERMS TAB ══ */}
 
 
-                                {activeSection === "terms" && (
-                                    <div className="so-card">
+                                <div style={{ display: activeSection === "terms" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
+                                    <div className="so-card" data-section="terms" data-section-key="terms" data-section-label="Terms & Conditions"><div id="slot-section-terms" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header">
                                             <div className="so-section-badge">8</div>
                                             <span className="so-card-title">Terms</span>
@@ -1894,13 +2011,13 @@ const CreateSupplierQuotation = () => {
 
 
                                     </div>
-                                )}
+                                </div>
 
                                 {/* ══ MORE INFO TAB ══ */}
-                                {activeSection === "More Info" && (
+                                <div style={{ display: activeSection === "More Info" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
                                     <>
                                         {/* Printing Settings */}
-                                        <div className="so-card">
+                                        <div className="so-card" data-section="printing_settings" data-section-key="printing_settings" data-section-label="Printing Settings"><div id="slot-section-printing_settings" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">9</div>
                                                 <span className="so-card-title">Printing Settings</span>
@@ -1908,27 +2025,33 @@ const CreateSupplierQuotation = () => {
 
                                             <div className="so-card-content">
                                                 <div className="so-two-col">
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Letter Head</label>
-                                                        <input
-                                                            type="text"
-                                                            className="so-input"
-                                                            value={formData.letter_head || ''}
-                                                            onChange={(e) => setFormData({ ...formData, letter_head: e.target.value })}
-                                                            readOnly={isReadOnly}
-                                                        />
-                                                    </div>
+                                                    <CustomFormField fieldname="letter_head" label="Letter Head" section="printing_settings" customization={sqCustom} showLabel={false}>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Letter Head</label>
+                                                            <input
+                                                                type="text"
+                                                                name="letter_head"
+                                                                className="so-input"
+                                                                value={formData.letter_head || ''}
+                                                                onChange={(e) => setFormData({ ...formData, letter_head: e.target.value })}
+                                                                readOnly={isReadOnly}
+                                                            />
+                                                        </div>
+                                                    </CustomFormField>
 
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Print Heading</label>
-                                                        <input
-                                                            type="text"
-                                                            className="so-input"
-                                                            value={formData.print_heading || ''}
-                                                            onChange={(e) => setFormData({ ...formData, print_heading: e.target.value })}
-                                                            readOnly={isReadOnly}
-                                                        />
-                                                    </div>
+                                                    <CustomFormField fieldname="print_heading" label="Print Heading" section="printing_settings" customization={sqCustom} showLabel={false}>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Print Heading</label>
+                                                            <input
+                                                                type="text"
+                                                                name="print_heading"
+                                                                className="so-input"
+                                                                value={formData.print_heading || ''}
+                                                                onChange={(e) => setFormData({ ...formData, print_heading: e.target.value })}
+                                                                readOnly={isReadOnly}
+                                                            />
+                                                        </div>
+                                                    </CustomFormField>
                                                 </div>
 
                                                 <div className="so-two-col" style={{ marginTop: '16px' }}>
@@ -1947,7 +2070,7 @@ const CreateSupplierQuotation = () => {
                                         </div>
 
                                         {/* Additional Info */}
-                                        <div className="so-card">
+                                        <div className="so-card" data-section="additional_info" data-section-key="additional_info" data-section-label="Additional Info"><div id="slot-section-additional_info" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">10</div>
                                                 <span className="so-card-title">Additional Info</span>
@@ -1955,21 +2078,24 @@ const CreateSupplierQuotation = () => {
 
                                             <div className="so-card-content">
                                                 <div className="so-two-col">
-                                                    <div className="so-fg" style={{ flexDirection: 'row', alignItems: 'center', gap: '8px' }}>
-                                                        <input
-                                                            type="checkbox"
-                                                            id="is_subcontracted"
-                                                            checked={!!formData.is_subcontracted}
-                                                            onChange={(e) => setFormData({ ...formData, is_subcontracted: e.target.checked })}
-                                                            disabled={isReadOnly}
-                                                        />
-                                                        <label htmlFor="is_subcontracted" className="so-label" style={{ margin: 0, cursor: 'pointer', textTransform: 'none' }}>Is Subcontracted</label>
-                                                    </div>
+                                                    <CustomFormField fieldname="is_subcontracted" label="Is Subcontracted" section="additional_info" customization={sqCustom} showLabel={false}>
+                                                        <div className="so-fg" style={{ flexDirection: 'row', alignItems: 'center', gap: '8px' }}>
+                                                            <input
+                                                                type="checkbox"
+                                                                id="is_subcontracted"
+                                                                name="is_subcontracted"
+                                                                checked={!!formData.is_subcontracted}
+                                                                onChange={(e) => setFormData({ ...formData, is_subcontracted: e.target.checked })}
+                                                                disabled={isReadOnly}
+                                                            />
+                                                            <label htmlFor="is_subcontracted" className="so-label" style={{ margin: 0, cursor: 'pointer', textTransform: 'none' }}>Is Subcontracted</label>
+                                                        </div>
+                                                    </CustomFormField>
                                                 </div>
                                             </div>
                                         </div>
                                     </>
-                                )}
+                                </div>
 
 
                                 {/* Hidden file input for Attachments */}
@@ -1980,6 +2106,18 @@ const CreateSupplierQuotation = () => {
                                     multiple
                                     onChange={handlePendingFileUpload}
                                     disabled={isReadOnly} />
+                            
+                        <CustomizeFormModal
+                            isOpen={showCustomizeModal}
+                            onClose={() => setShowCustomizeModal(false)}
+                            doctype="Supplier Quotation"
+                            defaultSections={discoveredSections}
+                            onSave={() => {
+                                if (typeof sqCustom?.refetchCustomFields === "function") {
+                                    sqCustom.refetchCustomFields();
+                                }
+                            }}
+                        />
                             </fieldset>
                         </form>
                     </main>

@@ -12,9 +12,16 @@ import {
   FileText,
   Info,
   Plus,
-  Search
+  Search,
+  Settings
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import CustomizeFormModal from "../CustomizeFormModal";
+import CustomFormField from "../common/CustomFormField";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { toSnake } from "../../utils/metaEngine";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 // Import the modal components
 import CountryCreateForm from "../country/CountryCreateForm";
@@ -24,7 +31,8 @@ const INITIAL_FORM = {
   company_name: "", abbr: "", default_currency: "", country: "",
   is_group: false, default_holiday_list: "", default_letter_head: "",
   tax_id: "", domain: "", date_of_establishment: "", parent_company_id: "",
-  registration_details: "", allow_lead_distribution: false, lead_distribution_type: ""
+  registration_details: "", allow_lead_distribution: false, lead_distribution_type: "",
+  custom_fields: {}
 };
 
 // --- ADVANCED SEARCH MODAL ---
@@ -163,7 +171,8 @@ function SearchableSelect({
   canNavigate = false,
   loading = false,
   label = "",
-  required = false
+  required = false,
+  isReadOnly = false
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -208,17 +217,18 @@ function SearchableSelect({
             type="text"
             className="company-input"
             value={displayValue}
-            onClick={() => !loading && setIsOpen(true)}
+            onClick={() => !loading && !isReadOnly && setIsOpen(true)}
             onChange={(e) => {
+              if (isReadOnly) return;
               setSearchTerm(e.target.value);
               onChange(e.target.value);
               setIsOpen(true);
             }}
             placeholder={loading ? `Loading ${entityName}...` : placeholder}
-            disabled={loading}
+            disabled={loading || isReadOnly}
           />
 
-          {isOpen && !loading && (
+          {isOpen && !loading && !isReadOnly && (
             <div
               ref={dropdownRef}
               style={{
@@ -344,6 +354,168 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [loading, setLoading] = useState(false);
   const [coaNote, setCoaNote] = useState(null);
+
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState([]);
+
+  const handleOpenCustomize = () => {
+    const formEl = document.getElementById('company-form');
+    if (formEl) {
+      const discovered = discoverFormLayoutFromDOM(formEl);
+      setDiscoveredSections(discovered);
+    }
+    setShowCustomizeModal(true);
+  };
+
+  const companyCustom = useDocTypeCustomization("Company", {
+    form: formData,
+    setForm: setFormData,
+    custom_fields: formData.custom_fields
+  });
+
+  const {
+    getFieldProperty = (fn, def = {}) => ({ ...def }),
+    isFieldHidden = () => false,
+    isFieldRequired = () => false,
+    isFieldReadOnly = () => false,
+    getFieldOrder = (fn, def = 0) => def,
+    isSectionHidden = () => false,
+    getSectionProperty = (sec, def = {}) => ({ ...def }),
+    getSectionCustomFields = () => [],
+    getCustomSections = () => [],
+    getCustomSectionsAfter = () => [],
+    getSectionOrder = (k, def) => def,
+    validateForm: validateCompanyForm,
+    prepareCustomFieldsForSave,
+    refreshCustomLayout,
+    sections: customizedSections
+  } = companyCustom || {};
+
+  const renderedCustomSectionsSet = useRef(new Set());
+  if (renderedCustomSectionsSet.current) renderedCustomSectionsSet.current.clear();
+
+  const renderCustomSectionTracked = (sec, idx) => {
+    if (!sec || renderedCustomSectionsSet.current.has(sec.key)) return null;
+    renderedCustomSectionsSet.current.add(sec.key);
+    return renderCustomSection(sec, idx);
+  };
+
+  const renderCustomFieldsForSection = (secKeyOrLabel, alreadyRenderedFields = []) => {
+    let fields = [];
+    if (companyCustom && typeof companyCustom.getSectionCustomFields === 'function') {
+      fields = companyCustom.getSectionCustomFields(secKeyOrLabel);
+    }
+    if ((!fields || fields.length === 0) && companyCustom?.customFields && companyCustom.customFields.length > 0) {
+      const targetNorm = String(secKeyOrLabel || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      fields = companyCustom.customFields.filter(cf => {
+        const cfSecNorm = String(cf.section || cf.section_name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        return cfSecNorm === targetNorm || cf.section === secKeyOrLabel;
+      });
+    }
+    if (!fields || fields.length === 0) return null;
+
+    const renderedSet = new Set((alreadyRenderedFields || []).map(f => toSnake(f.fieldname)));
+    const unrendered = fields.filter(f => !renderedSet.has(toSnake(f.fieldname)));
+    if (unrendered.length === 0) return null;
+
+    return unrendered.map((f, i) => (
+      <CustomFormField
+        key={f.fieldname || i}
+        fieldname={f.fieldname}
+        section={secKeyOrLabel}
+        customization={companyCustom}
+        label={f.label}
+        required={f.reqd || f.required}
+        readOnly={f.read_only}
+        defaultOrder={100 + i}
+        showLabel={false}
+      >
+        <div className="company-group" style={{ order: getFieldOrder(f.fieldname, 100 + i) }}>
+          <label className={`company-label ${(f.reqd || f.required || isFieldRequired(f.fieldname)) ? "company-label-required" : ""}`}>
+            {getFieldProperty(f.fieldname, { label: f.label || f.fieldname }).label}
+          </label>
+          <DynamicCustomField
+            field={f}
+            hideLabel={true}
+            inputClassName="company-input"
+            value={formData.custom_fields?.[f.fieldname] !== undefined ? formData.custom_fields[f.fieldname] : ""}
+            onChange={(val) => setFormData(prev => ({
+              ...prev,
+              custom_fields: { ...(prev.custom_fields || {}), [f.fieldname]: val }
+            }))}
+            disabled={Boolean(f.read_only || isFieldReadOnly(f.fieldname))}
+          />
+        </div>
+      </CustomFormField>
+    ));
+  };
+
+  const renderCustomSection = (sec, secNumber) => {
+    if (!sec || sec.hidden || isSectionHidden(sec.key)) return null;
+    const badgeNum = secNumber !== undefined && secNumber !== null ? secNumber : 5;
+
+    return (
+      <div
+        key={sec.key}
+        className="company-card"
+        data-section={sec.key}
+        data-section-key={sec.key}
+        data-section-label={sec.label || 'Custom Section'}
+        data-custom-section="true"
+      >
+        <div className="company-card-header">
+          <div className="company-card-number">{badgeNum}</div>
+          <div className="company-card-title">
+            {sec.label || 'Custom Section'}
+            {sec.mandatory && <span style={{ color: '#ef4444', marginLeft: 4 }}>*</span>}
+          </div>
+        </div>
+        <div className="company-card-body">
+          <div className="company-grid">
+            <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+            <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+            {sec.label && <div id={`slot-section-${toSnake(sec.label)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>}
+            {sec.fields && sec.fields.length > 0
+              ? sec.fields.map((f, fi) => (
+                <CustomFormField
+                  key={f.fieldname || fi}
+                  fieldname={f.fieldname}
+                  section={sec.key}
+                  customization={companyCustom}
+                  label={f.label}
+                  required={f.reqd || f.required}
+                  readOnly={f.read_only}
+                  showLabel={false}
+                >
+                  <div className="company-group" style={{ order: getFieldOrder(f.fieldname, fi + 1) }}>
+                    <label className={`company-label ${(f.reqd || f.required || isFieldRequired(f.fieldname)) ? "company-label-required" : ""}`}>
+                      {getFieldProperty(f.fieldname, { label: f.label || f.fieldname }).label}
+                    </label>
+                    <DynamicCustomField
+                      field={f}
+                      hideLabel={true}
+                      inputClassName="company-input"
+                      value={formData.custom_fields?.[f.fieldname] !== undefined ? formData.custom_fields[f.fieldname] : ""}
+                      onChange={(val) => setFormData(prev => ({
+                        ...prev,
+                        custom_fields: { ...(prev.custom_fields || {}), [f.fieldname]: val }
+                      }))}
+                      disabled={Boolean(f.read_only || isFieldReadOnly(f.fieldname))}
+                    />
+                  </div>
+                </CustomFormField>
+              ))
+              : (
+                <div style={{ padding: '12px', color: '#94a3b8', fontStyle: 'italic', fontSize: '13px' }}>
+                  No fields in this custom section yet.
+                </div>
+              )}
+            {renderCustomFieldsForSection(sec.key, sec.fields)}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   // Advanced search state
   const [activeAdvSearch, setActiveAdvSearch] = useState(null);
@@ -516,11 +688,23 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
 
   const handleSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
+
+    if (typeof validateCompanyForm === 'function') {
+      const validation = validateCompanyForm(formData);
+      if (!validation.isValid) {
+        alert(validation.errors?.[0] || "Please fill in all mandatory fields.");
+        return;
+      }
+    }
+
     setLoading(true);
 
     const payload = { ...formData };
     if (!payload.date_of_establishment) payload.date_of_establishment = null;
     if (!payload.parent_company_id) payload.parent_company_id = null;
+    if (typeof prepareCustomFieldsForSave === 'function') {
+      payload.custom_fields = prepareCustomFieldsForSave(formData);
+    }
 
     try {
       const token = localStorage.getItem('access_token') || localStorage.getItem('token');
@@ -570,6 +754,481 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
       setLoading(false);
     }
   };
+
+  const renderIdentityAndLocationCard = (secNum) => (
+    <div
+      key="identity_and_location"
+      className="company-card"
+      data-section="identity_and_location"
+      data-section-key="identity_and_location"
+      data-section-label="Identity & Location"
+    >
+      <div className="company-card-header">
+        <div className="company-card-number">{secNum}</div>
+        <div className="company-card-title">
+          {getSectionProperty('identity_and_location', { label: 'Identity & Location' }).label}
+          {getSectionProperty('identity_and_location', {}).mandatory && <span style={{ color: '#ef4444', marginLeft: 4 }}>*</span>}
+        </div>
+      </div>
+      <div className="company-card-body">
+        <div className="company-grid">
+          <div id="slot-section-identity_and_location" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+          <div id={`slot-section-${toSnake('identity_and_location')}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+          
+          <CustomFormField fieldname="company_name" label="Company Name" section="identity_and_location" customization={companyCustom} required={true} defaultOrder={1} showLabel={false}>
+            {!isFieldHidden('company_name') && (
+              <div className="company-group" style={{ order: getFieldOrder('company_name', 1) }}>
+                <label className={`company-label ${(isFieldRequired('company_name') || true) ? "company-label-required" : ""}`}>
+                  {getFieldProperty('company_name', { label: 'Company Name' }).label}
+                </label>
+                <input
+                  type="text"
+                  className="company-input"
+                  required
+                  value={formData.company_name}
+                  onChange={e => handleChange("company_name", e.target.value)}
+                  placeholder="e.g., Acme Corporation"
+                  readOnly={isFieldReadOnly('company_name')}
+                />
+              </div>
+            )}
+          </CustomFormField>
+
+          <CustomFormField fieldname="abbr" label="Abbreviation" section="identity_and_location" customization={companyCustom} required={true} defaultOrder={2} showLabel={false}>
+            {!isFieldHidden('abbr') && (
+              <div className="company-group" style={{ order: getFieldOrder('abbr', 2) }}>
+                <label className={`company-label ${(isFieldRequired('abbr') || true) ? "company-label-required" : ""}`}>
+                  {getFieldProperty('abbr', { label: 'Abbreviation' }).label}
+                </label>
+                <input
+                  type="text"
+                  className="company-input"
+                  required
+                  value={formData.abbr}
+                  onChange={e => handleChange("abbr", e.target.value)}
+                  placeholder="e.g., ACME"
+                  readOnly={isFieldReadOnly('abbr')}
+                />
+              </div>
+            )}
+          </CustomFormField>
+
+          <CustomFormField fieldname="country" label="Country" section="identity_and_location" customization={companyCustom} required={true} defaultOrder={3} showLabel={false}>
+            {!isFieldHidden('country') && (
+              <div className="company-group" style={{ order: getFieldOrder('country', 3) }}>
+                <SearchableSelect
+                  options={countriesRaw.map(c => c.country_name)}
+                  value={formData.country}
+                  onChange={(val) => handleChange("country", val)}
+                  placeholder="Search or choose a country..."
+                  entityName="Country"
+                  loading={loading}
+                  label={getFieldProperty('country', { label: 'Country' }).label}
+                  required={isFieldRequired('country') || true}
+                  isReadOnly={isFieldReadOnly('country')}
+                  onCreateNew={() => {
+                    saveModalState();
+                    setPendingField('country');
+                    setShowCreateCountryModal(true);
+                  }}
+                  onAdvancedSearch={() => handleAdvancedSearch('country', countriesRaw.map(c => c.country_name))}
+                  canNavigate={true}
+                  onNavigateToDetail={() => {
+                    if (formData.country) {
+                      const found = countriesRaw.find(c => c.country_name === formData.country);
+                      if (found?.id) {
+                        saveModalState();
+                        navigate(`/countries/${found.id}`);
+                      }
+                    }
+                  }}
+                />
+              </div>
+            )}
+          </CustomFormField>
+
+          <CustomFormField fieldname="default_currency" label="Default Currency" section="identity_and_location" customization={companyCustom} required={true} defaultOrder={4} showLabel={false}>
+            {!isFieldHidden('default_currency') && (
+              <div className="company-group" style={{ order: getFieldOrder('default_currency', 4) }}>
+                <SearchableSelect
+                  options={currenciesRaw.map(c => `${c.currency_name} (${c.symbol})`)}
+                  value={formData.default_currency}
+                  onChange={(val) => handleChange("default_currency", val)}
+                  placeholder="Search or choose a currency..."
+                  entityName="Currency"
+                  loading={loading}
+                  label={getFieldProperty('default_currency', { label: 'Default Currency' }).label}
+                  required={isFieldRequired('default_currency') || true}
+                  isReadOnly={isFieldReadOnly('default_currency')}
+                  onAdvancedSearch={() => handleAdvancedSearch('currency', currenciesRaw.map(c => `${c.currency_name} (${c.symbol})`))}
+                  canNavigate={true}
+                  onNavigateToDetail={() => {
+                    if (formData.default_currency) {
+                      const cleanName = formData.default_currency.split(' ')[0];
+                      const found = currenciesRaw.find(c => c.currency_name === cleanName);
+                      if (found?.id) {
+                        saveModalState();
+                        navigate(`/currencies/${found.id}`);
+                      }
+                    }
+                  }}
+                />
+              </div>
+            )}
+          </CustomFormField>
+        </div>
+        {renderCustomFieldsForSection('identity_and_location', [
+          { fieldname: 'company_name' },
+          { fieldname: 'abbr' },
+          { fieldname: 'country' },
+          { fieldname: 'default_currency' }
+        ])}
+      </div>
+    </div>
+  );
+
+  const renderRegistrationAndDefaultsCard = (secNum) => (
+    <div
+      key="registration_and_defaults"
+      className="company-card"
+      data-section="registration_and_defaults"
+      data-section-key="registration_and_defaults"
+      data-section-label="Registration & Defaults"
+    >
+      <div className="company-card-header">
+        <div className="company-card-number">{secNum}</div>
+        <div className="company-card-title">
+          {getSectionProperty('registration_and_defaults', { label: 'Registration & Defaults' }).label}
+          {getSectionProperty('registration_and_defaults', {}).mandatory && <span style={{ color: '#ef4444', marginLeft: 4 }}>*</span>}
+        </div>
+      </div>
+      <div className="company-card-body">
+        <div id="slot-section-registration_and_defaults" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+        <div id={`slot-section-${toSnake('registration_and_defaults')}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+        <CustomFormField fieldname="domain" label="Domain" section="registration_and_defaults" customization={companyCustom} defaultOrder={1} showLabel={false}>
+          {!isFieldHidden('domain') && (
+            <div className="company-group company-group-full" style={{ marginBottom: '16px', order: getFieldOrder('domain', 1) }}>
+              <label className={`company-label ${isFieldRequired('domain') ? "company-label-required" : ""}`}>
+                {getFieldProperty('domain', { label: 'Domain' }).label}
+              </label>
+              <input
+                className="company-input"
+                type="text"
+                value={formData.domain}
+                onChange={e => handleChange("domain", e.target.value)}
+                placeholder="e.g., acme.com"
+                readOnly={isFieldReadOnly('domain')}
+              />
+            </div>
+          )}
+        </CustomFormField>
+        <div className="company-grid">
+          <CustomFormField fieldname="default_letter_head" label="Default Letter Head" section="registration_and_defaults" customization={companyCustom} defaultOrder={2} showLabel={false}>
+            {!isFieldHidden('default_letter_head') && (
+              <div className="company-group" style={{ order: getFieldOrder('default_letter_head', 2) }}>
+                <label className={`company-label ${isFieldRequired('default_letter_head') ? "company-label-required" : ""}`}>
+                  {getFieldProperty('default_letter_head', { label: 'Default Letter Head' }).label}
+                </label>
+                <input
+                  className="company-input"
+                  type="text"
+                  value={formData.default_letter_head}
+                  onChange={e => handleChange("default_letter_head", e.target.value)}
+                  placeholder="Standard letterhead"
+                  readOnly={isFieldReadOnly('default_letter_head')}
+                />
+              </div>
+            )}
+          </CustomFormField>
+          <CustomFormField fieldname="default_holiday_list" label="Holiday List" section="registration_and_defaults" customization={companyCustom} defaultOrder={3} showLabel={false}>
+            {!isFieldHidden('default_holiday_list') && (
+              <div className="company-group" style={{ order: getFieldOrder('default_holiday_list', 3) }}>
+                <label className={`company-label ${isFieldRequired('default_holiday_list') ? "company-label-required" : ""}`}>
+                  {getFieldProperty('default_holiday_list', { label: 'Holiday List' }).label}
+                </label>
+                <input
+                  className="company-input"
+                  type="text"
+                  value={formData.default_holiday_list}
+                  onChange={e => handleChange("default_holiday_list", e.target.value)}
+                  placeholder="Default holiday calendar"
+                  readOnly={isFieldReadOnly('default_holiday_list')}
+                />
+              </div>
+            )}
+          </CustomFormField>
+        </div>
+        <CustomFormField fieldname="registration_details" label="Registration Details" section="registration_and_defaults" customization={companyCustom} defaultOrder={4} showLabel={false}>
+          {!isFieldHidden('registration_details') && (
+            <div className="company-group company-group-full" style={{ marginTop: '16px', order: getFieldOrder('registration_details', 4) }}>
+              <label className={`company-label ${isFieldRequired('registration_details') ? "company-label-required" : ""}`}>
+                {getFieldProperty('registration_details', { label: `${getDoctypeAlias('Registration')} Details` }).label}
+              </label>
+              <textarea
+                className="company-textarea"
+                rows="3"
+                value={formData.registration_details}
+                onChange={e => handleChange("registration_details", e.target.value)}
+                placeholder="Tax numbers, registration IDs, etc."
+                readOnly={isFieldReadOnly('registration_details')}
+              />
+            </div>
+          )}
+        </CustomFormField>
+        {renderCustomFieldsForSection('registration_and_defaults', [
+          { fieldname: 'domain' },
+          { fieldname: 'default_letter_head' },
+          { fieldname: 'default_holiday_list' },
+          { fieldname: 'registration_details' }
+        ])}
+      </div>
+    </div>
+  );
+
+  const renderStructureAndTaxCard = (secNum) => (
+    <div
+      key="structure_and_tax"
+      className="company-card"
+      data-section="structure_and_tax"
+      data-section-key="structure_and_tax"
+      data-section-label="Structure & Tax"
+    >
+      <div className="company-card-header">
+        <div className="company-card-number">{secNum}</div>
+        <div className="company-card-title">
+          {getSectionProperty('structure_and_tax', { label: 'Structure & Tax' }).label}
+          {getSectionProperty('structure_and_tax', {}).mandatory && <span style={{ color: '#ef4444', marginLeft: 4 }}>*</span>}
+        </div>
+      </div>
+      <div className="company-card-body">
+        <div id="slot-section-structure_and_tax" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+        <div id={`slot-section-${toSnake('structure_and_tax')}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+        <CustomFormField fieldname="is_group" label="Is Group Company" section="structure_and_tax" customization={companyCustom} defaultOrder={1} showLabel={false}>
+          {!isFieldHidden('is_group') && (
+            <div className="company-group company-group-full" style={{ marginBottom: '16px', order: getFieldOrder('is_group', 1) }}>
+              <label className="company-checkbox">
+                <input type="checkbox" checked={formData.is_group} onChange={e => handleChange("is_group", e.target.checked)} disabled={isFieldReadOnly('is_group')} />
+                <span>{getFieldProperty('is_group', { label: 'Is Group Company' }).label}</span>
+              </label>
+            </div>
+          )}
+        </CustomFormField>
+        {formData.is_group && isEditing && (
+          <div className="company-group company-group-full" style={{ marginBottom: '20px', background: '#f8fafc', padding: '16px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+            <label className="company-label" style={{ marginBottom: '12px', display: 'block' }}>Child Companies</label>
+            {(() => {
+              const childCompanies = companiesRaw.filter(c => c.parent_company_id === initialData?.id);
+              if (childCompanies.length === 0) {
+                return <div style={{ fontSize: '13.5px', color: '#64748b', fontStyle: 'italic' }}>No child companies found.</div>;
+              }
+              return (
+                <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '13.5px', color: '#334155', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  {childCompanies.map(child => (
+                    <li key={child.id}>
+                      <span style={{ fontWeight: 600, color: '#099268', cursor: 'pointer' }} onClick={() => {
+                        saveModalState();
+                        navigate(`/company/${child.id}`);
+                      }}>
+                        {child.company_name}
+                      </span>
+                      <span style={{ color: '#94a3b8', marginLeft: '6px' }}>{child.abbr ? `(${child.abbr})` : ''}</span>
+                    </li>
+                  ))}
+                </ul>
+              );
+            })()}
+          </div>
+        )}
+        <div className="company-grid">
+          <CustomFormField fieldname="parent_company_id" label="Parent Company" section="structure_and_tax" customization={companyCustom} defaultOrder={2} showLabel={false}>
+            {!isFieldHidden('parent_company_id') && (
+              <div className="company-group-full" style={{ order: getFieldOrder('parent_company_id', 2) }}>
+                <SearchableSelect
+                  options={companiesRaw
+                    .filter(c => c.id !== initialData?.id && (c.is_group || c.id === formData.parent_company_id))
+                    .map(c => c.company_name)
+                  }
+                  value={getParentCompanyName(formData.parent_company_id)}
+                  onChange={(val) => handleChange("parent_company_id", getParentCompanyId(val))}
+                  placeholder="Search or select parent company..."
+                  entityName="Parent Company"
+                  loading={loading}
+                  label={getFieldProperty('parent_company_id', { label: 'Parent Company' }).label}
+                  required={isFieldRequired('parent_company_id')}
+                  isReadOnly={isFieldReadOnly('parent_company_id')}
+                  onCreateNew={() => {
+                    alert("Please create the parent company first, then come back to select it.");
+                  }}
+                  onAdvancedSearch={() => handleAdvancedSearch('parent_company', companiesRaw
+                    .filter(c => c.id !== initialData?.id && (c.is_group || c.id === formData.parent_company_id))
+                    .map(c => c.company_name)
+                  )}
+                  canNavigate={true}
+                  onNavigateToDetail={() => {
+                    if (formData.parent_company_id) {
+                      saveModalState();
+                      navigate(`/company/${formData.parent_company_id}`);
+                    }
+                  }}
+                />
+              </div>
+            )}
+          </CustomFormField>
+
+          <CustomFormField fieldname="tax_id" label="Tax ID / GSTIN" section="structure_and_tax" customization={companyCustom} defaultOrder={3} showLabel={false}>
+            {!isFieldHidden('tax_id') && (
+              <div className="company-group company-group-full" style={{ order: getFieldOrder('tax_id', 3) }}>
+                <label className={`company-label ${isFieldRequired('tax_id') ? "company-label-required" : ""}`}>
+                  {getFieldProperty('tax_id', { label: 'Tax ID / GSTIN' }).label}
+                </label>
+                <input
+                  className="company-input"
+                  type="text"
+                  value={formData.tax_id}
+                  onChange={e => handleChange("tax_id", e.target.value)}
+                  placeholder="e.g., 22AAAAA0000A1Z"
+                  readOnly={isFieldReadOnly('tax_id')}
+                />
+              </div>
+            )}
+          </CustomFormField>
+
+          <CustomFormField fieldname="date_of_establishment" label="Establishment Date" section="structure_and_tax" customization={companyCustom} defaultOrder={4} showLabel={false}>
+            {!isFieldHidden('date_of_establishment') && (
+              <div className="company-group company-group-full" style={{ order: getFieldOrder('date_of_establishment', 4) }}>
+                <label className={`company-label ${isFieldRequired('date_of_establishment') ? "company-label-required" : ""}`}>
+                  {getFieldProperty('date_of_establishment', { label: 'Establishment Date' }).label}
+                </label>
+                <input
+                  className="company-input"
+                  type="date"
+                  value={formData.date_of_establishment || ""}
+                  onChange={e => handleChange("date_of_establishment", e.target.value)}
+                  onClick={e => e.target.showPicker && e.target.showPicker()}
+                  readOnly={isFieldReadOnly('date_of_establishment')}
+                />
+              </div>
+            )}
+          </CustomFormField>
+        </div>
+        {renderCustomFieldsForSection('structure_and_tax', [
+          { fieldname: 'is_group' },
+          { fieldname: 'parent_company_id' },
+          { fieldname: 'tax_id' },
+          { fieldname: 'date_of_establishment' }
+        ])}
+      </div>
+    </div>
+  );
+
+  const renderSettingsCard = (secNum) => (
+    <div
+      key="settings"
+      className="company-card"
+      data-section="settings"
+      data-section-key="settings"
+      data-section-label="Settings"
+    >
+      <div className="company-card-header">
+        <div className="company-card-number">{secNum}</div>
+        <div className="company-card-title">
+          {getSectionProperty('settings', { label: 'Settings' }).label}
+          {getSectionProperty('settings', {}).mandatory && <span style={{ color: '#ef4444', marginLeft: 4 }}>*</span>}
+        </div>
+      </div>
+      <div className="company-card-body">
+        <div className="company-grid">
+          <div id="slot-section-settings" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+          <div id={`slot-section-${toSnake('settings')}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+
+          <CustomFormField fieldname="lead_distribution_type" label="Lead distribution" section="settings" customization={companyCustom} defaultOrder={1} showLabel={false}>
+            {!isFieldHidden('lead_distribution_type') && (
+              <div className="company-group company-group-full" style={{ order: getFieldOrder('lead_distribution_type', 1) }}>
+                <label className={`company-label ${isFieldRequired('lead_distribution_type') ? "company-label-required" : ""}`}>
+                  {getFieldProperty('lead_distribution_type', { label: 'Lead distribution' }).label}
+                </label>
+                <select
+                  className="company-input"
+                  value={formData.lead_distribution_type || ""}
+                  onChange={e => handleChange("lead_distribution_type", e.target.value)}
+                  disabled={isFieldReadOnly('lead_distribution_type')}
+                >
+                  <option value="">Select...</option>
+                  <option value="Geographical">Geographical</option>
+                  <option value="Roles">Roles</option>
+                  <option value="Person">Person</option>
+                  <option value="Product">Product</option>
+                </select>
+              </div>
+            )}
+          </CustomFormField>
+
+          <CustomFormField fieldname="allow_lead_distribution" label="Allow lead distribution" section="settings" customization={companyCustom} defaultOrder={2} showLabel={false}>
+            {!isFieldHidden('allow_lead_distribution') && (
+              <div className="company-group company-group-full" style={{ order: getFieldOrder('allow_lead_distribution', 2) }}>
+                <label className="company-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={formData.allow_lead_distribution || false}
+                    disabled={isFieldReadOnly('allow_lead_distribution')}
+                    onChange={e => {
+                      const checked = e.target.checked;
+                      handleChange("allow_lead_distribution", checked);
+                      if (checked) {
+                        const type = formData.lead_distribution_type || "Geographical";
+                        if (!formData.lead_distribution_type) {
+                          handleChange("lead_distribution_type", "Geographical");
+                        }
+                        setTimeout(() => {
+                          window.alert(`Would you like to enable lead distribution as ${type}`);
+                        }, 10);
+                      }
+                    }}
+                  />
+                  <span>{getFieldProperty('allow_lead_distribution', { label: 'Allow lead distribution' }).label}</span>
+                </label>
+              </div>
+            )}
+          </CustomFormField>
+        </div>
+        {renderCustomFieldsForSection('settings', [
+          { fieldname: 'lead_distribution_type' },
+          { fieldname: 'allow_lead_distribution' }
+        ])}
+      </div>
+    </div>
+  );
+
+  const allSections = (companyCustom?.sections && companyCustom.sections.length > 0)
+    ? companyCustom.sections
+    : [
+        { key: 'identity_and_location', label: 'Identity & Location' },
+        { key: 'registration_and_defaults', label: 'Registration & Defaults' },
+        { key: 'structure_and_tax', label: 'Structure & Tax' },
+        { key: 'settings', label: 'Settings' }
+      ];
+
+  const visibleSections = allSections.filter(sec => {
+    if (!sec) return false;
+    if (sec.hidden) return false;
+    const secKey = sec.key || toSnake(sec.label || '');
+    if (isSectionHidden(secKey) || (sec.key && isSectionHidden(sec.key)) || (sec.label && isSectionHidden(sec.label))) return false;
+    return true;
+  });
+
+  const renderSectionByKey = (sec, secIndex) => {
+    const secKey = sec.key || toSnake(sec.label || '');
+    const secNum = secIndex + 1;
+    if (secKey === 'identity_and_location') return renderIdentityAndLocationCard(secNum);
+    if (secKey === 'registration_and_defaults') return renderRegistrationAndDefaultsCard(secNum);
+    if (secKey === 'structure_and_tax') return renderStructureAndTaxCard(secNum);
+    if (secKey === 'settings') return renderSettingsCard(secNum);
+    return renderCustomSection(sec, secNum);
+  };
+
+  const half = Math.ceil(visibleSections.length / 2);
+  const leftSections = visibleSections.slice(0, half);
+  const rightSections = visibleSections.slice(half);
 
   if (!isOpen) return null;
 
@@ -975,301 +1634,44 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
                 <span className="company-subtitle">— {isEditing ? "Modify core information" : "Initialize organizational entity"}</span>
               </h2>
             </div>
-            <button className="company-close" onClick={onClose}>—</button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <button
+                type="button"
+                onClick={handleOpenCustomize}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: '#f8fafc',
+                  border: '1.5px solid #cbd5e1',
+                  borderRadius: '8px',
+                  padding: '7px 14px',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  color: '#334155',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease'
+                }}
+                onMouseEnter={e => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.borderColor = '#94a3b8'; }}
+                onMouseLeave={e => { e.currentTarget.style.background = '#f8fafc'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
+              >
+                <Settings size={15} /> Customize
+              </button>
+              <button className="company-close" onClick={onClose}>—</button>
+            </div>
           </div>
 
           {/* body */}
           <div className="company-body">
-            <div className="company-layout">
+            <div className="company-layout" id="company-form">
               {/* Left Column */}
               <div>
-                {/* Card 1: Identity & Location */}
-                <div className="company-card">
-                  <div className="company-card-header">
-                    <div className="company-card-number">1</div>
-                    <div className="company-card-title">Identity & Location</div>
-                  </div>
-                  <div className="company-card-body">
-                    <div className="company-grid">
-                      <div className="company-group">
-                        <label className="company-label company-label-required">Company Name</label>
-                        <input
-                          type="text"
-                          className="company-input"
-                          required
-                          value={formData.company_name}
-                          onChange={e => handleChange("company_name", e.target.value)}
-                          placeholder="e.g., Acme Corporation"
-                        />
-                      </div>
-                      <div className="company-group">
-                        <label className="company-label company-label-required">Abbreviation</label>
-                        <input
-                          type="text"
-                          className="company-input"
-                          required
-                          value={formData.abbr}
-                          onChange={e => handleChange("abbr", e.target.value)}
-                          placeholder="e.g., ACME"
-                        />
-                      </div>
-
-                      <SearchableSelect
-                        options={countriesRaw.map(c => c.country_name)}
-                        value={formData.country}
-                        onChange={(val) => handleChange("country", val)}
-                        placeholder="Search or choose a country..."
-                        entityName="Country"
-                        loading={loading}
-                        label="Country"
-                        required={true}
-                        onCreateNew={() => {
-                          // Save current form state before opening modal
-                          saveModalState();
-                          setPendingField('country');
-                          setShowCreateCountryModal(true);
-                        }}
-                        onAdvancedSearch={() => handleAdvancedSearch('country', countriesRaw.map(c => c.country_name))}
-                        canNavigate={true}
-                        onNavigateToDetail={() => {
-                          if (formData.country) {
-                            const found = countriesRaw.find(c => c.country_name === formData.country);
-                            if (found?.id) {
-                              saveModalState();
-                              navigate(`/countries/${found.id}`);
-                            }
-                          }
-                        }}
-                      />
-
-                      <SearchableSelect
-                        options={currenciesRaw.map(c => `${c.currency_name} (${c.symbol})`)}
-                        value={formData.default_currency}
-                        onChange={(val) => handleChange("default_currency", val)}
-                        placeholder="Search or choose a currency..."
-                        entityName="Currency"
-                        loading={loading}
-                        label="Default Currency"
-                        required={true}
-                        onAdvancedSearch={() => handleAdvancedSearch('currency', currenciesRaw.map(c => `${c.currency_name} (${c.symbol})`))}
-                        canNavigate={true}
-                        onNavigateToDetail={() => {
-                          if (formData.default_currency) {
-                            const cleanName = formData.default_currency.split(' ')[0];
-                            const found = currenciesRaw.find(c => c.currency_name === cleanName);
-                            if (found?.id) {
-                              saveModalState();
-                              navigate(`/currencies/${found.id}`);
-                            }
-                          }
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Card 2: Registration & Defaults */}
-                <div className="company-card">
-                  <div className="company-card-header">
-                    <div className="company-card-number">2</div>
-                    <div className="company-card-title">Registration & Defaults</div>
-                  </div>
-                  <div className="company-card-body">
-                    <div className="company-group company-group-full" style={{ marginBottom: '16px' }}>
-                      <label className="company-label">Domain</label>
-                      <input
-                        className="company-input"
-                        type="text"
-                        value={formData.domain}
-                        onChange={e => handleChange("domain", e.target.value)}
-                        placeholder="e.g., acme.com"
-                      />
-                    </div>
-                    <div className="company-grid">
-                      <div className="company-group">
-                        <label className="company-label">Default Letter Head</label>
-                        <input
-                          className="company-input"
-                          type="text"
-                          value={formData.default_letter_head}
-                          onChange={e => handleChange("default_letter_head", e.target.value)}
-                          placeholder="Standard letterhead"
-                        />
-                      </div>
-                      <div className="company-group">
-                        <label className="company-label">Holiday List</label>
-                        <input
-                          className="company-input"
-                          type="text"
-                          value={formData.default_holiday_list}
-                          onChange={e => handleChange("default_holiday_list", e.target.value)}
-                          placeholder="Default holiday calendar"
-                        />
-                      </div>
-                    </div>
-                    <div className="company-group company-group-full" style={{ marginTop: '16px' }}>
-                      <label className="company-label"> {getDoctypeAlias('Registration')} Details </label>
-                      <textarea
-                        className="company-textarea"
-                        rows="3"
-                        value={formData.registration_details}
-                        onChange={e => handleChange("registration_details", e.target.value)}
-                        placeholder="Tax numbers, registration IDs, etc."
-                      />
-                    </div>
-                  </div>
-                </div>
+                {leftSections.map((sec, idx) => renderSectionByKey(sec, idx))}
               </div>
 
               {/* Right Column */}
               <div>
-                {/* Card 3: Structure & Tax */}
-                <div className="company-card">
-                  <div className="company-card-header">
-                    <div className="company-card-number">3</div>
-                    <div className="company-card-title">Structure & Tax</div>
-                  </div>
-                  <div className="company-card-body">
-                    <div className="company-group company-group-full" style={{ marginBottom: '16px' }}>
-                      <label className="company-checkbox">
-                        <input type="checkbox" checked={formData.is_group} onChange={e => handleChange("is_group", e.target.checked)} />
-                        <span>Is Group Company</span>
-                      </label>
-                    </div>
-                    {formData.is_group && isEditing && (
-                      <div className="company-group company-group-full" style={{ marginBottom: '20px', background: '#f8fafc', padding: '16px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                        <label className="company-label" style={{ marginBottom: '12px', display: 'block' }}>Child Companies</label>
-                        {(() => {
-                          const childCompanies = companiesRaw.filter(c => c.parent_company_id === initialData?.id);
-                          if (childCompanies.length === 0) {
-                            return <div style={{ fontSize: '13.5px', color: '#64748b', fontStyle: 'italic' }}>No child companies found.</div>;
-                          }
-                          return (
-                            <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '13.5px', color: '#334155', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                              {childCompanies.map(child => (
-                                <li key={child.id}>
-                                  <span style={{ fontWeight: 600, color: '#099268', cursor: 'pointer' }} onClick={() => {
-                                    saveModalState();
-                                    navigate(`/company/${child.id}`);
-                                  }}>
-                                    {child.company_name}
-                                  </span>
-                                  <span style={{ color: '#94a3b8', marginLeft: '6px' }}>{child.abbr ? `(${child.abbr})` : ''}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          );
-                        })()}
-                      </div>
-                    )}
-                    <div className="company-grid">
-                      <div className="company-group-full">
-                        <SearchableSelect
-                          options={companiesRaw
-                            .filter(c => c.id !== initialData?.id && (c.is_group || c.id === formData.parent_company_id))
-                            .map(c => c.company_name)
-                          }
-                          value={getParentCompanyName(formData.parent_company_id)}
-                          onChange={(val) => handleChange("parent_company_id", getParentCompanyId(val))}
-                          placeholder="Search or select parent company..."
-                          entityName="Parent Company"
-                          loading={loading}
-                          label="Parent Company"
-                          required={false}
-                          onCreateNew={() => {
-                            // For parent company, we stay in the same modal since it's the same entity
-                            // We can open a nested company creation modal or just alert
-                            alert("Please create the parent company first, then come back to select it.");
-                            // OR you can open a nested modal:
-                            // saveModalState();
-                            // setShowCreateCompanyModal(true);
-                          }}
-                          onAdvancedSearch={() => handleAdvancedSearch('parent_company', companiesRaw
-                            .filter(c => c.id !== initialData?.id && (c.is_group || c.id === formData.parent_company_id))
-                            .map(c => c.company_name)
-                          )}
-                          canNavigate={true}
-                          onNavigateToDetail={() => {
-                            if (formData.parent_company_id) {
-                              saveModalState();
-                              navigate(`/company/${formData.parent_company_id}`);
-                            }
-                          }}
-                        />
-                      </div>
-
-                      <div className="company-group company-group-full">
-                        <label className="company-label">Tax ID / GSTIN</label>
-                        <input
-                          className="company-input"
-                          type="text"
-                          value={formData.tax_id}
-                          onChange={e => handleChange("tax_id", e.target.value)}
-                          placeholder="e.g., 22AAAAA0000A1Z"
-                        />
-                      </div>
-                      <div className="company-group company-group-full">
-                        <label className="company-label">Establishment Date</label>
-                        <input
-                          className="company-input"
-                          type="date"
-                          value={formData.date_of_establishment || ""}
-                          onChange={e => handleChange("date_of_establishment", e.target.value)}
-                          onClick={e => e.target.showPicker && e.target.showPicker()}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Card 4: Settings */}
-                <div className="company-card">
-                  <div className="company-card-header">
-                    <div className="company-card-number">4</div>
-                    <div className="company-card-title">Settings</div>
-                  </div>
-                  <div className="company-card-body">
-                    <div className="company-grid">
-                      <div className="company-group company-group-full">
-                        <label className="company-label">Lead distribution</label>
-                        <select
-                          className="company-input"
-                          value={formData.lead_distribution_type || ""}
-                          onChange={e => handleChange("lead_distribution_type", e.target.value)}
-                        >
-                          <option value="">Select...</option>
-                          <option value="Geographical">Geographical</option>
-                          <option value="Roles">Roles</option>
-                          <option value="Person">Person</option>
-                          <option value="Product">Product</option>
-                        </select>
-                      </div>
-
-                      <div className="company-group company-group-full">
-                        <label className="company-checkbox">
-                          <input
-                            type="checkbox"
-                            checked={formData.allow_lead_distribution || false}
-                            onChange={e => {
-                              const checked = e.target.checked;
-                              handleChange("allow_lead_distribution", checked);
-                              if (checked) {
-                                const type = formData.lead_distribution_type || "Geographical";
-                                if (!formData.lead_distribution_type) {
-                                  handleChange("lead_distribution_type", "Geographical");
-                                }
-                                setTimeout(() => {
-                                  window.alert(`Would you like to enable lead distribution as ${type}`);
-                                }, 10);
-                              }
-                            }}
-                          />
-                          <span>Allow lead distribution</span>
-                        </label>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                {rightSections.map((sec, idx) => renderSectionByKey(sec, half + idx))}
               </div>
             </div>
           </div>
@@ -1344,6 +1746,21 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
               handleChange("default_currency", newCurrencyName);
             }
             setShowCreateCurrencyModal(false);
+          }}
+        />
+      )}
+
+      {/* Customize Form Modal */}
+      {showCustomizeModal && (
+        <CustomizeFormModal
+          isOpen={showCustomizeModal}
+          onClose={() => setShowCustomizeModal(false)}
+          doctype="Company"
+          defaultSections={discoveredSections}
+          onSave={() => {
+            if (companyCustom && typeof companyCustom.fetchMetadata === 'function') {
+              companyCustom.fetchMetadata();
+            }
           }}
         />
       )}

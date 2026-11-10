@@ -12,13 +12,19 @@ import {
     Eye,
     Edit3,
     AlertCircle,
-    ChevronDown
+    ChevronDown,
+    MoreVertical,
+    Settings
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 import CountryCreateForm from "../country/CountryCreateForm";
 import ItemModal from "../item/ItemModal";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const INITIAL_FORM = {
     price_list_name: "",
@@ -28,7 +34,8 @@ const INITIAL_FORM = {
     price_not_uom_dependent: false,
     applicable_for_countries: [],
     parent_price_list_id: null,
-    parent_price_list_name: ""
+    parent_price_list_name: "",
+    custom_fields: {}
 };
 
 // Reusable SearchableSelect matching Quotation / clp-theme style
@@ -463,6 +470,112 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
 
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState(null);
+    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+    const moreMenuRef = useRef(null);
+
+    const priceListCustom = useDocTypeCustomization("Price List", {
+        form: formData,
+        setForm: setFormData,
+        custom_fields: formData.custom_fields,
+        onCustomFieldsChange: (nextCustom) => {
+            setFormData(prev => ({
+                ...prev,
+                custom_fields: typeof nextCustom === 'function' ? nextCustom(prev.custom_fields || {}) : nextCustom
+            }));
+        }
+    });
+
+    useEffect(() => {
+        const handleMenuClickOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setIsMoreMenuOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleMenuClickOutside);
+        return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+    }, []);
+
+    const handleOpenCustomize = () => {
+        try {
+            const formEl = document.querySelector(".clp-form-column") || document.querySelector(".clp-page") || document.querySelector("form");
+            if (formEl) {
+                const layout = discoverFormLayoutFromDOM(formEl, "Price List");
+                const sections = Array.isArray(layout) ? layout : (layout?.sections || []);
+                if (sections.length) {
+                    setDiscoveredSections(sections);
+                }
+            }
+        } catch (e) {
+            console.warn("DOM layout discovery failed:", e);
+        }
+        setShowCustomizeModal(true);
+    };
+
+    const handleCustomFieldChange = (fieldname, value) => {
+        setFormData(prev => ({
+            ...prev,
+            custom_fields: {
+                ...(prev.custom_fields || {}),
+                [fieldname]: value
+            }
+        }));
+    };
+
+    const renderCustomFieldsForSection = (sectionKey) => {
+        const fields = priceListCustom?.getSectionCustomFields?.(sectionKey) || [];
+        if (!fields.length) return null;
+        return fields.map(cf => (
+            <div key={cf.fieldname} className="clp-form-group" data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
+                <label className={`clp-label ${cf.required ? 'clp-label-required' : ''}`}>
+                    {cf.label || cf.fieldname} {cf.required && <span className="clp-required-star">*</span>}
+                </label>
+                <DynamicCustomField
+                    field={cf}
+                    value={formData?.custom_fields?.[cf.fieldname]}
+                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                    disabled={Boolean(cf.read_only)}
+                />
+            </div>
+        ));
+    };
+
+    const renderCustomSection = (sec) => {
+        if (!sec || sec.hidden) return null;
+        const customFields = (sec.fields || []).filter(f => f.is_custom || f.isCustom);
+        if (customFields.length === 0) return null;
+
+        return (
+            <div key={sec.key || sec._uid} className="clp-section-card" data-section={sec.key || sec._uid} data-custom-section="true">
+                <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                        <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">{sec.label || 'Custom Section'}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div className="clp-section-body">
+                    <div className="clp-grid-2">
+                        {customFields.map((cf) => (
+                            <div key={cf.fieldname} className="clp-form-group" data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
+                                <label className={`clp-label ${cf.required ? 'clp-label-required' : ''}`}>
+                                    {cf.label || cf.fieldname} {cf.required && <span className="clp-required-star">*</span>}
+                                </label>
+                                <DynamicCustomField
+                                    field={cf}
+                                    value={formData?.custom_fields?.[cf.fieldname]}
+                                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                    disabled={Boolean(cf.read_only)}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
     const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
     useEffect(() => {
@@ -488,7 +601,8 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                         ...INITIAL_FORM,
                         ...initialData,
                         applicable_for_countries: initialData.applicable_for_countries || [],
-                        parent_price_list_name: ""
+                        parent_price_list_name: "",
+                        custom_fields: initialData.custom_fields || {}
                     });
                     setSelectedCountries(initialData.applicable_for_countries || []);
 
@@ -759,6 +873,13 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
             return;
         }
 
+        const customValErr = priceListCustom?.validateRequiredFields?.();
+        if (customValErr) {
+            setError(customValErr);
+            setLoading(false);
+            return;
+        }
+
         const filteredCountries = selectedCountries.filter(id => id !== "");
         const countryNames = filteredCountries.map(id => {
             const country = countriesData.find(c => c.id === id);
@@ -803,9 +924,10 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
             enabled: true,
             is_default: false,
             is_group: false,
-            description: "",
+            description: formData.description || "",
             parent_price_list_id: resolvedParentId,
-            items: validItems
+            items: validItems,
+            custom_fields: formData.custom_fields || {}
         };
 
         try {
@@ -1179,6 +1301,61 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                     </span>
                                 </span>
                             </button>
+
+                            <div style={{ position: "relative" }} ref={moreMenuRef}>
+                                <button
+                                    type="button"
+                                    className="clp-btn clp-btn-ghost"
+                                    style={{ padding: "8px", display: "flex", alignItems: "center", justifyContent: "center" }}
+                                    onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                                    title="More Options"
+                                >
+                                    <MoreVertical size={16} />
+                                </button>
+                                {isMoreMenuOpen && (
+                                    <div
+                                        style={{
+                                            position: "absolute",
+                                            right: 0,
+                                            top: "100%",
+                                            marginTop: "4px",
+                                            background: "var(--clp-card-bg, #fff)",
+                                            border: "1px solid var(--clp-border, #e2e8f0)",
+                                            borderRadius: "8px",
+                                            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+                                            zIndex: 50,
+                                            minWidth: "160px",
+                                            overflow: "hidden"
+                                        }}
+                                    >
+                                        <button
+                                            type="button"
+                                            style={{
+                                                display: "flex",
+                                                alignItems: "center",
+                                                gap: "8px",
+                                                width: "100%",
+                                                padding: "10px 14px",
+                                                border: "none",
+                                                background: "none",
+                                                cursor: "pointer",
+                                                fontSize: "13px",
+                                                color: "var(--clp-text-primary, #374151)",
+                                                textAlign: "left"
+                                            }}
+                                            onClick={() => {
+                                                setIsMoreMenuOpen(false);
+                                                handleOpenCustomize();
+                                            }}
+                                            onMouseEnter={e => e.currentTarget.style.background = "var(--clp-card-hover, #f3f4f6)"}
+                                            onMouseLeave={e => e.currentTarget.style.background = "none"}
+                                        >
+                                            <Settings size={14} />
+                                            <span>Customize Form</span>
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </header>
 
@@ -1201,12 +1378,13 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                     )}
 
                                     {/* Section 01: Price List Details */}
-                                    <div className="clp-section-card">
+                                    {priceListCustom?.isSectionVisible("details") !== false && (
+                                    <div className="clp-section-card" data-section="details">
                                         <div className="clp-section-header">
                                             <div className="clp-section-header-left">
                                                 <div className="clp-section-number-badge">01</div>
                                                 <div className="clp-section-title-wrap">
-                                                    <h3 className="clp-section-title">{getDoctypeAlias('Price List')} Details</h3>
+                                                    <h3 className="clp-section-title">{priceListCustom?.getSectionLabel("details", `${getDoctypeAlias('Price List')} Details`)}</h3>
                                                     <p className="clp-section-desc">
                                                         Basic price list information and currency configurations
                                                     </p>
@@ -1216,21 +1394,24 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                         <div className="clp-section-body">
                                             <div className="clp-grid-2">
                                                 {/* Price List Name */}
+                                                {!priceListCustom?.isFieldHidden("price_list_name") && (
                                                 <div className="clp-form-group">
                                                     <label className="clp-label">
-                                                        Price List Name <span className="clp-required-star">*</span>
+                                                        {priceListCustom?.getFieldLabel("price_list_name", "Price List Name")} {priceListCustom?.isFieldRequired("price_list_name") !== false && <span className="clp-required-star">*</span>}
                                                     </label>
                                                     <input
                                                         type="text"
                                                         className="clp-input"
-                                                        required
+                                                        required={priceListCustom?.isFieldRequired("price_list_name") !== false}
                                                         value={formData.price_list_name || ''}
                                                         onChange={e => handleChange("price_list_name", e.target.value)}
                                                         placeholder="e.g., Standard Pricing"
                                                     />
                                                 </div>
+                                                )}
 
                                                 {/* Parent Price List */}
+                                                {!priceListCustom?.isFieldHidden("parent_price_list_id") && (
                                                 <div className="clp-form-group">
                                                     <SearchableSelect
                                                         options={parentPriceLists}
@@ -1238,12 +1419,14 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                                         onChange={(val) => handleChange("parent_price_list_name", val)}
                                                         placeholder="Select parent price list..."
                                                         entityName="Price List"
-                                                        label="Parent Price List"
-                                                        required={false}
+                                                        label={priceListCustom?.getFieldLabel("parent_price_list_id", "Parent Price List")}
+                                                        required={priceListCustom?.isFieldRequired("parent_price_list_id") || false}
                                                     />
                                                 </div>
+                                                )}
 
                                                 {/* Currency */}
+                                                {!priceListCustom?.isFieldHidden("currency") && (
                                                 <div className="clp-form-group">
                                                     <SearchableSelect
                                                         options={currencies}
@@ -1255,15 +1438,18 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                                             saveModalState();
                                                             setShowCreateCurrencyModal(true);
                                                         }}
-                                                        label="Currency"
-                                                        required={true}
+                                                        label={priceListCustom?.getFieldLabel("currency", "Currency")}
+                                                        required={priceListCustom?.isFieldRequired("currency") !== false}
                                                     />
                                                 </div>
+                                                )}
 
                                                 {/* Checkboxes */}
+                                                {(!priceListCustom?.isFieldHidden("buying") || !priceListCustom?.isFieldHidden("selling") || !priceListCustom?.isFieldHidden("price_not_uom_dependent")) && (
                                                 <div className="clp-form-group">
                                                     <label className="clp-label">Pricing Rules</label>
                                                     <div className="clp-checkbox-group pl-checkbox-group">
+                                                        {!priceListCustom?.isFieldHidden("buying") && (
                                                         <label className="clp-checkbox-label pl-checkbox-label">
                                                             <input
                                                                 type="checkbox"
@@ -1271,8 +1457,10 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                                                 checked={formData.buying}
                                                                 onChange={e => handleChange("buying", e.target.checked)}
                                                             />
-                                                            <span>Buying</span>
+                                                            <span>{priceListCustom?.getFieldLabel("buying", "Buying")}</span>
                                                         </label>
+                                                        )}
+                                                        {!priceListCustom?.isFieldHidden("selling") && (
                                                         <label className="clp-checkbox-label pl-checkbox-label">
                                                             <input
                                                                 type="checkbox"
@@ -1280,8 +1468,10 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                                                 checked={formData.selling}
                                                                 onChange={e => handleChange("selling", e.target.checked)}
                                                             />
-                                                            <span>Selling</span>
+                                                            <span>{priceListCustom?.getFieldLabel("selling", "Selling")}</span>
                                                         </label>
+                                                        )}
+                                                        {!priceListCustom?.isFieldHidden("price_not_uom_dependent") && (
                                                         <label className="clp-checkbox-label pl-checkbox-label">
                                                             <input
                                                                 type="checkbox"
@@ -1289,21 +1479,27 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                                                 checked={formData.price_not_uom_dependent}
                                                                 onChange={e => handleChange("price_not_uom_dependent", e.target.checked)}
                                                             />
-                                                            <span>Price Not UOM Dependent</span>
+                                                            <span>{priceListCustom?.getFieldLabel("price_not_uom_dependent", "Price Not UOM Dependent")}</span>
                                                         </label>
+                                                        )}
                                                     </div>
                                                 </div>
+                                                )}
+
+                                                {renderCustomFieldsForSection("details")}
                                             </div>
                                         </div>
                                     </div>
+                                    )}
 
                                     {/* Section 02: Applicable Countries */}
-                                    <div className="clp-section-card">
+                                    {priceListCustom?.isSectionVisible("applicable_countries") !== false && (
+                                    <div className="clp-section-card" data-section="applicable_countries">
                                         <div className="clp-section-header">
                                             <div className="clp-section-header-left">
                                                 <div className="clp-section-number-badge">02</div>
                                                 <div className="clp-section-title-wrap">
-                                                    <h3 className="clp-section-title">Applicable Countries</h3>
+                                                    <h3 className="clp-section-title">{priceListCustom?.getSectionLabel("applicable_countries", "Applicable Countries")}</h3>
                                                     <p className="clp-section-desc">
                                                         Select countries where this price list will be applicable
                                                     </p>
@@ -1406,16 +1602,22 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                             >
                                                 + Add row
                                             </button>
+
+                                            <div className="clp-grid-2" style={{ marginTop: '16px' }}>
+                                                {renderCustomFieldsForSection("applicable_countries")}
+                                            </div>
                                         </div>
                                     </div>
+                                    )}
 
                                     {/* Section 03: Price List Items */}
-                                    <div className="clp-section-card">
+                                    {priceListCustom?.isSectionVisible("items") !== false && (
+                                    <div className="clp-section-card" data-section="items">
                                         <div className="clp-section-header">
                                             <div className="clp-section-header-left">
                                                 <div className="clp-section-number-badge">03</div>
                                                 <div className="clp-section-title-wrap">
-                                                    <h3 className="clp-section-title">Price List Items</h3>
+                                                    <h3 className="clp-section-title">{priceListCustom?.getSectionLabel("items", "Price List Items")}</h3>
                                                     <p className="clp-section-desc">
                                                         Item pricing, proposed percentages, and margin calculations
                                                     </p>
@@ -1541,14 +1743,35 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                             >
                                                 + Add row
                                             </button>
+
+                                            <div className="clp-grid-2" style={{ marginTop: '16px' }}>
+                                                {renderCustomFieldsForSection("items")}
+                                            </div>
                                         </div>
                                     </div>
+                                    )}
+
+                                    {/* Custom Sections */}
+                                    {priceListCustom?.getCustomSections?.()?.map(renderCustomSection)}
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            {/* Customize Form Modal */}
+            <CustomizeFormModal
+                isOpen={showCustomizeModal}
+                onClose={() => setShowCustomizeModal(false)}
+                onSave={() => {
+                    setShowCustomizeModal(false);
+                    priceListCustom?.refetch();
+                }}
+                docType="Price List"
+                initialSections={discoveredSections}
+                defaultSections={discoveredSections}
+            />
 
             {/* Currency Create Modal */}
             {showCreateCurrencyModal && (

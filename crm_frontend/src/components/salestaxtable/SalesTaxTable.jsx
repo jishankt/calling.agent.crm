@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import AccountModal from '../accounts/AccountModal';
 import { Bold } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
-import { useCustomFormLayout } from '../../hooks/useCustomFormLayout';
+import { useDocTypeCustomization } from '../../hooks/useDocTypeCustomization';
 
 export const fetchAndApplyTaxTemplate = async (templateName, templateList, setTaxesCallback) => {
     if (!templateName || templateName === "CREATE_NEW") return;
@@ -266,7 +266,7 @@ const SalesTaxTable = ({
     const taxes = taxesProp || sales_taxes || [];
     const setTaxes = setTaxesProp || setSalesTaxes;
 
-    const { getFieldProperty } = useCustomFormLayout("Sales Taxes and Charges");
+    const { getFieldProperty } = useDocTypeCustomization("Sales Taxes and Charges");
 
     const [showAccountModal, setShowAccountModal] = useState(false);
     const [editingRowId, setEditingRowId] = useState(null);

@@ -3,10 +3,14 @@ import { useNavigate, useParams } from "react-router-dom";
 import { getMaterialRequest, updateMaterialRequest } from "../../services/materialRequestService";
 import TermsandCondition from "../Terms/TermsandCondition";
 import SearchableSelect from "../common/SearchableSelect";
-import { Settings, Edit2 } from "lucide-react";
+import { Settings, Edit2, MoreVertical } from "lucide-react";
 import CustomizeRowModal from "./CustomizeRowModal";
 import RecordSidebar from "../common/RecordSidebar";
 import AddToDoModal from "../lead/AddToDoModal";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const css = `
     @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -525,6 +529,14 @@ const css = `
     background-color: rgba(227, 36, 43, 0.8);
     transform: scale(0.98);
   }
+
+  /* More Actions Dropdown Menu */
+  .terr-dropdown-menu { background: #ffffff; border: 1px solid #e2e8f0; }
+  .terr-dropdown-item { color: #0f172a; border-bottom: 1px solid #f1f5f9; }
+  .terr-dropdown-item:hover { background: #f8fafc; color: #2563eb; }
+  html[data-theme="dark"] .terr-dropdown-menu, [data-theme="dark"] .terr-dropdown-menu { background: #151d27 !important; border-color: #263044 !important; }
+  html[data-theme="dark"] .terr-dropdown-item, [data-theme="dark"] .terr-dropdown-item { color: #f8fafc !important; border-bottom-color: #1e2638 !important; }
+  html[data-theme="dark"] .terr-dropdown-item:hover, [data-theme="dark"] .terr-dropdown-item:hover { background: #1e293b !important; color: #38bdf8 !important; }
 `;
 
 function CreateDropdown({ options = [], onChange }) {
@@ -609,8 +621,54 @@ const DetailsMaterialRequest = () => {
         price_list: "",
         terms: "",
         terms_and_conditions_content: "",
-        company: ""
+        company: "",
+        custom_fields: {}
     });
+
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState(null);
+    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+
+    const materialRequestCustom = useDocTypeCustomization("Material Request", {
+        form: formData,
+        setForm: setFormData,
+        custom_fields: formData.custom_fields || {},
+    });
+
+    const handleOpenCustomize = () => {
+        const formEl = document.getElementById("material-request-detail-form");
+        if (formEl) {
+            const discovered = discoverFormLayoutFromDOM(formEl);
+            setDiscoveredSections(discovered);
+        }
+        setShowCustomizeModal(true);
+    };
+
+    const handleCustomFieldChange = (fieldname, value) => {
+        if (isReadOnly) return;
+        setFormData(prev => ({
+            ...prev,
+            custom_fields: {
+                ...(prev.custom_fields || {}),
+                [fieldname]: value
+            }
+        }));
+        setIsDirty(true);
+    };
+
+    const renderCustomFieldsForSection = (sectionKey) => {
+        const fields = materialRequestCustom?.getSectionCustomFields(sectionKey) || [];
+        return fields.map((cf) => (
+            <div key={cf.fieldname} className="so-fg" data-fieldname={cf.fieldname}>
+                <DynamicCustomField
+                    field={cf}
+                    value={formData.custom_fields?.[cf.fieldname]}
+                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                    disabled={isReadOnly || cf.read_only}
+                />
+            </div>
+        ));
+    };
 
     const [items, setItems] = useState([]);
     const [isDirty, setIsDirty] = useState(false);
@@ -699,7 +757,8 @@ const DetailsMaterialRequest = () => {
                     price_list: res.price_list || "",
                     terms: res.terms || "",
                     terms_and_conditions_content: res.terms_and_conditions_content || "",
-                    company: res.company || ""
+                    company: res.company || "",
+                    custom_fields: res.custom_fields || {}
                 });
                 setItems(res.items || []);
                 setDocStatus(res.status || res.doc_status || "Draft");
@@ -899,6 +958,59 @@ const DetailsMaterialRequest = () => {
                     </div>
 
                     <div className="clp-header-actions">
+                        <div style={{ position: "relative", display: "inline-block" }}>
+                            <button
+                                type="button"
+                                className="clp-btn-ghost"
+                                style={{ padding: "0 8px", height: "30px", display: "flex", alignItems: "center", justifyContent: "center" }}
+                                onClick={() => setIsMoreMenuOpen((v) => !v)}
+                                title="More Actions"
+                            >
+                                <MoreVertical size={16} />
+                            </button>
+                            {isMoreMenuOpen && (
+                                <div
+                                    className="terr-dropdown-menu"
+                                    style={{
+                                        position: "absolute",
+                                        top: "100%",
+                                        right: 0,
+                                        marginTop: "4px",
+                                        borderRadius: "8px",
+                                        boxShadow: "0 10px 25px rgba(0,0,0,0.2)",
+                                        zIndex: 1000,
+                                        minWidth: "160px",
+                                        overflow: "hidden",
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        className="terr-dropdown-item"
+                                        style={{
+                                            width: "100%",
+                                            padding: "10px 14px",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "8px",
+                                            background: "transparent",
+                                            border: "none",
+                                            fontSize: "13px",
+                                            fontWeight: 500,
+                                            cursor: "pointer",
+                                            textAlign: "left",
+                                        }}
+                                        onClick={() => {
+                                            setIsMoreMenuOpen(false);
+                                            handleOpenCustomize();
+                                        }}
+                                    >
+                                        <Settings size={14} />
+                                        <span>Customize Form</span>
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+
                         <div style={{ position: 'relative', display: 'inline-block' }}>
                             <CreateDropdown
                                 options={(function () {
@@ -1006,13 +1118,13 @@ const DetailsMaterialRequest = () => {
                                 <div className={`clp-step-item ${activeSection === 'details' ? 'active' : ''}`} onClick={() => setActiveSection('details')}>
                                     <div className="clp-step-badge">01</div>
                                     <div className="clp-step-info">
-                                        <span className="clp-step-title">Details</span>
+                                        <span className="clp-step-title">{materialRequestCustom?.getSectionLabel?.("details", "Details") || "Details"}</span>
                                     </div>
                                 </div>
                                 <div className={`clp-step-item ${activeSection === 'terms' ? 'active' : ''}`} onClick={() => setActiveSection('terms')}>
                                     <div className="clp-step-badge">02</div>
                                     <div className="clp-step-info">
-                                        <span className="clp-step-title">Terms</span>
+                                        <span className="clp-step-title">{materialRequestCustom?.getSectionLabel?.("terms", "Terms") || "Terms"}</span>
                                     </div>
                                 </div>
                                 <div className={`clp-step-item ${activeSection === 'connections' ? 'active' : ''}`} onClick={() => setActiveSection('connections')}>
@@ -1023,37 +1135,43 @@ const DetailsMaterialRequest = () => {
                                 </div>
                             </div>
 
-                            <div className="so-main">
-                                {activeSection === 'details' && (
+                            <div className="so-main" id="material-request-detail-form">
+                                {activeSection === 'details' && !materialRequestCustom?.isSectionHidden?.("details") && (
                                     <>
-                                        <div className="so-card">
+                                        <div className="so-card" data-section="details">
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">
                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
                                                 </div>
                                                 <div className="so-card-title-wrap">
-                                                    <h2 className="so-card-title">General Details</h2>
+                                                    <h2 className="so-card-title">{materialRequestCustom?.getSectionLabel?.("details", "General Details") || "General Details"}</h2>
                                                     <p className="so-card-desc">Basic information for this material request</p>
                                                 </div>
                                             </div>
 
                                             <div className="so-two-col">
-                                                {(formData.series || !isReadOnly) && (
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Series <span className="so-star">*</span></label>
-                                                        <input type="text" name="series" value={formData.series} onChange={handleInputChange} className={`so-input ${isReadOnly ? 'ro' : ''}`} readOnly={isReadOnly} />
+                                                {!materialRequestCustom?.isFieldHidden("series") && (formData.series || !isReadOnly) && (
+                                                    <div className="so-fg" data-fieldname="series" data-fieldtype="Select" data-original-label="Series">
+                                                        <label className="so-label">
+                                                            {materialRequestCustom?.getFieldLabel("series", "Series")} {materialRequestCustom?.isFieldRequired("series") && <span className="so-star">*</span>}
+                                                        </label>
+                                                        <input type="text" name="series" value={formData.series} onChange={handleInputChange} className={`so-input ${(isReadOnly || materialRequestCustom?.isFieldReadOnly("series")) ? 'ro' : ''}`} readOnly={isReadOnly || materialRequestCustom?.isFieldReadOnly("series")} />
                                                     </div>
                                                 )}
-                                                {(formData.transaction_date || !isReadOnly) && (
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Date <span className="so-star">*</span></label>
-                                                        <input type="date" name="transaction_date" value={formData.transaction_date} onChange={handleInputChange} onClick={(e) => { if (!isReadOnly) try { e.target.showPicker(); } catch (_) { } }} className={`so-input ${isReadOnly ? 'ro' : ''}`} disabled={isReadOnly} />
+                                                {!materialRequestCustom?.isFieldHidden("transaction_date") && (formData.transaction_date || !isReadOnly) && (
+                                                    <div className="so-fg" data-fieldname="transaction_date" data-fieldtype="Date" data-original-label="Transaction Date">
+                                                        <label className="so-label">
+                                                            {materialRequestCustom?.getFieldLabel("transaction_date", "Date")} {materialRequestCustom?.isFieldRequired("transaction_date") && <span className="so-star">*</span>}
+                                                        </label>
+                                                        <input type="date" name="transaction_date" value={formData.transaction_date} onChange={handleInputChange} onClick={(e) => { if (!isReadOnly && !materialRequestCustom?.isFieldReadOnly("transaction_date")) try { e.target.showPicker(); } catch (_) { } }} className={`so-input ${(isReadOnly || materialRequestCustom?.isFieldReadOnly("transaction_date")) ? 'ro' : ''}`} disabled={isReadOnly || materialRequestCustom?.isFieldReadOnly("transaction_date")} />
                                                     </div>
                                                 )}
-                                                {(formData.purpose || !isReadOnly) && (
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Purpose <span className="so-star">*</span></label>
-                                                        <select name="purpose" value={formData.purpose} onChange={handleInputChange} className={`so-select ${isReadOnly ? 'ro' : ''}`} disabled={isReadOnly}>
+                                                {!materialRequestCustom?.isFieldHidden("purpose") && (formData.purpose || !isReadOnly) && (
+                                                    <div className="so-fg" data-fieldname="purpose" data-fieldtype="Select" data-original-label="Purpose">
+                                                        <label className="so-label">
+                                                            {materialRequestCustom?.getFieldLabel("purpose", "Purpose")} {materialRequestCustom?.isFieldRequired("purpose") && <span className="so-star">*</span>}
+                                                        </label>
+                                                        <select name="purpose" value={formData.purpose} onChange={handleInputChange} className={`so-select ${(isReadOnly || materialRequestCustom?.isFieldReadOnly("purpose")) ? 'ro' : ''}`} disabled={isReadOnly || materialRequestCustom?.isFieldReadOnly("purpose")}>
                                                             <option value="">Select Purpose...</option>
                                                             <option value="Purchase">Purchase</option>
                                                             <option value="Material Transfer">Material Transfer</option>
@@ -1063,16 +1181,20 @@ const DetailsMaterialRequest = () => {
                                                         </select>
                                                     </div>
                                                 )}
-                                                {(formData.required_by || !isReadOnly) && (
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Required By <span className="so-star">*</span></label>
-                                                        <input type="date" name="required_by" value={formData.required_by} onChange={handleInputChange} onClick={(e) => { if (!isReadOnly) try { e.target.showPicker(); } catch (_) { } }} className={`so-input ${isReadOnly ? 'ro' : ''}`} disabled={isReadOnly} />
+                                                {!materialRequestCustom?.isFieldHidden("required_by") && (formData.required_by || !isReadOnly) && (
+                                                    <div className="so-fg" data-fieldname="required_by" data-fieldtype="Date" data-original-label="Required By">
+                                                        <label className="so-label">
+                                                            {materialRequestCustom?.getFieldLabel("required_by", "Required By")} {materialRequestCustom?.isFieldRequired("required_by") && <span className="so-star">*</span>}
+                                                        </label>
+                                                        <input type="date" name="required_by" value={formData.required_by} onChange={handleInputChange} onClick={(e) => { if (!isReadOnly && !materialRequestCustom?.isFieldReadOnly("required_by")) try { e.target.showPicker(); } catch (_) { } }} className={`so-input ${(isReadOnly || materialRequestCustom?.isFieldReadOnly("required_by")) ? 'ro' : ''}`} disabled={isReadOnly || materialRequestCustom?.isFieldReadOnly("required_by")} />
                                                     </div>
                                                 )}
 
-                                                {showCustomer && (formData.company || !isReadOnly) && (
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Customer</label>
+                                                {showCustomer && !materialRequestCustom?.isFieldHidden("customer") && (formData.company || !isReadOnly) && (
+                                                    <div className="so-fg" data-fieldname="customer" data-fieldtype="Link" data-original-label="Customer">
+                                                        <label className="so-label">
+                                                            {materialRequestCustom?.getFieldLabel("customer", "Customer")} {materialRequestCustom?.isFieldRequired("customer") && <span className="so-star">*</span>}
+                                                        </label>
                                                         <SearchableSelect
                                                             value={formData.company || ''}
                                                             onChange={val => {
@@ -1081,15 +1203,17 @@ const DetailsMaterialRequest = () => {
                                                             }}
                                                             options={customers.map(c => ({ value: c.customer_name, label: c.customer_name }))}
                                                             placeholder="Select Customer"
-                                                            isReadOnly={isReadOnly}
+                                                            isReadOnly={isReadOnly || materialRequestCustom?.isFieldReadOnly("customer")}
                                                             onCreateNew={() => navigate('/customers/new')}
                                                             createNewText="+ Create New Customer"
                                                         />
                                                     </div>
                                                 )}
-                                                {(formData.price_list || !isReadOnly) && (
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Price List</label>
+                                                {!materialRequestCustom?.isFieldHidden("price_list") && (formData.price_list || !isReadOnly) && (
+                                                    <div className="so-fg" data-fieldname="price_list" data-fieldtype="Link" data-original-label="Price List">
+                                                        <label className="so-label">
+                                                            {materialRequestCustom?.getFieldLabel("price_list", "Price List")} {materialRequestCustom?.isFieldRequired("price_list") && <span className="so-star">*</span>}
+                                                        </label>
                                                         <SearchableSelect
                                                             value={formData.price_list || ''}
                                                             onChange={val => {
@@ -1098,181 +1222,184 @@ const DetailsMaterialRequest = () => {
                                                             }}
                                                             options={priceLists.map(p => ({ value: p.price_list_name, label: p.price_list_name }))}
                                                             placeholder="Select Price List"
-                                                            isReadOnly={isReadOnly}
+                                                            isReadOnly={isReadOnly || materialRequestCustom?.isFieldReadOnly("price_list")}
                                                             onCreateNew={() => navigate('/price-lists/new')}
                                                             createNewText="+ Create New Price List"
                                                         />
                                                     </div>
                                                 )}
+                                                {renderCustomFieldsForSection("details")}
                                             </div>
                                         </div>
 
-                                        <div className="so-card">
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14"><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></svg>
+                                        {!materialRequestCustom?.isFieldHidden("items") && (
+                                            <div className="so-card" data-fieldname="items" data-fieldtype="Table" data-original-label="Items">
+                                                <div className="so-card-header">
+                                                    <div className="so-section-badge">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14"><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></svg>
+                                                    </div>
+                                                    <div className="so-card-title-wrap">
+                                                        <h2 className="so-card-title">{materialRequestCustom?.getFieldLabel("items", "Items")}</h2>
+                                                        <p className="so-card-desc">Requested items and quantities</p>
+                                                    </div>
                                                 </div>
-                                                <div className="so-card-title-wrap">
-                                                    <h2 className="so-card-title">Items</h2>
-                                                    <p className="so-card-desc">Requested items and quantities</p>
-                                                </div>
-                                            </div>
 
-                                            <div className="so-two-col" style={{ marginBottom: 20 }}>
-                                                {!isReadOnly && (
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Scan Barcode</label>
-                                                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                                                            <input type="text" placeholder="Scan Barcode" className="so-input" style={{ flex: 1 }} disabled={isReadOnly} />
+                                                <div className="so-two-col" style={{ marginBottom: 20 }}>
+                                                    {!isReadOnly && !materialRequestCustom?.isFieldHidden("scan_barcode") && (
+                                                        <div className="so-fg" data-fieldname="scan_barcode" data-fieldtype="Data" data-original-label="Scan Barcode">
+                                                            <label className="so-label">{materialRequestCustom?.getFieldLabel("scan_barcode", "Scan Barcode")}</label>
+                                                            <div style={{ display: 'flex', alignItems: 'center' }}>
+                                                                <input type="text" placeholder="Scan Barcode" className="so-input" style={{ flex: 1 }} disabled={isReadOnly || materialRequestCustom?.isFieldReadOnly("scan_barcode")} />
+                                                            </div>
                                                         </div>
-                                                    </div>
-                                                )}
-                                                {showTargetWarehouse && (formData.set_target_warehouse || !isReadOnly) && (
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Set Target Warehouse</label>
-                                                        <SearchableSelect
-                                                            value={formData.set_target_warehouse || ''}
-                                                            onChange={val => {
-                                                                setFormData({ ...formData, set_target_warehouse: val });
-                                                                setIsDirty(true);
-                                                            }}
-                                                            options={warehouses.map(w => ({ value: w.warehouse_name, label: w.warehouse_name }))}
-                                                            placeholder="Select Warehouse"
-                                                            isReadOnly={isReadOnly}
-                                                        />
-                                                    </div>
-                                                )}
-                                                {showSourceWarehouse && (formData.set_source_warehouse || !isReadOnly) && (
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Set Source Warehouse</label>
-                                                        <SearchableSelect
-                                                            value={formData.set_source_warehouse || ''}
-                                                            onChange={val => {
-                                                                setFormData({ ...formData, set_source_warehouse: val });
-                                                                setIsDirty(true);
-                                                            }}
-                                                            options={warehouses.map(w => ({ value: w.warehouse_name, label: w.warehouse_name }))}
-                                                            placeholder="Select Warehouse"
-                                                            isReadOnly={isReadOnly}
-                                                        />
-                                                    </div>
-                                                )}
-                                            </div>
-
-                                            <div className="so-table-wrap">
-                                                <table className="so-table">
-                                                    <thead>
-                                                        <tr>
-                                                            <th style={{ width: 40, textAlign: 'center' }}>No.</th>
-                                                            {!isReadOnly && <th style={{ width: 40 }}><input type="checkbox" checked={selectedRows.size > 0 && selectedRows.size === items.length} onChange={(e) => { if (e.target.checked) { setSelectedRows(new Set(items.map((_, i) => i))) } else { setSelectedRows(new Set()) } }} /></th>}
-                                                            <th style={{ minWidth: 200 }}>Item Code</th>
-                                                            <th style={{ minWidth: 100 }}>Req. By</th>
-                                                            <th style={{ minWidth: 80 }}>Qty</th>
-                                                            <th style={{ minWidth: 100 }}>UOM</th>
-                                                            {(showSourceWarehouse || purpose === 'Manufacture') && <th style={{ minWidth: 150 }}>Source Warehouse</th>}
-                                                            {showTargetWarehouse && <th style={{ minWidth: 150 }}>Target Warehouse</th>}
-                                                            <th style={{ width: 50 }}></th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {items.length === 0 ? (
-                                                            <tr><td colSpan="10" style={{ textAlign: "center", padding: "30px", color: "#94a3b8" }}>No items requested.</td></tr>
-                                                        ) : (
-                                                            items.map((item, index) => (
-                                                                <tr key={item.id} className={selectedRows.has(index) ? "selected-row" : ""}>
-                                                                    <td style={{ textAlign: 'center', color: '#64748b', fontSize: 12 }}>{index + 1}</td>
-                                                                    {!isReadOnly && <td><input type="checkbox" checked={selectedRows.has(index)} onChange={() => toggleRowSelect(index)} /></td>}
-                                                                    <td>
-                                                                        <SearchableSelect
-                                                                            value={item.item_code || ''}
-                                                                            onChange={val => handleItemChange(index, "item_code", val)}
-                                                                            options={availableItems.map(i => ({ value: i.item_code, label: i.item_code }))}
-                                                                            placeholder="Item"
-                                                                            isReadOnly={isReadOnly}
-                                                                        />
-                                                                    </td>
-                                                                    <td><input type="date" value={item.required_by ? item.required_by.split('T')[0] : ''} onChange={e => handleItemChange(index, "required_by", e.target.value)} onClick={(e) => { if (!isReadOnly) try { e.target.showPicker(); } catch (_) { } }} className="so-ti" disabled={isReadOnly} /></td>
-                                                                    <td><input type="number" min="0.01" step="0.01" value={item.quantity || ''} onChange={e => handleItemChange(index, "quantity", parseFloat(e.target.value) || 0)} className="so-ti num" disabled={isReadOnly} /></td>
-                                                                    <td>
-                                                                        <SearchableSelect
-                                                                            value={item.uom || ''}
-                                                                            onChange={val => handleItemChange(index, "uom", val)}
-                                                                            options={uoms.map(u => ({ value: u.uom_name, label: u.uom_name }))}
-                                                                            placeholder="UOM"
-                                                                            isReadOnly={isReadOnly}
-                                                                        />
-                                                                    </td>
-                                                                    {(showSourceWarehouse || purpose === 'Manufacture') && (
-                                                                        <td>
-                                                                            <SearchableSelect
-                                                                                value={item.source_warehouse || ''}
-                                                                                onChange={val => handleItemChange(index, "source_warehouse", val)}
-                                                                                options={warehouses.map(w => ({ value: w.warehouse_name, label: w.warehouse_name }))}
-                                                                                placeholder="Source"
-                                                                                isReadOnly={isReadOnly}
-                                                                            />
-                                                                        </td>
-                                                                    )}
-                                                                    {showTargetWarehouse && (
-                                                                        <td>
-                                                                            <SearchableSelect
-                                                                                value={item.target_warehouse || ''}
-                                                                                onChange={val => handleItemChange(index, "target_warehouse", val)}
-                                                                                options={warehouses.map(w => ({ value: w.warehouse_name, label: w.warehouse_name }))}
-                                                                                placeholder="Target"
-                                                                                isReadOnly={isReadOnly}
-                                                                            />
-                                                                        </td>
-                                                                    )}
-                                                                    <td>
-                                                                        {!isReadOnly && (
-                                                                            <div style={{ position: 'relative' }}>
-                                                                                <button className="del-btn" onClick={() => setCustomizeRowIndex(customizeRowIndex === index ? null : index)}>
-                                                                                    <Settings size={15} />
-                                                                                </button>
-                                                                                {customizeRowIndex === index && (
-                                                                                    <CustomizeRowModal
-                                                                                        onAction={(action) => handleRowAction(action, index)}
-                                                                                        onClose={() => setCustomizeRowIndex(null)}
-                                                                                        isFirst={index === 0}
-                                                                                        isLast={index === items.length - 1}
-                                                                                    />
-                                                                                )}
-                                                                            </div>
-                                                                        )}
-                                                                    </td>
-                                                                </tr>
-                                                            ))
-                                                        )}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-
-                                            {!isReadOnly && (
-                                                <div className="so-table-actions">
-                                                    <div style={{ display: 'flex', gap: 10 }}>
-                                                        <button className="so-btn-ghost" onClick={addRow}>+ Add Row</button>
-                                                        <button className="so-btn-ghost" onClick={addMultipleRows}>Add Multiple</button>
-                                                    </div>
-                                                    {selectedRows.size > 0 && <button className="so-btn-ghost" style={{ color: '#ef4444', borderColor: '#fca5a5' }} onClick={deleteSelectedRows}>Delete Selected</button>}
+                                                    )}
+                                                    {showTargetWarehouse && !materialRequestCustom?.isFieldHidden("set_target_warehouse") && (formData.set_target_warehouse || !isReadOnly) && (
+                                                        <div className="so-fg" data-fieldname="set_target_warehouse" data-fieldtype="Link" data-original-label="Set Target Warehouse">
+                                                            <label className="so-label">{materialRequestCustom?.getFieldLabel("set_target_warehouse", "Set Target Warehouse")}</label>
+                                                            <SearchableSelect
+                                                                value={formData.set_target_warehouse || ''}
+                                                                onChange={val => {
+                                                                    setFormData({ ...formData, set_target_warehouse: val });
+                                                                    setIsDirty(true);
+                                                                }}
+                                                                options={warehouses.map(w => ({ value: w.warehouse_name, label: w.warehouse_name }))}
+                                                                placeholder="Select Warehouse"
+                                                                isReadOnly={isReadOnly || materialRequestCustom?.isFieldReadOnly("set_target_warehouse")}
+                                                            />
+                                                        </div>
+                                                    )}
+                                                    {showSourceWarehouse && !materialRequestCustom?.isFieldHidden("set_source_warehouse") && (formData.set_source_warehouse || !isReadOnly) && (
+                                                        <div className="so-fg" data-fieldname="set_source_warehouse" data-fieldtype="Link" data-original-label="Set Source Warehouse">
+                                                            <label className="so-label">{materialRequestCustom?.getFieldLabel("set_source_warehouse", "Set Source Warehouse")}</label>
+                                                            <SearchableSelect
+                                                                value={formData.set_source_warehouse || ''}
+                                                                onChange={val => {
+                                                                    setFormData({ ...formData, set_source_warehouse: val });
+                                                                    setIsDirty(true);
+                                                                }}
+                                                                options={warehouses.map(w => ({ value: w.warehouse_name, label: w.warehouse_name }))}
+                                                                placeholder="Select Warehouse"
+                                                                isReadOnly={isReadOnly || materialRequestCustom?.isFieldReadOnly("set_source_warehouse")}
+                                                            />
+                                                        </div>
+                                                    )}
                                                 </div>
-                                            )}
-                                        </div>
+
+                                                <div className="so-table-wrap">
+                                                    <table className="so-table">
+                                                        <thead>
+                                                            <tr>
+                                                                <th style={{ width: 40, textAlign: 'center' }}>No.</th>
+                                                                {!isReadOnly && <th style={{ width: 40 }}><input type="checkbox" checked={selectedRows.size > 0 && selectedRows.size === items.length} onChange={(e) => { if (e.target.checked) { setSelectedRows(new Set(items.map((_, i) => i))) } else { setSelectedRows(new Set()) } }} /></th>}
+                                                                <th style={{ minWidth: 200 }}>Item Code</th>
+                                                                <th style={{ minWidth: 100 }}>Req. By</th>
+                                                                <th style={{ minWidth: 80 }}>Qty</th>
+                                                                <th style={{ minWidth: 100 }}>UOM</th>
+                                                                {(showSourceWarehouse || purpose === 'Manufacture') && <th style={{ minWidth: 150 }}>Source Warehouse</th>}
+                                                                {showTargetWarehouse && <th style={{ minWidth: 150 }}>Target Warehouse</th>}
+                                                                <th style={{ width: 50 }}></th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {items.length === 0 ? (
+                                                                <tr><td colSpan="10" style={{ textAlign: "center", padding: "30px", color: "#94a3b8" }}>No items requested.</td></tr>
+                                                            ) : (
+                                                                items.map((item, index) => (
+                                                                    <tr key={item.id} className={selectedRows.has(index) ? "selected-row" : ""}>
+                                                                        <td style={{ textAlign: 'center', color: '#64748b', fontSize: 12 }}>{index + 1}</td>
+                                                                        {!isReadOnly && <td><input type="checkbox" checked={selectedRows.has(index)} onChange={() => toggleRowSelect(index)} /></td>}
+                                                                        <td>
+                                                                            <SearchableSelect
+                                                                                value={item.item_code || ''}
+                                                                                onChange={val => handleItemChange(index, "item_code", val)}
+                                                                                options={availableItems.map(i => ({ value: i.item_code, label: i.item_code }))}
+                                                                                placeholder="Item"
+                                                                                isReadOnly={isReadOnly}
+                                                                            />
+                                                                        </td>
+                                                                        <td><input type="date" value={item.required_by ? item.required_by.split('T')[0] : ''} onChange={e => handleItemChange(index, "required_by", e.target.value)} onClick={(e) => { if (!isReadOnly) try { e.target.showPicker(); } catch (_) { } }} className="so-ti" disabled={isReadOnly} /></td>
+                                                                        <td><input type="number" min="0.01" step="0.01" value={item.quantity || ''} onChange={e => handleItemChange(index, "quantity", parseFloat(e.target.value) || 0)} className="so-ti num" disabled={isReadOnly} /></td>
+                                                                        <td>
+                                                                            <SearchableSelect
+                                                                                value={item.uom || ''}
+                                                                                onChange={val => handleItemChange(index, "uom", val)}
+                                                                                options={uoms.map(u => ({ value: u.uom_name, label: u.uom_name }))}
+                                                                                placeholder="UOM"
+                                                                                isReadOnly={isReadOnly}
+                                                                            />
+                                                                        </td>
+                                                                        {(showSourceWarehouse || purpose === 'Manufacture') && (
+                                                                            <td>
+                                                                                <SearchableSelect
+                                                                                    value={item.source_warehouse || ''}
+                                                                                    onChange={val => handleItemChange(index, "source_warehouse", val)}
+                                                                                    options={warehouses.map(w => ({ value: w.warehouse_name, label: w.warehouse_name }))}
+                                                                                    placeholder="Source"
+                                                                                    isReadOnly={isReadOnly}
+                                                                                />
+                                                                            </td>
+                                                                        )}
+                                                                        {showTargetWarehouse && (
+                                                                            <td>
+                                                                                <SearchableSelect
+                                                                                    value={item.target_warehouse || ''}
+                                                                                    onChange={val => handleItemChange(index, "target_warehouse", val)}
+                                                                                    options={warehouses.map(w => ({ value: w.warehouse_name, label: w.warehouse_name }))}
+                                                                                    placeholder="Target"
+                                                                                    isReadOnly={isReadOnly}
+                                                                                />
+                                                                            </td>
+                                                                        )}
+                                                                        <td>
+                                                                            {!isReadOnly && (
+                                                                                <div style={{ position: 'relative' }}>
+                                                                                    <button className="del-btn" onClick={() => setCustomizeRowIndex(customizeRowIndex === index ? null : index)}>
+                                                                                        <Settings size={15} />
+                                                                                    </button>
+                                                                                    {customizeRowIndex === index && (
+                                                                                        <CustomizeRowModal
+                                                                                            onAction={(action) => handleRowAction(action, index)}
+                                                                                            onClose={() => setCustomizeRowIndex(null)}
+                                                                                            isFirst={index === 0}
+                                                                                            isLast={index === items.length - 1}
+                                                                                        />
+                                                                                    )}
+                                                                                </div>
+                                                                            )}
+                                                                        </td>
+                                                                    </tr>
+                                                                ))
+                                                            )}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+
+                                                {!isReadOnly && (
+                                                    <div className="so-table-actions">
+                                                        <div style={{ display: 'flex', gap: 10 }}>
+                                                            <button className="so-btn-ghost" onClick={addRow}>+ Add Row</button>
+                                                            <button className="so-btn-ghost" onClick={addMultipleRows}>Add Multiple</button>
+                                                        </div>
+                                                        {selectedRows.size > 0 && <button className="so-btn-ghost" style={{ color: '#ef4444', borderColor: '#fca5a5' }} onClick={deleteSelectedRows}>Delete Selected</button>}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
                                     </>
                                 )}
 
-                                {activeSection === 'terms' && (
-                                    <div className="so-card custom-terms-wrapper">
+                                {activeSection === 'terms' && !materialRequestCustom?.isSectionHidden?.("terms") && (
+                                    <div className="so-card custom-terms-wrapper" data-section="terms">
                                         <div className="so-card-header">
                                             <div className="so-section-badge">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
                                             </div>
                                             <div className="so-card-title-wrap">
-                                                <h2 className="so-card-title">Terms and Conditions</h2>
+                                                <h2 className="so-card-title">{materialRequestCustom?.getSectionLabel?.("terms", "Terms and Conditions") || "Terms and Conditions"}</h2>
                                                 <p className="so-card-desc">Specify the terms for this request</p>
                                             </div>
                                         </div>
-                                        <div style={{ marginTop: 20 }}>
+                                        <div style={{ marginTop: 20 }} data-fieldname="terms" data-fieldtype="Link" data-original-label="Terms Template">
                                             <TermsandCondition
                                                 tcName={formData.terms}
                                                 onTcNameChange={(val) => {
@@ -1285,11 +1412,38 @@ const DetailsMaterialRequest = () => {
                                                     setIsDirty(true);
                                                 }}
                                                 termsList={availableTerms}
-                                                isReadOnly={isReadOnly}
+                                                isReadOnly={isReadOnly || materialRequestCustom?.isFieldReadOnly("terms")}
                                             />
+                                        </div>
+                                        <div style={{ marginTop: 16 }}>
+                                            {renderCustomFieldsForSection("terms")}
                                         </div>
                                     </div>
                                 )}
+
+                                {/* Dynamic Custom Sections */}
+                                {materialRequestCustom?.getCustomSections()?.map((sec) => (
+                                    <div key={sec.name} className="so-card fade-in" data-section={sec.name}>
+                                        <div className="so-card-header">
+                                            <div className="so-card-title-wrap">
+                                                <h2 className="so-card-title">{sec.label || sec.name}</h2>
+                                                {sec.description && <p className="so-card-desc">{sec.description}</p>}
+                                            </div>
+                                        </div>
+                                        <div className="so-two-col">
+                                            {(sec.fields || []).map((cf) => (
+                                                <div key={cf.fieldname} className="so-fg" data-fieldname={cf.fieldname}>
+                                                    <DynamicCustomField
+                                                        field={cf}
+                                                        value={formData.custom_fields?.[cf.fieldname]}
+                                                        onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                        disabled={isReadOnly || cf.read_only}
+                                                    />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ))}
 
                                 {activeSection === 'connections' && (() => {
                                     const connTag = `Material Request:${id}`;
@@ -1554,6 +1708,12 @@ const DetailsMaterialRequest = () => {
                     }}
                 />
             )}
+            <CustomizeFormModal
+                isOpen={showCustomizeModal}
+                onClose={() => setShowCustomizeModal(false)}
+                docType="Material Request"
+                discoveredSections={discoveredSections}
+            />
         </>
     );
 };

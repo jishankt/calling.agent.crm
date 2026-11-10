@@ -59,6 +59,12 @@ import CustomerGroupModal from "../customer/CustomerGroupModal";
 import ItemAttributeModal from "./ItemAttributeModal";
 import CostCenterForm from "./CostCenterForm";
 import BarcodePreview from "./BarcodePreview";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import CustomFormField from "../common/CustomFormField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import { isMatchingSection, toSnake } from "../../utils/metaEngine";
 
 const DEFAULT_BARCODE_TYPES = [
     { type: "CODE128", name: "Code 128", can_generate: true, is_numeric_only: false, description: "Standard high-density alphanumeric symbology for internal inventory tracking (Default)" },
@@ -2280,6 +2286,61 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const [imagePreview, setImagePreview] = useState(null);
     const fileInputRef = useRef(null);
 
+    // Central Global DocType Customisation Hook for ItemMaster
+    const itemCustom = useDocTypeCustomization("ItemMaster");
+    const {
+        getFieldProperty,
+        isFieldHidden,
+        isFieldRequired,
+        isFieldReadOnly,
+        getFieldOrder,
+        validateForm,
+        getFieldValue,
+        setFieldValue,
+        prepareCustomFieldsForSave,
+        getSectionCustomFields,
+        getCustomSections,
+        capabilities,
+        customFields
+    } = itemCustom;
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState(null);
+
+    const handleOpenCustomize = () => {
+        const formEl = document.getElementById("item-modal-form") || document.querySelector(".modal-content-area") || document.querySelector(".modal-body-wrapper");
+        if (formEl) {
+            setDiscoveredSections(discoverFormLayoutFromDOM(formEl));
+        }
+        setShowCustomizeModal(true);
+    };
+
+    const renderCustomFieldsForSection = (secKeyOrLabel) => {
+        let fields = [];
+        if (itemCustom && typeof itemCustom.getSectionCustomFields === 'function') {
+            fields = itemCustom.getSectionCustomFields(secKeyOrLabel);
+        }
+        if ((!fields || fields.length === 0) && itemCustom?.customFields && itemCustom.customFields.length > 0) {
+            fields = itemCustom.customFields.filter(f => {
+                return isMatchingSection({ key: secKeyOrLabel, label: secKeyOrLabel }, f.section);
+            });
+        }
+        if (!fields || fields.length === 0) return null;
+        return fields.map((cf, idx) => {
+            const order = itemCustom && typeof itemCustom.getFieldOrder === 'function'
+                ? itemCustom.getFieldOrder(cf.fieldname, cf.order || cf.section_order || (100 + idx))
+                : (cf.order || cf.section_order || (100 + idx));
+            return (
+                <DynamicCustomField
+                    key={cf.fieldname}
+                    field={{ ...cf, order }}
+                    value={getFieldValue(cf.fieldname)}
+                    onChange={(val) => setFieldValue(cf.fieldname, val)}
+                    disabled={isFieldReadOnly(cf.fieldname)}
+                />
+            );
+        });
+    };
+
     // Modal states
     const [showCreateItemGroupModal, setShowCreateItemGroupModal] = useState(false);
     const [showCreateUomModal, setShowCreateUomModal] = useState(false);
@@ -2345,16 +2406,44 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const [multiVariantValues, setMultiVariantValues] = useState({});
     const [attributeOptions, setAttributeOptions] = useState({});
 
-    // Calculate visible tabs Dynamically based on formData
+    // Calculate visible tabs Dynamically based on formData and DocType customization
     const visibleTabs = React.useMemo(() => {
-        const baseTabs = [...TABS];
+        let baseTabs = [...TABS];
         if (formData.has_variants) {
-            // Add the variants tab right after "Sales" or "Pricing"
-            // Adjust the index (3 in this example) depending on where you want it to appear
-            baseTabs.splice(4, 0, { id: "variants", label: "Variants", icon: "" });
+            baseTabs.splice(2, 0, { id: "variants", label: "Variants", icon: "" });
         }
-        return baseTabs;
-    }, [formData.has_variants]);
+
+        if (itemCustom && typeof itemCustom.getDynamicStepConfig === 'function') {
+            const dynamic = itemCustom.getDynamicStepConfig(baseTabs, { includeReview: false });
+            if (dynamic && dynamic.length > 0) {
+                const filtered = !formData.has_variants
+                    ? dynamic.filter(s => (s.id || s.key) !== 'variants' && (s.label || s.title) !== 'Variants')
+                    : dynamic;
+
+                return filtered.map((s, idx) => ({
+                    id: s.id || s.key,
+                    key: s.key || s.id,
+                    label: s.label || s.title,
+                    icon: s.icon || "",
+                    is_custom: s.is_custom || false
+                }));
+            }
+        }
+
+        return baseTabs
+            .filter(t => !itemCustom?.isSectionHidden(t.id) && !itemCustom?.isSectionHidden(t.label))
+            .sort((a, b) => {
+                const ordA = itemCustom?.getSectionOrder(a.id, 99) ?? 99;
+                const ordB = itemCustom?.getSectionOrder(b.id, 99) ?? 99;
+                return ordA - ordB;
+            });
+    }, [formData.has_variants, itemCustom]);
+
+    useEffect(() => {
+        if (visibleTabs.length > 0 && !visibleTabs.some(t => t.id === activeTab)) {
+            setActiveTab(visibleTabs[0].id);
+        }
+    }, [visibleTabs, activeTab]);
 
     // Helper functions
     const getGroupId = (name) => {
@@ -3739,10 +3828,23 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             return;
         }
 
+        if (typeof validateForm === 'function') {
+            const customValidation = validateForm(formData, itemCustom.customFieldValues);
+            if (!customValidation.valid) {
+                setError(customValidation.error);
+                return;
+            }
+        }
+
         setLoading(true);
         setError("");
 
         try {
+            const { custom_fields, supports_persistence, warning } = prepareCustomFieldsForSave();
+            if (Object.keys(custom_fields).length > 0 && !supports_persistence) {
+                console.warn(warning);
+                alert("Notice: Custom fields on ItemMaster cannot be saved to the database yet. Standard item fields will be saved.");
+            }
             const emptyToNull = (value) => {
                 if (value === "" || value === null || value === undefined) return null;
                 return value;
@@ -4190,6 +4292,16 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                             <button
                                 type="button"
                                 className="clp-btn clp-btn-ghost"
+                                onClick={handleOpenCustomize}
+                                title="Customize Item Form"
+                                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                            >
+                                <Settings size={14} />
+                                <span>Customize Form</span>
+                            </button>
+                            <button
+                                type="button"
+                                className="clp-btn clp-btn-ghost"
                                 onClick={handleMainClose}
                             >
                                 Cancel
@@ -4247,7 +4359,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     <div className="modal-body-wrapper">
                         {/* CONTENT area */}
                         <div className="modal-content-area" style={{ width: "100%", padding: "24px 32px" }}>
-                            <form onSubmit={handleSubmit}>
+                            <form id="item-modal-form" onSubmit={handleSubmit}>
                                 {error && (
                                     <div style={{
                                         background: "rgba(239, 68, 68, 0.12)", color: "#ef4444", border: "1px solid rgba(239, 68, 68, 0.3)",
@@ -4260,8 +4372,16 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                 )}
 
                                 {/* BASIC INFO TAB */}
-                                {activeTab === "basic" && (
-                                    <>
+                                <div
+                                    data-section="basic"
+                                    data-section-label="Basic Info"
+                                    data-section-columns="2"
+                                    style={{
+                                        display: activeTab === 'basic' && (!itemCustom || !itemCustom.isSectionHidden('basic')) ? 'block' : 'none',
+                                        order: itemCustom && typeof itemCustom.getSectionOrder === 'function' ? itemCustom.getSectionOrder('basic', 1) : 1
+                                    }}
+                                >
+                                    
                                         {/* Card 1: Basic Information */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
@@ -4272,62 +4392,98 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </div>
                                             </div>
                                             <div className="two-col-grid">
-                                                <div className="form-group">
-                                                    <label>Item Code <span className="required-star">*</span></label>
+                                                <div id="slot-section-basic" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                {!isFieldHidden("item_code") && (
+                                                <CustomFormField fieldname="item_code" section="basic" customization={itemCustom} label="Item Code" showLabel={false}>
+                                                <div className="form-group" data-fieldname="item_code" data-original-label="Item Code" style={{ order: getFieldOrder("item_code", 1) }}>
+                                                    <label>{getFieldProperty("item_code", { label: "Item Code" }).label || "Item Code"} {(isFieldRequired("item_code") || true) && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.item_code || ''}
                                                         onChange={e => handleChange("item_code", e.target.value)}
-                                                        placeholder="e.g., ITEM-001" disabled={isEditing} />
+                                                        placeholder={getFieldProperty("item_code").placeholder || "e.g., ITEM-001"} disabled={isEditing || isFieldReadOnly("item_code")} />
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Item Name <span className="required-star">*</span></label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("item_name") && (
+                                                <CustomFormField fieldname="item_name" section="basic" customization={itemCustom} label="Item Name" showLabel={false}>
+                                                <div className="form-group" data-fieldname="item_name" data-original-label="Item Name" style={{ order: getFieldOrder("item_name", 2) }}>
+                                                    <label>{getFieldProperty("item_name", { label: "Item Name" }).label || "Item Name"} {(isFieldRequired("item_name") || true) && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.item_name || ''}
                                                         onChange={e => handleChange("item_name", e.target.value)}
-                                                        placeholder="Product name" />
+                                                        placeholder={getFieldProperty("item_name").placeholder || "Product name"} disabled={isFieldReadOnly("item_name")} />
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Alternate Name</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("alternate_name") && (
+                                                <CustomFormField fieldname="alternate_name" section="basic" customization={itemCustom} label="Alternate Name" showLabel={false}>
+                                                <div className="form-group" data-fieldname="alternate_name" data-original-label="Alternate Name" style={{ order: getFieldOrder("alternate_name", 3) }}>
+                                                    <label>{getFieldProperty("alternate_name", { label: "Alternate Name" }).label || "Alternate Name"}{isFieldRequired("alternate_name") && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.alternate_name || ''}
                                                         onChange={e => handleChange("alternate_name", e.target.value)}
-                                                        placeholder="Alternative name or alias" />
+                                                        placeholder={getFieldProperty("alternate_name").placeholder || "Alternative name or alias"} disabled={isFieldReadOnly("alternate_name")} />
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Item Group <span className="required-star">*</span></label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("item_group") && !isFieldHidden("item_group_id") && (
+                                                <CustomFormField fieldname="item_group_id" section="basic" customization={itemCustom} label="Item Group" showLabel={false}>
+                                                <div className="form-group" data-fieldname="item_group_id" data-original-label="Item Group" style={{ order: getFieldOrder("item_group_id", 4) }}>
+                                                    <label>{getFieldProperty("item_group", { label: "Item Group" }).label || getFieldProperty("item_group_id", { label: "Item Group" }).label || "Item Group"} <span className="required-star">*</span></label>
                                                     <SearchableSelect
                                                         options={itemGroups}
                                                         value={getGroupName(formData.item_group_id)}
                                                         onChange={(val) => handleChange("item_group_id", getGroupId(val))}
-                                                        placeholder="Select item group..."
+                                                        placeholder={getFieldProperty("item_group").placeholder || "Select item group..."}
                                                         entityName="Item Group"
                                                         onCreateNew={() => navigateAway('/items/groups/new', 'item_group_id')}
                                                         canNavigate={true}
                                                         onNavigateToDetail={handleNavigateToItemGroup}
                                                         required={true}
+                                                        disabled={isFieldReadOnly("item_group") || isFieldReadOnly("item_group_id")}
                                                     />
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Brand</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("brand") && (
+                                                <CustomFormField fieldname="brand" section="basic" customization={itemCustom} label="Brand" showLabel={false}>
+                                                <div className="form-group" data-fieldname="brand" data-original-label="Brand" style={{ order: getFieldOrder("brand", 5) }}>
+                                                    <label>{getFieldProperty("brand", { label: "Brand" }).label || "Brand"}{isFieldRequired("brand") && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.brand || ''}
                                                         onChange={e => handleChange("brand", e.target.value)}
-                                                        placeholder="Brand name" />
+                                                        placeholder={getFieldProperty("brand").placeholder || "Brand name"}
+                                                        disabled={isFieldReadOnly("brand")} />
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Model Number</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("model_number") && (
+                                                <CustomFormField fieldname="model_number" section="basic" customization={itemCustom} label="Model Number" showLabel={false}>
+                                                <div className="form-group" data-fieldname="model_number" data-original-label="Model Number" style={{ order: getFieldOrder("model_number", 6) }}>
+                                                    <label>{getFieldProperty("model_number", { label: "Model Number" }).label || "Model Number"}{isFieldRequired("model_number") && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.model_number || ''}
                                                         onChange={e => handleChange("model_number", e.target.value)}
-                                                        placeholder="Model number" />
+                                                        placeholder={getFieldProperty("model_number").placeholder || "Model number"}
+                                                        disabled={isFieldReadOnly("model_number")} />
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>HSN/SAC Code</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("hsn_sac_code") && (
+                                                <CustomFormField fieldname="hsn_sac_code" section="basic" customization={itemCustom} label="HSN/SAC Code" showLabel={false}>
+                                                <div className="form-group" data-fieldname="hsn_sac_code" data-original-label="HSN/SAC Code" style={{ order: getFieldOrder("hsn_sac_code", 7) }}>
+                                                    <label>{getFieldProperty("hsn_sac_code", { label: "HSN/SAC Code" }).label || "HSN/SAC Code"}{isFieldRequired("hsn_sac_code") && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.hsn_sac_code || ''}
                                                         onChange={e => handleChange("hsn_sac_code", e.target.value)}
-                                                        placeholder="e.g., 84713000" />
+                                                        placeholder={getFieldProperty("hsn_sac_code").placeholder || "e.g., 84713000"}
+                                                        disabled={isFieldReadOnly("hsn_sac_code")} />
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Primary Barcode Type</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("barcode_type") && (
+                                                <CustomFormField fieldname="barcode_type" section="basic" customization={itemCustom} label="Primary Barcode Type" showLabel={false}>
+                                                <div className="form-group" data-fieldname="barcode_type" data-original-label="Primary Barcode Type" style={{ order: getFieldOrder("barcode_type", 8) }}>
+                                                    <label>{getFieldProperty("barcode_type", { label: "Primary Barcode Type" }).label || "Primary Barcode Type"}{isFieldRequired("barcode_type") && <span className="required-star">*</span>}</label>
                                                     <select
                                                         className="searchable-input"
                                                         value={formData.barcode_type || "CODE128"}
                                                         onChange={e => handleChange("barcode_type", e.target.value)}
+                                                        disabled={isFieldReadOnly("barcode_type")}
                                                     >
                                                         {barcodeTypes.map(t => (
                                                             <option key={t.type} value={t.type}>
@@ -4336,8 +4492,12 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         ))}
                                                     </select>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Primary Barcode</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("barcode") && (
+                                                <CustomFormField fieldname="barcode" section="basic" customization={itemCustom} label="Primary Barcode" showLabel={false}>
+                                                <div className="form-group" data-fieldname="barcode" data-original-label="Primary Barcode" style={{ order: getFieldOrder("barcode", 9) }}>
+                                                    <label>{getFieldProperty("barcode", { label: "Primary Barcode" }).label || "Primary Barcode"}{isFieldRequired("barcode") && <span className="required-star">*</span>}</label>
                                                     <div style={{ display: "flex", gap: "8px", alignItems: "stretch", width: "100%" }}>
                                                         <input
                                                             type="text"
@@ -4349,13 +4509,14 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                                     e.target.blur();
                                                                 }
                                                             }}
-                                                            placeholder="Primary barcode (scan, enter, or generate)"
+                                                            placeholder={getFieldProperty("barcode").placeholder || "Primary barcode (scan, enter, or generate)"}
+                                                            disabled={isFieldReadOnly("barcode")}
                                                             style={{ flex: 1, minWidth: 0, margin: 0 }}
                                                         />
                                                         <button
                                                             type="button"
                                                             onClick={handleGenerateBarcode}
-                                                            disabled={isGeneratingBarcode || !(barcodeTypes.find(t => t.type === (formData.barcode_type || "CODE128"))?.can_generate)}
+                                                            disabled={isFieldReadOnly("barcode") || isGeneratingBarcode || !(barcodeTypes.find(t => t.type === (formData.barcode_type || "CODE128"))?.can_generate)}
                                                             title={
                                                                 !(barcodeTypes.find(t => t.type === (formData.barcode_type || "CODE128"))?.can_generate)
                                                                     ? "Generation is only supported for Code 128 symbology"
@@ -4391,41 +4552,77 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         itemCode={formData.item_code}
                                                     />
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>QR Code</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("qr_code") && (
+                                                <CustomFormField fieldname="qr_code" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="qr_code" style={{ order: getFieldOrder("qr_code", 10) }}>
+                                                    <label>{getFieldProperty("qr_code").label || "QR Code"}{isFieldRequired("qr_code") && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.qr_code || ''}
                                                         onChange={e => handleChange("qr_code", e.target.value)}
-                                                        placeholder="QR Code value" />
+                                                        placeholder={getFieldProperty("qr_code").placeholder || "QR Code value"}
+                                                        disabled={isFieldReadOnly("qr_code")} />
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>SKU</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("sku") && (
+                                                <CustomFormField fieldname="sku" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="sku" style={{ order: getFieldOrder("sku", 11) }}>
+                                                    <label>{getFieldProperty("sku").label || "SKU"}{isFieldRequired("sku") && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.sku || ''}
                                                         onChange={e => handleChange("sku", e.target.value)}
-                                                        placeholder="Stock Keeping Unit" />
+                                                        placeholder={getFieldProperty("sku").placeholder || "Stock Keeping Unit"}
+                                                        disabled={isFieldReadOnly("sku")} />
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Tags / Keywords</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("tags") && (
+                                                <CustomFormField fieldname="tags" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="tags" style={{ order: getFieldOrder("tags", 12) }}>
+                                                    <label>{getFieldProperty("tags").label || "Tags / Keywords"}{isFieldRequired("tags") && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.tags || ''}
                                                         onChange={e => handleChange("tags", e.target.value)}
-                                                        placeholder="Comma separated tags" />
+                                                        placeholder={getFieldProperty("tags").placeholder || "Comma separated tags"}
+                                                        disabled={isFieldReadOnly("tags")} />
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Status</label>
-                                                    <select className="searchable-input" value={formData.status || "Active"} onChange={e => handleChange("status", e.target.value)}>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("status") && (
+                                                <CustomFormField fieldname="status" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="status" style={{ order: getFieldOrder("status", 13) }}>
+                                                    <label>{getFieldProperty("status").label || "Status"}{isFieldRequired("status") && <span className="required-star">*</span>}</label>
+                                                    <select className="searchable-input" value={formData.status || "Active"} onChange={e => handleChange("status", e.target.value)} disabled={isFieldReadOnly("status")}>
                                                         <option value="Active">Active</option>
                                                         <option value="Inactive">Inactive</option>
                                                         <option value="Discontinued">Discontinued</option>
                                                         <option value="Under Review">Under Review</option>
                                                     </select>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>End of Life</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("end_of_life") && (
+                                                <CustomFormField fieldname="end_of_life" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="end_of_life" style={{ order: getFieldOrder("end_of_life", 14) }}>
+                                                    <label>{getFieldProperty("end_of_life").label || "End of Life"}{isFieldRequired("end_of_life") && <span className="required-star">*</span>}</label>
                                                     <DateInput
                                                         value={formData.end_of_life || ''}
                                                         onChange={(val) => handleChange("end_of_life", val)}
-                                                        placeholder="Select end of life date"
+                                                        placeholder={getFieldProperty("end_of_life").placeholder || "Select end of life date"}
+                                                        disabled={isFieldReadOnly("end_of_life")}
                                                     />
                                                 </div>
+                                                </CustomFormField>
+                                                )}
+                                                {/* Custom Fields in Basic tab */}
+                                                {(getSectionCustomFields('basic') || []).map(cf => (
+                                                    <DynamicCustomField
+                                                        key={cf.fieldname}
+                                                        field={cf}
+                                                        value={getFieldValue(cf.fieldname)}
+                                                        onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                                        disabled={isFieldReadOnly(cf.fieldname)}
+                                                    />
+                                                ))}
                                             </div>
                                         </div>
 
@@ -4439,36 +4636,46 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </div>
                                             </div>
                                             <div className="two-col-grid">
-                                                <div className="form-group">
+                                                <CustomFormField fieldname="is_stock_item" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="is_stock_item">
                                                     <label className="checkbox-wrapper">
                                                         <input type="checkbox" checked={formData.is_stock_item} onChange={e => handleChange("is_stock_item", e.target.checked)} />
                                                         <span>Stock Item</span>
                                                     </label>
                                                 </div>
-                                                <div className="form-group">
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="is_service_item" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="is_service_item">
                                                     <label className="checkbox-wrapper">
                                                         <input type="checkbox" checked={formData.is_service_item} onChange={e => handleChange("is_service_item", e.target.checked)} />
                                                         <span>Service Item</span>
                                                     </label>
                                                 </div>
-                                                <div className="form-group">
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="is_asset_item" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="is_asset_item">
                                                     <label className="checkbox-wrapper">
                                                         <input type="checkbox" checked={formData.is_asset_item} onChange={e => handleChange("is_asset_item", e.target.checked)} />
                                                         <span>Asset Item</span>
                                                     </label>
                                                 </div>
-                                                <div className="form-group">
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="is_manufactured_item" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="is_manufactured_item">
                                                     <label className="checkbox-wrapper">
                                                         <input type="checkbox" checked={formData.is_manufactured_item} onChange={e => handleChange("is_manufactured_item", e.target.checked)} />
                                                         <span>Manufactured Item</span>
                                                     </label>
                                                 </div>
-                                                <div className="form-group">
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="is_subcontracted_item" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="is_subcontracted_item">
                                                     <label className="checkbox-wrapper">
                                                         <input type="checkbox" checked={formData.is_subcontracted_item} onChange={e => handleChange("is_subcontracted_item", e.target.checked)} />
                                                         <span>Subcontracted Item</span>
                                                     </label>
                                                 </div>
+                                                </CustomFormField>
                                             </div>
                                         </div>
 
@@ -4482,30 +4689,38 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </div>
                                             </div>
                                             <div className="two-col-grid">
-                                                <div className="form-group">
+                                                <CustomFormField fieldname="has_batch_no" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="has_batch_no">
                                                     <label className="checkbox-wrapper">
                                                         <input type="checkbox" checked={formData.has_batch_no} onChange={e => handleChange("has_batch_no", e.target.checked)} />
                                                         <span>Has Batch Number</span>
                                                     </label>
                                                 </div>
-                                                <div className="form-group">
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="has_serial_no" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="has_serial_no">
                                                     <label className="checkbox-wrapper">
                                                         <input type="checkbox" checked={formData.has_serial_no} onChange={e => handleChange("has_serial_no", e.target.checked)} />
                                                         <span>Has Serial Number</span>
                                                     </label>
                                                 </div>
-                                                <div className="form-group">
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="has_expiry_date" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="has_expiry_date">
                                                     <label className="checkbox-wrapper">
                                                         <input type="checkbox" checked={formData.has_expiry_date} onChange={e => handleChange("has_expiry_date", e.target.checked)} />
                                                         <span>Has Expiry Date</span>
                                                     </label>
                                                 </div>
-                                                <div className="form-group">
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="warranty_tracking" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="warranty_tracking">
                                                     <label className="checkbox-wrapper">
                                                         <input type="checkbox" checked={formData.warranty_tracking} onChange={e => handleChange("warranty_tracking", e.target.checked)} />
                                                         <span>Enable Warranty Tracking</span>
                                                     </label>
                                                 </div>
+                                                </CustomFormField>
                                             </div>
                                         </div>
 
@@ -4567,7 +4782,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </div>
                                             </div>
                                             <div className="two-col-grid">
-                                                <div className="form-group">
+                                                <CustomFormField fieldname="opening_stock" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="opening_stock">
                                                     <label>Opening Stock</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.opening_stock === 0 ? "" : formData.opening_stock}
@@ -4575,7 +4791,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         onBlur={() => handleNumberBlur("opening_stock")}
                                                         placeholder="0" step="any" />
                                                 </div>
-                                                <div className="form-group">
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="valuation_rate" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="valuation_rate">
                                                     <label>Valuation Rate</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.valuation_rate === 0 ? "" : formData.valuation_rate}
@@ -4583,7 +4801,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         onBlur={() => handleNumberBlur("valuation_rate")}
                                                         placeholder="0.00" step="any" />
                                                 </div>
-                                                <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="standard_selling_rate" section="basic" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="standard_selling_rate" style={{ gridColumn: 'span 2' }}>
                                                     <label>Standard Selling Rate</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.standard_selling_rate === 0 ? "" : formData.standard_selling_rate}
@@ -4591,6 +4811,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         onBlur={() => handleNumberBlur("standard_selling_rate")}
                                                         placeholder="0.00" step="any" />
                                                 </div>
+                                                </CustomFormField>
                                             </div>
                                         </div>
 
@@ -4657,12 +4878,20 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageUpload} />
                                             </div>
                                         </div>
-                                    </>
-                                )}
+                                    {renderCustomFieldsForSection("basic")}
+                                </div>
 
                                 {/* INVENTORY TAB */}
-                                {activeTab === "inventory" && (
-                                    <>
+                                <div
+                                    data-section="inventory"
+                                    data-section-label="Inventory"
+                                    data-section-columns="2"
+                                    style={{
+                                        display: activeTab === 'inventory' && (!itemCustom || !itemCustom.isSectionHidden('inventory')) ? 'block' : 'none',
+                                        order: itemCustom && typeof itemCustom.getSectionOrder === 'function' ? itemCustom.getSectionOrder('inventory', 2) : 2
+                                    }}
+                                >
+                                    
                                         {/* Card 1: Stock Control */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
@@ -4673,56 +4902,80 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </div>
                                             </div>
                                             <div className="two-col-grid">
-                                                <div className="form-group">
-                                                    <label>Stock UOM <span className="required-star">*</span></label>
+                                                <div id="slot-section-inventory" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                {!isFieldHidden("stock_uom_id") && (
+                                                <CustomFormField fieldname="stock_uom_id" section="inventory" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="stock_uom_id" style={{ order: getFieldOrder("stock_uom_id", 1) }}>
+                                                    <label>{getFieldProperty("stock_uom_id").label || "Stock UOM"} {(isFieldRequired("stock_uom_id") || true) && <span className="required-star">*</span>}</label>
                                                     <SearchableSelect
                                                         options={uoms}
                                                         value={getUomName(formData.stock_uom_id)}
                                                         onChange={(val) => handleChange("stock_uom_id", getUomId(val))}
-                                                        placeholder="Select stock UOM..."
+                                                        placeholder={getFieldProperty("stock_uom_id").placeholder || "Select stock UOM..."}
                                                         entityName="UOM"
                                                         onDropdownOpen={refreshUOMs}
                                                         onCreateNew={() => navigateAway('/uom/new', 'stock_uom')}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => handleNavigateToUom(formData.stock_uom_id)}
                                                         required={true}
+                                                        disabled={isFieldReadOnly("stock_uom_id")}
                                                     />
                                                     <div className="helper-text">Base unit for inventory valuation and stock management</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Valuation Method</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("valuation_method") && (
+                                                <CustomFormField fieldname="valuation_method" section="inventory" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="valuation_method" style={{ order: getFieldOrder("valuation_method", 2) }}>
+                                                    <label>{getFieldProperty("valuation_method").label || "Valuation Method"}{isFieldRequired("valuation_method") && <span className="required-star">*</span>}</label>
                                                     <select
                                                         className="searchable-input"
                                                         value={formData.valuation_method || "FIFO"}
                                                         onChange={e => handleChange("valuation_method", e.target.value)}
+                                                        disabled={isFieldReadOnly("valuation_method")}
                                                     >
                                                         <option value="FIFO">FIFO (First In, First Out)</option>
                                                         <option value="Moving Average">Moving Average</option>
                                                         <option value="LIFO">LIFO (Last In, First Out)</option>
                                                     </select>
                                                 </div>
-                                                <div className="form-group">
-
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("allow_negative_stock") && (
+                                                <CustomFormField fieldname="allow_negative_stock" section="inventory" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="allow_negative_stock" style={{ order: getFieldOrder("allow_negative_stock", 3) }}>
                                                     <label className="checkbox-wrapper">
                                                         <input type="checkbox" checked={formData.allow_negative_stock || false}
-                                                            onChange={e => handleChange("allow_negative_stock", e.target.checked)} />
-                                                        <span>Allow Negative Stock</span>
+                                                            onChange={e => handleChange("allow_negative_stock", e.target.checked)}
+                                                            disabled={isFieldReadOnly("allow_negative_stock")} />
+                                                        <span>{getFieldProperty("allow_negative_stock").label || "Allow Negative Stock"}</span>
                                                     </label>
                                                 </div>
-                                                <div className="form-group">
-
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("allow_fractional_qty") && (
+                                                <CustomFormField fieldname="allow_fractional_qty" section="inventory" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="allow_fractional_qty" style={{ order: getFieldOrder("allow_fractional_qty", 4) }}>
                                                     <label className="checkbox-wrapper">
-                                                        <input type="checkbox" checked={formData.allow_fractional_qty} onChange={e => handleChange("allow_fractional_qty", e.target.checked)} />
-                                                        <span>Allow Fractional Quantity</span>
+                                                        <input type="checkbox" checked={formData.allow_fractional_qty} onChange={e => handleChange("allow_fractional_qty", e.target.checked)}
+                                                            disabled={isFieldReadOnly("allow_fractional_qty")} />
+                                                        <span>{getFieldProperty("allow_fractional_qty").label || "Allow Fractional Quantity"}</span>
                                                     </label>
                                                     <div className="helper-text">Enable decimal quantities for this item</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Decimal Precision</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("decimal_precision") && (
+                                                <CustomFormField fieldname="decimal_precision" section="inventory" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="decimal_precision" style={{ order: getFieldOrder("decimal_precision", 5) }}>
+                                                    <label>{getFieldProperty("decimal_precision").label || "Decimal Precision"}{isFieldRequired("decimal_precision") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input" value={formData.decimal_precision || 2}
-                                                        onChange={(e) => handleChange("decimal_precision", parseInt(e.target.value) || 2)} min="0" max="6" />
+                                                        onChange={(e) => handleChange("decimal_precision", parseInt(e.target.value) || 2)} min="0" max="6"
+                                                        disabled={isFieldReadOnly("decimal_precision")} />
                                                     <div className="helper-text">Number of decimal places for quantity</div>
                                                 </div>
+                                                </CustomFormField>
+                                                )}
                                             </div>
                                         </div>
 
@@ -4736,58 +4989,98 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </div>
                                             </div>
                                             <div className="two-col-grid">
-                                                <div className="form-group">
-                                                    <label>Reorder Level</label>
+                                                {!isFieldHidden("reorder_level") && (
+                                                <CustomFormField fieldname="reorder_level" section="inventory" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="reorder_level" style={{ order: getFieldOrder("reorder_level", 6) }}>
+                                                    <label>{getFieldProperty("reorder_level").label || "Reorder Level"}{isFieldRequired("reorder_level") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.reorder_level === 0 ? "" : formData.reorder_level}
                                                         onChange={e => handleChange("reorder_level", e.target.value)}
                                                         onBlur={() => handleNumberBlur("reorder_level")}
-                                                        placeholder="0" step="any" />
+                                                        placeholder={getFieldProperty("reorder_level").placeholder || "0"} step="any"
+                                                        disabled={isFieldReadOnly("reorder_level")} />
                                                     <div className="helper-text">Trigger reorder when stock falls below this level</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Reorder Quantity</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("reorder_qty") && (
+                                                <CustomFormField fieldname="reorder_qty" section="inventory" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="reorder_qty" style={{ order: getFieldOrder("reorder_qty", 7) }}>
+                                                    <label>{getFieldProperty("reorder_qty").label || "Reorder Quantity"}{isFieldRequired("reorder_qty") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.reorder_qty === 0 ? "" : formData.reorder_qty}
                                                         onChange={e => handleChange("reorder_qty", e.target.value)}
                                                         onBlur={() => handleNumberBlur("reorder_qty")}
-                                                        placeholder="0" step="any" />
+                                                        placeholder={getFieldProperty("reorder_qty").placeholder || "0"} step="any"
+                                                        disabled={isFieldReadOnly("reorder_qty")} />
                                                     <div className="helper-text">Quantity to reorder when triggered</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Safety Stock</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("safety_stock") && (
+                                                <CustomFormField fieldname="safety_stock" section="inventory" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="safety_stock" style={{ order: getFieldOrder("safety_stock", 8) }}>
+                                                    <label>{getFieldProperty("safety_stock").label || "Safety Stock"}{isFieldRequired("safety_stock") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.safety_stock === 0 ? "" : formData.safety_stock}
                                                         onChange={e => handleChange("safety_stock", e.target.value)}
                                                         onBlur={() => handleNumberBlur("safety_stock")}
-                                                        placeholder="0" step="any" />
+                                                        placeholder={getFieldProperty("safety_stock").placeholder || "0"} step="any"
+                                                        disabled={isFieldReadOnly("safety_stock")} />
                                                     <div className="helper-text">Minimum buffer stock to maintain</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Lead Time (Days)</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("lead_time_days") && (
+                                                <CustomFormField fieldname="lead_time_days" section="inventory" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="lead_time_days" style={{ order: getFieldOrder("lead_time_days", 9) }}>
+                                                    <label>{getFieldProperty("lead_time_days").label || "Lead Time (Days)"}{isFieldRequired("lead_time_days") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.lead_time_days === 0 ? "" : formData.lead_time_days}
                                                         onChange={e => handleChange("lead_time_days", e.target.value)}
                                                         onBlur={() => handleNumberBlur("lead_time_days")}
-                                                        placeholder="0" />
+                                                        placeholder={getFieldProperty("lead_time_days").placeholder || "0"}
+                                                        disabled={isFieldReadOnly("lead_time_days")} />
                                                     <div className="helper-text">Average time to replenish stock</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Shelf Life (Days)</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("shelf_life_in_days") && !isFieldHidden("shelf_life") && (
+                                                <CustomFormField fieldname="shelf_life_in_days" section="inventory" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="shelf_life_in_days" style={{ order: getFieldOrder("shelf_life_in_days", 10) }}>
+                                                    <label>{getFieldProperty("shelf_life_in_days").label || "Shelf Life (Days)"}{isFieldRequired("shelf_life_in_days") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.shelf_life || ''}
                                                         onChange={e => handleChange("shelf_life", e.target.value)}
-                                                        placeholder="Days" />
+                                                        placeholder={getFieldProperty("shelf_life_in_days").placeholder || "Days"}
+                                                        disabled={isFieldReadOnly("shelf_life_in_days")} />
                                                     <div className="helper-text">Number of days item remains usable</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Warranty Days</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("warranty_days") && (
+                                                <CustomFormField fieldname="warranty_days" section="inventory" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="warranty_days" style={{ order: getFieldOrder("warranty_days", 11) }}>
+                                                    <label>{getFieldProperty("warranty_days").label || "Warranty Days"}{isFieldRequired("warranty_days") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.warranty_days || ''}
                                                         onChange={e => handleChange("warranty_days", e.target.value)}
-                                                        placeholder="Days" />
+                                                        placeholder={getFieldProperty("warranty_days").placeholder || "Days"}
+                                                        disabled={isFieldReadOnly("warranty_days")} />
                                                     <div className="helper-text">Default warranty period in days</div>
                                                 </div>
+                                                </CustomFormField>
+                                                )}
+                                                {/* Custom Fields in Inventory tab */}
+                                                {(getSectionCustomFields('inventory') || []).map(cf => (
+                                                    <DynamicCustomField
+                                                        key={cf.fieldname}
+                                                        field={cf}
+                                                        value={getFieldValue(cf.fieldname)}
+                                                        onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                                        disabled={isFieldReadOnly(cf.fieldname)}
+                                                    />
+                                                ))}
                                             </div>
                                         </div>
 
@@ -4995,12 +5288,22 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 emptyMessage="No auto reorder rules added yet."
                                             />
                                         </div>
-                                    </>
-                                )}
+                                    {renderCustomFieldsForSection("inventory")}
+                                </div>
 
 
-                                {/* VARIANTS TAB */}
-                                {activeTab === "variants" && (
+                                {/* VARIANTS TAB - Only rendered if has_variants is true */}
+                                {Boolean(formData.has_variants) && (
+                                <div
+                                    data-section="variants"
+                                    data-section-label="Variants"
+                                    data-section-columns="2"
+                                    style={{
+                                        display: activeTab === 'variants' && (!itemCustom || !itemCustom.isSectionHidden('variants')) ? 'block' : 'none',
+                                        order: itemCustom && typeof itemCustom.getSectionOrder === 'function' ? itemCustom.getSectionOrder('variants', 3) : 3
+                                    }}
+                                >
+                                    
                                     <>
                                         {/* Card 1: Variant Settings */}
                                         <div className="form-section-card">
@@ -5012,7 +5315,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </div>
                                             </div>
                                             <div className="two-col-grid">
-                                                <div className="form-group">
+                                                <div id="slot-section-variants" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                <CustomFormField fieldname="variant_based_on" section="variants" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="variant_based_on">
                                                     <label>Variant Based On</label>
                                                     <select
                                                         className="searchable-input"
@@ -5023,10 +5328,12 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         <option value="Manufacturer">Manufacturer</option>
                                                     </select>
                                                 </div>
+                                                </CustomFormField>
 
                                                 {/* Only show Manufacturer field if "Manufacturer" is selected */}
                                                 {formData.variant_based_on === "Manufacturer" && (
-                                                    <div className="form-group">
+                                                    <CustomFormField fieldname="manufacturer" section="variants" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="manufacturer">
                                                         <label>Manufacturer</label>
                                                         <input
                                                             type="text"
@@ -5037,6 +5344,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         />
                                                         <div className="helper-text">Variants will be generated based on this manufacturer.</div>
                                                     </div>
+                                                </CustomFormField>
                                                 )}
                                             </div>
                                         </div>
@@ -5075,11 +5383,21 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                             </div>
                                         )}
                                     </>
+                                    {renderCustomFieldsForSection("variants")}
+                                </div>
                                 )}
 
                                 {/* PURCHASING TAB */}
-                                {activeTab === "purchasing" && (
-                                    <>
+                                <div
+                                    data-section="purchasing"
+                                    data-section-label="Purchasing"
+                                    data-section-columns="2"
+                                    style={{
+                                        display: activeTab === 'purchasing' && (!itemCustom || !itemCustom.isSectionHidden('purchasing')) ? 'block' : 'none',
+                                        order: itemCustom && typeof itemCustom.getSectionOrder === 'function' ? itemCustom.getSectionOrder('purchasing', 4) : 4
+                                    }}
+                                >
+                                    
                                         {/* Card 1: Purchasing Settings */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
@@ -5090,28 +5408,36 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </div>
                                             </div>
                                             <div className="two-col-grid">
-                                                <div className="form-group">
-                                                    <label>Purchase UOM</label>
+                                                <div id="slot-section-purchasing" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                {!isFieldHidden("purchase_uom_id") && (
+                                                <CustomFormField fieldname="purchase_uom_id" section="purchasing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="purchase_uom_id" style={{ order: getFieldOrder("purchase_uom_id", 1) }}>
+                                                    <label>{getFieldProperty("purchase_uom_id").label || "Purchase UOM"} {isFieldRequired("purchase_uom_id") && <span className="required-star">*</span>}</label>
                                                     <SearchableSelect
                                                         options={uoms}
                                                         value={getUomName(formData.purchase_uom_id)}
                                                         onChange={(val) => handleChange("purchase_uom_id", getUomId(val))}
-                                                        placeholder="Select purchase UOM..."
+                                                        placeholder={getFieldProperty("purchase_uom_id").placeholder || "Select purchase UOM..."}
                                                         entityName="UOM"
                                                         onDropdownOpen={refreshUOMs}
                                                         onCreateNew={() => navigateAway('/uom/new', 'purchase_uom')}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => handleNavigateToUom(formData.purchase_uom_id)}
+                                                        disabled={isFieldReadOnly("purchase_uom_id")}
                                                     />
                                                     <div className="helper-text">Default UOM for purchasing this item</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Preferred Supplier</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("preferred_supplier") && (
+                                                <CustomFormField fieldname="preferred_supplier" section="purchasing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="preferred_supplier" style={{ order: getFieldOrder("preferred_supplier", 2) }}>
+                                                    <label>{getFieldProperty("preferred_supplier").label || "Preferred Supplier"} {isFieldRequired("preferred_supplier") && <span className="required-star">*</span>}</label>
                                                     <SearchableSelect
                                                         options={suppliers}
                                                         value={formData.preferred_supplier || ""}
                                                         onChange={(val) => handleChange("preferred_supplier", val)}
-                                                        placeholder="Select preferred supplier..."
+                                                        placeholder={getFieldProperty("preferred_supplier").placeholder || "Select preferred supplier..."}
                                                         entityName="Supplier"
                                                         onCreateNew={() => handleNavigateToCreateSupplier()}
                                                         canNavigate={true}
@@ -5119,63 +5445,97 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                             const found = suppliersData.find(s => s.supplier_name === formData.preferred_supplier);
                                                             if (found?.id) navigateAway(`/suppliers/${found.id}`);
                                                         }}
+                                                        disabled={isFieldReadOnly("preferred_supplier")}
                                                     />
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Minimum Order Qty</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("min_order_qty") && (
+                                                <CustomFormField fieldname="min_order_qty" section="purchasing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="min_order_qty" style={{ order: getFieldOrder("min_order_qty", 3) }}>
+                                                    <label>{getFieldProperty("min_order_qty").label || "Minimum Order Qty"} {isFieldRequired("min_order_qty") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.min_order_qty === 0 ? "" : formData.min_order_qty}
                                                         onChange={e => handleChange("min_order_qty", e.target.value)}
                                                         onBlur={() => handleNumberBlur("min_order_qty")}
-                                                        placeholder="0" step="any" />
+                                                        placeholder={getFieldProperty("min_order_qty").placeholder || "0"} step="any"
+                                                        disabled={isFieldReadOnly("min_order_qty")} />
                                                     <div className="helper-text">Minimum quantity that can be ordered</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Maximum Order Qty</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("max_order_qty") && (
+                                                <CustomFormField fieldname="max_order_qty" section="purchasing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="max_order_qty" style={{ order: getFieldOrder("max_order_qty", 4) }}>
+                                                    <label>{getFieldProperty("max_order_qty").label || "Maximum Order Qty"} {isFieldRequired("max_order_qty") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.max_order_qty === 0 ? "" : formData.max_order_qty}
                                                         onChange={e => handleChange("max_order_qty", e.target.value)}
                                                         onBlur={() => handleNumberBlur("max_order_qty")}
-                                                        placeholder="0" step="any" />
+                                                        placeholder={getFieldProperty("max_order_qty").placeholder || "0"} step="any"
+                                                        disabled={isFieldReadOnly("max_order_qty")} />
                                                     <div className="helper-text">Maximum quantity that can be ordered</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Purchase Lead Time (Days)</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("purchase_lead_time") && (
+                                                <CustomFormField fieldname="purchase_lead_time" section="purchasing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="purchase_lead_time" style={{ order: getFieldOrder("purchase_lead_time", 5) }}>
+                                                    <label>{getFieldProperty("purchase_lead_time").label || "Purchase Lead Time (Days)"} {isFieldRequired("purchase_lead_time") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.purchase_lead_time === 0 ? "" : formData.purchase_lead_time}
                                                         onChange={e => handleChange("purchase_lead_time", e.target.value)}
                                                         onBlur={() => handleNumberBlur("purchase_lead_time")}
-                                                        placeholder="0" />
+                                                        placeholder={getFieldProperty("purchase_lead_time").placeholder || "0"}
+                                                        disabled={isFieldReadOnly("purchase_lead_time")} />
                                                     <div className="helper-text">Average time to receive purchase orders</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Last Purchase Rate</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("last_purchase_rate") && (
+                                                <CustomFormField fieldname="last_purchase_rate" section="purchasing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="last_purchase_rate" style={{ order: getFieldOrder("last_purchase_rate", 6) }}>
+                                                    <label>{getFieldProperty("last_purchase_rate").label || "Last Purchase Rate"} {isFieldRequired("last_purchase_rate") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.last_purchase_rate === 0 ? "" : formData.last_purchase_rate}
                                                         onChange={e => handleChange("last_purchase_rate", e.target.value)}
                                                         onBlur={() => handleNumberBlur("last_purchase_rate")}
-                                                        placeholder="0.00" step="any" />
+                                                        placeholder={getFieldProperty("last_purchase_rate").placeholder || "0.00"} step="any"
+                                                        disabled={isFieldReadOnly("last_purchase_rate")} />
                                                     <div className="helper-text">Most recent purchase price</div>
                                                 </div>
-                                                <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                                                </CustomFormField>
+                                                )}
+                                                <CustomFormField fieldname="allow_purchase" section="purchasing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="allow_purchase" style={{ gridColumn: 'span 2' }}>
                                                     <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
+                                                        {!isFieldHidden("allow_purchase") && (
                                                         <label className="checkbox-wrapper">
                                                             <input type="checkbox" checked={formData.allow_purchase !== false}
-                                                                onChange={e => handleChange("allow_purchase", e.target.checked)} />
-                                                            <span>Allow Purchase</span>
+                                                                onChange={e => handleChange("allow_purchase", e.target.checked)}
+                                                                disabled={isFieldReadOnly("allow_purchase")} />
+                                                            <span>{getFieldProperty("allow_purchase").label || "Allow Purchase"}</span>
                                                         </label>
+                                                        )}
+                                                        {!isFieldHidden("is_customer_provided_item") && (
                                                         <label className="checkbox-wrapper">
                                                             <input type="checkbox" checked={formData.is_customer_provided_item || false}
-                                                                onChange={e => handleChange("is_customer_provided_item", e.target.checked)} />
-                                                            <span>Customer Provided Item</span>
+                                                                onChange={e => handleChange("is_customer_provided_item", e.target.checked)}
+                                                                disabled={isFieldReadOnly("is_customer_provided_item")} />
+                                                            <span>{getFieldProperty("is_customer_provided_item").label || "Customer Provided Item"}</span>
                                                         </label>
+                                                        )}
+                                                        {!isFieldHidden("delivered_by_supplier") && (
                                                         <label className="checkbox-wrapper">
                                                             <input type="checkbox" checked={formData.delivered_by_supplier || false}
-                                                                onChange={e => handleChange("delivered_by_supplier", e.target.checked)} />
-                                                            <span>Delivered by Supplier</span>
+                                                                onChange={e => handleChange("delivered_by_supplier", e.target.checked)}
+                                                                disabled={isFieldReadOnly("delivered_by_supplier")} />
+                                                            <span>{getFieldProperty("delivered_by_supplier").label || "Delivered by Supplier"}</span>
                                                         </label>
+                                                        )}
                                                     </div>
                                                 </div>
+                                                </CustomFormField>
                                             </div>
                                         </div>
 
@@ -5229,28 +5589,48 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </div>
                                             </div>
                                             <div className="two-col-grid">
-                                                <div className="form-group">
-                                                    <label>Country of Origin</label>
-
-                                                    {/* REPLACED TEXT INPUT WITH SEARCHABLE SELECT */}
+                                                {!isFieldHidden("country_of_origin") && (
+                                                <CustomFormField fieldname="country_of_origin" section="purchasing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="country_of_origin" style={{ order: getFieldOrder("country_of_origin", 10) }}>
+                                                    <label>{getFieldProperty("country_of_origin").label || "Country of Origin"}{isFieldRequired("country_of_origin") && <span className="required-star">*</span>}</label>
                                                     <SearchableSelect
                                                         options={countries}
                                                         value={formData.country_of_origin || ''}
                                                         onChange={(val) => handleChange("country_of_origin", val)}
-                                                        placeholder="Search country..."
+                                                        placeholder={getFieldProperty("country_of_origin").placeholder || "Search country..."}
                                                         entityName="Country"
+                                                        disabled={isFieldReadOnly("country_of_origin")}
                                                     />
                                                     <div className="helper-text">Country where the item is manufactured</div>
                                                 </div>
-
+                                                </CustomFormField>
+                                                )}
+                                                {/* Custom Fields in Purchasing */}
+                                                {(getSectionCustomFields('purchasing') || []).map(cf => (
+                                                    <DynamicCustomField
+                                                        key={cf.fieldname}
+                                                        field={cf}
+                                                        value={getFieldValue(cf.fieldname)}
+                                                        onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                                        disabled={isFieldReadOnly(cf.fieldname)}
+                                                    />
+                                                ))}
                                             </div>
                                         </div>
-                                    </>
-                                )}
+                                    {renderCustomFieldsForSection("purchasing")}
+                                </div>
 
                                 {/* SALES TAB */}
-                                {activeTab === "sales" && (
-                                    <>
+                                <div
+                                    data-section="sales"
+                                    data-section-label="Sales"
+                                    data-section-columns="2"
+                                    style={{
+                                        display: activeTab === 'sales' && (!itemCustom || !itemCustom.isSectionHidden('sales')) ? 'block' : 'none',
+                                        order: itemCustom && typeof itemCustom.getSectionOrder === 'function' ? itemCustom.getSectionOrder('sales', 5) : 5
+                                    }}
+                                >
+                                    
                                         {/* Card 1: Sales Settings */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
@@ -5261,62 +5641,101 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </div>
                                             </div>
                                             <div className="two-col-grid">
-                                                <div className="form-group">
-                                                    <label>Sales UOM</label>
+                                                <div id="slot-section-sales" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                {!isFieldHidden("sales_uom_id") && (
+                                                <CustomFormField fieldname="sales_uom_id" section="sales" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="sales_uom_id" style={{ order: getFieldOrder("sales_uom_id", 1) }}>
+                                                    <label>{getFieldProperty("sales_uom_id").label || "Sales UOM"} {isFieldRequired("sales_uom_id") && <span className="required-star">*</span>}</label>
                                                     <SearchableSelect
                                                         options={uoms}
                                                         value={getUomName(formData.sales_uom_id)}
                                                         onChange={(val) => handleChange("sales_uom_id", getUomId(val))}
-                                                        placeholder="Select sales UOM..."
+                                                        placeholder={getFieldProperty("sales_uom_id").placeholder || "Select sales UOM..."}
                                                         entityName="UOM"
                                                         onDropdownOpen={refreshUOMs}
                                                         onCreateNew={() => navigateAway('/uom/new', 'sales_uom')}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => handleNavigateToUom(formData.sales_uom_id)}
+                                                        disabled={isFieldReadOnly("sales_uom_id")}
                                                     />
                                                     <div className="helper-text">Default UOM for selling this item</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Selling Price</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("selling_price") && (
+                                                <CustomFormField fieldname="selling_price" section="sales" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="selling_price" style={{ order: getFieldOrder("selling_price", 2) }}>
+                                                    <label>{getFieldProperty("selling_price").label || "Selling Price"} {isFieldRequired("selling_price") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.selling_price === 0 ? "" : formData.selling_price}
                                                         onChange={e => handleChange("selling_price", e.target.value)}
                                                         onBlur={() => handleNumberBlur("selling_price")}
-                                                        placeholder="0.00" step="any" />
+                                                        placeholder={getFieldProperty("selling_price").placeholder || "0.00"} step="any"
+                                                        disabled={isFieldReadOnly("selling_price")} />
                                                     <div className="helper-text">Default selling price</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Minimum Selling Price</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("min_selling_price") && (
+                                                <CustomFormField fieldname="min_selling_price" section="sales" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="min_selling_price" style={{ order: getFieldOrder("min_selling_price", 3) }}>
+                                                    <label>{getFieldProperty("min_selling_price").label || "Minimum Selling Price"} {isFieldRequired("min_selling_price") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.min_selling_price === 0 ? "" : formData.min_selling_price}
                                                         onChange={e => handleChange("min_selling_price", e.target.value)}
                                                         onBlur={() => handleNumberBlur("min_selling_price")}
-                                                        placeholder="0.00" step="any" />
+                                                        placeholder={getFieldProperty("min_selling_price").placeholder || "0.00"} step="any"
+                                                        disabled={isFieldReadOnly("min_selling_price")} />
                                                     <div className="helper-text">Minimum allowed selling price</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Maximum Discount (%)</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("max_discount") && (
+                                                <CustomFormField fieldname="max_discount" section="sales" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="max_discount" style={{ order: getFieldOrder("max_discount", 4) }}>
+                                                    <label>{getFieldProperty("max_discount").label || "Maximum Discount (%)"} {isFieldRequired("max_discount") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.max_discount === 0 ? "" : formData.max_discount}
                                                         onChange={e => handleChange("max_discount", e.target.value)}
                                                         onBlur={() => handleNumberBlur("max_discount")}
-                                                        placeholder="0" step="any" />
+                                                        placeholder={getFieldProperty("max_discount").placeholder || "0"}
+                                                        disabled={isFieldReadOnly("max_discount")} />
                                                     <div className="helper-text">Maximum discount percentage allowed</div>
                                                 </div>
-                                                <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                                                </CustomFormField>
+                                                )}
+                                                <CustomFormField fieldname="allow_sales" section="sales" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="allow_sales" style={{ gridColumn: 'span 2' }}>
                                                     <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
+                                                        {!isFieldHidden("allow_sales") && (
                                                         <label className="checkbox-wrapper">
                                                             <input type="checkbox" checked={formData.allow_sales !== false}
-                                                                onChange={e => handleChange("allow_sales", e.target.checked)} />
-                                                            <span>Allow Sales</span>
+                                                                onChange={e => handleChange("allow_sales", e.target.checked)}
+                                                                disabled={isFieldReadOnly("allow_sales")} />
+                                                            <span>{getFieldProperty("allow_sales").label || "Allow Sales"}</span>
                                                         </label>
+                                                        )}
+                                                        {!isFieldHidden("grant_commission") && (
                                                         <label className="checkbox-wrapper">
                                                             <input type="checkbox" checked={formData.grant_commission || false}
-                                                                onChange={e => handleChange("grant_commission", e.target.checked)} />
-                                                            <span>Grant Commission</span>
+                                                                onChange={e => handleChange("grant_commission", e.target.checked)}
+                                                                disabled={isFieldReadOnly("grant_commission")} />
+                                                            <span>{getFieldProperty("grant_commission").label || "Grant Commission"}</span>
                                                         </label>
+                                                        )}
                                                     </div>
                                                 </div>
+                                                </CustomFormField>
+                                                {/* Custom Fields in Sales */}
+                                                {(getSectionCustomFields('sales') || []).map(cf => (
+                                                    <DynamicCustomField
+                                                        key={cf.fieldname}
+                                                        field={cf}
+                                                        value={getFieldValue(cf.fieldname)}
+                                                        onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                                        disabled={isFieldReadOnly(cf.fieldname)}
+                                                    />
+                                                ))}
                                             </div>
                                         </div>
 
@@ -5362,12 +5781,20 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 emptyMessage="No customer items added yet."
                                             />
                                         </div>
-                                    </>
-                                )}
+                                    {renderCustomFieldsForSection("sales")}
+                                </div>
 
                                 {/* PRICING TAB */}
-                                {activeTab === "pricing" && (
-                                    <>
+                                <div
+                                    data-section="pricing"
+                                    data-section-label="Pricing"
+                                    data-section-columns="2"
+                                    style={{
+                                        display: activeTab === 'pricing' && (!itemCustom || !itemCustom.isSectionHidden('pricing')) ? 'block' : 'none',
+                                        order: itemCustom && typeof itemCustom.getSectionOrder === 'function' ? itemCustom.getSectionOrder('pricing', 6) : 6
+                                    }}
+                                >
+                                    
                                         {/* Card 1: Price Management */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
@@ -5378,44 +5805,67 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </div>
                                             </div>
                                             <div className="two-col-grid">
-                                                <div className="form-group">
-                                                    <label>Purchase Price</label>
+                                                <div id="slot-section-pricing" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                {!isFieldHidden("purchase_price") && (
+                                                <CustomFormField fieldname="purchase_price" section="pricing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="purchase_price" style={{ order: getFieldOrder("purchase_price", 1) }}>
+                                                    <label>{getFieldProperty("purchase_price").label || "Purchase Price"} {isFieldRequired("purchase_price") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.purchase_price === 0 ? "" : formData.purchase_price}
                                                         onChange={e => handleChange("purchase_price", e.target.value)}
                                                         onBlur={() => handleNumberBlur("purchase_price")}
-                                                        placeholder="0.00" step="any" />
+                                                        placeholder={getFieldProperty("purchase_price").placeholder || "0.00"} step="any"
+                                                        disabled={isFieldReadOnly("purchase_price")} />
                                                     <div className="helper-text">Cost price for purchases</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Wholesale Price</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("wholesale_price") && (
+                                                <CustomFormField fieldname="wholesale_price" section="pricing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="wholesale_price" style={{ order: getFieldOrder("wholesale_price", 2) }}>
+                                                    <label>{getFieldProperty("wholesale_price").label || "Wholesale Price"} {isFieldRequired("wholesale_price") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.wholesale_price === 0 ? "" : formData.wholesale_price}
                                                         onChange={e => handleChange("wholesale_price", e.target.value)}
                                                         onBlur={() => handleNumberBlur("wholesale_price")}
-                                                        placeholder="0.00" step="any" />
+                                                        placeholder={getFieldProperty("wholesale_price").placeholder || "0.00"} step="any"
+                                                        disabled={isFieldReadOnly("wholesale_price")} />
                                                     <div className="helper-text">Price for wholesale customers</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Retail Price</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("retail_price") && (
+                                                <CustomFormField fieldname="retail_price" section="pricing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="retail_price" style={{ order: getFieldOrder("retail_price", 3) }}>
+                                                    <label>{getFieldProperty("retail_price").label || "Retail Price"} {isFieldRequired("retail_price") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.retail_price === 0 ? "" : formData.retail_price}
                                                         onChange={e => handleChange("retail_price", e.target.value)}
                                                         onBlur={() => handleNumberBlur("retail_price")}
-                                                        placeholder="0.00" step="any" />
+                                                        placeholder={getFieldProperty("retail_price").placeholder || "0.00"} step="any"
+                                                        disabled={isFieldReadOnly("retail_price")} />
                                                     <div className="helper-text">Recommended retail price</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Distributor Price</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("distributor_price") && (
+                                                <CustomFormField fieldname="distributor_price" section="pricing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="distributor_price" style={{ order: getFieldOrder("distributor_price", 4) }}>
+                                                    <label>{getFieldProperty("distributor_price").label || "Distributor Price"} {isFieldRequired("distributor_price") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input"
                                                         value={formData.distributor_price === 0 ? "" : formData.distributor_price}
                                                         onChange={e => handleChange("distributor_price", e.target.value)}
                                                         onBlur={() => handleNumberBlur("distributor_price")}
-                                                        placeholder="0.00" step="any" />
+                                                        placeholder={getFieldProperty("distributor_price").placeholder || "0.00"} step="any"
+                                                        disabled={isFieldReadOnly("distributor_price")} />
                                                     <div className="helper-text">Price for distributors</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Currency</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("currency") && (
+                                                <CustomFormField fieldname="currency" section="pricing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="currency" style={{ order: getFieldOrder("currency", 5) }}>
+                                                    <label>{getFieldProperty("currency").label || "Currency"} {isFieldRequired("currency") && <span className="required-star">*</span>}</label>
                                                     <SearchableSelect
                                                         options={masterCurrencies}
                                                         value={currencySearchQuery}
@@ -5423,12 +5873,25 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                             setFormData(prev => ({ ...prev, currency: val }));
                                                             setCurrencySearchQuery(val);
                                                         }}
-                                                        placeholder="Search currencies..."
+                                                        placeholder={getFieldProperty("currency").placeholder || "Search currencies..."}
                                                         entityName="Currency"
                                                         required={false}
+                                                        disabled={isFieldReadOnly("currency")}
                                                     />
                                                     <div className="helper-text">Default currency for pricing</div>
                                                 </div>
+                                                </CustomFormField>
+                                                )}
+                                                {/* Custom Fields in Pricing */}
+                                                {(getSectionCustomFields('pricing') || []).map(cf => (
+                                                    <DynamicCustomField
+                                                        key={cf.fieldname}
+                                                        field={cf}
+                                                        value={getFieldValue(cf.fieldname)}
+                                                        onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                                        disabled={isFieldReadOnly(cf.fieldname)}
+                                                    />
+                                                ))}
                                             </div>
                                         </div>
 
@@ -5465,12 +5928,20 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 emptyMessage="No price lists added yet."
                                             />
                                         </div>
-                                    </>
-                                )}
+                                    {renderCustomFieldsForSection("pricing")}
+                                </div>
 
                                 {/* TAX TAB */}
-                                {activeTab === "tax" && (
-                                    <>
+                                <div
+                                    data-section="tax"
+                                    data-section-label="Tax"
+                                    data-section-columns="2"
+                                    style={{
+                                        display: activeTab === 'tax' && (!itemCustom || !itemCustom.isSectionHidden('tax')) ? 'block' : 'none',
+                                        order: itemCustom && typeof itemCustom.getSectionOrder === 'function' ? itemCustom.getSectionOrder('tax', 7) : 7
+                                    }}
+                                >
+                                    
                                         {/* Card 1: Tax Configuration */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
@@ -5481,37 +5952,79 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </div>
                                             </div>
                                             <div className="two-col-grid">
-                                                <SearchableSelect
-                                                    options={taxCategories}
-                                                    value={getTaxCategoryName(formData.tax_category)}
-                                                    onChange={(val) => handleChange("tax_category", getTaxCategoryId(val))}
-                                                    placeholder="Select tax category..."
-                                                    entityName="Tax Category"
-                                                    onCreateNew={() => navigateAway('/create-tax-category', 'tax_category')}
-                                                    canNavigate={true}
-                                                    onNavigateToDetail={() => handleNavigateToTaxCategory(formData.tax_category)}
-                                                    label="Tax Category"
-                                                />
-                                                <div className="form-group">
-                                                    <label>GST Rate (%)</label>
+                                                <div id="slot-section-tax" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                {!isFieldHidden("tax_category") && (
+                                                <CustomFormField fieldname="tax_category" section="tax" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="tax_category" style={{ order: getFieldOrder("tax_category", 1) }}>
+                                                    <label>{getFieldProperty("tax_category").label || "Tax Category"}{isFieldRequired("tax_category") && <span className="required-star">*</span>}</label>
+                                                    <SearchableSelect
+                                                        options={taxCategories}
+                                                        value={getTaxCategoryName(formData.tax_category)}
+                                                        onChange={(val) => handleChange("tax_category", getTaxCategoryId(val))}
+                                                        placeholder={getFieldProperty("tax_category").placeholder || "Select tax category..."}
+                                                        entityName="Tax Category"
+                                                        onCreateNew={() => navigateAway('/create-tax-category', 'tax_category')}
+                                                        canNavigate={true}
+                                                        onNavigateToDetail={() => handleNavigateToTaxCategory(formData.tax_category)}
+                                                        disabled={isFieldReadOnly("tax_category")}
+                                                    />
+                                                </div>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("gst_rate") && (
+                                                <CustomFormField fieldname="gst_rate" section="tax" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="gst_rate" style={{ order: getFieldOrder("gst_rate", 2) }}>
+                                                    <label>{getFieldProperty("gst_rate").label || "GST Rate (%)"}{isFieldRequired("gst_rate") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input" value={formData.gst_rate === 0 ? "" : formData.gst_rate}
-                                                        onChange={e => handleChange("gst_rate", e.target.value)} onBlur={() => handleNumberBlur("gst_rate")} placeholder="0" step="any" />
+                                                        onChange={e => handleChange("gst_rate", e.target.value)} onBlur={() => handleNumberBlur("gst_rate")}
+                                                        placeholder={getFieldProperty("gst_rate").placeholder || "0"} step="any"
+                                                        disabled={isFieldReadOnly("gst_rate")} />
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>CGST (%)</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("cgst") && (
+                                                <CustomFormField fieldname="cgst" section="tax" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="cgst" style={{ order: getFieldOrder("cgst", 3) }}>
+                                                    <label>{getFieldProperty("cgst").label || "CGST (%)"}{isFieldRequired("cgst") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input" value={formData.cgst === 0 ? "" : formData.cgst}
-                                                        onChange={e => handleChange("cgst", e.target.value)} onBlur={() => handleNumberBlur("cgst")} placeholder="0" step="any" />
+                                                        onChange={e => handleChange("cgst", e.target.value)} onBlur={() => handleNumberBlur("cgst")}
+                                                        placeholder={getFieldProperty("cgst").placeholder || "0"} step="any"
+                                                        disabled={isFieldReadOnly("cgst")} />
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>SGST (%)</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("sgst") && (
+                                                <CustomFormField fieldname="sgst" section="tax" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="sgst" style={{ order: getFieldOrder("sgst", 4) }}>
+                                                    <label>{getFieldProperty("sgst").label || "SGST (%)"}{isFieldRequired("sgst") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input" value={formData.sgst === 0 ? "" : formData.sgst}
-                                                        onChange={e => handleChange("sgst", e.target.value)} onBlur={() => handleNumberBlur("sgst")} placeholder="0" step="any" />
+                                                        onChange={e => handleChange("sgst", e.target.value)} onBlur={() => handleNumberBlur("sgst")}
+                                                        placeholder={getFieldProperty("sgst").placeholder || "0"} step="any"
+                                                        disabled={isFieldReadOnly("sgst")} />
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>IGST (%)</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("igst") && (
+                                                <CustomFormField fieldname="igst" section="tax" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="igst" style={{ order: getFieldOrder("igst", 5) }}>
+                                                    <label>{getFieldProperty("igst").label || "IGST (%)"}{isFieldRequired("igst") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input" value={formData.igst === 0 ? "" : formData.igst}
-                                                        onChange={e => handleChange("igst", e.target.value)} onBlur={() => handleNumberBlur("igst")} placeholder="0" step="any" />
+                                                        onChange={e => handleChange("igst", e.target.value)} onBlur={() => handleNumberBlur("igst")}
+                                                        placeholder={getFieldProperty("igst").placeholder || "0"} step="any"
+                                                        disabled={isFieldReadOnly("igst")} />
                                                 </div>
+                                                </CustomFormField>
+                                                )}
+                                                {/* Custom Fields in Tax */}
+                                                {(getSectionCustomFields('tax') || []).map(cf => (
+                                                    <DynamicCustomField
+                                                        key={cf.fieldname}
+                                                        field={cf}
+                                                        value={getFieldValue(cf.fieldname)}
+                                                        onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                                        disabled={isFieldReadOnly(cf.fieldname)}
+                                                    />
+                                                ))}
                                             </div>
                                         </div>
 
@@ -5546,12 +6059,20 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 emptyMessage="No tax mappings added yet."
                                             />
                                         </div>
-                                    </>
-                                )}
+                                    {renderCustomFieldsForSection("tax")}
+                                </div>
 
                                 {/* MANUFACTURING TAB */}
-                                {activeTab === "manufacturing" && (
-                                    <>
+                                <div
+                                    data-section="manufacturing"
+                                    data-section-label="Manufacturing"
+                                    data-section-columns="2"
+                                    style={{
+                                        display: activeTab === 'manufacturing' && (!itemCustom || !itemCustom.isSectionHidden('manufacturing')) ? 'block' : 'none',
+                                        order: itemCustom && typeof itemCustom.getSectionOrder === 'function' ? itemCustom.getSectionOrder('manufacturing', 8) : 8
+                                    }}
+                                >
+                                    
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
                                                 <div className="section-number">01</div>
@@ -5561,74 +6082,137 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </div>
                                             </div>
                                             <div className="two-col-grid">
-                                                <div className="form-group">
-                                                    <label>Default BOM</label>
+                                                <div id="slot-section-manufacturing" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                {!isFieldHidden("default_bom") && (
+                                                <CustomFormField fieldname="default_bom" section="manufacturing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="default_bom" style={{ order: getFieldOrder("default_bom", 1) }}>
+                                                    <label>{getFieldProperty("default_bom").label || "Default BOM"}{isFieldRequired("default_bom") && <span className="required-star">*</span>}</label>
                                                     <input type="text" className="searchable-input" value={formData.default_bom || ''}
-                                                        onChange={e => handleChange("default_bom", e.target.value)} placeholder="Select Bill of Materials" />
+                                                        onChange={e => handleChange("default_bom", e.target.value)}
+                                                        placeholder={getFieldProperty("default_bom").placeholder || "Select Bill of Materials"}
+                                                        disabled={isFieldReadOnly("default_bom")} />
                                                     <div className="helper-text">Default Bill of Materials for manufacturing</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Routing</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("routing") && (
+                                                <CustomFormField fieldname="routing" section="manufacturing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="routing" style={{ order: getFieldOrder("routing", 2) }}>
+                                                    <label>{getFieldProperty("routing").label || "Routing"}{isFieldRequired("routing") && <span className="required-star">*</span>}</label>
                                                     <input type="text" className="searchable-input" value={formData.routing || ''}
-                                                        onChange={e => handleChange("routing", e.target.value)} placeholder="Production Routing" />
+                                                        onChange={e => handleChange("routing", e.target.value)}
+                                                        placeholder={getFieldProperty("routing").placeholder || "Production Routing"}
+                                                        disabled={isFieldReadOnly("routing")} />
                                                     <div className="helper-text">Production routing/process flow</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Production UOM</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("production_uom_id") && (
+                                                <CustomFormField fieldname="production_uom_id" section="manufacturing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="production_uom_id" style={{ order: getFieldOrder("production_uom_id", 3) }}>
+                                                    <label>{getFieldProperty("production_uom_id").label || "Production UOM"}{isFieldRequired("production_uom_id") && <span className="required-star">*</span>}</label>
                                                     <SearchableSelect
                                                         options={uoms}
                                                         value={getUomName(formData.production_uom_id)}
                                                         onChange={(val) => handleChange("production_uom_id", getUomId(val))}
-                                                        placeholder="Select production UOM..."
+                                                        placeholder={getFieldProperty("production_uom_id").placeholder || "Select production UOM..."}
                                                         entityName="UOM"
                                                         onDropdownOpen={refreshUOMs}
                                                         onCreateNew={() => navigateAway('/uom/new', 'production_uom')}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => handleNavigateToUom(formData.production_uom_id)}
+                                                        disabled={isFieldReadOnly("production_uom_id")}
                                                     />
                                                     <div className="helper-text">UOM used in manufacturing processes</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Scrap Percentage (%)</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("scrap_percentage") && (
+                                                <CustomFormField fieldname="scrap_percentage" section="manufacturing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="scrap_percentage" style={{ order: getFieldOrder("scrap_percentage", 4) }}>
+                                                    <label>{getFieldProperty("scrap_percentage").label || "Scrap Percentage (%)"}{isFieldRequired("scrap_percentage") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input" value={formData.scrap_percentage === 0 ? "" : formData.scrap_percentage}
-                                                        onChange={e => handleChange("scrap_percentage", e.target.value)} onBlur={() => handleNumberBlur("scrap_percentage")} placeholder="0" step="any" />
+                                                        onChange={e => handleChange("scrap_percentage", e.target.value)} onBlur={() => handleNumberBlur("scrap_percentage")}
+                                                        placeholder={getFieldProperty("scrap_percentage").placeholder || "0"} step="any"
+                                                        disabled={isFieldReadOnly("scrap_percentage")} />
                                                     <div className="helper-text">Expected scrap/waste during manufacturing</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Yield Percentage (%)</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("yield_percentage") && (
+                                                <CustomFormField fieldname="yield_percentage" section="manufacturing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="yield_percentage" style={{ order: getFieldOrder("yield_percentage", 5) }}>
+                                                    <label>{getFieldProperty("yield_percentage").label || "Yield Percentage (%)"}{isFieldRequired("yield_percentage") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input" value={formData.yield_percentage === 0 ? "" : formData.yield_percentage}
-                                                        onChange={e => handleChange("yield_percentage", e.target.value)} onBlur={() => handleNumberBlur("yield_percentage")} placeholder="0" step="any" />
+                                                        onChange={e => handleChange("yield_percentage", e.target.value)} onBlur={() => handleNumberBlur("yield_percentage")}
+                                                        placeholder={getFieldProperty("yield_percentage").placeholder || "0"} step="any"
+                                                        disabled={isFieldReadOnly("yield_percentage")} />
                                                     <div className="helper-text">Expected yield from manufacturing process</div>
                                                 </div>
-                                                <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                                                </CustomFormField>
+                                                )}
+                                                <CustomFormField fieldname="make_to_stock" section="manufacturing" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="make_to_stock" style={{ gridColumn: 'span 2' }}>
                                                     <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
+                                                        {!isFieldHidden("make_to_stock") && (
                                                         <label className="checkbox-wrapper">
-                                                            <input type="checkbox" checked={formData.make_to_stock} onChange={e => handleChange("make_to_stock", e.target.checked)} />
-                                                            <span>Make to Stock</span>
+                                                            <input type="checkbox" checked={formData.make_to_stock} onChange={e => handleChange("make_to_stock", e.target.checked)}
+                                                                disabled={isFieldReadOnly("make_to_stock")} />
+                                                            <span>{getFieldProperty("make_to_stock").label || "Make to Stock"}</span>
                                                         </label>
+                                                        )}
+                                                        {!isFieldHidden("make_to_order") && (
                                                         <label className="checkbox-wrapper">
-                                                            <input type="checkbox" checked={formData.make_to_order} onChange={e => handleChange("make_to_order", e.target.checked)} />
-                                                            <span>Make to Order</span>
+                                                            <input type="checkbox" checked={formData.make_to_order} onChange={e => handleChange("make_to_order", e.target.checked)}
+                                                                disabled={isFieldReadOnly("make_to_order")} />
+                                                            <span>{getFieldProperty("make_to_order").label || "Make to Order"}</span>
                                                         </label>
+                                                        )}
+                                                        {!isFieldHidden("include_item_in_manufacturing") && (
                                                         <label className="checkbox-wrapper">
                                                             <input type="checkbox" checked={formData.include_item_in_manufacturing !== false}
-                                                                onChange={e => handleChange("include_item_in_manufacturing", e.target.checked)} />
-                                                            <span>Include Item In Manufacturing</span>
+                                                                onChange={e => handleChange("include_item_in_manufacturing", e.target.checked)}
+                                                                disabled={isFieldReadOnly("include_item_in_manufacturing")} />
+                                                            <span>{getFieldProperty("include_item_in_manufacturing").label || "Include Item In Manufacturing"}</span>
                                                         </label>
+                                                        )}
+                                                        {!isFieldHidden("supply_raw_materials_for_purchase") && (
                                                         <label className="checkbox-wrapper">
                                                             <input type="checkbox" checked={formData.supply_raw_materials_for_purchase || false}
-                                                                onChange={e => handleChange("supply_raw_materials_for_purchase", e.target.checked)} />
-                                                            <span>Supply Raw Materials for Purchase</span>
+                                                                onChange={e => handleChange("supply_raw_materials_for_purchase", e.target.checked)}
+                                                                disabled={isFieldReadOnly("supply_raw_materials_for_purchase")} />
+                                                            <span>{getFieldProperty("supply_raw_materials_for_purchase").label || "Supply Raw Materials for Purchase"}</span>
                                                         </label>
+                                                        )}
                                                     </div>
                                                 </div>
+                                                </CustomFormField>
+                                                {/* Custom Fields in Manufacturing */}
+                                                {(getSectionCustomFields('manufacturing') || []).map(cf => (
+                                                    <DynamicCustomField
+                                                        key={cf.fieldname}
+                                                        field={cf}
+                                                        value={getFieldValue(cf.fieldname)}
+                                                        onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                                        disabled={isFieldReadOnly(cf.fieldname)}
+                                                    />
+                                                ))}
                                             </div>
                                         </div>
-                                    </>
-                                )}
+                                    {renderCustomFieldsForSection("manufacturing")}
+                                </div>
 
                                 {/* QUALITY TAB */}
-                                {activeTab === "quality" && (
+                                <div
+                                    data-section="quality"
+                                    data-section-label="Quality"
+                                    data-section-columns="2"
+                                    style={{
+                                        display: activeTab === 'quality' && (!itemCustom || !itemCustom.isSectionHidden('quality')) ? 'block' : 'none',
+                                        order: itemCustom && typeof itemCustom.getSectionOrder === 'function' ? itemCustom.getSectionOrder('quality', 9) : 9
+                                    }}
+                                >
+                                    
                                     <div className="form-section-card">
                                         <div className="section-title-wrapper">
                                             <div className="section-number">01</div>
@@ -5638,37 +6222,72 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                             </div>
                                         </div>
                                         <div className="two-col-grid">
-                                            <div className="form-group">
+                                                <div id="slot-section-quality" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                            {!isFieldHidden("quality_inspection_required") && (
+                                            <CustomFormField fieldname="quality_inspection_required" section="quality" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="quality_inspection_required" style={{ order: getFieldOrder("quality_inspection_required", 1) }}>
                                                 <label className="checkbox-wrapper">
                                                     <input type="checkbox" checked={formData.quality_inspection_required || false}
-                                                        onChange={e => handleChange("quality_inspection_required", e.target.checked)} />
-                                                    <span>Quality Inspection Required</span>
+                                                        onChange={e => handleChange("quality_inspection_required", e.target.checked)}
+                                                        disabled={isFieldReadOnly("quality_inspection_required")} />
+                                                    <span>{getFieldProperty("quality_inspection_required").label || "Quality Inspection Required"}</span>
                                                 </label>
                                                 <div className="helper-text">Enable quality inspection for this item</div>
                                             </div>
-                                            <div className="form-group">
+                                                </CustomFormField>
+                                            )}
+                                            {!isFieldHidden("incoming_inspection") && (
+                                            <CustomFormField fieldname="incoming_inspection" section="quality" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="incoming_inspection" style={{ order: getFieldOrder("incoming_inspection", 2) }}>
                                                 <label className="checkbox-wrapper">
                                                     <input type="checkbox" checked={formData.incoming_inspection || false}
-                                                        onChange={e => handleChange("incoming_inspection", e.target.checked)} />
-                                                    <span>Incoming Inspection</span>
+                                                        onChange={e => handleChange("incoming_inspection", e.target.checked)}
+                                                        disabled={isFieldReadOnly("incoming_inspection")} />
+                                                    <span>{getFieldProperty("incoming_inspection").label || "Incoming Inspection"}</span>
                                                 </label>
                                                 <div className="helper-text">Inspect items when received</div>
                                             </div>
-                                            <div className="form-group">
+                                                </CustomFormField>
+                                            )}
+                                            {!isFieldHidden("outgoing_inspection") && (
+                                            <CustomFormField fieldname="outgoing_inspection" section="quality" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="outgoing_inspection" style={{ order: getFieldOrder("outgoing_inspection", 3) }}>
                                                 <label className="checkbox-wrapper">
                                                     <input type="checkbox" checked={formData.outgoing_inspection || false}
-                                                        onChange={e => handleChange("outgoing_inspection", e.target.checked)} />
-                                                    <span>Outgoing Inspection</span>
+                                                        onChange={e => handleChange("outgoing_inspection", e.target.checked)}
+                                                        disabled={isFieldReadOnly("outgoing_inspection")} />
+                                                    <span>{getFieldProperty("outgoing_inspection").label || "Outgoing Inspection"}</span>
                                                 </label>
                                                 <div className="helper-text">Inspect items before dispatch</div>
                                             </div>
+                                                </CustomFormField>
+                                            )}
+                                            {/* Custom Fields in Quality */}
+                                            {(getSectionCustomFields('quality') || []).map(cf => (
+                                                <DynamicCustomField
+                                                    key={cf.fieldname}
+                                                    field={cf}
+                                                    value={getFieldValue(cf.fieldname)}
+                                                    onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                                    disabled={isFieldReadOnly(cf.fieldname)}
+                                                />
+                                            ))}
                                         </div>
                                     </div>
-                                )}
+                                    {renderCustomFieldsForSection("quality")}
+                                </div>
 
                                 {/* ACCOUNTING TAB */}
-                                {activeTab === "accounting" && (
-                                    <>
+                                <div
+                                    data-section="accounting"
+                                    data-section-label="Accounting"
+                                    data-section-columns="2"
+                                    style={{
+                                        display: activeTab === 'accounting' && (!itemCustom || !itemCustom.isSectionHidden('accounting')) ? 'block' : 'none',
+                                        order: itemCustom && typeof itemCustom.getSectionOrder === 'function' ? itemCustom.getSectionOrder('accounting', 10) : 10
+                                    }}
+                                >
+                                    
                                         {/* Card 1: Deferred Accounting */}
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
@@ -5679,16 +6298,22 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </div>
                                             </div>
                                             <div className="checkbox-grid">
+                                                {!isFieldHidden("enable_deferred_expense") && (
                                                 <label className="checkbox-wrapper">
                                                     <input type="checkbox" checked={formData.enable_deferred_expense || false}
-                                                        onChange={e => handleChange("enable_deferred_expense", e.target.checked)} />
-                                                    <span>Deferred Expense</span>
+                                                        onChange={e => handleChange("enable_deferred_expense", e.target.checked)}
+                                                        disabled={isFieldReadOnly("enable_deferred_expense")} />
+                                                    <span>{getFieldProperty("enable_deferred_expense").label || "Deferred Expense"}</span>
                                                 </label>
+                                                )}
+                                                {!isFieldHidden("enable_deferred_revenue") && (
                                                 <label className="checkbox-wrapper">
                                                     <input type="checkbox" checked={formData.enable_deferred_revenue || false}
-                                                        onChange={e => handleChange("enable_deferred_revenue", e.target.checked)} />
-                                                    <span>Deferred Revenue</span>
+                                                        onChange={e => handleChange("enable_deferred_revenue", e.target.checked)}
+                                                        disabled={isFieldReadOnly("enable_deferred_revenue")} />
+                                                    <span>{getFieldProperty("enable_deferred_revenue").label || "Deferred Revenue"}</span>
                                                 </label>
+                                                )}
                                             </div>
                                         </div>
 
@@ -5702,52 +6327,94 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </div>
                                             </div>
                                             <div className="two-col-grid">
-                                                <SearchableSelect
-                                                    options={accounts}
-                                                    value={formData.income_account || ""}
-                                                    onChange={(val) => handleChange("income_account", val)}
-                                                    placeholder="Select income account..."
-                                                    entityName="Account"
-                                                    onCreateNew={() => navigateAway('/accounts/new', 'income_account')}
-                                                    label="Income Account"
-                                                />
-                                                <SearchableSelect
-                                                    options={accounts}
-                                                    value={formData.expense_account || ""}
-                                                    onChange={(val) => handleChange("expense_account", val)}
-                                                    placeholder="Select expense account..."
-                                                    entityName="Account"
-                                                    onCreateNew={() => navigateAway('/accounts/new', 'expense_account')}
-                                                    label="Expense Account"
-                                                />
-                                                <SearchableSelect
-                                                    options={accounts}
-                                                    value={formData.inventory_account || ""}
-                                                    onChange={(val) => handleChange("inventory_account", val)}
-                                                    placeholder="Select inventory account..."
-                                                    entityName="Account"
-                                                    onCreateNew={() => navigateAway('/accounts/new', 'inventory_account')}
-                                                    label="Inventory Account"
-                                                />
-                                                {/* Replace the existing text input for Cost Center */}
-                                                <div className="form-group">
-                                                    <label>Cost Center</label>
+                                                <div id="slot-section-accounting" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                {!isFieldHidden("income_account") && (
+                                                <CustomFormField fieldname="income_account" section="accounting" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="income_account" style={{ order: getFieldOrder("income_account", 1) }}>
+                                                    <label>{getFieldProperty("income_account").label || "Income Account"}{isFieldRequired("income_account") && <span className="required-star">*</span>}</label>
+                                                    <SearchableSelect
+                                                        options={accounts}
+                                                        value={formData.income_account || ""}
+                                                        onChange={(val) => handleChange("income_account", val)}
+                                                        placeholder={getFieldProperty("income_account").placeholder || "Select income account..."}
+                                                        entityName="Account"
+                                                        onCreateNew={() => navigateAway('/accounts/new', 'income_account')}
+                                                        disabled={isFieldReadOnly("income_account")}
+                                                    />
+                                                </div>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("expense_account") && (
+                                                <CustomFormField fieldname="expense_account" section="accounting" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="expense_account" style={{ order: getFieldOrder("expense_account", 2) }}>
+                                                    <label>{getFieldProperty("expense_account").label || "Expense Account"}{isFieldRequired("expense_account") && <span className="required-star">*</span>}</label>
+                                                    <SearchableSelect
+                                                        options={accounts}
+                                                        value={formData.expense_account || ""}
+                                                        onChange={(val) => handleChange("expense_account", val)}
+                                                        placeholder={getFieldProperty("expense_account").placeholder || "Select expense account..."}
+                                                        entityName="Account"
+                                                        onCreateNew={() => navigateAway('/accounts/new', 'expense_account')}
+                                                        disabled={isFieldReadOnly("expense_account")}
+                                                    />
+                                                </div>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("inventory_account") && (
+                                                <CustomFormField fieldname="inventory_account" section="accounting" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="inventory_account" style={{ order: getFieldOrder("inventory_account", 3) }}>
+                                                    <label>{getFieldProperty("inventory_account").label || "Inventory Account"}{isFieldRequired("inventory_account") && <span className="required-star">*</span>}</label>
+                                                    <SearchableSelect
+                                                        options={accounts}
+                                                        value={formData.inventory_account || ""}
+                                                        onChange={(val) => handleChange("inventory_account", val)}
+                                                        placeholder={getFieldProperty("inventory_account").placeholder || "Select inventory account..."}
+                                                        entityName="Account"
+                                                        onCreateNew={() => navigateAway('/accounts/new', 'inventory_account')}
+                                                        disabled={isFieldReadOnly("inventory_account")}
+                                                    />
+                                                </div>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("cost_center") && (
+                                                <CustomFormField fieldname="cost_center" section="accounting" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="cost_center" style={{ order: getFieldOrder("cost_center", 4) }}>
+                                                    <label>{getFieldProperty("cost_center").label || "Cost Center"}{isFieldRequired("cost_center") && <span className="required-star">*</span>}</label>
                                                     <SearchableSelect
                                                         options={costCenters}
                                                         value={formData.cost_center || ''}
                                                         onChange={(val) => handleChange("cost_center", val)}
-                                                        placeholder="Select cost center..."
+                                                        placeholder={getFieldProperty("cost_center").placeholder || "Select cost center..."}
                                                         entityName="Cost Center"
                                                         onCreateNew={handleNavigateToCreateCostCenter}
+                                                        disabled={isFieldReadOnly("cost_center")}
                                                     />
                                                     <div className="helper-text">Default cost center for accounting</div>
                                                 </div>
-                                                <div className="form-group">
-                                                    <label>Standard Cost</label>
+                                                </CustomFormField>
+                                                )}
+                                                {!isFieldHidden("standard_cost") && (
+                                                <CustomFormField fieldname="standard_cost" section="accounting" customization={itemCustom} showLabel={false}>
+                                                <div className="form-group" data-fieldname="standard_cost" style={{ order: getFieldOrder("standard_cost", 5) }}>
+                                                    <label>{getFieldProperty("standard_cost").label || "Standard Cost"}{isFieldRequired("standard_cost") && <span className="required-star">*</span>}</label>
                                                     <input type="number" className="searchable-input" value={formData.standard_cost === 0 ? "" : formData.standard_cost}
-                                                        onChange={e => handleChange("standard_cost", e.target.value)} onBlur={() => handleNumberBlur("standard_cost")} placeholder="0.00" step="any" />
+                                                        onChange={e => handleChange("standard_cost", e.target.value)} onBlur={() => handleNumberBlur("standard_cost")}
+                                                        placeholder={getFieldProperty("standard_cost").placeholder || "0.00"} step="any"
+                                                        disabled={isFieldReadOnly("standard_cost")} />
                                                     <div className="helper-text">Standard cost for inventory valuation</div>
                                                 </div>
+                                                </CustomFormField>
+                                                )}
+                                                {/* Custom Fields in Accounting */}
+                                                {(getSectionCustomFields('accounting') || []).map(cf => (
+                                                    <DynamicCustomField
+                                                        key={cf.fieldname}
+                                                        field={cf}
+                                                        value={getFieldValue(cf.fieldname)}
+                                                        onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                                        disabled={isFieldReadOnly(cf.fieldname)}
+                                                    />
+                                                ))}
                                             </div>
                                         </div>
 
@@ -5804,8 +6471,62 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 emptyMessage="No company defaults added yet."
                                             />
                                         </div>
-                                    </>
-                                )}
+                                    {renderCustomFieldsForSection("accounting")}
+                                </div>
+
+                                {/* USER-DEFINED CUSTOM SECTIONS */}
+                                {(itemCustom?.getCustomSections ? itemCustom.getCustomSections() : [])
+                                    .filter(sec => !TABS.some(t => t.id === sec.key || t.label === sec.label) && sec.key !== 'variants')
+                                    .map((sec, sIdx) => {
+                                    const isActive = activeTab === sec.key || activeTab === `custom-sec-${sec.key}` || activeTab === sec.id;
+                                    const isHidden = itemCustom.isSectionHidden(sec.key) || itemCustom.isSectionHidden(sec.label) || sec.hidden;
+                                    const secCustomFields = Array.from(new Set([
+                                        ...(itemCustom.getSectionCustomFields(sec.key) || []),
+                                        ...(sec.label ? (itemCustom.getSectionCustomFields(sec.label) || []) : [])
+                                    ].map(f => f.fieldname))).map(fn => {
+                                        return (itemCustom.getSectionCustomFields(sec.key).find(f => f.fieldname === fn) ||
+                                                itemCustom.getSectionCustomFields(sec.label).find(f => f.fieldname === fn));
+                                    }).filter(Boolean);
+
+                                    return (
+                                        <div
+                                            key={sec.key || `custom-sec-${sIdx}`}
+                                            data-section={sec.key}
+                                            data-section-label={sec.label || sec.title || `Custom Section ${sIdx + 1}`}
+                                            data-section-columns={sec.columns || 2}
+                                            style={{
+                                                display: isActive && !isHidden ? 'block' : 'none',
+                                                order: itemCustom && typeof itemCustom.getSectionOrder === 'function' ? itemCustom.getSectionOrder(sec.key, 11 + sIdx) : (11 + sIdx)
+                                            }}
+                                        >
+                                            <div className="form-section-card">
+                                                <div className="section-title-wrapper">
+                                                    <div className="section-number">{(11 + sIdx).toString().padStart(2, '0')}</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">{sec.label || `Custom Section ${sIdx + 1}`}</h3>
+                                                        <p className="clp-section-desc">{sec.desc || 'Custom section configured for Item'}</p>
+                                                    </div>
+                                                </div>
+                                                <div className="two-col-grid">
+                                                    <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                    <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                    {sec.label && <div id={`slot-section-${toSnake(sec.label)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>}
+                                                    <div id={`slot-section-custom-sec-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                    {secCustomFields.map(cf => (
+                                                        <div key={cf.fieldname} className="form-group" data-fieldname={cf.fieldname}>
+                                                            <DynamicCustomField
+                                                                field={cf}
+                                                                value={getFieldValue(cf.fieldname)}
+                                                                onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                                                disabled={isFieldReadOnly(cf.fieldname)}
+                                                            />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
                             </form>
                         </div>
                     </div>
@@ -6556,6 +7277,19 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     )}
                 </div>
             </div>
+
+            {/* Customize Form Modal */}
+            <CustomizeFormModal
+                isOpen={showCustomizeModal}
+                onClose={() => setShowCustomizeModal(false)}
+                doctype="ItemMaster"
+                defaultSections={discoveredSections}
+                onSave={() => {
+                    if (itemCustom && typeof itemCustom.refresh === 'function') {
+                        itemCustom.refresh();
+                    }
+                }}
+            />
         </>
     );
 }

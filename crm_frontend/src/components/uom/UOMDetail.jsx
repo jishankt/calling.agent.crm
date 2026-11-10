@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
@@ -22,10 +22,16 @@ import {
   RefreshCw,
   Plus,
   Save,
-  X
+  X,
+  MoreVertical,
+  Settings
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import ItemUOMConversion from "./ItemUOMConversion";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 // SearchableSelect component (same as before)
 function SearchableSelect({
@@ -236,6 +242,119 @@ export default function UOMDetail() {
   const [conversionResult, setConversionResult] = useState(null);
   const [conversionError, setConversionError] = useState("");
 
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState(null);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef(null);
+
+  const uomCustom = useDocTypeCustomization("UOM", {
+    form: editData,
+    setForm: setEditData,
+    custom_fields: editData.custom_fields,
+  });
+
+  useEffect(() => {
+    const handleMenuClickOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleMenuClickOutside);
+    return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+  }, []);
+
+  const handleOpenCustomize = () => {
+    try {
+      const formEl = document.querySelector(".scroll-area") || document.body;
+      if (formEl) {
+        const layout = discoverFormLayoutFromDOM(formEl, "UOM");
+        const sections = Array.isArray(layout) ? layout : (layout?.sections || []);
+        if (sections.length) {
+          setDiscoveredSections(sections);
+        }
+      }
+    } catch (e) {
+      console.warn("DOM layout discovery failed:", e);
+    }
+    setShowCustomizeModal(true);
+  };
+
+  const handleCustomFieldChange = (fieldname, value) => {
+    setEditData(prev => ({
+      ...prev,
+      custom_fields: {
+        ...(prev.custom_fields || {}),
+        [fieldname]: value
+      }
+    }));
+    setIsDirty(true);
+  };
+
+  const renderCustomFieldsForSection = (sectionKey) => {
+    const fields = uomCustom?.getSectionCustomFields?.(sectionKey) || [];
+    if (!fields.length) return null;
+    return fields.map(cf => (
+      <div key={cf.fieldname} data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
+        <div style={{ fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
+          {cf.label || cf.fieldname}
+          {cf.required && <span style={{ color: '#ef4444' }}> *</span>}
+        </div>
+        {isEditing ? (
+          <DynamicCustomField
+            field={cf}
+            value={editData?.custom_fields?.[cf.fieldname]}
+            onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+            disabled={Boolean(cf.read_only)}
+          />
+        ) : (
+          <div style={{ fontSize: '14px', fontWeight: '600', color: '#1e293b' }}>
+            {editData?.custom_fields?.[cf.fieldname] !== undefined && editData?.custom_fields?.[cf.fieldname] !== null && editData?.custom_fields?.[cf.fieldname] !== ''
+              ? String(editData.custom_fields[cf.fieldname])
+              : '—'}
+          </div>
+        )}
+      </div>
+    ));
+  };
+
+  const renderCustomSection = (sec) => {
+    if (!sec || sec.hidden) return null;
+    const customFields = (sec.fields || []).filter(f => f.is_custom || f.isCustom);
+    if (customFields.length === 0) return null;
+
+    return (
+      <div key={sec.key || sec._uid} style={{ background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '24px', marginBottom: '24px' }} data-section={sec.key || sec._uid} data-custom-section="true">
+        <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#0f172a', margin: '0 0 16px 0' }}>
+          {sec.label || 'Custom Section'}
+        </h3>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '20px' }}>
+          {customFields.map((cf) => (
+            <div key={cf.fieldname} data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
+              <div style={{ fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
+                {cf.label || cf.fieldname}
+                {cf.required && <span style={{ color: '#ef4444' }}> *</span>}
+              </div>
+              {isEditing ? (
+                <DynamicCustomField
+                  field={cf}
+                  value={editData?.custom_fields?.[cf.fieldname]}
+                  onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                  disabled={Boolean(cf.read_only)}
+                />
+              ) : (
+                <div style={{ fontSize: '14px', fontWeight: '600', color: '#1e293b' }}>
+                  {editData?.custom_fields?.[cf.fieldname] !== undefined && editData?.custom_fields?.[cf.fieldname] !== null && editData?.custom_fields?.[cf.fieldname] !== ''
+                    ? String(editData.custom_fields[cf.fieldname])
+                    : '—'}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
   const fetchData = async () => {
@@ -262,6 +381,7 @@ export default function UOMDetail() {
           allow_fraction: data.allow_fraction !== undefined ? data.allow_fraction : true,
           decimal_precision: data.decimal_precision || 2,
           packaging_level: data.packaging_level || 0,
+          custom_fields: data.custom_fields || {}
         });
       }
 
@@ -299,6 +419,13 @@ export default function UOMDetail() {
   const handleSave = async () => {
     setSaving(true);
     try {
+      const customValErr = uomCustom?.validateRequiredFields?.();
+      if (customValErr) {
+        alert(customValErr);
+        setSaving(false);
+        return;
+      }
+
       const payload = {
         uom_name: editData.uom_name,
         uom_short_name: editData.uom_short_name,
@@ -314,6 +441,7 @@ export default function UOMDetail() {
         allow_fraction: editData.allow_fraction,
         decimal_precision: editData.decimal_precision,
         packaging_level: editData.packaging_level,
+        custom_fields: editData.custom_fields || {}
       };
 
       const res = await fetch(`${API_BASE_URL}/uom/${id}`, {
@@ -359,6 +487,7 @@ export default function UOMDetail() {
       allow_fraction: uom.allow_fraction !== undefined ? uom.allow_fraction : true,
       decimal_precision: uom.decimal_precision || 2,
       packaging_level: uom.packaging_level || 0,
+      custom_fields: uom.custom_fields || {}
     });
   };
 
@@ -681,6 +810,69 @@ export default function UOMDetail() {
               </button>
             </>
           )}
+          <div style={{ position: "relative" }} ref={moreMenuRef}>
+            <button
+              type="button"
+              style={{
+                padding: "10px",
+                border: "1px solid #e2e8f0",
+                borderRadius: "10px",
+                background: "white",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "#64748b"
+              }}
+              onClick={() => setIsMoreMenuOpen(prev => !prev)}
+              title="More Options"
+            >
+              <MoreVertical size={18} />
+            </button>
+            {isMoreMenuOpen && (
+              <div
+                style={{
+                  position: "absolute",
+                  right: 0,
+                  top: "100%",
+                  marginTop: "4px",
+                  background: "#fff",
+                  border: "1px solid #e5e7eb",
+                  borderRadius: "8px",
+                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
+                  zIndex: 50,
+                  minWidth: "160px",
+                  overflow: "hidden"
+                }}
+              >
+                <button
+                  type="button"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    width: "100%",
+                    padding: "10px 14px",
+                    border: "none",
+                    background: "none",
+                    cursor: "pointer",
+                    fontSize: "13px",
+                    color: "#374151",
+                    textAlign: "left"
+                  }}
+                  onClick={() => {
+                    setIsMoreMenuOpen(false);
+                    handleOpenCustomize();
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
+                  onMouseLeave={e => e.currentTarget.style.background = "none"}
+                >
+                  <Settings size={14} />
+                  <span>Customize Form</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -724,13 +916,18 @@ export default function UOMDetail() {
           {/* Main Content */}
           <div>
             {/* Basic Information */}
-            <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '24px', marginBottom: '24px' }}>
+            {uomCustom?.isSectionVisible("basic_info") && (
+            <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '24px', marginBottom: '24px' }} data-section="basic_info">
               <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#0f172a', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Tag size={18} /> Basic Information
+                <Tag size={18} /> {uomCustom?.getSectionLabel("basic_info", "Basic Information")}
               </h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '20px' }}>
-                <div>
-                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>UOM Name</div>
+                {!uomCustom?.isFieldHidden("uom_name") && (
+                <div data-fieldname="uom_name" data-fieldtype="Data" data-original-label="UOM Name">
+                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
+                    {uomCustom?.getFieldLabel("uom_name", "UOM Name")}
+                    {uomCustom?.isFieldRequired("uom_name") !== false && <span style={{ color: '#ef4444' }}> *</span>}
+                  </div>
                   {isEditing ? (
                     <input
                       type="text"
@@ -749,8 +946,13 @@ export default function UOMDetail() {
                     <div style={{ fontSize: '14px', fontWeight: '600', color: '#1e293b' }}>{uom.uom_name}</div>
                   )}
                 </div>
-                <div>
-                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>Short Name</div>
+                )}
+                {!uomCustom?.isFieldHidden("uom_short_name") && (
+                <div data-fieldname="uom_short_name" data-fieldtype="Data" data-original-label="Short Name">
+                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
+                    {uomCustom?.getFieldLabel("uom_short_name", "Short Name")}
+                    {uomCustom?.isFieldRequired("uom_short_name") && <span style={{ color: '#ef4444' }}> *</span>}
+                  </div>
                   {isEditing ? (
                     <input
                       type="text"
@@ -769,8 +971,13 @@ export default function UOMDetail() {
                     <div style={{ fontSize: '14px', fontWeight: '600', color: '#1e293b' }}>{uom.uom_short_name || '—'}</div>
                   )}
                 </div>
-                <div>
-                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>UOM Code</div>
+                )}
+                {!uomCustom?.isFieldHidden("uom_code") && (
+                <div data-fieldname="uom_code" data-fieldtype="Data" data-original-label="UOM Code">
+                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
+                    {uomCustom?.getFieldLabel("uom_code", "UOM Code")}
+                    {uomCustom?.isFieldRequired("uom_code") && <span style={{ color: '#ef4444' }}> *</span>}
+                  </div>
                   {isEditing ? (
                     <input
                       type="text"
@@ -789,8 +996,13 @@ export default function UOMDetail() {
                     <div style={{ fontSize: '14px', fontWeight: '600', color: '#1e293b' }}>{uom.uom_code || '—'}</div>
                   )}
                 </div>
-                <div>
-                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>UOM Type</div>
+                )}
+                {!uomCustom?.isFieldHidden("uom_type") && (
+                <div data-fieldname="uom_type" data-fieldtype="Select" data-original-label="UOM Type">
+                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
+                    {uomCustom?.getFieldLabel("uom_type", "UOM Type")}
+                    {uomCustom?.isFieldRequired("uom_type") && <span style={{ color: '#ef4444' }}> *</span>}
+                  </div>
                   {isEditing ? (
                     <select
                       value={editData.uom_type}
@@ -823,8 +1035,13 @@ export default function UOMDetail() {
                     </div>
                   )}
                 </div>
-                <div style={{ gridColumn: 'span 2' }}>
-                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>Description</div>
+                )}
+                {!uomCustom?.isFieldHidden("description") && (
+                <div style={{ gridColumn: 'span 2' }} data-fieldname="description" data-fieldtype="Text" data-original-label="Description">
+                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
+                    {uomCustom?.getFieldLabel("description", "Description")}
+                    {uomCustom?.isFieldRequired("description") && <span style={{ color: '#ef4444' }}> *</span>}
+                  </div>
                   {isEditing ? (
                     <textarea
                       value={editData.description}
@@ -844,76 +1061,94 @@ export default function UOMDetail() {
                     <div style={{ fontSize: '14px', color: '#64748b' }}>{uom.description || 'No description'}</div>
                   )}
                 </div>
+                )}
+                {renderCustomFieldsForSection("basic_info")}
               </div>
             </div>
+            )}
 
             {/* Classifications */}
-            <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '24px', marginBottom: '24px' }}>
+            {uomCustom?.isSectionVisible("roles") && (
+            <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '24px', marginBottom: '24px' }} data-section="roles">
               <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#0f172a', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Package size={18} /> Classifications
+                <Package size={18} /> {uomCustom?.getSectionLabel("roles", "Roles & Classifications")}
               </h3>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                 {isEditing ? (
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#475569' }}>
+                    {!uomCustom?.isFieldHidden("is_inventory_uom") && (
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#475569' }} data-fieldname="is_inventory_uom" data-fieldtype="Check" data-original-label="Inventory UOM">
                       <input
                         type="checkbox"
                         checked={editData.is_inventory_uom}
                         onChange={e => handleEditChange('is_inventory_uom', e.target.checked)}
-                      /> Inventory UOM
+                      /> {uomCustom?.getFieldLabel("is_inventory_uom", "Inventory UOM")}
                     </label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#475569' }}>
+                    )}
+                    {!uomCustom?.isFieldHidden("is_packaging_uom") && (
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#475569' }} data-fieldname="is_packaging_uom" data-fieldtype="Check" data-original-label="Packaging UOM">
                       <input
                         type="checkbox"
                         checked={editData.is_packaging_uom}
                         onChange={e => handleEditChange('is_packaging_uom', e.target.checked)}
-                      /> Packaging UOM
+                      /> {uomCustom?.getFieldLabel("is_packaging_uom", "Packaging UOM")}
                     </label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#475569' }}>
+                    )}
+                    {!uomCustom?.isFieldHidden("is_weight_uom") && (
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#475569' }} data-fieldname="is_weight_uom" data-fieldtype="Check" data-original-label="Weight UOM">
                       <input
                         type="checkbox"
                         checked={editData.is_weight_uom}
                         onChange={e => handleEditChange('is_weight_uom', e.target.checked)}
-                      /> Weight UOM
+                      /> {uomCustom?.getFieldLabel("is_weight_uom", "Weight UOM")}
                     </label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#475569' }}>
+                    )}
+                    {!uomCustom?.isFieldHidden("is_volume_uom") && (
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#475569' }} data-fieldname="is_volume_uom" data-fieldtype="Check" data-original-label="Volume UOM">
                       <input
                         type="checkbox"
                         checked={editData.is_volume_uom}
                         onChange={e => handleEditChange('is_volume_uom', e.target.checked)}
-                      /> Volume UOM
+                      /> {uomCustom?.getFieldLabel("is_volume_uom", "Volume UOM")}
                     </label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#475569' }}>
+                    )}
+                    {!uomCustom?.isFieldHidden("is_sales_uom") && (
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#475569' }} data-fieldname="is_sales_uom" data-fieldtype="Check" data-original-label="Sales UOM">
                       <input
                         type="checkbox"
                         checked={editData.is_sales_uom}
                         onChange={e => handleEditChange('is_sales_uom', e.target.checked)}
-                      /> Sales UOM
+                      /> {uomCustom?.getFieldLabel("is_sales_uom", "Sales UOM")}
                     </label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#475569' }}>
+                    )}
+                    {!uomCustom?.isFieldHidden("is_purchase_uom") && (
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#475569' }} data-fieldname="is_purchase_uom" data-fieldtype="Check" data-original-label="Purchase UOM">
                       <input
                         type="checkbox"
                         checked={editData.is_purchase_uom}
                         onChange={e => handleEditChange('is_purchase_uom', e.target.checked)}
-                      /> Purchase UOM
+                      /> {uomCustom?.getFieldLabel("is_purchase_uom", "Purchase UOM")}
                     </label>
+                    )}
                   </div>
                 ) : (
                   <>
-                    {uom.is_inventory_uom && <span className="classification-tag"><CheckCircle2 size={14} color="#16a34a" /> Inventory UOM</span>}
-                    {uom.is_packaging_uom && <span className="classification-tag"><CheckCircle2 size={14} color="#d97706" /> Packaging UOM</span>}
-                    {uom.is_weight_uom && <span className="classification-tag"><CheckCircle2 size={14} color="#9333ea" /> Weight UOM</span>}
-                    {uom.is_volume_uom && <span className="classification-tag"><CheckCircle2 size={14} color="#2563eb" /> Volume UOM</span>}
-                    {uom.is_sales_uom && <span className="classification-tag"><CheckCircle2 size={14} color="#16a34a" /> Sales UOM</span>}
-                    {uom.is_purchase_uom && <span className="classification-tag"><CheckCircle2 size={14} color="#d97706" /> Purchase UOM</span>}
+                    {!uomCustom?.isFieldHidden("is_inventory_uom") && uom.is_inventory_uom && <span className="classification-tag"><CheckCircle2 size={14} color="#16a34a" /> {uomCustom?.getFieldLabel("is_inventory_uom", "Inventory UOM")}</span>}
+                    {!uomCustom?.isFieldHidden("is_packaging_uom") && uom.is_packaging_uom && <span className="classification-tag"><CheckCircle2 size={14} color="#d97706" /> {uomCustom?.getFieldLabel("is_packaging_uom", "Packaging UOM")}</span>}
+                    {!uomCustom?.isFieldHidden("is_weight_uom") && uom.is_weight_uom && <span className="classification-tag"><CheckCircle2 size={14} color="#9333ea" /> {uomCustom?.getFieldLabel("is_weight_uom", "Weight UOM")}</span>}
+                    {!uomCustom?.isFieldHidden("is_volume_uom") && uom.is_volume_uom && <span className="classification-tag"><CheckCircle2 size={14} color="#2563eb" /> {uomCustom?.getFieldLabel("is_volume_uom", "Volume UOM")}</span>}
+                    {!uomCustom?.isFieldHidden("is_sales_uom") && uom.is_sales_uom && <span className="classification-tag"><CheckCircle2 size={14} color="#16a34a" /> {uomCustom?.getFieldLabel("is_sales_uom", "Sales UOM")}</span>}
+                    {!uomCustom?.isFieldHidden("is_purchase_uom") && uom.is_purchase_uom && <span className="classification-tag"><CheckCircle2 size={14} color="#d97706" /> {uomCustom?.getFieldLabel("is_purchase_uom", "Purchase UOM")}</span>}
                     {!uom.is_inventory_uom && !uom.is_packaging_uom && !uom.is_weight_uom && 
                      !uom.is_volume_uom && !uom.is_sales_uom && !uom.is_purchase_uom && (
                       <span className="classification-tag" style={{ color: '#94a3b8' }}>No classifications set</span>
                     )}
                   </>
                 )}
+                {renderCustomFieldsForSection("roles")}
               </div>
             </div>
+            )}
 
             {/* Conversion Rules */}
             <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '24px', marginBottom: '24px' }}>
@@ -997,6 +1232,9 @@ export default function UOMDetail() {
                 </div>
               </div>
             )}
+
+            {/* Custom Sections */}
+            {uomCustom?.getCustomSections?.()?.map(renderCustomSection)}
           </div>
 
           {/* Right Sidebar */}
@@ -1171,6 +1409,20 @@ export default function UOMDetail() {
       ) : (
         /* Item Mappings Tab */
         <ItemUOMConversion />
+      )}
+
+      {showCustomizeModal && (
+        <CustomizeFormModal
+          isOpen={showCustomizeModal}
+          onClose={() => setShowCustomizeModal(false)}
+          onSave={() => {
+            setShowCustomizeModal(false);
+            uomCustom?.refetch();
+          }}
+          docType="UOM"
+          initialSections={discoveredSections}
+          defaultSections={discoveredSections}
+        />
       )}
     </div>
   );

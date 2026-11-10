@@ -1,6 +1,7 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.database import get_db
 from app.models import Address, AddressLink          # your models file
@@ -76,6 +77,7 @@ def create_address(
             is_shipping_address = payload.is_shipping_address,
             is_company_address  = payload.is_company_address,
             disabled            = payload.disabled,
+            custom_fields       = payload.custom_fields or {},
         )
         
         db.add(address)
@@ -114,6 +116,7 @@ def create_address(
             "is_shipping_address": address.is_shipping_address,
             "is_company_address": address.is_company_address,
             "disabled": address.disabled,
+            "custom_fields": address.custom_fields or {},
             "created_at": address.created_at,
             "updated_at": address.updated_at,
             "links": [
@@ -247,6 +250,9 @@ def update_address(
     update_data = payload.model_dump(exclude_unset=True, exclude={"links"})
     for field, value in update_data.items():
         setattr(address, field, value)
+
+    if "custom_fields" in update_data:
+        flag_modified(address, "custom_fields")
 
     # Replace links if provided
     if payload.links is not None:

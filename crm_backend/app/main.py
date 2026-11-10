@@ -110,6 +110,7 @@ from app.api import estimation_based_on
 
 from app.api import report
 from app.api import doctype_schema
+from app.api import customisation
 from app.api import exchange_rate
 from app.api import custom_dashboard
 from app.api import email_account
@@ -692,6 +693,7 @@ app.include_router(estimations.router)
 app.include_router(estimation_based_on.router)
 app.include_router(report.router)
 app.include_router(doctype_schema.router)
+app.include_router(customisation.router)
 app.include_router(exchange_rate.router)
 app.include_router(custom_dashboard.router)
 app.include_router(email_account.router, prefix="/api")
@@ -895,6 +897,7 @@ try:
                 for col, col_type in [
                     ("allow_lead_distribution", "BOOLEAN DEFAULT FALSE"),
                     ("lead_distribution_type", "VARCHAR"),
+                    ("custom_fields", "JSON DEFAULT '{}'::json"),
                 ]:
                     col_exists = conn.execute(text("""
                         SELECT EXISTS (

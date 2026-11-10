@@ -115,6 +115,8 @@ def update_sales_person(sales_person_id: int, sales_person: schemas.SalesPersonC
     db_sales_person.is_group = sales_person.is_group
     db_sales_person.enabled = sales_person.enabled
     db_sales_person.user_id = sales_person.user_id
+    if hasattr(sales_person, "custom_fields") and sales_person.custom_fields is not None:
+        db_sales_person.custom_fields = sales_person.custom_fields
 
     # Update child rows (Targets)
     # Clear existing targets

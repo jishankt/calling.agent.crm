@@ -1,5 +1,5 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import { useState, useEffect } from "react";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   MapPin,
@@ -18,10 +18,13 @@ import {
   Printer,
   MoreVertical,
   Tag,
-  Briefcase
+  Briefcase,
+  Settings
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import AddressModal from "./AddressModal";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 
 export default function AddressDetail() {
   const { id } = useParams();
@@ -32,6 +35,26 @@ export default function AddressDetail() {
   const [canWrite, setCanWrite] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
+
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [actionMenuOpen, setActionMenuOpen] = useState(false);
+  const actionMenuRef = useRef(null);
+
+  const addressCustom = useDocTypeCustomization("Address", {
+    entityType: "Address",
+    entityId: id,
+    form: address,
+  });
+
+  useEffect(() => {
+    const handleMenuClickOutside = (e) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target)) {
+        setActionMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleMenuClickOutside);
+    return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+  }, []);
 
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
@@ -424,7 +447,58 @@ export default function AddressDetail() {
           </div>
           <div className="topbar-right">
             <button className="icon-btn"><Printer size={18} /></button>
-            <button className="icon-btn"><MoreVertical size={18} /></button>
+            <div ref={actionMenuRef} style={{ position: "relative" }}>
+              <button
+                className="icon-btn"
+                onClick={() => setActionMenuOpen(prev => !prev)}
+                title="More Options"
+              >
+                <MoreVertical size={18} />
+              </button>
+              {actionMenuOpen && (
+                <div
+                  style={{
+                    position: "absolute",
+                    right: 0,
+                    top: "100%",
+                    marginTop: "4px",
+                    background: "white",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "8px",
+                    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+                    zIndex: 50,
+                    minWidth: "160px",
+                    overflow: "hidden"
+                  }}
+                >
+                  <button
+                    type="button"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      width: "100%",
+                      padding: "10px 14px",
+                      border: "none",
+                      background: "none",
+                      fontSize: "13px",
+                      color: "#1e293b",
+                      cursor: "pointer",
+                      textAlign: "left"
+                    }}
+                    onClick={() => {
+                      setActionMenuOpen(false);
+                      setShowCustomizeModal(true);
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
+                    onMouseLeave={e => e.currentTarget.style.background = "none"}
+                  >
+                    <Settings size={14} />
+                    <span>Customize Form</span>
+                  </button>
+                </div>
+              )}
+            </div>
 
             {permissionsLoaded && canDelete && (
               <button className="delete-btn" onClick={handleDelete}>
@@ -443,139 +517,170 @@ export default function AddressDetail() {
         </div>
 
         <div className="scroll-area">
-          {/* Address Details */}
-          <div className="info-card">
-            <div className="card-header">
-              <Home size={18} color="#0e8a66" /> {getDoctypeAlias('Address')} Details </div>
-            <div className="card-body">
-              <div className="data-grid">
-                <div className="data-item">
-                  <div className="item-label">Address Title</div>
-                  <div className="item-value">{address.address_title || '—'}</div>
+          {/* Address Details & Contact Information (Basic Information) */}
+          {!addressCustom?.isSectionHidden("basic_information") && (
+            <>
+              <div className="info-card">
+                <div className="card-header">
+                  <Home size={18} color="#0e8a66" /> {addressCustom?.getSectionLabel("basic_information", `${getDoctypeAlias('Address')} Details`)}
                 </div>
-                <div className="data-item">
-                  <div className="item-label">Address Type</div>
-                  <div className="item-value">{address.address_type}</div>
-                </div>
-                <div className="data-item">
-                  <div className="item-label">Address Line 1</div>
-                  <div className="item-value">{address.address_line1}</div>
-                </div>
-                <div className="data-item">
-                  <div className="item-label">Address Line 2</div>
-                  <div className="item-value">{address.address_line2 || '—'}</div>
-                </div>
-                <div className="data-item">
-                  <div className="item-label">City/Town</div>
-                  <div className="item-value">{address.city}</div>
-                </div>
-                <div className="data-item">
-                  <div className="item-label">County</div>
-                  <div className="item-value">{address.county || '—'}</div>
-                </div>
-                <div className="data-item">
-                  <div className="item-label">State/Province</div>
-                  <div className="item-value">{address.state || '—'}</div>
-                </div>
-                <div className="data-item">
-                  <div className="item-label">Emirate</div>
-                  <div className="item-value">{address.emirate || '—'}</div>
-                </div>
-                <div className="data-item">
-                  <div className="item-label">Country</div>
-                  <div className="item-value">{address.country}</div>
-                </div>
-                <div className="data-item">
-                  <div className="item-label">Postal Code</div>
-                  <div className="item-value">{address.postal_code || '—'}</div>
+                <div className="card-body">
+                  <div className="data-grid">
+                    {!addressCustom?.isFieldHidden("address_title") && (
+                      <div className="data-item">
+                        <div className="item-label">{addressCustom?.getFieldLabel("address_title", "Address Title")}</div>
+                        <div className="item-value">{address.address_title || '—'}</div>
+                      </div>
+                    )}
+                    {!addressCustom?.isFieldHidden("address_type") && (
+                      <div className="data-item">
+                        <div className="item-label">{addressCustom?.getFieldLabel("address_type", "Address Type")}</div>
+                        <div className="item-value">{address.address_type}</div>
+                      </div>
+                    )}
+                    {!addressCustom?.isFieldHidden("address_line1") && (
+                      <div className="data-item">
+                        <div className="item-label">{addressCustom?.getFieldLabel("address_line1", "Address Line 1")}</div>
+                        <div className="item-value">{address.address_line1}</div>
+                      </div>
+                    )}
+                    {!addressCustom?.isFieldHidden("address_line2") && (
+                      <div className="data-item">
+                        <div className="item-label">{addressCustom?.getFieldLabel("address_line2", "Address Line 2")}</div>
+                        <div className="item-value">{address.address_line2 || '—'}</div>
+                      </div>
+                    )}
+                    {!addressCustom?.isFieldHidden("city") && (
+                      <div className="data-item">
+                        <div className="item-label">{addressCustom?.getFieldLabel("city", "City/Town")}</div>
+                        <div className="item-value">{address.city}</div>
+                      </div>
+                    )}
+                    {!addressCustom?.isFieldHidden("county") && (
+                      <div className="data-item">
+                        <div className="item-label">{addressCustom?.getFieldLabel("county", "County")}</div>
+                        <div className="item-value">{address.county || '—'}</div>
+                      </div>
+                    )}
+                    {!addressCustom?.isFieldHidden("state") && (
+                      <div className="data-item">
+                        <div className="item-label">{addressCustom?.getFieldLabel("state", "State/Province")}</div>
+                        <div className="item-value">{address.state || '—'}</div>
+                      </div>
+                    )}
+                    {!addressCustom?.isFieldHidden("emirate") && (
+                      <div className="data-item">
+                        <div className="item-label">{addressCustom?.getFieldLabel("emirate", "Emirate")}</div>
+                        <div className="item-value">{address.emirate || '—'}</div>
+                      </div>
+                    )}
+                    {!addressCustom?.isFieldHidden("country") && (
+                      <div className="data-item">
+                        <div className="item-label">{addressCustom?.getFieldLabel("country", "Country")}</div>
+                        <div className="item-value">{address.country}</div>
+                      </div>
+                    )}
+                    {!addressCustom?.isFieldHidden("postal_code") && (
+                      <div className="data-item">
+                        <div className="item-label">{addressCustom?.getFieldLabel("postal_code", "Postal Code")}</div>
+                        <div className="item-value">{address.postal_code || '—'}</div>
+                      </div>
+                    )}
+                    {addressCustom?.getSectionCustomFields?.("basic_information")?.map(cf => (
+                      <div key={cf.fieldname} className="data-item">
+                        <div className="item-label">{cf.label || cf.fieldname}</div>
+                        <div className="item-value">{String(address?.custom_fields?.[cf.fieldname] ?? '—')}</div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
 
-          {/* Contact Information */}
-          <div className="info-card">
-            <div className="card-header">
-              <Phone size={18} color="#0e8a66" />
-              Contact Information
-            </div>
-            <div className="card-body">
-              <div className="data-grid">
-                <div className="data-item">
-                  <div className="item-label">Email</div>
-                  <div className="item-value">{address.email_id || '—'}</div>
+              {/* Contact Information */}
+              <div className="info-card">
+                <div className="card-header">
+                  <Phone size={18} color="#0e8a66" />
+                  Contact Information
                 </div>
-                <div className="data-item">
-                  <div className="item-label">Phone</div>
-                  <div className="item-value">{address.phone || '—'}</div>
-                </div>
-                <div className="data-item">
-                  <div className="item-label">Fax</div>
-                  <div className="item-value">{address.fax || '—'}</div>
-                </div>
-                <div className="data-item">
-                  <div className="item-label">Tax Category</div>
-                  <div className="item-value">{address.tax_category || '—'}</div>
+                <div className="card-body">
+                  <div className="data-grid">
+                    {!addressCustom?.isFieldHidden("email_id") && (
+                      <div className="data-item">
+                        <div className="item-label">{addressCustom?.getFieldLabel("email_id", "Email")}</div>
+                        <div className="item-value">{address.email_id || '—'}</div>
+                      </div>
+                    )}
+                    {!addressCustom?.isFieldHidden("phone") && (
+                      <div className="data-item">
+                        <div className="item-label">{addressCustom?.getFieldLabel("phone", "Phone")}</div>
+                        <div className="item-value">{address.phone || '—'}</div>
+                      </div>
+                    )}
+                    {!addressCustom?.isFieldHidden("fax") && (
+                      <div className="data-item">
+                        <div className="item-label">{addressCustom?.getFieldLabel("fax", "Fax")}</div>
+                        <div className="item-value">{address.fax || '—'}</div>
+                      </div>
+                    )}
+                    {!addressCustom?.isFieldHidden("tax_category") && (
+                      <div className="data-item">
+                        <div className="item-label">{addressCustom?.getFieldLabel("tax_category", "Tax Category")}</div>
+                        <div className="item-value">{address.tax_category || '—'}</div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
+            </>
+          )}
 
           {/* Flags & Status */}
-          <div className="info-card">
-            <div className="card-header">
-              <Building2 size={18} color="#0e8a66" />
-              Flags & Status
-            </div>
-            <div className="card-body">
-              <div style={{ marginBottom: '16px' }}>
-                {address.is_primary_address && (
-                  <span className="flag-badge flag-billing">
-                    <CheckCircle2 size={14} /> Preferred Billing
-                  </span>
-                )}
-                {address.is_shipping_address && (
-                  <span className="flag-badge flag-shipping">
-                    <CheckCircle2 size={14} /> Preferred Shipping
-                  </span>
-                )}
-                {address.is_company_address && (
-                  <span className="flag-badge flag-company">
-                    <Building2 size={14} /> Company Address
-                  </span>
-                )}
-                {!address.is_primary_address && !address.is_shipping_address && !address.is_company_address && (
-                  <div style={{ color: '#94a3b8', fontSize: '14px' }}>No flags set</div>
-                )}
-              </div>
-              <div className="data-item">
-                <div className="item-label">Status</div>
-                <div className="item-value">
-                  <span className={`status-badge ${address.disabled ? 'status-inactive' : 'status-active'}`}>
-                    {address.disabled ? (
-                      <><XCircle size={14} /> Disabled</>
-                    ) : (
-                      <><CheckCircle2 size={14} /> Active</>
-                    )}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Linked Entities */}
-          {address.links?.length > 0 && (
+          {!addressCustom?.isSectionHidden("flags_status") && (
             <div className="info-card">
               <div className="card-header">
-                <LinkIcon size={18} color="#0e8a66" />
-                Linked Entities
+                <Building2 size={18} color="#0e8a66" />
+                {addressCustom?.getSectionLabel("flags_status", "Flags & Status")}
               </div>
               <div className="card-body">
-                <div className="data-grid">
-                  {address.links.map((link, idx) => (
-                    <div key={idx} className="data-item">
-                      <div className="item-label">{link.link_doctype}</div>
-                      <div className="item-value">{link.link_name}</div>
+                <div style={{ marginBottom: '16px' }}>
+                  {!addressCustom?.isFieldHidden("is_primary_address") && address.is_primary_address && (
+                    <span className="flag-badge flag-billing">
+                      <CheckCircle2 size={14} /> {addressCustom?.getFieldLabel("is_primary_address", "Preferred Billing")}
+                    </span>
+                  )}
+                  {!addressCustom?.isFieldHidden("is_shipping_address") && address.is_shipping_address && (
+                    <span className="flag-badge flag-shipping">
+                      <CheckCircle2 size={14} /> {addressCustom?.getFieldLabel("is_shipping_address", "Preferred Shipping")}
+                    </span>
+                  )}
+                  {!addressCustom?.isFieldHidden("is_company_address") && address.is_company_address && (
+                    <span className="flag-badge flag-company">
+                      <Building2 size={14} /> {addressCustom?.getFieldLabel("is_company_address", "Company Address")}
+                    </span>
+                  )}
+                  {!address.is_primary_address && !address.is_shipping_address && !address.is_company_address && (
+                    <div style={{ color: '#94a3b8', fontSize: '14px' }}>No flags set</div>
+                  )}
+                </div>
+                {!addressCustom?.isFieldHidden("disabled") && (
+                  <div className="data-item">
+                    <div className="item-label">{addressCustom?.getFieldLabel("disabled", "Status")}</div>
+                    <div className="item-value">
+                      <span className={`status-badge ${address.disabled ? 'status-inactive' : 'status-active'}`}>
+                        {address.disabled ? (
+                          <><XCircle size={14} /> Disabled</>
+                        ) : (
+                          <><CheckCircle2 size={14} /> Active</>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                )}
+                <div className="data-grid" style={{ marginTop: '16px' }}>
+                  {addressCustom?.getSectionCustomFields?.("flags_status")?.map(cf => (
+                    <div key={cf.fieldname} className="data-item">
+                      <div className="item-label">{cf.label || cf.fieldname}</div>
+                      <div className="item-value">{String(address?.custom_fields?.[cf.fieldname] ?? '—')}</div>
                     </div>
                   ))}
                 </div>
@@ -583,6 +688,62 @@ export default function AddressDetail() {
             </div>
           )}
 
+          {/* Linked Entities */}
+          {!addressCustom?.isSectionHidden("links") && (
+            <div className="info-card">
+              <div className="card-header">
+                <LinkIcon size={18} color="#0e8a66" />
+                {addressCustom?.getSectionLabel("links", "Linked Entities")}
+              </div>
+              <div className="card-body">
+                {address.links?.length > 0 ? (
+                  <div className="data-grid">
+                    {address.links.map((link, idx) => (
+                      <div key={idx} className="data-item">
+                        <div className="item-label">{link.link_doctype}</div>
+                        <div className="item-value">{link.link_name}</div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ color: '#94a3b8', fontSize: '14px' }}>No linked entities</div>
+                )}
+                <div className="data-grid" style={{ marginTop: '16px' }}>
+                  {addressCustom?.getSectionCustomFields?.("links")?.map(cf => (
+                    <div key={cf.fieldname} className="data-item">
+                      <div className="item-label">{cf.label || cf.fieldname}</div>
+                      <div className="item-value">{String(address?.custom_fields?.[cf.fieldname] ?? '—')}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Custom Sections */}
+          {addressCustom?.getCustomSections?.()?.map(sec => {
+            if (sec.hidden) return null;
+            const cfs = (sec.fields || []).filter(f => f.is_custom || f.isCustom);
+            if (!cfs.length) return null;
+            return (
+              <div key={sec.key || sec._uid} className="info-card">
+                <div className="card-header">
+                  <Briefcase size={18} color="#0e8a66" />
+                  {sec.label || "Custom Section"}
+                </div>
+                <div className="card-body">
+                  <div className="data-grid">
+                    {cfs.map(cf => (
+                      <div key={cf.fieldname} className="data-item">
+                        <div className="item-label">{cf.label || cf.fieldname}</div>
+                        <div className="item-value">{String(address?.custom_fields?.[cf.fieldname] ?? '—')}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
 
         </div>
       </div>
@@ -597,6 +758,20 @@ export default function AddressDetail() {
           isEditing={true}
         />
       )}
+
+      {/* Customize Form Modal */}
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="Address"
+        onSave={() => {
+          setShowCustomizeModal(false);
+          addressCustom?.refetch?.();
+        }}
+        onLayoutSaved={() => {
+          addressCustom?.refresh?.();
+        }}
+      />
     </div>
   );
 }

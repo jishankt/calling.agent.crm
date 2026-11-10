@@ -1,7 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import RecordSidebar from "../common/RecordSidebar";
+import { MoreVertical, Settings } from "lucide-react";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 export default function StockReconciliationDetails() {
     const { id } = useParams();
@@ -12,6 +16,71 @@ export default function StockReconciliationDetails() {
     const [assignedTo, setAssignedTo] = useState("");
     const [tags, setTags] = useState([]);
     const [warehouses, setWarehouses] = useState([]);
+
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState(null);
+    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+    const moreMenuRef = useRef(null);
+
+    const stockReconCustom = useDocTypeCustomization("Stock Reconciliation", {
+        form: entry || {},
+        setForm: setEntry,
+        custom_fields: entry?.custom_fields,
+        readOnly: true,
+    });
+
+    useEffect(() => {
+        const handleMenuClickOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setIsMoreMenuOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleMenuClickOutside);
+        return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+    }, []);
+
+    const handleOpenCustomize = () => {
+        try {
+            const formEl = document.querySelector(".so-shell") || document.querySelector(".so-main-column") || document.querySelector("main");
+            if (formEl) {
+                const layout = discoverFormLayoutFromDOM(formEl, "Stock Reconciliation");
+                if (layout?.sections?.length) {
+                    setDiscoveredSections(layout.sections);
+                }
+            }
+        } catch (e) {
+            console.warn("DOM layout discovery failed:", e);
+        }
+        setShowCustomizeModal(true);
+    };
+
+    const renderCustomSection = (sec) => {
+        if (!sec || sec.hidden) return null;
+        const customFields = (sec.fields || []).filter(f => f.is_custom || f.isCustom);
+        if (customFields.length === 0) return null;
+
+        return (
+            <div key={sec.key || sec._uid} className="so-card" style={{ padding: '30px', margin: '20px 0 0 0' }}>
+                <h4 style={{ marginBottom: '16px', fontSize: '15px', fontWeight: 'bold', color: '#0f172a' }} className="so-card-title">
+                    {sec.label || 'Custom Section'}
+                </h4>
+                <div className="so-two-col">
+                    {customFields.map((cf) => (
+                        <div key={cf.fieldname} className="so-fg">
+                            <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                {cf.label || cf.fieldname}
+                            </label>
+                            <input
+                                className="so-input ro"
+                                value={entry?.custom_fields?.[cf.fieldname] !== undefined && entry?.custom_fields?.[cf.fieldname] !== null ? String(entry.custom_fields[cf.fieldname]) : "-"}
+                                readOnly
+                            />
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+    };
 
     const toggleSection = (sec) => setOpenSection(prev => prev === sec ? '' : sec);
 
@@ -326,7 +395,7 @@ export default function StockReconciliationDetails() {
                         </div>
                     </div>
 
-                    <div className="clp-header-actions">
+                    <div className="clp-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         {docStatus === 'Draft' && (
                             <button type="button" className="so-btn so-btn-secondary" onClick={() => navigate(`/stock-reconciliation/edit/${entry.id}`)}>
                                 Edit
@@ -342,62 +411,194 @@ export default function StockReconciliationDetails() {
                                 Amend
                             </button>
                         )}
+                        <div style={{ position: 'relative' }} ref={moreMenuRef}>
+                            <button
+                                type="button"
+                                onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                                className="so-btn-icon"
+                                style={{ width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                title="More actions"
+                            >
+                                <MoreVertical size={16} />
+                            </button>
+                            {isMoreMenuOpen && (
+                                <div style={{
+                                    position: 'absolute',
+                                    right: 0,
+                                    top: '100%',
+                                    marginTop: '6px',
+                                    background: '#ffffff',
+                                    border: '1px solid #e2e8f0',
+                                    borderRadius: '8px',
+                                    boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+                                    zIndex: 1000,
+                                    minWidth: '160px',
+                                    padding: '4px 0',
+                                    overflow: 'hidden'
+                                }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setIsMoreMenuOpen(false);
+                                            handleOpenCustomize();
+                                        }}
+                                        style={{
+                                            width: '100%',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '8px',
+                                            padding: '8px 14px',
+                                            fontSize: '13px',
+                                            border: 'none',
+                                            background: 'none',
+                                            color: '#1e293b',
+                                            cursor: 'pointer',
+                                            textAlign: 'left'
+                                        }}
+                                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#eff6ff'}
+                                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                    >
+                                        <Settings size={14} />
+                                        <span>Customize Form</span>
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
 
                 <div className="so-page-body">
                     <div className="so-layout">                        <div className="so-main-column">
                         <div className="so-card" style={{ padding: '30px', margin: 0 }}>
-                            <div className="so-two-col">
-                                {(entry.series || entry.naming_series) && (
-                                    <div className="so-fg">
-                                        <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Series</label>
-                                        <input className="so-input ro" value={entry.series || entry.naming_series} readOnly />
+                            {stockReconCustom.isSectionVisible("details") && (
+                                <div className="so-two-col">
+                                    {stockReconCustom.isFieldVisible("series") && (entry.series || entry.naming_series) && (
+                                        <div className="so-fg">
+                                            <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                {stockReconCustom.getFieldLabel("series", "Series")}
+                                            </label>
+                                            <input className="so-input ro" value={entry.series || entry.naming_series} readOnly />
+                                        </div>
+                                    )}
+                                    {stockReconCustom.isFieldVisible("posting_date") && entry.posting_date && (
+                                        <div className="so-fg">
+                                            <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                {stockReconCustom.getFieldLabel("posting_date", "Posting Date")}
+                                            </label>
+                                            <input className="so-input ro" value={entry.posting_date} readOnly />
+                                        </div>
+                                    )}
+                                    {stockReconCustom.isFieldVisible("company") && entry.company && (
+                                        <div className="so-fg">
+                                            <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                {stockReconCustom.getFieldLabel("company", "Company")}
+                                            </label>
+                                            <input className="so-input ro" value={entry.company} readOnly />
+                                        </div>
+                                    )}
+                                    {stockReconCustom.isFieldVisible("posting_time") && entry.posting_time && (
+                                        <div className="so-fg">
+                                            <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                {stockReconCustom.getFieldLabel("posting_time", "Posting Time")}
+                                            </label>
+                                            <input className="so-input ro" value={entry.posting_time} readOnly />
+                                        </div>
+                                    )}
+                                    {stockReconCustom.isFieldVisible("purpose") && entry.purpose && (
+                                        <div className="so-fg">
+                                            <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                {stockReconCustom.getFieldLabel("purpose", "Purpose")}
+                                            </label>
+                                            <input className="so-input ro" value={entry.purpose} readOnly />
+                                        </div>
+                                    )}
+                                    {stockReconCustom.getSectionCustomFields("details").map(cf => (
+                                        <div key={cf.fieldname} className="so-fg">
+                                            <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                {cf.label || cf.fieldname}
+                                            </label>
+                                            <input
+                                                className="so-input ro"
+                                                value={entry?.custom_fields?.[cf.fieldname] !== undefined && entry?.custom_fields?.[cf.fieldname] !== null ? String(entry.custom_fields[cf.fieldname]) : "-"}
+                                                readOnly
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {stockReconCustom.isSectionVisible("default_warehouse") && stockReconCustom.isFieldVisible("default_warehouse") && (
+                                <>
+                                    <hr className="so-divider" style={{ margin: '30px 0', borderColor: '#e9ecf2' }} />
+                                    <div className="so-two-col">
+                                        <div className="so-fg">
+                                            <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                {stockReconCustom.getFieldLabel("default_warehouse", "Default Warehouse")}
+                                            </label>
+                                            <input className="so-input ro" value={getWarehouseName(entry.default_warehouse) || "-"} readOnly />
+                                        </div>
+                                        {stockReconCustom.getSectionCustomFields("default_warehouse").map(cf => (
+                                            <div key={cf.fieldname} className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {cf.label || cf.fieldname}
+                                                </label>
+                                                <input
+                                                    className="so-input ro"
+                                                    value={entry?.custom_fields?.[cf.fieldname] !== undefined && entry?.custom_fields?.[cf.fieldname] !== null ? String(entry.custom_fields[cf.fieldname]) : "-"}
+                                                    readOnly
+                                                />
+                                            </div>
+                                        ))}
                                     </div>
-                                )}
-                                {entry.posting_date && (
-                                    <div className="so-fg">
-                                        <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Posting Date</label>
-                                        <input className="so-input ro" value={entry.posting_date} readOnly />
+                                </>
+                            )}
+
+                            {stockReconCustom.isSectionVisible("accounting_dimensions") && (
+                                <>
+                                    <hr className="so-divider" style={{ margin: '30px 0', borderColor: '#e9ecf2' }} />
+                                    <h4 style={{ marginBottom: '16px', fontSize: '15px', fontWeight: 'bold', color: '#0f172a' }} className="so-card-title">
+                                        {stockReconCustom.getSectionLabel("accounting_dimensions", "Accounting Dimensions")}
+                                    </h4>
+                                    <div className="so-two-col">
+                                        {stockReconCustom.isFieldVisible("difference_account") && (
+                                            <div className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {stockReconCustom.getFieldLabel("difference_account", "Difference Account")}
+                                                </label>
+                                                <input className="so-input ro" value={entry.difference_account || "-"} readOnly />
+                                            </div>
+                                        )}
+                                        {stockReconCustom.isFieldVisible("cost_center") && (
+                                            <div className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {stockReconCustom.getFieldLabel("cost_center", "Cost Center")}
+                                                </label>
+                                                <input className="so-input ro" value={entry.cost_center || "-"} readOnly />
+                                            </div>
+                                        )}
+                                        {stockReconCustom.isFieldVisible("project") && (
+                                            <div className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {stockReconCustom.getFieldLabel("project", "Project")}
+                                                </label>
+                                                <input className="so-input ro" value={entry.project || "-"} readOnly />
+                                            </div>
+                                        )}
+                                        {stockReconCustom.getSectionCustomFields("accounting_dimensions").map(cf => (
+                                            <div key={cf.fieldname} className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {cf.label || cf.fieldname}
+                                                </label>
+                                                <input
+                                                    className="so-input ro"
+                                                    value={entry?.custom_fields?.[cf.fieldname] !== undefined && entry?.custom_fields?.[cf.fieldname] !== null ? String(entry.custom_fields[cf.fieldname]) : "-"}
+                                                    readOnly
+                                                />
+                                            </div>
+                                        ))}
                                     </div>
-                                )}
-                                {entry.company && (
-                                    <div className="so-fg">
-                                        <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Company</label>
-                                        <input className="so-input ro" value={entry.company} readOnly />
-                                    </div>
-                                )}
-                                {entry.posting_time && (
-                                    <div className="so-fg">
-                                        <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Posting Time</label>
-                                        <input className="so-input ro" value={entry.posting_time} readOnly />
-                                    </div>
-                                )}
-                                {entry.purpose && (
-                                    <div className="so-fg">
-                                        <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Purpose</label>
-                                        <input className="so-input ro" value={entry.purpose} readOnly />
-                                    </div>
-                                )}
-                                {entry.difference_account && (
-                                    <div className="so-fg">
-                                        <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Difference Account</label>
-                                        <input className="so-input ro" value={entry.difference_account} readOnly />
-                                    </div>
-                                )}
-                                {entry.cost_center && (
-                                    <div className="so-fg">
-                                        <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Cost Center</label>
-                                        <input className="so-input ro" value={entry.cost_center} readOnly />
-                                    </div>
-                                )}
-                                {entry.default_warehouse && (
-                                    <div className="so-fg">
-                                        <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Default Warehouse</label>
-                                        <input className="so-input ro" value={getWarehouseName(entry.default_warehouse)} readOnly />
-                                    </div>
-                                )}
-                            </div>
+                                </>
+                            )}
                             <hr className="so-divider" style={{ margin: '30px 0', borderColor: '#e9ecf2' }} />
                             <div className="so-table-wrap">
                                 <table className="so-table">
@@ -458,6 +659,9 @@ export default function StockReconciliationDetails() {
                                 </table>
                             </div>
                         </div>
+
+                        {/* Render any additional Custom Sections */}
+                        {stockReconCustom?.getCustomSections?.()?.map(renderCustomSection)}
                     </div>
 
                         <aside className="so-summary-column">
@@ -533,6 +737,18 @@ export default function StockReconciliationDetails() {
                     </div>
                 </div>
             </div>
+
+            {showCustomizeModal && (
+                <CustomizeFormModal
+                    isOpen={showCustomizeModal}
+                    onClose={() => setShowCustomizeModal(false)}
+                    docType="Stock Reconciliation"
+                    initialSections={discoveredSections}
+                    onLayoutSaved={() => {
+                        stockReconCustom?.refresh?.();
+                    }}
+                />
+            )}
         </>
     );
 }

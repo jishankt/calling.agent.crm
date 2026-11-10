@@ -593,7 +593,8 @@ def get_territories(db: Session = Depends(get_db), current_user: dict = Depends(
             "country": t.country,
             "created_at": t.created_at,
             "updated_at": t.updated_at,
-            "targets": targets
+            "targets": targets,
+            "custom_fields": t.custom_fields or {}
         }
         result.append(t_dict)
     return result
@@ -635,7 +636,8 @@ def create_territory(
             parent_territory=data.parent_territory,
             is_group=data.is_group,
             territory_manager=data.territory_manager,
-            country=data.country
+            country=data.country,
+            custom_fields=data.custom_fields or {}
         )
         db.add(new_territory)
         db.flush()  # Get the ID without committing
@@ -681,7 +683,8 @@ def create_territory(
             "country": new_territory.country,
             "created_at": new_territory.created_at,
             "updated_at": new_territory.updated_at,
-            "targets": targets_response
+            "targets": targets_response,
+            "custom_fields": new_territory.custom_fields or {}
         }
     except HTTPException as he:
         db.rollback()
@@ -712,6 +715,7 @@ def update_territory(
     if data.is_group is not None: t.is_group = data.is_group
     if data.territory_manager is not None: t.territory_manager = data.territory_manager
     if data.country is not None: t.country = data.country
+    if data.custom_fields is not None: t.custom_fields = data.custom_fields
     
     # Replace targets if provided
     if data.targets is not None:
@@ -856,14 +860,38 @@ async def delete_market_segment(
 
 @router.get("/api/custom-fields/{doctype}")
 def get_custom_fields(doctype: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    fields = db.query(CustomField).filter(CustomField.doctype == doctype).order_by(CustomField.idx).all()
+    fields = db.query(CustomField).filter(CustomField.doctype == doctype).order_by(CustomField.idx.asc(), CustomField.id.asc()).all()
     return fields
 
 
 
 @router.post("/api/custom-fields")
 def create_custom_field(field: CustomFieldCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    new_field = CustomField(**field.model_dump())
+    # 1. If this is a form layout record, validate JSON structure
+    if field.doctype.endswith("_form_layout") or field.fieldname.endswith("_form_layout"):
+        if field.options:
+            import json
+            try:
+                parsed = json.loads(field.options)
+                if not isinstance(parsed, list):
+                    raise HTTPException(400, "Form layout options must be a JSON array of sections.")
+                for sec in parsed:
+                    if not isinstance(sec, dict):
+                        raise HTTPException(400, "Each section in form layout must be a JSON object.")
+            except HTTPException:
+                raise
+            except Exception as e:
+                raise HTTPException(400, f"Malformed layout JSON in options: {str(e)}")
+    else:
+        # 2. Prevent duplicate fieldname within the same DocType for the active tenant
+        existing = db.query(CustomField).filter(
+            CustomField.doctype == field.doctype,
+            CustomField.fieldname == field.fieldname
+        ).first()
+        if existing:
+            raise HTTPException(400, f"Custom field '{field.fieldname}' already exists for DocType '{field.doctype}'.")
+
+    new_field = CustomField(**field.model_dump(exclude={'company_id'}))
     db.add(new_field)
     
     # Log this activity
@@ -890,13 +918,43 @@ def create_custom_field(field: CustomFieldCreate, db: Session = Depends(get_db),
 
 
 @router.put("/api/custom-fields/{field_id}")
-def update_custom_field(field_id: int, field_data: CustomFieldCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def update_custom_field(field_id: int, field_data: CustomFieldUpdate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     existing_field = db.query(CustomField).filter(CustomField.id == field_id).first()
     if not existing_field:
         raise HTTPException(status_code=404, detail="Custom field not found")
+
+    target_doctype = field_data.doctype or existing_field.doctype
+    target_fieldname = field_data.fieldname or existing_field.fieldname
+
+    # If this is a form layout record, validate JSON structure
+    if target_doctype.endswith("_form_layout") or target_fieldname.endswith("_form_layout"):
+        if field_data.options is not None:
+            import json
+            try:
+                parsed = json.loads(field_data.options)
+                if not isinstance(parsed, list):
+                    raise HTTPException(400, "Form layout options must be a JSON array of sections.")
+                for sec in parsed:
+                    if not isinstance(sec, dict):
+                        raise HTTPException(400, "Each section in form layout must be a JSON object.")
+            except HTTPException:
+                raise
+            except Exception as e:
+                raise HTTPException(400, f"Malformed layout JSON in options: {str(e)}")
+    else:
+        # Check if changing fieldname to an already existing fieldname
+        if field_data.fieldname and field_data.fieldname != existing_field.fieldname:
+            dup = db.query(CustomField).filter(
+                CustomField.doctype == target_doctype,
+                CustomField.fieldname == field_data.fieldname,
+                CustomField.id != field_id
+            ).first()
+            if dup:
+                raise HTTPException(400, f"Custom field '{field_data.fieldname}' already exists for DocType '{target_doctype}'.")
     
-    for key, value in field_data.model_dump().items():
-        setattr(existing_field, key, value)
+    for key, value in field_data.model_dump(exclude_unset=True).items():
+        if hasattr(existing_field, key) and value is not None:
+            setattr(existing_field, key, value)
         
     db.commit()
     db.refresh(existing_field)
@@ -917,42 +975,14 @@ def update_custom_field(field_id: int, field_data: CustomFieldCreate, db: Sessio
 @router.delete("/api/custom-fields/{field_id}")
 def delete_custom_field(field_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     field = db.query(CustomField).filter(CustomField.id == field_id).first()
-    if field:
-        db.delete(field)
-        db.commit()
-    return {"status": "success"}
-
-
-# ── ERPNext / Frappe Style Property Setter APIs ──────────────────────────────
-@router.get("/api/property-setters/{doctype}")
-def get_property_setters(doctype: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    return db.query(PropertySetter).filter(PropertySetter.doctype == doctype).all()
-
-@router.post("/api/property-setters")
-def save_property_setter(data: PropertySetterCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    existing = db.query(PropertySetter).filter(
-        PropertySetter.doctype == data.doctype,
-        PropertySetter.fieldname == data.fieldname,
-        PropertySetter.property_name == data.property_name
-    ).first()
-    if existing:
-        existing.property_value = data.property_value
-        db.commit()
-        db.refresh(existing)
-        return existing
-    new_ps = PropertySetter(**data.model_dump())
-    db.add(new_ps)
+    if not field:
+        raise HTTPException(status_code=404, detail="Custom field not found")
+    db.delete(field)
     db.commit()
-    db.refresh(new_ps)
-    return new_ps
+    return {"status": "success", "detail": f"Custom field '{field.fieldname}' deleted successfully."}
 
-@router.delete("/api/property-setters/{ps_id}")
-def delete_property_setter(ps_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    ps = db.query(PropertySetter).filter(PropertySetter.id == ps_id).first()
-    if ps:
-        db.delete(ps)
-        db.commit()
-    return {"status": "success"}
+
+
 
 
 # ── ERPNext / Frappe Style Form Layout APIs ──────────────────────────────────
@@ -1123,6 +1153,10 @@ def update_campaign(
     db_campaign.campaign_name = campaign_update.campaign_name
     db_campaign.description = campaign_update.description
     db_campaign.status = campaign_update.status
+    if hasattr(campaign_update, "custom_fields") and campaign_update.custom_fields is not None:
+        from sqlalchemy.orm.attributes import flag_modified
+        db_campaign.custom_fields = campaign_update.custom_fields
+        flag_modified(db_campaign, "custom_fields")
     
     db.commit()
     db.refresh(db_campaign)
@@ -1343,6 +1377,9 @@ def update_price_list(
     
     for key, value in update_data.items():
         setattr(price_list, key, value)
+    if "custom_fields" in update_data:
+        from sqlalchemy.orm.attributes import flag_modified
+        flag_modified(price_list, "custom_fields")
     
     from app.models import PriceListItem
     from datetime import datetime
@@ -1620,7 +1657,8 @@ def create_mode_of_payment(
         type=payload.type,
         description=payload.description,
         is_active=payload.is_active,
-        account_mappings=account_mappings_dict  # Use the converted dict
+        account_mappings=account_mappings_dict,  # Use the converted dict
+        custom_fields=payload.custom_fields or {}
     )
     
     db.add(new_mode)
@@ -1678,6 +1716,10 @@ def update_mode_of_payment(
         mode.description = payload.description
     if payload.is_active is not None:
         mode.is_active = payload.is_active
+    if payload.custom_fields is not None:
+        from sqlalchemy.orm.attributes import flag_modified
+        mode.custom_fields = payload.custom_fields
+        flag_modified(mode, "custom_fields")
     
     db.commit()
     db.refresh(mode)
@@ -2102,24 +2144,38 @@ def validate_portion(
         return {"total": 0, "is_valid": False, "remaining": 100, "excess": 0}
 
 @router.get("/api/property-setters/{doctype}")
-def get_property_setters(doctype: str, db: Session = Depends(get_db)):
+def get_property_setters(doctype: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     return db.query(PropertySetter).filter(PropertySetter.doctype == doctype).all()
 
 @router.post("/api/property-setters")
-def create_property_setter(setter: PropertySetterCreate, db: Session = Depends(get_db)):
-    new_setter = PropertySetter(**setter.model_dump())
-    db.add(new_setter)
-    db.commit()
-    db.refresh(new_setter)
-    return new_setter
+def create_property_setter(setter: PropertySetterCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    # Upsert: check if property setter already exists for this doctype, fieldname, and property
+    existing = db.query(PropertySetter).filter(
+        PropertySetter.doctype == setter.doctype,
+        PropertySetter.fieldname == setter.fieldname,
+        PropertySetter.property == setter.property
+    ).first()
+
+    if existing:
+        existing.value = setter.value
+        db.commit()
+        db.refresh(existing)
+        return existing
+    else:
+        new_setter = PropertySetter(**setter.model_dump(exclude={'company_id'}))
+        db.add(new_setter)
+        db.commit()
+        db.refresh(new_setter)
+        return new_setter
 
 @router.delete("/api/property-setters/{setter_id}")
-def delete_property_setter(setter_id: int, db: Session = Depends(get_db)):
+def delete_property_setter(setter_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     setter = db.query(PropertySetter).filter(PropertySetter.id == setter_id).first()
-    if setter:
-        db.delete(setter)
-        db.commit()
-    return {"success": True}
+    if not setter:
+        raise HTTPException(status_code=404, detail="Property setter not found")
+    db.delete(setter)
+    db.commit()
+    return {"success": True, "detail": "Property setter deleted successfully"}
 
 
 

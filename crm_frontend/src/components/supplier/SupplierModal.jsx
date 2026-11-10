@@ -1,5 +1,7 @@
 ﻿import React, { useState } from "react";
 import { API_BASE_URL } from "../../config";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import CustomFormField from "../common/CustomFormField";
 
 /**
  * SupplierModal – Quick-create supplier modal used inside ItemModal
@@ -16,6 +18,8 @@ import { API_BASE_URL } from "../../config";
 export default function SupplierModal({ isOpen, onClose, onSuccess, fullScreen }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const supplierCustom = useDocTypeCustomization("Supplier");
+  const { validateForm } = supplierCustom;
 
   const [form, setForm] = useState({
     supplier_name: "",
@@ -41,6 +45,15 @@ export default function SupplierModal({ isOpen, onClose, onSuccess, fullScreen }
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    if (typeof validateForm === "function") {
+      const formValidation = validateForm(form);
+      if (!formValidation.valid) {
+        setError(formValidation.error);
+        return;
+      }
+    }
+
     setSaving(true);
 
     try {
@@ -119,119 +132,90 @@ export default function SupplierModal({ isOpen, onClose, onSuccess, fullScreen }
         <form onSubmit={handleSubmit}>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px 20px" }}>
             {/* Supplier Name */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label style={{ fontSize: 13, fontWeight: 500, color: "#334155" }}>
-                Supplier Name <span style={{ color: "#ef4444" }}>*</span>
-              </label>
+            <CustomFormField fieldname="supplier_name" customization={supplierCustom} label="Supplier Name" required={true} labelClassName="supplier-label">
               <input
                 name="supplier_name"
                 value={form.supplier_name}
                 onChange={handleChange}
-                required
                 style={inputStyle}
                 placeholder="Enter supplier name"
               />
-            </div>
+            </CustomFormField>
 
             {/* Legal Name */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label style={{ fontSize: 13, fontWeight: 500, color: "#334155" }}>
-                Legal Name <span style={{ color: "#ef4444" }}>*</span>
-              </label>
+            <CustomFormField fieldname="legal_name" customization={supplierCustom} label="Legal Name" required={true} labelClassName="supplier-label">
               <input
                 name="legal_name"
                 value={form.legal_name}
                 onChange={handleChange}
-                required
                 style={inputStyle}
                 placeholder="Registered legal name"
               />
-            </div>
+            </CustomFormField>
 
             {/* Supplier Type */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label style={{ fontSize: 13, fontWeight: 500, color: "#334155" }}>Supplier Type</label>
+            <CustomFormField fieldname="supplier_type" customization={supplierCustom} label="Supplier Type" labelClassName="supplier-label">
               <select name="supplier_type" value={form.supplier_type} onChange={handleChange} style={inputStyle}>
                 <option value="Company">Company</option>
                 <option value="Individual">Individual</option>
               </select>
-            </div>
+            </CustomFormField>
 
             {/* Supplier Group */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label style={{ fontSize: 13, fontWeight: 500, color: "#334155" }}>
-                Supplier Group <span style={{ color: "#ef4444" }}>*</span>
-              </label>
+            <CustomFormField fieldname="supplier_group" customization={supplierCustom} label="Supplier Group" required={true} labelClassName="supplier-label">
               <input
                 name="supplier_group"
                 value={form.supplier_group}
                 onChange={handleChange}
-                required
                 style={inputStyle}
                 placeholder="e.g. All Supplier Groups"
               />
-            </div>
+            </CustomFormField>
 
             {/* Primary Contact */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label style={{ fontSize: 13, fontWeight: 500, color: "#334155" }}>
-                Primary Contact <span style={{ color: "#ef4444" }}>*</span>
-              </label>
+            <CustomFormField fieldname="primary_contact" customization={supplierCustom} label="Primary Contact" required={true} labelClassName="supplier-label">
               <input
                 name="primary_contact"
                 value={form.primary_contact}
                 onChange={handleChange}
-                required
                 style={inputStyle}
                 placeholder="Contact person name"
               />
-            </div>
+            </CustomFormField>
 
             {/* Mobile */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label style={{ fontSize: 13, fontWeight: 500, color: "#334155" }}>
-                Mobile Number <span style={{ color: "#ef4444" }}>*</span>
-              </label>
+            <CustomFormField fieldname="mobile_number" customization={supplierCustom} label="Mobile Number" required={true} labelClassName="supplier-label">
               <input
                 name="mobile_number"
                 value={form.mobile_number}
                 onChange={handleChange}
-                required
                 style={inputStyle}
                 placeholder="+919876543210"
               />
-            </div>
+            </CustomFormField>
 
             {/* Email */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label style={{ fontSize: 13, fontWeight: 500, color: "#334155" }}>
-                Email <span style={{ color: "#ef4444" }}>*</span>
-              </label>
+            <CustomFormField fieldname="email" customization={supplierCustom} label="Email" required={true} labelClassName="supplier-label">
               <input
                 name="email"
                 type="email"
                 value={form.email}
                 onChange={handleChange}
-                required
                 style={inputStyle}
                 placeholder="supplier@example.com"
               />
-            </div>
+            </CustomFormField>
 
             {/* TRN / VAT */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label style={{ fontSize: 13, fontWeight: 500, color: "#334155" }}>
-                TRN / VAT No {form.supplier_type === "Company" && <span style={{ color: "#ef4444" }}>*</span>}
-              </label>
+            <CustomFormField fieldname="trn_vat_number" customization={supplierCustom} label="TRN / VAT No" required={form.supplier_type === "Company"} labelClassName="supplier-label">
               <input
                 name="trn_vat_number"
                 value={form.trn_vat_number}
                 onChange={handleChange}
-                required={form.supplier_type === "Company"}
                 style={inputStyle}
                 placeholder="Tax registration number"
               />
-            </div>
+            </CustomFormField>
           </div>
 
           {/* Actions */}

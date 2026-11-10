@@ -113,6 +113,8 @@ async def create_user(
         base_fields = set(schemas.UserCreate.model_fields.keys())
         all_data = user_data.model_dump()
         custom_fields_data = {k: v for k, v in all_data.items() if k not in base_fields}
+        if "custom_fields" in all_data and isinstance(all_data["custom_fields"], dict):
+            custom_fields_data.update(all_data["custom_fields"])
 
         # Verify company_id exists
         company_id = current_user.get("company_id")
@@ -141,6 +143,7 @@ async def create_user(
             designation=user_data.designation or "Employee",
             employee_type=user_data.employee_type,
             company_id=company_id,
+            is_active=all_data.get("enabled", True) if all_data.get("enabled") is not None else True,
             custom_fields=custom_fields_data
         )
         
@@ -466,6 +469,8 @@ async def update_user_details(
     base_fields = set(schemas.UserUpdate.model_fields.keys())
     all_data = data.model_dump()
     custom_fields_data = {k: v for k, v in all_data.items() if k not in base_fields}
+    if "custom_fields" in all_data and isinstance(all_data["custom_fields"], dict):
+        custom_fields_data.update(all_data["custom_fields"])
     if custom_fields_data:
         cf = dict(existing_user.custom_fields) if isinstance(existing_user.custom_fields, dict) else {}
         cf.update(custom_fields_data)

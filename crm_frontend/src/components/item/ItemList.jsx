@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import ItemModal from "./ItemModal";
+import CustomizeFormModal from "../CustomizeFormModal";
 
 const css = `
   :root {
@@ -172,6 +173,7 @@ export default function ItemList({ currentModule, onModuleChange }) {
     const [showCreateModal, setShowCreateModal] = useState(() => {
         return sessionStorage.getItem('navigatingFromItemModal') === 'true' || sessionStorage.getItem('itemModalOpen') === 'true';
     });
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
 
     useEffect(() => {
         if (sessionStorage.getItem('navigatingFromItemModal') === 'true' || sessionStorage.getItem('itemModalOpen') === 'true') {
@@ -376,7 +378,7 @@ export default function ItemList({ currentModule, onModuleChange }) {
                                     </button>
                                     {showMoreMenu && (
                                         <div className="more-menu">
-                                            <div className="more-menu-item" onClick={() => setShowMoreMenu(false)}>
+                                            <div className="more-menu-item" onClick={() => { setShowCustomizeModal(true); setShowMoreMenu(false); }}>
                                                 <Settings size={14} /> Customize
                                             </div>
                                             <div className="more-menu-divider" />
@@ -553,6 +555,13 @@ export default function ItemList({ currentModule, onModuleChange }) {
                     isEditing={isEditing}
                 />
             )}
+
+            {/* Customize Form Modal */}
+            <CustomizeFormModal
+                isOpen={showCustomizeModal}
+                onClose={() => setShowCustomizeModal(false)}
+                doctype="ItemMaster"
+            />
         </>
     );
 }

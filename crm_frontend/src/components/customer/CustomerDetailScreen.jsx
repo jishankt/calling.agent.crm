@@ -1,5 +1,5 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import {
@@ -31,6 +31,10 @@ import CreateContact from "../contact/CreateContact";
 import PaymentTermsTemplateModal from "../modeOfPayment/PaymentTermsTemplateModal";
 import SalesStageModal from "../salesStage/SalesStageModal";
 import PriceListModal from "../priceList/PriceListModal";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { Settings } from "lucide-react";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap');
@@ -894,6 +898,39 @@ export default function CustomerDetailScreen() {
   const [form, setForm] = useState({});
   const [isDirty, setIsDirty] = useState(false);
   const [activeTab, setActiveTab] = useState("Details");
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+
+  const customerCustom = useDocTypeCustomization("Customer", {
+    custom_fields: customer?.custom_fields
+  });
+  const {
+    getFieldProperty,
+    isFieldHidden,
+    isFieldRequired,
+    isFieldReadOnly,
+    getFieldValue,
+    setFieldValue,
+    prepareCustomFieldsForSave,
+    getSectionCustomFields,
+    getCustomSections
+  } = customerCustom;
+
+  const customSections = getCustomSections();
+  const assignedFieldnames = useMemo(() => {
+    const set = new Set();
+    ['organization', 'main', 'contact', 'address', 'tax', 'financial', 'crm', 'sales', 'documents', 'internal', 'controls'].forEach(k => {
+      (getSectionCustomFields(k) || []).forEach(f => set.add(f.fieldname));
+    });
+    (customSections || []).forEach(sec => {
+      (getSectionCustomFields(sec.key) || []).forEach(f => set.add(f.fieldname));
+      if (sec.label) (getSectionCustomFields(sec.label) || []).forEach(f => set.add(f.fieldname));
+    });
+    return set;
+  }, [getSectionCustomFields, customSections]);
+
+  const unassignedCustomFields = useMemo(() => {
+    return (customerCustom.customFields || []).filter(f => !assignedFieldnames.has(f.fieldname) && !f.hidden);
+  }, [customerCustom.customFields, assignedFieldnames]);
   const [activities, setActivities] = useState([]);
   const [activitiesLoading, setActivitiesLoading] = useState(false);
   const [showActionDropdown, setShowActionDropdown] = useState(false);
@@ -1407,7 +1444,9 @@ export default function CustomerDetailScreen() {
     try {
       const token = localStorage.getItem("access_token");
 
+      const { custom_fields } = prepareCustomFieldsForSave(customer?.custom_fields || {});
       const updateData = {
+        custom_fields,
         customer_name: form.customer_name || "",
         customer_type: form.customer_type || "Individual",
         customer_group: form.customer_group || "",
@@ -1827,6 +1866,7 @@ export default function CustomerDetailScreen() {
           </div>
           <button className="tb-btn-icon" onClick={() => navigate(-1)}><ChevronLeft size={18} /></button>
           <button className="tb-btn-icon" onClick={() => window.print()}><Printer size={18} /></button>
+          <button className="tb-btn-icon" onClick={() => setShowCustomizeModal(true)} title="Customize Customer Form"><Settings size={18} /></button>
           <button className="tb-btn-icon"><MoreVertical size={18} /></button>
           <button className="save-btn" onClick={handleSave} disabled={saving}>
             {saving ? "Saving..." : "Save"}
@@ -1891,14 +1931,34 @@ export default function CustomerDetailScreen() {
                   <div className="card-header"><div className="card-header-left"><ShieldCheck size={20} color="#099268" /><h3>Basic Information</h3></div></div>
                   <div className="card-body">
                     <div className="info-grid">
-                      <div className="info-field"><label className="info-label">{form.customer_type === 'Company' ? 'Organization Name' : 'Customer Name'}</label><input className="field-input" value={form.customer_name} onChange={e => handleChange("customer_name", e.target.value)} /></div>
-                      <div className="info-field"><label className="info-label">Customer Type</label><select className="field-select" value={form.customer_type} onChange={e => handleChange("customer_type", e.target.value)}><option value="Individual">Individual</option><option value="Company">Company</option><option value="Partnership">Partnership</option></select></div>
+                      {!isFieldHidden("customer_name") && (
+                        <div className="info-field"><label className="info-label">{getFieldProperty("customer_name").label || (form.customer_type === 'Company' ? 'Organization Name' : 'Customer Name')}</label><input className="field-input" value={form.customer_name} onChange={e => handleChange("customer_name", e.target.value)} disabled={isFieldReadOnly("customer_name")} placeholder={getFieldProperty("customer_name").placeholder || ""} /></div>
+                      )}
+                      {!isFieldHidden("customer_type") && (
+                        <div className="info-field"><label className="info-label">{getFieldProperty("customer_type").label || "Customer Type"}</label><select className="field-select" value={form.customer_type} onChange={e => handleChange("customer_type", e.target.value)} disabled={isFieldReadOnly("customer_type")}><option value="Individual">Individual</option><option value="Company">Company</option><option value="Partnership">Partnership</option></select></div>
+                      )}
 
-                      <SearchableSelect options={customerGroupsData.map(g => g.group_name)} value={form.customer_group} onChange={(val) => handleChange("customer_group", val)} placeholder="Select customer group..." entityName="Customer Group" onCreateNew={() => { if (sessionStorage) { sessionStorage.setItem('soPrefillData', JSON.stringify(form)); } navigate('/customer-groups/new'); }} onAdvancedSearch={() => openAdvSearch("customer_group")} canNavigate={true} onNavigateToDetail={handleNavigateToCustomerGroup} label="Customer Group" required={true} className="field-input" />
+                      {!isFieldHidden("customer_group") && (
+                        <SearchableSelect options={customerGroupsData.map(g => g.group_name)} value={form.customer_group} onChange={(val) => handleChange("customer_group", val)} placeholder={getFieldProperty("customer_group").placeholder || "Select customer group..."} entityName="Customer Group" onCreateNew={() => { if (sessionStorage) { sessionStorage.setItem('soPrefillData', JSON.stringify(form)); } navigate('/customer-groups/new'); }} onAdvancedSearch={() => openAdvSearch("customer_group")} canNavigate={true} onNavigateToDetail={handleNavigateToCustomerGroup} label={getFieldProperty("customer_group").label || "Customer Group"} required={isFieldRequired("customer_group")} disabled={isFieldReadOnly("customer_group")} className="field-input" />
+                      )}
 
-                      <SearchableSelect options={territoriesData.map(t => t.territory_name)} value={form.territory} onChange={(val) => handleChange("territory", val)} placeholder="Select territory..." entityName="Territory" onCreateNew={() => openSubModal('new-territory')} onAdvancedSearch={() => openAdvSearch("territory")} canNavigate={true} onNavigateToDetail={handleNavigateToTerritory} label="Territory" required={true} className="field-input" />
+                      {!isFieldHidden("territory") && (
+                        <SearchableSelect options={territoriesData.map(t => t.territory_name)} value={form.territory} onChange={(val) => handleChange("territory", val)} placeholder={getFieldProperty("territory").placeholder || "Select territory..."} entityName="Territory" onCreateNew={() => openSubModal('new-territory')} onAdvancedSearch={() => openAdvSearch("territory")} canNavigate={true} onNavigateToDetail={handleNavigateToTerritory} label={getFieldProperty("territory").label || "Territory"} required={isFieldRequired("territory")} disabled={isFieldReadOnly("territory")} className="field-input" />
+                      )}
 
-                      <div className="info-field"><label className="info-label">Customer Since</label><input type="date" className="field-input" value={form.customer_since} onChange={e => handleChange("customer_since", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
+                      {!isFieldHidden("customer_since") && (
+                        <div className="info-field"><label className="info-label">{getFieldProperty("customer_since").label || "Customer Since"}</label><input type="date" className="field-input" value={form.customer_since} onChange={e => handleChange("customer_since", e.target.value)} disabled={isFieldReadOnly("customer_since")} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
+                      )}
+                      {/* Organization Custom Fields */}
+                      {getSectionCustomFields('organization').map(cf => (
+                        <DynamicCustomField
+                          key={cf.fieldname}
+                          field={cf}
+                          value={getFieldValue(cf.fieldname)}
+                          onChange={(val) => { setFieldValue(cf.fieldname, val); setIsDirty(true); }}
+                          disabled={isFieldReadOnly(cf.fieldname)}
+                        />
+                      ))}
                     </div>
                   </div>
                 </div>
@@ -1944,13 +2004,71 @@ export default function CustomerDetailScreen() {
                           }
                         }}
                         label="Customer Primary Contact"
+                        disabled={isFieldReadOnly("primary_contact") || isFieldReadOnly("primary_contact_id")}
+                        isReadOnly={isFieldReadOnly("primary_contact") || isFieldReadOnly("primary_contact_id")}
                       />
 
-                      <div className="info-field"><label className="info-label">Primary Contact Number</label><input className="field-input" value={form.primary_contact_number || ""} onChange={e => handleChange("primary_contact_number", e.target.value)} /></div>
+                      {!isFieldHidden("primary_contact_number") && (
+                        <div className="info-field">
+                          <label className="info-label">{getFieldProperty("primary_contact_number").label || "Primary Contact Number"}</label>
+                          <input 
+                            className="field-input" 
+                            value={form.primary_contact_number || ""} 
+                            onChange={e => handleChange("primary_contact_number", e.target.value)} 
+                            disabled={isFieldReadOnly("primary_contact_number")}
+                            readOnly={isFieldReadOnly("primary_contact_number")}
+                            placeholder={getFieldProperty("primary_contact_number").placeholder || ""}
+                          />
+                        </div>
+                      )}
 
-                      <SearchableSelect options={salutationsData.map(s => s.name)} value={form.salutation} onChange={(val) => handleChange("salutation", val)} placeholder="Select salutation..." entityName="Salutation" onCreateNew={() => openSubModal('new-salutation')} onAdvancedSearch={() => openAdvSearch("salutation")} canNavigate={true} onNavigateToDetail={handleNavigateToSalutation} label="Salutation" className="field-input" />
+                      {!isFieldHidden("salutation") && (
+                        <SearchableSelect 
+                          options={salutationsData.map(s => s.name)} 
+                          value={form.salutation} 
+                          onChange={(val) => handleChange("salutation", val)} 
+                          placeholder={getFieldProperty("salutation").placeholder || "Select salutation..."} 
+                          entityName="Salutation" 
+                          onCreateNew={() => openSubModal('new-salutation')} 
+                          onAdvancedSearch={() => openAdvSearch("salutation")} 
+                          canNavigate={true} 
+                          onNavigateToDetail={handleNavigateToSalutation} 
+                          label={getFieldProperty("salutation").label || "Salutation"} 
+                          className="field-input"
+                          disabled={isFieldReadOnly("salutation")}
+                          isReadOnly={isFieldReadOnly("salutation")}
+                          required={isFieldRequired("salutation")}
+                        />
+                      )}
 
-                      <SearchableSelect options={gendersData.map(g => g.name)} value={form.gender} onChange={(val) => handleChange("gender", val)} placeholder="Select gender..." entityName="Gender" onCreateNew={() => openSubModal('new-gender')} onAdvancedSearch={() => openAdvSearch("gender")} canNavigate={true} onNavigateToDetail={handleNavigateToGender} label="Gender" className="field-input" />
+                      {!isFieldHidden("gender") && (
+                        <SearchableSelect 
+                          options={gendersData.map(g => g.name)} 
+                          value={form.gender} 
+                          onChange={(val) => handleChange("gender", val)} 
+                          placeholder={getFieldProperty("gender").placeholder || "Select gender..."} 
+                          entityName="Gender" 
+                          onCreateNew={() => openSubModal('new-gender')} 
+                          onAdvancedSearch={() => openAdvSearch("gender")} 
+                          canNavigate={true} 
+                          onNavigateToDetail={handleNavigateToGender} 
+                          label={getFieldProperty("gender").label || "Gender"} 
+                          className="field-input"
+                          disabled={isFieldReadOnly("gender")}
+                          isReadOnly={isFieldReadOnly("gender")}
+                          required={isFieldRequired("gender")}
+                        />
+                      )}
+                      {/* Contact/Address Custom Fields */}
+                      {getSectionCustomFields('contact').concat(getSectionCustomFields('address')).map(cf => (
+                        <DynamicCustomField
+                          key={cf.fieldname}
+                          field={cf}
+                          value={getFieldValue(cf.fieldname)}
+                          onChange={(val) => { setFieldValue(cf.fieldname, val); setIsDirty(true); }}
+                          disabled={isFieldReadOnly(cf.fieldname)}
+                        />
+                      ))}
                     </div>
                   </div>
                 </div>
@@ -1961,32 +2079,94 @@ export default function CustomerDetailScreen() {
                   <div className="card-header"><div className="card-header-left"><CreditCard size={20} color="#099268" /><h3>Financial Settings</h3></div></div>
                   <div className="card-body">
                     <div className="info-grid">
-                      <div style={{ position: 'relative' }}>
-                        {currencyLocked && (
-                          <span style={{ position: 'absolute', right: 0, top: '-2px', color: '#000000', fontSize: '11px', fontWeight: 600, zIndex: 1 }}>
-                            Locked (Has transactions)
-                          </span>
-                        )}
-                        <SearchableSelect options={currenciesData.map(c => c.currency_name)} value={form.currency} onChange={(val) => handleChange("currency", val)} placeholder="Select currency..." entityName="Currency" onCreateNew={() => openSubModal('new-currency')} onAdvancedSearch={() => openAdvSearch("currency")} canNavigate={true} onNavigateToDetail={handleNavigateToCurrency} label="Currency" required={true} isReadOnly={currencyLocked} className="field-input" />
-                      </div>
+                      {!isFieldHidden("currency") && (
+                        <div style={{ position: 'relative' }}>
+                          {currencyLocked && (
+                            <span style={{ position: 'absolute', right: 0, top: '-2px', color: '#000000', fontSize: '11px', fontWeight: 600, zIndex: 1 }}>
+                              Locked (Has transactions)
+                            </span>
+                          )}
+                          <SearchableSelect 
+                            options={currenciesData.map(c => c.currency_name)} 
+                            value={form.currency} 
+                            onChange={(val) => handleChange("currency", val)} 
+                            placeholder={getFieldProperty("currency").placeholder || "Select currency..."} 
+                            entityName="Currency" 
+                            onCreateNew={() => openSubModal('new-currency')} 
+                            onAdvancedSearch={() => openAdvSearch("currency")} 
+                            canNavigate={true} 
+                            onNavigateToDetail={handleNavigateToCurrency} 
+                            label={getFieldProperty("currency").label || "Currency"} 
+                            required={isFieldRequired("currency") || true} 
+                            isReadOnly={currencyLocked || isFieldReadOnly("currency")} 
+                            disabled={currencyLocked || isFieldReadOnly("currency")} 
+                            className="field-input" 
+                          />
+                        </div>
+                      )}
 
-                      <SearchableSelect options={priceListsData.map(pl => pl.price_list_name)} value={form.price_list} onChange={(val) => handleChange("price_list", val)} placeholder="Select price list..." entityName="Price List" onCreateNew={() => openSubModal('new-price-list')} onAdvancedSearch={() => openAdvSearch("price_list")} canNavigate={true} onNavigateToDetail={handleNavigateToPriceList} label="Price List" className="field-input" />
+                      {!isFieldHidden("price_list") && (
+                        <SearchableSelect 
+                          options={priceListsData.map(pl => pl.price_list_name)} 
+                          value={form.price_list} 
+                          onChange={(val) => handleChange("price_list", val)} 
+                          placeholder={getFieldProperty("price_list").placeholder || "Select price list..."} 
+                          entityName="Price List" 
+                          onCreateNew={() => openSubModal('new-price-list')} 
+                          onAdvancedSearch={() => openAdvSearch("price_list")} 
+                          canNavigate={true} 
+                          onNavigateToDetail={handleNavigateToPriceList} 
+                          label={getFieldProperty("price_list").label || "Price List"} 
+                          required={isFieldRequired("price_list")}
+                          disabled={isFieldReadOnly("price_list")}
+                          isReadOnly={isFieldReadOnly("price_list")}
+                          className="field-input" 
+                        />
+                      )}
 
-                      <SearchableSelect
-                        options={paymentTermsTemplatesData.map(t => t.template_name)}
-                        value={form.payment_terms}
-                        onChange={(val) => handleChange("payment_terms", val)}
-                        placeholder="Select payment terms..."
-                        entityName="Payment Terms Template"
-                        onCreateNew={() => openSubModal('new-payment-terms-template')}
-                        onAdvancedSearch={() => openAdvSearch("payment_terms")}
-                        canNavigate={true}
-                        onNavigateToDetail={handleNavigateToPaymentTerms}
-                        label="Payment Terms Template"
-                        className="field-input"
-                      />
+                      {!isFieldHidden("payment_terms") && (
+                        <SearchableSelect
+                          options={paymentTermsTemplatesData.map(t => t.template_name)}
+                          value={form.payment_terms}
+                          onChange={(val) => handleChange("payment_terms", val)}
+                          placeholder={getFieldProperty("payment_terms").placeholder || "Select payment terms..."}
+                          entityName="Payment Terms Template"
+                          onCreateNew={() => openSubModal('new-payment-terms-template')}
+                          onAdvancedSearch={() => openAdvSearch("payment_terms")}
+                          canNavigate={true}
+                          onNavigateToDetail={handleNavigateToPaymentTerms}
+                          label={getFieldProperty("payment_terms").label || "Payment Terms Template"}
+                          required={isFieldRequired("payment_terms")}
+                          disabled={isFieldReadOnly("payment_terms")}
+                          isReadOnly={isFieldReadOnly("payment_terms")}
+                          className="field-input"
+                        />
+                      )}
 
-                      <div className="info-field"><label className="info-label">Credit Limit</label><input type="number" className="field-input" value={form.credit_limit} onChange={e => handleChange("credit_limit", e.target.value)} /></div>
+                      {!isFieldHidden("credit_limit") && (
+                        <div className="info-field">
+                          <label className="info-label">{getFieldProperty("credit_limit").label || "Credit Limit"}</label>
+                          <input 
+                            type="number" 
+                            className="field-input" 
+                            value={form.credit_limit} 
+                            onChange={e => handleChange("credit_limit", e.target.value)} 
+                            disabled={isFieldReadOnly("credit_limit")}
+                            readOnly={isFieldReadOnly("credit_limit")}
+                            placeholder={getFieldProperty("credit_limit").placeholder || ""}
+                          />
+                        </div>
+                      )}
+                      {/* Financial Custom Fields */}
+                      {getSectionCustomFields('financial').map(cf => (
+                        <DynamicCustomField
+                          key={cf.fieldname}
+                          field={cf}
+                          value={getFieldValue(cf.fieldname)}
+                          onChange={(val) => { setFieldValue(cf.fieldname, val); setIsDirty(true); }}
+                          disabled={isFieldReadOnly(cf.fieldname)}
+                        />
+                      ))}
                     </div>
                   </div>
                 </div>
@@ -1999,13 +2179,104 @@ export default function CustomerDetailScreen() {
                   <div className="card-header"><div className="card-header-left"><Building size={20} color="#099268" /><h3>Tax & Legal Information</h3></div></div>
                   <div className="card-body">
                     <div className="info-grid">
-                      <SearchableSelect options={taxCategoriesData.map(tc => tc.title)} value={form.tax_category} onChange={(val) => handleChange("tax_category", val)} placeholder="Select tax category..." entityName="Tax Category" onCreateNew={() => openSubModal('new-tax-category')} onAdvancedSearch={() => openAdvSearch("tax_category")} canNavigate={true} onNavigateToDetail={handleNavigateToTaxCategory} label="Tax Category" className="field-input" />
+                      {!isFieldHidden("tax_category") && (
+                        <SearchableSelect 
+                          options={taxCategoriesData.map(tc => tc.title)} 
+                          value={form.tax_category} 
+                          onChange={(val) => handleChange("tax_category", val)} 
+                          placeholder={getFieldProperty("tax_category").placeholder || "Select tax category..."} 
+                          entityName="Tax Category" 
+                          onCreateNew={() => openSubModal('new-tax-category')} 
+                          onAdvancedSearch={() => openAdvSearch("tax_category")} 
+                          canNavigate={true} 
+                          onNavigateToDetail={handleNavigateToTaxCategory} 
+                          label={getFieldProperty("tax_category").label || "Tax Category"} 
+                          required={isFieldRequired("tax_category")}
+                          disabled={isFieldReadOnly("tax_category")}
+                          isReadOnly={isFieldReadOnly("tax_category")}
+                          className="field-input" 
+                        />
+                      )}
 
-                      <div className="info-field"><label className="info-label">Tax Registration No / TRN</label><input className="field-input" value={form.tax_registration_no} onChange={e => handleChange("tax_registration_no", e.target.value)} /></div>
-                      <div className="info-field"><label className="info-label">Trade License No</label><input className="field-input" value={form.trade_license_no} onChange={e => handleChange("trade_license_no", e.target.value)} /></div>
-                      <div className="info-field"><label className="info-label">Trade License Issued</label><input type="date" className="field-input" value={form.trade_license_issued || ""} onChange={e => handleChange("trade_license_issued", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
-                      <div className="info-field"><label className="info-label">Trade License Expiry</label><input type="date" className="field-input" value={form.trade_license_expiry} onChange={e => handleChange("trade_license_expiry", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
-                      <div className="info-field"><label className="field-checkbox-row"><input type="checkbox" checked={form.is_tax_payer} onChange={e => handleChange("is_tax_payer", e.target.checked)} /><span>Yes, registered for tax</span></label></div>
+                      {!isFieldHidden("tax_registration_no") && (
+                        <div className="info-field">
+                          <label className="info-label">{getFieldProperty("tax_registration_no").label || "Tax Registration No / TRN"}</label>
+                          <input 
+                            className="field-input" 
+                            value={form.tax_registration_no} 
+                            onChange={e => handleChange("tax_registration_no", e.target.value)} 
+                            disabled={isFieldReadOnly("tax_registration_no")}
+                            readOnly={isFieldReadOnly("tax_registration_no")}
+                            placeholder={getFieldProperty("tax_registration_no").placeholder || ""}
+                          />
+                        </div>
+                      )}
+
+                      {!isFieldHidden("trade_license_no") && (
+                        <div className="info-field">
+                          <label className="info-label">{getFieldProperty("trade_license_no").label || "Trade License No"}</label>
+                          <input 
+                            className="field-input" 
+                            value={form.trade_license_no} 
+                            onChange={e => handleChange("trade_license_no", e.target.value)} 
+                            disabled={isFieldReadOnly("trade_license_no")}
+                            readOnly={isFieldReadOnly("trade_license_no")}
+                            placeholder={getFieldProperty("trade_license_no").placeholder || ""}
+                          />
+                        </div>
+                      )}
+
+                      {!isFieldHidden("trade_license_issued") && (
+                        <div className="info-field">
+                          <label className="info-label">{getFieldProperty("trade_license_issued").label || "Trade License Issued"}</label>
+                          <input 
+                            type="date" 
+                            className="field-input" 
+                            value={form.trade_license_issued || ""} 
+                            onChange={e => handleChange("trade_license_issued", e.target.value)} 
+                            disabled={isFieldReadOnly("trade_license_issued")}
+                            onClick={(e) => { try { if (!isFieldReadOnly("trade_license_issued")) e.target.showPicker(); } catch (err) { } }} 
+                          />
+                        </div>
+                      )}
+
+                      {!isFieldHidden("trade_license_expiry") && (
+                        <div className="info-field">
+                          <label className="info-label">{getFieldProperty("trade_license_expiry").label || "Trade License Expiry"}</label>
+                          <input 
+                            type="date" 
+                            className="field-input" 
+                            value={form.trade_license_expiry} 
+                            onChange={e => handleChange("trade_license_expiry", e.target.value)} 
+                            disabled={isFieldReadOnly("trade_license_expiry")}
+                            onClick={(e) => { try { if (!isFieldReadOnly("trade_license_expiry")) e.target.showPicker(); } catch (err) { } }} 
+                          />
+                        </div>
+                      )}
+
+                      {!isFieldHidden("is_tax_payer") && (
+                        <div className="info-field">
+                          <label className="field-checkbox-row">
+                            <input 
+                              type="checkbox" 
+                              checked={form.is_tax_payer} 
+                              onChange={e => handleChange("is_tax_payer", e.target.checked)} 
+                              disabled={isFieldReadOnly("is_tax_payer")}
+                            />
+                            <span>{getFieldProperty("is_tax_payer").label || "Yes, registered for tax"}</span>
+                          </label>
+                        </div>
+                      )}
+                      {/* Tax Custom Fields */}
+                      {getSectionCustomFields('tax').map(cf => (
+                        <DynamicCustomField
+                          key={cf.fieldname}
+                          field={cf}
+                          value={getFieldValue(cf.fieldname)}
+                          onChange={(val) => { setFieldValue(cf.fieldname, val); setIsDirty(true); }}
+                          disabled={isFieldReadOnly(cf.fieldname)}
+                        />
+                      ))}
                     </div>
                   </div>
                 </div>
@@ -2015,34 +2286,259 @@ export default function CustomerDetailScreen() {
                   <div className="card-header"><div className="card-header-left"><TrendingUp size={20} color="#099268" /><h3>CRM & Sales</h3></div></div>
                   <div className="card-body">
                     <div className="info-grid">
-                      <SearchableSelect options={sourcesData} value={form.lead_source} onChange={(val) => handleChange("lead_source", val)} placeholder="Select lead source..." entityName="Source" onCreateNew={() => openSubModal('new-lead-source')} onAdvancedSearch={() => openAdvSearch("lead_source")} canNavigate={true} onNavigateToDetail={handleNavigateToSource} label="Lead Source" className="field-input" />
+                      {!isFieldHidden("lead_source") && (
+                        <SearchableSelect 
+                          options={sourcesData} 
+                          value={form.lead_source} 
+                          onChange={(val) => handleChange("lead_source", val)} 
+                          placeholder={getFieldProperty("lead_source").placeholder || "Select lead source..."} 
+                          entityName="Source" 
+                          onCreateNew={() => openSubModal('new-lead-source')} 
+                          onAdvancedSearch={() => openAdvSearch("lead_source")} 
+                          canNavigate={true} 
+                          onNavigateToDetail={handleNavigateToSource} 
+                          label={getFieldProperty("lead_source").label || "Lead Source"} 
+                          required={isFieldRequired("lead_source")}
+                          disabled={isFieldReadOnly("lead_source")}
+                          isReadOnly={isFieldReadOnly("lead_source")}
+                          className="field-input" 
+                        />
+                      )}
 
-                      <SearchableSelect options={salesStagesData.map(s => s.name)} value={form.sales_stage} onChange={(val) => handleChange("sales_stage", val)} placeholder="Select sales stage..." entityName="Sales Stage" onCreateNew={() => openSubModal('new-sales-stage')} onAdvancedSearch={() => openAdvSearch("sales_stage")} canNavigate={true} onNavigateToDetail={handleNavigateToSalesStage} label="Sales Stage" className="field-input" />
+                      {!isFieldHidden("sales_stage") && (
+                        <SearchableSelect 
+                          options={salesStagesData.map(s => s.name)} 
+                          value={form.sales_stage} 
+                          onChange={(val) => handleChange("sales_stage", val)} 
+                          placeholder={getFieldProperty("sales_stage").placeholder || "Select sales stage..."} 
+                          entityName="Sales Stage" 
+                          onCreateNew={() => openSubModal('new-sales-stage')} 
+                          onAdvancedSearch={() => openAdvSearch("sales_stage")} 
+                          canNavigate={true} 
+                          onNavigateToDetail={handleNavigateToSalesStage} 
+                          label={getFieldProperty("sales_stage").label || "Sales Stage"} 
+                          required={isFieldRequired("sales_stage")}
+                          disabled={isFieldReadOnly("sales_stage")}
+                          isReadOnly={isFieldReadOnly("sales_stage")}
+                          className="field-input" 
+                        />
+                      )}
 
-                      <div className="info-field"><label className="info-label">Sales Person</label><input className="field-input" value={form.sales_person} onChange={e => handleChange("sales_person", e.target.value)} /></div>
-                      <div className="info-field"><label className="info-label">Account Manager</label><input className="field-input" value={form.account_manager} onChange={e => handleChange("account_manager", e.target.value)} /></div>
+                      {!isFieldHidden("sales_person") && (
+                        <div className="info-field">
+                          <label className="info-label">{getFieldProperty("sales_person").label || "Sales Person"}</label>
+                          <input 
+                            className="field-input" 
+                            value={form.sales_person} 
+                            onChange={e => handleChange("sales_person", e.target.value)} 
+                            disabled={isFieldReadOnly("sales_person")}
+                            readOnly={isFieldReadOnly("sales_person")}
+                            placeholder={getFieldProperty("sales_person").placeholder || ""}
+                          />
+                        </div>
+                      )}
 
-                      <SearchableSelect options={campaignsData.map(c => c.campaign_name)} value={form.campaign} onChange={(val) => handleChange("campaign", val)} placeholder="Select campaign..." entityName="Campaign" onCreateNew={() => openSubModal('new-campaign')} onAdvancedSearch={() => openAdvSearch("campaign")} canNavigate={true} onNavigateToDetail={handleNavigateToCampaign} label="Campaign" className="field-input" />
+                      {!isFieldHidden("account_manager") && (
+                        <div className="info-field">
+                          <label className="info-label">{getFieldProperty("account_manager").label || "Account Manager"}</label>
+                          <input 
+                            className="field-input" 
+                            value={form.account_manager} 
+                            onChange={e => handleChange("account_manager", e.target.value)} 
+                            disabled={isFieldReadOnly("account_manager")}
+                            readOnly={isFieldReadOnly("account_manager")}
+                            placeholder={getFieldProperty("account_manager").placeholder || ""}
+                          />
+                        </div>
+                      )}
 
-                      <div className="info-field"><label className="info-label">Annual Revenue</label><input type="number" className="field-input" value={form.annual_revenue} onChange={e => handleChange("annual_revenue", e.target.value)} /></div>
-                      <div className="info-field"><label className="info-label">Employee Count</label><input type="number" className="field-input" value={form.employee_count} onChange={e => handleChange("employee_count", e.target.value)} /></div>
+                      {!isFieldHidden("campaign") && (
+                        <SearchableSelect 
+                          options={campaignsData.map(c => c.campaign_name)} 
+                          value={form.campaign} 
+                          onChange={(val) => handleChange("campaign", val)} 
+                          placeholder={getFieldProperty("campaign").placeholder || "Select campaign..."} 
+                          entityName="Campaign" 
+                          onCreateNew={() => openSubModal('new-campaign')} 
+                          onAdvancedSearch={() => openAdvSearch("campaign")} 
+                          canNavigate={true} 
+                          onNavigateToDetail={handleNavigateToCampaign} 
+                          label={getFieldProperty("campaign").label || "Campaign"} 
+                          required={isFieldRequired("campaign")}
+                          disabled={isFieldReadOnly("campaign")}
+                          isReadOnly={isFieldReadOnly("campaign")}
+                          className="field-input" 
+                        />
+                      )}
+
+                      {!isFieldHidden("annual_revenue") && (
+                        <div className="info-field">
+                          <label className="info-label">{getFieldProperty("annual_revenue").label || "Annual Revenue"}</label>
+                          <input 
+                            type="number" 
+                            className="field-input" 
+                            value={form.annual_revenue} 
+                            onChange={e => handleChange("annual_revenue", e.target.value)} 
+                            disabled={isFieldReadOnly("annual_revenue")}
+                            readOnly={isFieldReadOnly("annual_revenue")}
+                            placeholder={getFieldProperty("annual_revenue").placeholder || ""}
+                          />
+                        </div>
+                      )}
+
+                      {!isFieldHidden("employee_count") && (
+                        <div className="info-field">
+                          <label className="info-label">{getFieldProperty("employee_count").label || "Employee Count"}</label>
+                          <input 
+                            type="number" 
+                            className="field-input" 
+                            value={form.employee_count} 
+                            onChange={e => handleChange("employee_count", e.target.value)} 
+                            disabled={isFieldReadOnly("employee_count")}
+                            readOnly={isFieldReadOnly("employee_count")}
+                            placeholder={getFieldProperty("employee_count").placeholder || ""}
+                          />
+                        </div>
+                      )}
+                      {/* CRM & Sales Custom Fields */}
+                      {getSectionCustomFields('crm').concat(getSectionCustomFields('sales')).map(cf => (
+                        <DynamicCustomField
+                          key={cf.fieldname}
+                          field={cf}
+                          value={getFieldValue(cf.fieldname)}
+                          onChange={(val) => { setFieldValue(cf.fieldname, val); setIsDirty(true); }}
+                          disabled={isFieldReadOnly(cf.fieldname)}
+                        />
+                      ))}
                     </div>
                   </div>
                 </div>
+
+                {/* Additional / Unassigned Custom Fields */}
+                {unassignedCustomFields.length > 0 && (
+                  <div className="info-card">
+                    <div className="card-header"><div className="card-header-left"><Settings size={20} color="#099268" /><h3>Additional Custom Fields</h3></div></div>
+                    <div className="card-body">
+                      <div className="info-grid">
+                        {unassignedCustomFields.map(cf => (
+                          <DynamicCustomField
+                            key={cf.fieldname}
+                            field={cf}
+                            value={getFieldValue(cf.fieldname)}
+                            onChange={(val) => { setFieldValue(cf.fieldname, val); setIsDirty(true); }}
+                            disabled={isFieldReadOnly(cf.fieldname)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Custom Sections from Saved Layout */}
+                {customSections.map(sec => {
+                  const secFields = Array.from(new Set([
+                    ...getSectionCustomFields(sec.key),
+                    ...(sec.label ? getSectionCustomFields(sec.label) : [])
+                  ].map(f => f.fieldname))).map(fn => {
+                    return (getSectionCustomFields(sec.key).find(f => f.fieldname === fn) ||
+                            getSectionCustomFields(sec.label).find(f => f.fieldname === fn));
+                  });
+                  if (secFields.length === 0) return null;
+                  return (
+                    <div key={sec.key} className="info-card">
+                      <div className="card-header"><div className="card-header-left"><Settings size={20} color="#099268" /><h3>{sec.label || sec.title || sec.key}</h3></div></div>
+                      <div className="card-body">
+                        <div className="info-grid">
+                          {secFields.map(cf => (
+                            <DynamicCustomField
+                              key={cf.fieldname}
+                              field={cf}
+                              value={getFieldValue(cf.fieldname)}
+                              onChange={(val) => { setFieldValue(cf.fieldname, val); setIsDirty(true); }}
+                              disabled={isFieldReadOnly(cf.fieldname)}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
 
                 {/* Internal Controls */}
                 <div className="info-card">
                   <div className="card-header"><div className="card-header-left"><ShieldCheck size={20} color="#099268" /><h3>Internal Controls</h3></div></div>
                   <div className="card-body">
                     <div className="info-grid">
-                      <div className="info-field"><label className="field-checkbox-row"><input type="checkbox" checked={form.disabled} onChange={e => handleChange("disabled", e.target.checked)} /><span>Disabled Account</span></label></div>
-                      <div className="info-field"><label className="field-checkbox-row"><input type="checkbox" checked={form.is_frozen} onChange={e => handleChange("is_frozen", e.target.checked)} /><span>Frozen Account</span></label></div>
-                      <div className="info-field"><label className="field-checkbox-row"><input type="checkbox" checked={form.is_internal_customer} onChange={e => handleChange("is_internal_customer", e.target.checked)} /><span>Internal Customer</span></label></div>
+                      {!isFieldHidden("disabled") && (
+                        <div className="info-field">
+                          <label className="field-checkbox-row">
+                            <input 
+                              type="checkbox" 
+                              checked={form.disabled} 
+                              onChange={e => handleChange("disabled", e.target.checked)} 
+                              disabled={isFieldReadOnly("disabled")}
+                            />
+                            <span>{getFieldProperty("disabled").label || "Disabled Account"}</span>
+                          </label>
+                        </div>
+                      )}
+
+                      {!isFieldHidden("is_frozen") && (
+                        <div className="info-field">
+                          <label className="field-checkbox-row">
+                            <input 
+                              type="checkbox" 
+                              checked={form.is_frozen} 
+                              onChange={e => handleChange("is_frozen", e.target.checked)} 
+                              disabled={isFieldReadOnly("is_frozen")}
+                            />
+                            <span>{getFieldProperty("is_frozen").label || "Frozen Account"}</span>
+                          </label>
+                        </div>
+                      )}
+
+                      {!isFieldHidden("is_internal_customer") && (
+                        <div className="info-field">
+                          <label className="field-checkbox-row">
+                            <input 
+                              type="checkbox" 
+                              checked={form.is_internal_customer} 
+                              onChange={e => handleChange("is_internal_customer", e.target.checked)} 
+                              disabled={isFieldReadOnly("is_internal_customer")}
+                            />
+                            <span>{getFieldProperty("is_internal_customer").label || "Internal Customer"}</span>
+                          </label>
+                        </div>
+                      )}
                     </div>
-                    {form.is_frozen && (
-                      <div className="info-field" style={{ marginTop: 16 }}><label className="info-label">Freeze Reason</label><textarea className="field-textarea" value={form.freeze_reason} onChange={e => handleChange("freeze_reason", e.target.value)} rows={2} /></div>
+                    {form.is_frozen && !isFieldHidden("freeze_reason") && (
+                      <div className="info-field" style={{ marginTop: 16 }}>
+                        <label className="info-label">{getFieldProperty("freeze_reason").label || "Freeze Reason"}</label>
+                        <textarea 
+                          className="field-textarea" 
+                          value={form.freeze_reason} 
+                          onChange={e => handleChange("freeze_reason", e.target.value)} 
+                          rows={2} 
+                          disabled={isFieldReadOnly("freeze_reason")}
+                          readOnly={isFieldReadOnly("freeze_reason")}
+                          placeholder={getFieldProperty("freeze_reason").placeholder || ""}
+                        />
+                      </div>
                     )}
-                    <div className="info-field" style={{ marginTop: 16 }}><label className="info-label">Internal Notes</label><textarea className="field-textarea" value={form.notes} onChange={e => handleChange("notes", e.target.value)} rows={3} /></div>
+                    {!isFieldHidden("notes") && (
+                      <div className="info-field" style={{ marginTop: 16 }}>
+                        <label className="info-label">{getFieldProperty("notes").label || "Internal Notes"}</label>
+                        <textarea 
+                          className="field-textarea" 
+                          value={form.notes} 
+                          onChange={e => handleChange("notes", e.target.value)} 
+                          rows={3} 
+                          disabled={isFieldReadOnly("notes")}
+                          readOnly={isFieldReadOnly("notes")}
+                          placeholder={getFieldProperty("notes").placeholder || ""}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               </>
@@ -2627,6 +3123,14 @@ export default function CustomerDetailScreen() {
           onClose={closeSubModal}
         />
       )}
+
+      {/* Customize Form Modal */}
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="Customer"
+        onSave={() => customerCustom.refresh()}
+      />
     </div>
   );
 }

@@ -121,7 +121,8 @@ def create_sales_order(order: schemas.SalesOrderCreate, request: Request, db: Se
             customer_gstin=order.customer_gstin,
             letter_head=order.letter_head,
             group_same_items=order.group_same_items,
-            doc_status=order.doc_status
+            doc_status=order.doc_status,
+            custom_fields=order_data.get('custom_fields', {})
         )
         db.add(db_order)
         db.flush() 

@@ -366,6 +366,7 @@ def create_customer(
         "created_by": current_user.get("email"),
         "created_at": now,
         "updated_at": now,
+        "custom_fields": new_customer.custom_fields or {},
         "addresses": [],
         "contacts": [],
         "documents": [],

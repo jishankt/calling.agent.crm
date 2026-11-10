@@ -13,11 +13,17 @@ import {
     ChevronDown,
     Plus,
     ExternalLink,
+    MoreVertical,
+    Settings,
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import CompanyCreateModal from "../company/CompanyCreateModal";
 import WarehouseTypeModal from "./WarehouseTypeModal";
 import AccountModal from "../accounts/AccountModal";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const INITIAL_FORM = {
     warehouse_name: "",
@@ -37,6 +43,7 @@ const INITIAL_FORM = {
     city: "",
     state: "",
     pin: "",
+    custom_fields: {},
 };
 
 // SearchableSelect component matching AddressModal and CLP Theme standards
@@ -524,6 +531,59 @@ export default function WarehouseModal({
     const [activeAdvSearch, setActiveAdvSearch] = useState(null);
     const [advSearchOptions, setAdvSearchOptions] = useState([]);
 
+    // Customization & More menu states
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState(null);
+    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+    const moreMenuRef = useRef(null);
+
+    const warehouseCustom = useDocTypeCustomization("Warehouse", {
+        form: formData,
+        setForm: setFormData,
+        custom_fields: formData.custom_fields,
+        onCustomFieldsChange: (nextCustom) => {
+            setFormData(prev => ({
+                ...prev,
+                custom_fields: typeof nextCustom === 'function' ? nextCustom(prev.custom_fields || {}) : nextCustom
+            }));
+        }
+    });
+
+    useEffect(() => {
+        const handleMenuClickOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setIsMoreMenuOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleMenuClickOutside);
+        return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+    }, []);
+
+    const handleOpenCustomize = () => {
+        try {
+            const formEl = document.querySelector(".wh-modal-overlay") || document.querySelector("form");
+            if (formEl) {
+                const layout = discoverFormLayoutFromDOM(formEl, "Warehouse");
+                if (layout?.sections?.length) {
+                    setDiscoveredSections(layout.sections);
+                }
+            }
+        } catch (e) {
+            console.warn("DOM layout discovery failed:", e);
+        }
+        setShowCustomizeModal(true);
+    };
+
+    const handleCustomFieldChange = (fieldname, value) => {
+        setFormData(prev => ({
+            ...prev,
+            custom_fields: {
+                ...(prev.custom_fields || {}),
+                [fieldname]: value
+            }
+        }));
+    };
+
     const token =
         localStorage.getItem("access_token") || localStorage.getItem("token");
     const currentPathRef = useRef(
@@ -648,7 +708,7 @@ export default function WarehouseModal({
             const restored = restoreModalState();
             if (!restored) {
                 if (initialData) {
-                    setFormData({ ...INITIAL_FORM, ...initialData });
+                    setFormData({ ...INITIAL_FORM, ...initialData, custom_fields: initialData.custom_fields || {} });
                 } else {
                     setFormData(INITIAL_FORM);
                 }
@@ -817,6 +877,12 @@ export default function WarehouseModal({
             return;
         }
 
+        const reqErrors = typeof warehouseCustom?.validateRequiredFields === 'function' ? warehouseCustom.validateRequiredFields(formData) : [];
+        if (reqErrors && reqErrors.length > 0) {
+            setError(reqErrors.join(", "));
+            return;
+        }
+
         setLoading(true);
 
         const payload = {
@@ -838,6 +904,7 @@ export default function WarehouseModal({
             city: formData.city || null,
             state: formData.state || null,
             pin: formData.pin || null,
+            custom_fields: formData.custom_fields || {},
         };
 
         try {
@@ -886,6 +953,42 @@ export default function WarehouseModal({
         } finally {
             setLoading(false);
         }
+    };
+
+    const renderCustomSection = (sec) => {
+        if (!sec || sec.hidden) return null;
+        const customFields = (sec.fields || []).filter(f => f.is_custom || f.isCustom);
+        if (customFields.length === 0) return null;
+
+        return (
+            <div key={sec.key || sec._uid} className="clp-section-card">
+                <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">★</div>
+                        <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">{sec.label}</h3>
+                            <p className="clp-section-desc">Custom section</p>
+                        </div>
+                    </div>
+                </div>
+                <div className="clp-section-body">
+                    <div className={`clp-grid-${sec.columns || 2}`}>
+                        {customFields.map((cf) => (
+                            <div key={cf.fieldname} className="clp-form-group">
+                                <DynamicCustomField
+                                    field={cf}
+                                    value={formData.custom_fields?.[cf.fieldname]}
+                                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                    disabled={warehouseCustom.isFieldReadOnly(cf.fieldname, cf.read_only)}
+                                    labelClassName="clp-label"
+                                    inputClassName="clp-input"
+                                />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
     };
 
     if (!isOpen) return null;
@@ -1117,6 +1220,60 @@ export default function WarehouseModal({
                                     </span>
                                 </span>
                             </button>
+
+                            <div style={{ position: 'relative' }} ref={moreMenuRef}>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                                    className="clp-btn clp-btn-ghost"
+                                    style={{ padding: '7px 9px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                    title="More actions"
+                                >
+                                    <MoreVertical size={16} />
+                                </button>
+                                {isMoreMenuOpen && (
+                                    <div style={{
+                                        position: 'absolute',
+                                        right: 0,
+                                        top: '100%',
+                                        marginTop: '6px',
+                                        background: 'var(--clp-card-bg, #fff)',
+                                        border: '1px solid var(--clp-border, #e2e8f0)',
+                                        borderRadius: '8px',
+                                        boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+                                        zIndex: 1000,
+                                        minWidth: '160px',
+                                        padding: '4px 0',
+                                        overflow: 'hidden'
+                                    }}>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setIsMoreMenuOpen(false);
+                                                handleOpenCustomize();
+                                            }}
+                                            style={{
+                                                width: '100%',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '8px',
+                                                padding: '8px 14px',
+                                                fontSize: '13px',
+                                                border: 'none',
+                                                background: 'none',
+                                                color: 'var(--clp-text-primary, #1e293b)',
+                                                cursor: 'pointer',
+                                                textAlign: 'left'
+                                            }}
+                                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--clp-card-hover, #f8fafc)'}
+                                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                        >
+                                            <Settings size={14} />
+                                            <span>Customize Form</span>
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </header>
 
@@ -1150,13 +1307,14 @@ export default function WarehouseModal({
                                     )}
 
                                     {/* Section 01: Basic Information */}
+                                    {warehouseCustom.isSectionVisible("basic_info") && (
                                     <div className="clp-section-card">
                                         <div className="clp-section-header">
                                             <div className="clp-section-header-left">
                                                 <div className="clp-section-number-badge">01</div>
                                                 <div className="clp-section-title-wrap">
                                                     <h3 className="clp-section-title">
-                                                        Basic Information
+                                                        {warehouseCustom.getSectionLabel("basic_info", "Basic Information")}
                                                     </h3>
                                                     <p className="clp-section-desc">
                                                         Primary warehouse name, parent company, and status flags
@@ -1168,9 +1326,10 @@ export default function WarehouseModal({
                                             <div className="clp-grid-2">
                                                 {/* Left Column: Input Fields */}
                                                 <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                                                    {warehouseCustom.isFieldVisible("warehouse_name") && (
                                                     <div className="clp-form-group">
                                                         <label className="clp-label">
-                                                            Warehouse Name <span className="clp-required-star">*</span>
+                                                            {warehouseCustom.getFieldLabel("warehouse_name", "Warehouse Name")} {warehouseCustom.isFieldRequired("warehouse_name", true) && <span className="clp-required-star">*</span>}
                                                         </label>
                                                         <input
                                                             type="text"
@@ -1180,10 +1339,13 @@ export default function WarehouseModal({
                                                                 handleChange("warehouse_name", e.target.value)
                                                             }
                                                             placeholder="e.g., Main Warehouse, Cold Storage"
-                                                            required
+                                                            required={warehouseCustom.isFieldRequired("warehouse_name", true)}
+                                                            disabled={warehouseCustom.isFieldReadOnly("warehouse_name")}
                                                         />
                                                     </div>
+                                                    )}
 
+                                                    {warehouseCustom.isFieldVisible("company") && (
                                                     <div className="clp-form-group">
                                                         <SearchableSelect
                                                             options={companies}
@@ -1206,10 +1368,12 @@ export default function WarehouseModal({
                                                                 }
                                                             }}
                                                             canNavigate={true}
-                                                            label="Company"
-                                                            required={true}
+                                                            label={warehouseCustom.getFieldLabel("company", "Company")}
+                                                            required={warehouseCustom.isFieldRequired("company", true)}
+                                                            disabled={warehouseCustom.isFieldReadOnly("company")}
                                                         />
                                                     </div>
+                                                    )}
                                                 </div>
 
                                                 {/* Right Column: Checkboxes */}
@@ -1223,6 +1387,7 @@ export default function WarehouseModal({
                                                         paddingTop: "20px",
                                                     }}
                                                 >
+                                                    {warehouseCustom.isFieldVisible("is_group") && (
                                                     <label className="wh-checkbox-label">
                                                         <input
                                                             type="checkbox"
@@ -1230,12 +1395,15 @@ export default function WarehouseModal({
                                                             onChange={(e) =>
                                                                 handleChange("is_group", e.target.checked)
                                                             }
+                                                            disabled={warehouseCustom.isFieldReadOnly("is_group")}
                                                         />
                                                         <span className="wh-checkbox-text">
-                                                            Is Group Warehouse
+                                                            {warehouseCustom.getFieldLabel("is_group", "Is Group Warehouse")}
                                                         </span>
                                                     </label>
+                                                    )}
 
+                                                    {warehouseCustom.isFieldVisible("disabled") && (
                                                     <label className="wh-checkbox-label">
                                                         <input
                                                             type="checkbox"
@@ -1243,12 +1411,15 @@ export default function WarehouseModal({
                                                             onChange={(e) =>
                                                                 handleChange("disabled", e.target.checked)
                                                             }
+                                                            disabled={warehouseCustom.isFieldReadOnly("disabled")}
                                                         />
                                                         <span className="wh-checkbox-text text-danger">
-                                                            Disabled
+                                                            {warehouseCustom.getFieldLabel("disabled", "Disabled")}
                                                         </span>
                                                     </label>
+                                                    )}
 
+                                                    {warehouseCustom.isFieldVisible("is_rejected_warehouse") && (
                                                     <label className="wh-checkbox-label">
                                                         <input
                                                             type="checkbox"
@@ -1259,24 +1430,46 @@ export default function WarehouseModal({
                                                                     e.target.checked
                                                                 )
                                                             }
+                                                            disabled={warehouseCustom.isFieldReadOnly("is_rejected_warehouse")}
                                                         />
                                                         <span className="wh-checkbox-text">
-                                                            Is Rejected Warehouse
+                                                            {warehouseCustom.getFieldLabel("is_rejected_warehouse", "Is Rejected Warehouse")}
                                                         </span>
                                                     </label>
+                                                    )}
                                                 </div>
                                             </div>
+
+                                            {/* Custom Fields for Section 01 */}
+                                            {warehouseCustom.getCustomFieldsForSection("basic_info").length > 0 && (
+                                                <div className="clp-grid-2" style={{ marginTop: "16px", borderTop: "1px dashed var(--clp-border, #e2e8f0)", paddingTop: "14px" }}>
+                                                    {warehouseCustom.getCustomFieldsForSection("basic_info").map(cf => (
+                                                        <div key={cf.fieldname} className="clp-form-group">
+                                                            <DynamicCustomField
+                                                                field={cf}
+                                                                value={formData.custom_fields?.[cf.fieldname]}
+                                                                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                                disabled={warehouseCustom.isFieldReadOnly(cf.fieldname, cf.read_only)}
+                                                                labelClassName="clp-label"
+                                                                inputClassName="clp-input"
+                                                            />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
+                                    )}
 
                                     {/* Section 02: Classification */}
+                                    {warehouseCustom.isSectionVisible("classification") && (
                                     <div className="clp-section-card">
                                         <div className="clp-section-header">
                                             <div className="clp-section-header-left">
                                                 <div className="clp-section-number-badge">02</div>
                                                 <div className="clp-section-title-wrap">
                                                     <h3 className="clp-section-title">
-                                                        Classification
+                                                        {warehouseCustom.getSectionLabel("classification", "Classification")}
                                                     </h3>
                                                     <p className="clp-section-desc">
                                                         Warehouse type, hierarchy relation, in-transit hub and linked account
@@ -1286,6 +1479,7 @@ export default function WarehouseModal({
                                         </div>
                                         <div className="clp-section-body">
                                             <div className="clp-grid-2">
+                                                {warehouseCustom.isFieldVisible("warehouse_type") && (
                                                 <div className="clp-form-group">
                                                     <SearchableSelect
                                                         options={warehouseTypes}
@@ -1315,11 +1509,14 @@ export default function WarehouseModal({
                                                             }
                                                         }}
                                                         canNavigate={true}
-                                                        label="Warehouse Type"
-                                                        required={false}
+                                                        label={warehouseCustom.getFieldLabel("warehouse_type", "Warehouse Type")}
+                                                        required={warehouseCustom.isFieldRequired("warehouse_type", false)}
+                                                        disabled={warehouseCustom.isFieldReadOnly("warehouse_type")}
                                                     />
                                                 </div>
+                                                )}
 
+                                                {warehouseCustom.isFieldVisible("parent_warehouse") && (
                                                 <div className="clp-form-group">
                                                     <SearchableSelect
                                                         options={warehouses.filter(
@@ -1348,11 +1545,14 @@ export default function WarehouseModal({
                                                             }
                                                         }}
                                                         canNavigate={true}
-                                                        label="Parent Warehouse"
-                                                        required={false}
+                                                        label={warehouseCustom.getFieldLabel("parent_warehouse", "Parent Warehouse")}
+                                                        required={warehouseCustom.isFieldRequired("parent_warehouse", false)}
+                                                        disabled={warehouseCustom.isFieldReadOnly("parent_warehouse")}
                                                     />
                                                 </div>
+                                                )}
 
+                                                {warehouseCustom.isFieldVisible("default_in_transit_warehouse") && (
                                                 <div className="clp-form-group">
                                                     <SearchableSelect
                                                         options={warehouses.filter(
@@ -1383,11 +1583,14 @@ export default function WarehouseModal({
                                                             }
                                                         }}
                                                         canNavigate={true}
-                                                        label="Default In-Transit Warehouse"
-                                                        required={false}
+                                                        label={warehouseCustom.getFieldLabel("default_in_transit_warehouse", "Default In-Transit Warehouse")}
+                                                        required={warehouseCustom.isFieldRequired("default_in_transit_warehouse", false)}
+                                                        disabled={warehouseCustom.isFieldReadOnly("default_in_transit_warehouse")}
                                                     />
                                                 </div>
+                                                )}
 
+                                                {warehouseCustom.isFieldVisible("account") && (
                                                 <div className="clp-form-group">
                                                     <SearchableSelect
                                                         options={accounts}
@@ -1410,22 +1613,44 @@ export default function WarehouseModal({
                                                             }
                                                         }}
                                                         canNavigate={true}
-                                                        label="Account"
-                                                        required={false}
+                                                        label={warehouseCustom.getFieldLabel("account", "Account")}
+                                                        required={warehouseCustom.isFieldRequired("account", false)}
+                                                        disabled={warehouseCustom.isFieldReadOnly("account")}
                                                     />
                                                 </div>
+                                                )}
                                             </div>
+
+                                            {/* Custom Fields for Section 02 */}
+                                            {warehouseCustom.getCustomFieldsForSection("classification").length > 0 && (
+                                                <div className="clp-grid-2" style={{ marginTop: "16px", borderTop: "1px dashed var(--clp-border, #e2e8f0)", paddingTop: "14px" }}>
+                                                    {warehouseCustom.getCustomFieldsForSection("classification").map(cf => (
+                                                        <div key={cf.fieldname} className="clp-form-group">
+                                                            <DynamicCustomField
+                                                                field={cf}
+                                                                value={formData.custom_fields?.[cf.fieldname]}
+                                                                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                                disabled={warehouseCustom.isFieldReadOnly(cf.fieldname, cf.read_only)}
+                                                                labelClassName="clp-label"
+                                                                inputClassName="clp-input"
+                                                            />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
+                                    )}
 
                                     {/* Section 03: Contact Information */}
+                                    {warehouseCustom.isSectionVisible("contact_info") && (
                                     <div className="clp-section-card">
                                         <div className="clp-section-header">
                                             <div className="clp-section-header-left">
                                                 <div className="clp-section-number-badge">03</div>
                                                 <div className="clp-section-title-wrap">
                                                     <h3 className="clp-section-title">
-                                                        Contact Information
+                                                        {warehouseCustom.getSectionLabel("contact_info", "Contact Information")}
                                                     </h3>
                                                     <p className="clp-section-desc">
                                                         Warehouse communication contact numbers and official email address
@@ -1435,8 +1660,11 @@ export default function WarehouseModal({
                                         </div>
                                         <div className="clp-section-body">
                                             <div className="clp-grid-2">
+                                                {warehouseCustom.isFieldVisible("email_id") && (
                                                 <div className="clp-form-group">
-                                                    <label className="clp-label">Email ID</label>
+                                                    <label className="clp-label">
+                                                        {warehouseCustom.getFieldLabel("email_id", "Email ID")} {warehouseCustom.isFieldRequired("email_id", false) && <span className="clp-required-star">*</span>}
+                                                    </label>
                                                     <input
                                                         type="email"
                                                         className="clp-input"
@@ -1445,11 +1673,17 @@ export default function WarehouseModal({
                                                             handleChange("email_id", e.target.value)
                                                         }
                                                         placeholder="warehouse@company.com"
+                                                        required={warehouseCustom.isFieldRequired("email_id", false)}
+                                                        disabled={warehouseCustom.isFieldReadOnly("email_id")}
                                                     />
                                                 </div>
+                                                )}
 
+                                                {warehouseCustom.isFieldVisible("phone_no") && (
                                                 <div className="clp-form-group">
-                                                    <label className="clp-label">Phone No</label>
+                                                    <label className="clp-label">
+                                                        {warehouseCustom.getFieldLabel("phone_no", "Phone No")} {warehouseCustom.isFieldRequired("phone_no", false) && <span className="clp-required-star">*</span>}
+                                                    </label>
                                                     <input
                                                         type="tel"
                                                         className="clp-input"
@@ -1458,11 +1692,17 @@ export default function WarehouseModal({
                                                             handleChange("phone_no", e.target.value)
                                                         }
                                                         placeholder="Phone number"
+                                                        required={warehouseCustom.isFieldRequired("phone_no", false)}
+                                                        disabled={warehouseCustom.isFieldReadOnly("phone_no")}
                                                     />
                                                 </div>
+                                                )}
 
+                                                {warehouseCustom.isFieldVisible("mobile_no") && (
                                                 <div className="clp-form-group">
-                                                    <label className="clp-label">Mobile No</label>
+                                                    <label className="clp-label">
+                                                        {warehouseCustom.getFieldLabel("mobile_no", "Mobile No")} {warehouseCustom.isFieldRequired("mobile_no", false) && <span className="clp-required-star">*</span>}
+                                                    </label>
                                                     <input
                                                         type="tel"
                                                         className="clp-input"
@@ -1471,20 +1711,43 @@ export default function WarehouseModal({
                                                             handleChange("mobile_no", e.target.value)
                                                         }
                                                         placeholder="Mobile number"
+                                                        required={warehouseCustom.isFieldRequired("mobile_no", false)}
+                                                        disabled={warehouseCustom.isFieldReadOnly("mobile_no")}
                                                     />
                                                 </div>
+                                                )}
                                             </div>
+
+                                            {/* Custom Fields for Section 03 */}
+                                            {warehouseCustom.getCustomFieldsForSection("contact_info").length > 0 && (
+                                                <div className="clp-grid-2" style={{ marginTop: "16px", borderTop: "1px dashed var(--clp-border, #e2e8f0)", paddingTop: "14px" }}>
+                                                    {warehouseCustom.getCustomFieldsForSection("contact_info").map(cf => (
+                                                        <div key={cf.fieldname} className="clp-form-group">
+                                                            <DynamicCustomField
+                                                                field={cf}
+                                                                value={formData.custom_fields?.[cf.fieldname]}
+                                                                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                                disabled={warehouseCustom.isFieldReadOnly(cf.fieldname, cf.read_only)}
+                                                                labelClassName="clp-label"
+                                                                inputClassName="clp-input"
+                                                            />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
+                                    )}
 
                                     {/* Section 04: Address */}
+                                    {warehouseCustom.isSectionVisible("address") && (
                                     <div className="clp-section-card">
                                         <div className="clp-section-header">
                                             <div className="clp-section-header-left">
                                                 <div className="clp-section-number-badge">04</div>
                                                 <div className="clp-section-title-wrap">
                                                     <h3 className="clp-section-title">
-                                                        Address
+                                                        {warehouseCustom.getSectionLabel("address", "Address")}
                                                     </h3>
                                                     <p className="clp-section-desc">
                                                         Physical geographical location and mailing address of the facility
@@ -1494,8 +1757,11 @@ export default function WarehouseModal({
                                         </div>
                                         <div className="clp-section-body">
                                             <div className="clp-grid-2">
+                                                {warehouseCustom.isFieldVisible("address_line_1") && (
                                                 <div className="clp-form-group">
-                                                    <label className="clp-label">Address Line 1</label>
+                                                    <label className="clp-label">
+                                                        {warehouseCustom.getFieldLabel("address_line_1", "Address Line 1")} {warehouseCustom.isFieldRequired("address_line_1", false) && <span className="clp-required-star">*</span>}
+                                                    </label>
                                                     <input
                                                         type="text"
                                                         className="clp-input"
@@ -1504,11 +1770,17 @@ export default function WarehouseModal({
                                                             handleChange("address_line_1", e.target.value)
                                                         }
                                                         placeholder="Street address"
+                                                        required={warehouseCustom.isFieldRequired("address_line_1", false)}
+                                                        disabled={warehouseCustom.isFieldReadOnly("address_line_1")}
                                                     />
                                                 </div>
+                                                )}
 
+                                                {warehouseCustom.isFieldVisible("address_line_2") && (
                                                 <div className="clp-form-group">
-                                                    <label className="clp-label">Address Line 2</label>
+                                                    <label className="clp-label">
+                                                        {warehouseCustom.getFieldLabel("address_line_2", "Address Line 2")} {warehouseCustom.isFieldRequired("address_line_2", false) && <span className="clp-required-star">*</span>}
+                                                    </label>
                                                     <input
                                                         type="text"
                                                         className="clp-input"
@@ -1517,11 +1789,17 @@ export default function WarehouseModal({
                                                             handleChange("address_line_2", e.target.value)
                                                         }
                                                         placeholder="Apartment, suite, etc."
+                                                        required={warehouseCustom.isFieldRequired("address_line_2", false)}
+                                                        disabled={warehouseCustom.isFieldReadOnly("address_line_2")}
                                                     />
                                                 </div>
+                                                )}
 
+                                                {warehouseCustom.isFieldVisible("city") && (
                                                 <div className="clp-form-group">
-                                                    <label className="clp-label">City</label>
+                                                    <label className="clp-label">
+                                                        {warehouseCustom.getFieldLabel("city", "City")} {warehouseCustom.isFieldRequired("city", false) && <span className="clp-required-star">*</span>}
+                                                    </label>
                                                     <input
                                                         type="text"
                                                         className="clp-input"
@@ -1530,11 +1808,17 @@ export default function WarehouseModal({
                                                             handleChange("city", e.target.value)
                                                         }
                                                         placeholder="City"
+                                                        required={warehouseCustom.isFieldRequired("city", false)}
+                                                        disabled={warehouseCustom.isFieldReadOnly("city")}
                                                     />
                                                 </div>
+                                                )}
 
+                                                {warehouseCustom.isFieldVisible("state") && (
                                                 <div className="clp-form-group">
-                                                    <label className="clp-label">State</label>
+                                                    <label className="clp-label">
+                                                        {warehouseCustom.getFieldLabel("state", "State")} {warehouseCustom.isFieldRequired("state", false) && <span className="clp-required-star">*</span>}
+                                                    </label>
                                                     <input
                                                         type="text"
                                                         className="clp-input"
@@ -1543,11 +1827,17 @@ export default function WarehouseModal({
                                                             handleChange("state", e.target.value)
                                                         }
                                                         placeholder="State"
+                                                        required={warehouseCustom.isFieldRequired("state", false)}
+                                                        disabled={warehouseCustom.isFieldReadOnly("state")}
                                                     />
                                                 </div>
+                                                )}
 
+                                                {warehouseCustom.isFieldVisible("pin") && (
                                                 <div className="clp-form-group">
-                                                    <label className="clp-label">PIN Code</label>
+                                                    <label className="clp-label">
+                                                        {warehouseCustom.getFieldLabel("pin", "PIN Code")} {warehouseCustom.isFieldRequired("pin", false) && <span className="clp-required-star">*</span>}
+                                                    </label>
                                                     <input
                                                         type="text"
                                                         className="clp-input"
@@ -1556,11 +1846,36 @@ export default function WarehouseModal({
                                                             handleChange("pin", e.target.value)
                                                         }
                                                         placeholder="Postal code"
+                                                        required={warehouseCustom.isFieldRequired("pin", false)}
+                                                        disabled={warehouseCustom.isFieldReadOnly("pin")}
                                                     />
                                                 </div>
+                                                )}
                                             </div>
+
+                                            {/* Custom Fields for Section 04 */}
+                                            {warehouseCustom.getCustomFieldsForSection("address").length > 0 && (
+                                                <div className="clp-grid-2" style={{ marginTop: "16px", borderTop: "1px dashed var(--clp-border, #e2e8f0)", paddingTop: "14px" }}>
+                                                    {warehouseCustom.getCustomFieldsForSection("address").map(cf => (
+                                                        <div key={cf.fieldname} className="clp-form-group">
+                                                            <DynamicCustomField
+                                                                field={cf}
+                                                                value={formData.custom_fields?.[cf.fieldname]}
+                                                                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                                disabled={warehouseCustom.isFieldReadOnly(cf.fieldname, cf.read_only)}
+                                                                labelClassName="clp-label"
+                                                                inputClassName="clp-input"
+                                                            />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
+                                    )}
+
+                                    {/* Custom Sections */}
+                                    {warehouseCustom.getCustomSections().map(renderCustomSection)}
                                 </div>
                             </div>
                         </div>
@@ -1661,6 +1976,20 @@ export default function WarehouseModal({
                         }
                         setShowCreateAccountModal(false);
                     }}
+                />
+            )}
+
+            {showCustomizeModal && (
+                <CustomizeFormModal
+                    isOpen={showCustomizeModal}
+                    onClose={() => setShowCustomizeModal(false)}
+                    onSave={() => {
+                        setShowCustomizeModal(false);
+                        warehouseCustom?.refetch();
+                    }}
+                    docType="Warehouse"
+                    initialSections={discoveredSections}
+                    defaultSections={discoveredSections}
                 />
             )}
         </>

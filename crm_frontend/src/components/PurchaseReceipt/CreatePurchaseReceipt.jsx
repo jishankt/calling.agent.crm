@@ -1,6 +1,10 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState } from "react";
 import { ChevronDown, ChevronUp, Settings, Barcode } from "lucide-react";
+import CustomizeFormModal from "../CustomizeFormModal";
+import CustomFormField from "../common/CustomFormField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import DynamicCustomField from "../common/DynamicCustomField";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import SearchableSelect from "../common/SearchableSelect";
 import ItemTable from "../item/ItemTable";
@@ -16,7 +20,11 @@ import GlobalAddressSection from "../common/GlobalAddressSection";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { getExchangeRate } from "../../services/exchangeRateService";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+
 const CreatePurchaseReceipt = () => {
+    const purchaseReceiptCustom = useDocTypeCustomization("PurchaseReceipt");
+    const { validateForm: validateReceiptForm } = purchaseReceiptCustom;
     const navigate = useNavigate();
     const location = useLocation();
     const [searchParams] = useSearchParams();
@@ -33,6 +41,61 @@ const CreatePurchaseReceipt = () => {
     const [isTransporterOpen, setIsTransporterOpen] = useState(false);
     const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(true);
     const [isOrderStatusOpen, setIsOrderStatusOpen] = useState(true);
+
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState([]);
+
+    const handleOpenCustomize = () => {
+        const formEl = document.getElementById('purchase-receipt-form');
+        if (formEl) {
+            const discovered = discoverFormLayoutFromDOM(formEl);
+            setDiscoveredSections(discovered);
+        }
+        setShowCustomizeModal(true);
+    };
+
+    const renderCustomFieldsForSection = (secKeyOrLabel) => {
+        let fields = [];
+        if (purchaseReceiptCustom && typeof purchaseReceiptCustom.getSectionCustomFields === 'function') {
+            fields = purchaseReceiptCustom.getSectionCustomFields(secKeyOrLabel);
+        }
+        if ((!fields || fields.length === 0) && purchaseReceiptCustom?.customFields && purchaseReceiptCustom.customFields.length > 0) {
+            const targetNorm = String(secKeyOrLabel || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            fields = purchaseReceiptCustom.customFields.filter(f => {
+                const fSecNorm = String(f.section || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                return fSecNorm === targetNorm || fSecNorm.includes(targetNorm) || targetNorm.includes(fSecNorm) ||
+                       (targetNorm.includes('general') && (fSecNorm === '' || fSecNorm === 'default'));
+            });
+        }
+        if (!fields || fields.length === 0) return null;
+        return fields.map(f => {
+            const fn = f.fieldname;
+            if (purchaseReceiptCustom?.isFieldHidden?.(fn)) return null;
+            return (
+                <CustomFormField
+                    key={fn}
+                    fieldname={fn}
+                    section={secKeyOrLabel}
+                    customization={purchaseReceiptCustom}
+                    label={f.label}
+                    required={f.reqd || f.required}
+                    readOnly={f.read_only}
+                    wrapperClassName="so-fg"
+                 showLabel={false}>
+                    <DynamicCustomField
+                        field={f}
+                        value={form.custom_fields?.[fn] || ''}
+                        onChange={(val) => {
+                            setForm(prev => ({
+                                ...prev,
+                                custom_fields: { ...(prev.custom_fields || {}), [fn]: val }
+                            }));
+                        }}
+                    />
+                </CustomFormField>
+            );
+        });
+    };
 
     const [form, setForm] = useState(() => {
         const navEntries = window.performance?.getEntriesByType?.("navigation");
@@ -694,6 +757,13 @@ const CreatePurchaseReceipt = () => {
             const confirmSubmit = window.confirm("Would you like to submit?");
             if (!confirmSubmit) return;
         }
+        if (validateReceiptForm) {
+            const valRes = validateReceiptForm(form);
+            if (!valRes.valid) {
+                alert(valRes.message || `Please fill in required fields: ${valRes.errors.join(", ")}`);
+                return;
+            }
+        }
         const missingFields = [];
         if (!form.series) missingFields.push("Series");
         if (!form.date) missingFields.push("Date");
@@ -806,6 +876,14 @@ const CreatePurchaseReceipt = () => {
                         </span>
                     </div>
                     <div className="so-topbar-right">
+                        <button
+                            type="button"
+                            className="so-btn so-btn-secondary"
+                            onClick={handleOpenCustomize}
+                            style={{ display: "inline-flex", alignItems: "center", gap: "6px", marginRight: "8px" }}
+                        >
+                            <Settings size={15} /> Customize Form
+                        </button>
                         <button className="so-btn-icon">...</button>
                         <button className="so-btn so-btn-primary" onClick={handleSave}>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
@@ -857,12 +935,13 @@ const CreatePurchaseReceipt = () => {
                         </div>
                     </aside>
 
-                    <main className="so-main">
+                    <main className="so-main" id="purchase-receipt-form">
                         <div className="so-main-container">
-                            {activeTab === "Details" && (
+                            <div style={{ display: activeTab === "Details" ? "block" : "none" }}>
                                 <>
                                     {/* 1. General Details */}
-                                    <div className="so-card">
+                                    <div className="so-card" data-section-key="general_details" data-section-label="General Details">
+                                        <div id="slot-section-general_details" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header">
                                             <div className="so-section-badge">1</div>
                                             <span className="so-card-title"> {getDoctypeAlias('General')} Details </span>
@@ -870,7 +949,8 @@ const CreatePurchaseReceipt = () => {
                                         <div className="grid-layout-3-cols" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '24px', marginTop: '16px' }}>
                                             {/* Column 1 */}
                                             <div className="so-fg" style={{ gap: '16px' }}>
-                                                <div className="so-fg">
+                                                <CustomFormField fieldname="series" label="Series" section="general_details" customization={purchaseReceiptCustom} showLabel={false}>
+<div className="so-fg">
                                                     <label className="so-label">Series <span className="so-star">*</span></label>
                                                     <select className="so-select" value={form.series || ""} onChange={e => handleChange("series", e.target.value)}>
                                                         {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
@@ -878,8 +958,10 @@ const CreatePurchaseReceipt = () => {
                                                         ))}
                                                     </select>
                                                 </div>
+</CustomFormField>
 
-                                                <div className="so-fg">
+                                                <CustomFormField fieldname="supplier" label="Supplier" section="general_details" customization={purchaseReceiptCustom} showLabel={false}>
+<div className="so-fg">
                                                     <label className="so-label">Supplier <span className="so-star">*</span></label>
                                                     <SearchableSelect
                                                         options={suppliers.map(s => ({ value: s.supplier_name || s.name || s.id, label: s.supplier_name || s.name }))}
@@ -897,6 +979,7 @@ const CreatePurchaseReceipt = () => {
                                                         createNewText="+ Create a new Supplier"
                                                     />
                                                 </div>
+</CustomFormField>
 
                                                 <div className="so-fg">
                                                     <label className="so-label">Supplier Delivery Note</label>
@@ -906,34 +989,38 @@ const CreatePurchaseReceipt = () => {
 
                                             {/* Column 2 */}
                                             <div className="so-fg" style={{ gap: '16px' }}>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Date <span className="so-star">*</span></label>
-                                                    <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                    <input
-                                                        type="date"
-                                                        className="so-input hide-date-icon"
-                                                        value={form.date}
-                                                        onChange={(e) => handleChange("date", e.target.value)}
-                                                        readOnly={!form.edit_posting_date_and_time}
-                                                        style={!form.edit_posting_date_and_time ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
-                                                        onClick={(e) => { if (form.edit_posting_date_and_time && e.target.showPicker) e.target.showPicker(); }}
-                                                    />
-                                                </div>
+                                                <CustomFormField fieldname="posting_date" label="Date" section="general_details" customization={purchaseReceiptCustom} showLabel={false}>
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Date <span className="so-star">*</span></label>
+                                                        <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
+                                                        <input
+                                                            type="date"
+                                                            className="so-input hide-date-icon"
+                                                            value={form.date}
+                                                            onChange={(e) => handleChange("date", e.target.value)}
+                                                            readOnly={!form.edit_posting_date_and_time}
+                                                            style={!form.edit_posting_date_and_time ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
+                                                            onClick={(e) => { if (form.edit_posting_date_and_time && e.target.showPicker) e.target.showPicker(); }}
+                                                        />
+                                                    </div>
+                                                </CustomFormField>
 
-                                                <div className="so-fg">
-                                                    <label className="so-label">Posting Time <span className="so-star">*</span></label>
-                                                    <style>{`.hide-time-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                    <input
-                                                        type="time"
-                                                        step="1"
-                                                        className="so-input hide-time-icon"
-                                                        value={form.posting_time}
-                                                        onChange={(e) => handleChange("posting_time", e.target.value)}
-                                                        readOnly={!form.edit_posting_date_and_time}
-                                                        style={!form.edit_posting_date_and_time ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
-                                                        onClick={(e) => { if (form.edit_posting_date_and_time && e.target.showPicker) e.target.showPicker(); }}
-                                                    />
-                                                </div>
+                                                <CustomFormField fieldname="posting_time" label="Posting Time" section="general_details" customization={purchaseReceiptCustom} showLabel={false}>
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Posting Time <span className="so-star">*</span></label>
+                                                        <style>{`.hide-time-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
+                                                        <input
+                                                            type="time"
+                                                            step="1"
+                                                            className="so-input hide-time-icon"
+                                                            value={form.posting_time}
+                                                            onChange={(e) => handleChange("posting_time", e.target.value)}
+                                                            readOnly={!form.edit_posting_date_and_time}
+                                                            style={!form.edit_posting_date_and_time ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
+                                                            onClick={(e) => { if (form.edit_posting_date_and_time && e.target.showPicker) e.target.showPicker(); }}
+                                                        />
+                                                    </div>
+                                                </CustomFormField>
 
                                                 <div style={{ marginTop: "8px", display: "flex", flexDirection: "column", gap: "10px" }}>
                                                     <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569" }}>
@@ -969,10 +1056,13 @@ const CreatePurchaseReceipt = () => {
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    
+{renderCustomFieldsForSection("general_details")}
+</div>
 
                                     {/* 2. Accounting Dimensions */}
-                                    <div className="so-card">
+                                    <div className="so-card" data-section-key="accounting_and_links" data-section-label="Accounting & Links">
+                                        <div id="slot-section-accounting_and_links" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header" style={{ cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }} onClick={() => setIsAccountingOpen(!isAccountingOpen)}>
                                             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                                                 <div className="so-section-badge">2</div>
@@ -982,7 +1072,8 @@ const CreatePurchaseReceipt = () => {
                                         </div>
                                         {isAccountingOpen && (
                                             <div className="so-two-col" style={{ marginTop: "16px" }}>
-                                                <div className="so-fg">
+                                                <CustomFormField fieldname="cost_center" label="Cost Center" section="accounting_and_links" customization={purchaseReceiptCustom} showLabel={false}>
+<div className="so-fg">
                                                     <label className="so-label">Cost Center <span className="so-star">*</span></label>
                                                     <SearchableSelect
                                                         value={form.cost_center}
@@ -993,7 +1084,9 @@ const CreatePurchaseReceipt = () => {
                                                         createNewText="+ Create a new Cost Center"
                                                     />
                                                 </div>
-                                                <div className="so-fg">
+</CustomFormField>
+                                                <CustomFormField fieldname="project" label="Project" section="accounting_and_links" customization={purchaseReceiptCustom} showLabel={false}>
+<div className="so-fg">
                                                     <label className="so-label">Project</label>
                                                     <SearchableSelect
                                                         value={form.project}
@@ -1011,12 +1104,16 @@ const CreatePurchaseReceipt = () => {
                                                         createNewText="+ Create a new Project"
                                                     />
                                                 </div>
+</CustomFormField>
                                             </div>
                                         )}
-                                    </div>
+                                    
+{renderCustomFieldsForSection("accounting_and_links")}
+</div>
 
                                     {/* 3. Currency and Price List */}
-                                    <div className="so-card">
+                                    <div className="so-card" data-section-key="currency_and_price_list" data-section-label="Currency and Price List">
+                                        <div id="slot-section-currency_and_price_list" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header" style={{ cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }} onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}>
                                             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                                                 <div className="so-section-badge">3</div>
@@ -1026,18 +1123,21 @@ const CreatePurchaseReceipt = () => {
                                         </div>
                                         {isCurrencyOpen && (
                                             <div className="so-two-col" style={{ marginTop: "16px" }}>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Currency</label>
-                                                    <SearchableSelect
-                                                        options={currencies.map(c => ({ value: c.name || c.currency_name || c.id, label: c.name || c.currency_name || c.id || JSON.stringify(c) }))}
-                                                        value={form.currency}
-                                                        onChange={(val) => handleChange("currency", val)}
-                                                        placeholder="Select Currency..."
-                                                    />
-                                                </div>
+                                                <CustomFormField fieldname="currency" label="Currency" section="currency_and_price_list" customization={purchaseReceiptCustom} showLabel={false}>
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Currency</label>
+                                                        <SearchableSelect
+                                                            options={currencies.map(c => ({ value: c.name || c.currency_name || c.id, label: c.name || c.currency_name || c.id || JSON.stringify(c) }))}
+                                                            value={form.currency}
+                                                            onChange={(val) => handleChange("currency", val)}
+                                                            placeholder="Select Currency..."
+                                                        />
+                                                    </div>
+                                                </CustomFormField>
                                                 {form.currency && companyCurrency && form.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
                                                     <>
-                                                        <div className="so-fg">
+                                                        <CustomFormField fieldname="conversion_rate" label="Exchange Rate" section="currency_and_price_list" customization={purchaseReceiptCustom} showLabel={false}>
+<div className="so-fg">
                                                             <label className="so-label">Exchange Rate</label>
                                                             <input
                                                                 type="number"
@@ -1050,6 +1150,7 @@ const CreatePurchaseReceipt = () => {
                                                                 1 {form.currency || '[?]'} = {form.exchange_rate || 0} {companyCurrency || ''}
                                                             </div>
                                                         </div>
+</CustomFormField>
                                                         <div className="so-fg">
                                                             <label className="so-label">Base Currency</label>
                                                             <input
@@ -1072,7 +1173,8 @@ const CreatePurchaseReceipt = () => {
                                                         </div>
                                                     </>
                                                 )}
-                                                <div className="so-fg">
+                                                <CustomFormField fieldname="buying_price_list" label="Price List" section="currency_and_price_list" customization={purchaseReceiptCustom} showLabel={false}>
+<div className="so-fg">
                                                     <label className="so-label">Price List</label>
                                                     <SearchableSelect
                                                         value={form.price_list}
@@ -1083,12 +1185,16 @@ const CreatePurchaseReceipt = () => {
                                                         createNewText="+ Create a new Price List"
                                                     />
                                                 </div>
+</CustomFormField>
                                             </div>
                                         )}
-                                    </div>
+                                    
+{renderCustomFieldsForSection("currency_and_price_list")}
+</div>
 
                                     {/* 4. Items Table */}
-                                    <div className="so-card">
+                                    <div className="so-card" data-section-key="items" data-section-label="Items">
+                                        <div id="slot-section-items" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header">
                                             <div className="so-section-badge">4</div>
                                             <span className="so-card-title">Items</span>
@@ -1167,7 +1273,8 @@ const CreatePurchaseReceipt = () => {
                                     </div>
 
                                     {/* 5. Taxes and Charges */}
-                                    <div className="so-card">
+                                    <div className="so-card" data-section-key="taxes_and_charges" data-section-label="Taxes and Charges">
+                                        <div id="slot-section-taxes_and_charges" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header">
                                             <div className="so-section-badge">5</div>
                                             <span className="so-card-title">Taxes and Charges</span>
@@ -1245,10 +1352,13 @@ const CreatePurchaseReceipt = () => {
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    
+{renderCustomFieldsForSection("taxes_and_charges")}
+</div>
 
                                     {/* 6. Totals */}
-                                    <div className="so-card">
+                                    <div className="so-card" data-section-key="totals" data-section-label="Totals">
+                                        <div id="slot-section-totals" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header">
                                             <div className="so-section-badge">6</div>
                                             <span className="so-card-title">Totals</span>
@@ -1265,10 +1375,13 @@ const CreatePurchaseReceipt = () => {
                                                 </label>
                                             </div>
                                         </div>
-                                    </div>
+                                    
+{renderCustomFieldsForSection("totals")}
+</div>
 
                                     {/* 7. Additional Discount */}
-                                    <div className="so-card">
+                                    <div className="so-card" data-section-key="additional_discount" data-section-label="Additional Discount">
+                                        <div id="slot-section-additional_discount" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header" style={{ cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }} onClick={() => setIsAdditionalDiscountOpen(!isAdditionalDiscountOpen)}>
                                             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                                                 <div className="so-section-badge">7</div>
@@ -1308,10 +1421,10 @@ const CreatePurchaseReceipt = () => {
                                         sectionNumber={8}
                                     />
                                 </>
-                            )}
+                            </div>
 
-                            {activeTab === "Address & Contact" && (
-                                <div className="so-card">
+                            <div style={{ display: activeTab === "Address & Contact" ? "block" : "none" }}>
+                                <div className="so-card" data-section-key="address_and_contact" data-section-label="Address & Contact"><div id="slot-section-address_and_contact" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                     <div className="so-card-header">
                                         <div className="so-section-badge">9</div>
                                         <span className="so-card-title">Address</span>
@@ -1321,10 +1434,10 @@ const CreatePurchaseReceipt = () => {
                                     </div>
                                     <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
                                 </div>
-                            )}
+                            </div>
 
-                            {activeTab === "Terms" && (
-                                <div className="so-card">
+                            <div style={{ display: activeTab === "Terms" ? "block" : "none" }}>
+                                <div className="so-card" data-section-key="terms" data-section-label="Terms and Conditions"><div id="slot-section-terms" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                     <div className="so-card-header">
                                         <div className="so-section-badge">8</div>
                                         <span className="so-card-title">Terms</span>
@@ -1374,10 +1487,10 @@ const CreatePurchaseReceipt = () => {
                                         isReadOnly={false}
                                     />
                                 </div>
-                            )}
+                            </div>
 
-                            {activeTab === "More Info" && (
-                                <div className="so-card">
+                            <div style={{ display: activeTab === "More Info" ? "block" : "none" }}>
+                                <div className="so-card" data-section-key="more_info" data-section-label="More Info"><div id="slot-section-more_info" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                     <div className="so-card-header">
                                         <div className="so-section-badge">9</div>
                                         <span className="so-card-title">More Info</span>
@@ -1505,8 +1618,22 @@ const CreatePurchaseReceipt = () => {
                                         )}
                                     </div>
                                 </div>
-                            )}
-                        </div>
+                            </div>
+                        
+{renderCustomFieldsForSection("more_info")}
+</div>
+                    
+                        <CustomizeFormModal
+                            isOpen={showCustomizeModal}
+                            onClose={() => setShowCustomizeModal(false)}
+                            doctype="Purchase Receipt"
+                            defaultSections={discoveredSections}
+                            onSave={() => {
+                                if (typeof purchaseReceiptCustom?.refetchCustomFields === "function") {
+                                    purchaseReceiptCustom.refetchCustomFields();
+                                }
+                            }}
+                        />
                     </main>
                 </div>
 

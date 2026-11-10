@@ -1,6 +1,10 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
-import { ChevronLeft, ChevronRight, Barcode } from "lucide-react";
+import { ChevronLeft, ChevronRight, Barcode, Settings } from "lucide-react";
+import CustomizeFormModal from "../CustomizeFormModal";
+import CustomFormField from "../common/CustomFormField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import DynamicCustomField from "../common/DynamicCustomField";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
@@ -16,8 +20,11 @@ import SearchableSelect from "../common/SearchableSelect";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { getExchangeRate } from "../../services/exchangeRateService";
 import "../../styles/clp-theme.css";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 
 const CreateDeliveryNote = () => {
+    const deliveryNoteCustom = useDocTypeCustomization("DeliveryNote");
+    const { validateForm: validateDeliveryForm } = deliveryNoteCustom;
     const navigate = useNavigate();
     const location = useLocation();
     const [searchParams] = useSearchParams();
@@ -25,6 +32,61 @@ const CreateDeliveryNote = () => {
     const companyCurrency = useCompanyCurrency();
 
     const [activeSection, setActiveSection] = useState(() => sessionStorage.getItem('dnActiveSection') || "details");
+
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState([]);
+
+    const handleOpenCustomize = () => {
+        const formEl = document.getElementById('delivery-note-form');
+        if (formEl) {
+            const discovered = discoverFormLayoutFromDOM(formEl);
+            setDiscoveredSections(discovered);
+        }
+        setShowCustomizeModal(true);
+    };
+
+    const renderCustomFieldsForSection = (secKeyOrLabel) => {
+        let fields = [];
+        if (deliveryNoteCustom && typeof deliveryNoteCustom.getSectionCustomFields === 'function') {
+            fields = deliveryNoteCustom.getSectionCustomFields(secKeyOrLabel);
+        }
+        if ((!fields || fields.length === 0) && deliveryNoteCustom?.customFields && deliveryNoteCustom.customFields.length > 0) {
+            const targetNorm = String(secKeyOrLabel || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            fields = deliveryNoteCustom.customFields.filter(f => {
+                const fSecNorm = String(f.section || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                return fSecNorm === targetNorm || fSecNorm.includes(targetNorm) || targetNorm.includes(fSecNorm) ||
+                       (targetNorm.includes('general') && (fSecNorm === '' || fSecNorm === 'default'));
+            });
+        }
+        if (!fields || fields.length === 0) return null;
+        return fields.map(f => {
+            const fn = f.fieldname;
+            if (deliveryNoteCustom?.isFieldHidden?.(fn)) return null;
+            return (
+                <CustomFormField
+                    key={fn}
+                    fieldname={fn}
+                    section={secKeyOrLabel}
+                    customization={deliveryNoteCustom}
+                    label={f.label}
+                    required={f.reqd || f.required}
+                    readOnly={f.read_only}
+                    wrapperClassName="clp-form-group"
+                 showLabel={false}>
+                    <DynamicCustomField
+                        field={f}
+                        value={formData.custom_fields?.[fn] || ''}
+                        onChange={(val) => {
+                            setFormData(prev => ({
+                                ...prev,
+                                custom_fields: { ...(prev.custom_fields || {}), [fn]: val }
+                            }));
+                        }}
+                    />
+                </CustomFormField>
+            );
+        });
+    };
     useEffect(() => {
         sessionStorage.setItem('dnActiveSection', activeSection);
     }, [activeSection]);
@@ -794,6 +856,13 @@ const CreateDeliveryNote = () => {
 
     const handleSubmit = async (e) => {
         if (e) e.preventDefault();
+        if (validateDeliveryForm) {
+            const valRes = validateDeliveryForm(formData);
+            if (!valRes.valid) {
+                alert(valRes.message || `Please fill in required fields: ${valRes.errors.join(", ")}`);
+                return;
+            }
+        }
 
         const requiredFields = [
             { field: 'series', name: 'Series' },
@@ -1080,6 +1149,14 @@ const CreateDeliveryNote = () => {
                     </div>
 
                     <div className="clp-header-actions">
+                        <button
+                            type="button"
+                            className="clp-btn clp-btn-secondary"
+                            onClick={handleOpenCustomize}
+                            style={{ display: "inline-flex", alignItems: "center", gap: "6px", marginRight: "8px" }}
+                        >
+                            <Settings size={15} /> Customize Form
+                        </button>
                         {(!docStatus || docStatus === "Draft") && (
                             <button
                                 type="button"
@@ -1207,14 +1284,15 @@ const CreateDeliveryNote = () => {
                                 </div>
 
                                 {/* FORM SECTIONS */}
-                                <form onSubmit={handleSubmit} style={{ margin: 0, padding: 0, width: '100%' }}>
+                                <form onSubmit={handleSubmit} id="delivery-note-form" style={{ margin: 0, padding: 0, width: '100%' }}>
                                     <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '14px' }}>
 
                                         {/* ─── TAB 1: DETAILS ─── */}
-                                        {activeSection === "details" && (
+                                        <div style={{ display: activeSection === "details" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
                                             <>
                                                 {/* 1. Details */}
-                                                <div className="clp-section-card">
+                                                <div className="clp-section-card" data-section-key="details" data-section-label="Details">
+                                                    <div id="slot-section-details" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                     <div className="clp-section-header">
                                                         <div className="clp-section-header-left">
                                                             <div className="clp-section-number-badge">01</div>
@@ -1226,7 +1304,8 @@ const CreateDeliveryNote = () => {
                                                     </div>
                                                     <div className="clp-section-body">
                                                         <div className="clp-grid-2">
-                                                            <div className="clp-form-group">
+                                                            <CustomFormField fieldname="series" label="Series" section="details" customization={deliveryNoteCustom} showLabel={false}>
+<div className="clp-form-group">
                                                                 <label className="clp-label">Series <span className="clp-required-star">*</span></label>
                                                                 <select className="clp-select" name="series" value={formData.series || ""} onChange={handleChange} disabled={isReadOnly}>
                                                                     {(Array.isArray(seriesOptions) ? seriesOptions : []).map((s, idx) => (
@@ -1234,8 +1313,10 @@ const CreateDeliveryNote = () => {
                                                                     ))}
                                                                 </select>
                                                             </div>
+</CustomFormField>
 
-                                                            <div className="clp-form-group">
+                                                            <CustomFormField fieldname="posting_date" label="Date" section="details" customization={deliveryNoteCustom} showLabel={false}>
+<div className="clp-form-group">
                                                                 <label className="clp-label">Date <span className="clp-required-star">*</span></label>
                                                                 <input
                                                                     type="date"
@@ -1247,8 +1328,10 @@ const CreateDeliveryNote = () => {
                                                                     onClick={(e) => { if (formData.edit_posting_date && !isReadOnly && e.target.showPicker) e.target.showPicker(); }}
                                                                 />
                                                             </div>
+</CustomFormField>
 
-                                                            <div className="clp-form-group">
+                                                            <CustomFormField fieldname="customer" label="Customer" section="details" customization={deliveryNoteCustom} showLabel={false}>
+<div className="clp-form-group">
                                                                 <label className="clp-label">Customer <span className="clp-required-star">*</span></label>
                                                                 <SearchableSelect
                                                                     value={formData.customer}
@@ -1260,6 +1343,7 @@ const CreateDeliveryNote = () => {
                                                                     createNewText="+ Create a new Customer"
                                                                 />
                                                             </div>
+</CustomFormField>
 
                                                             <div className="clp-form-group">
                                                                 <label className="clp-label">Posting Time <span className="clp-required-star">*</span></label>
@@ -1315,10 +1399,13 @@ const CreateDeliveryNote = () => {
                                                             )}
                                                         </div>
                                                     </div>
-                                                </div>
+                                                
+{renderCustomFieldsForSection("details")}
+</div>
 
                                                 {/* 2. Accounting Dimensions */}
-                                                <div className="clp-section-card">
+                                                <div className="clp-section-card" data-section-key="accounting_dimensions" data-section-label="Accounting Dimensions">
+                                                    <div id="slot-section-accounting_dimensions" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                     <div className="clp-section-header">
                                                         <div className="clp-section-header-left">
                                                             <div className="clp-section-number-badge">02</div>
@@ -1330,7 +1417,8 @@ const CreateDeliveryNote = () => {
                                                     </div>
                                                     <div className="clp-section-body">
                                                         <div className="clp-grid-2">
-                                                            <div className="clp-form-group">
+                                                            <CustomFormField fieldname="cost_center" label="Cost Center" section="accounting_dimensions" customization={deliveryNoteCustom} showLabel={false}>
+<div className="clp-form-group">
                                                                 <label className="clp-label">Cost Center <span className="clp-required-star">*</span></label>
                                                                 <SearchableSelect
                                                                     value={formData.cost_center}
@@ -1342,8 +1430,10 @@ const CreateDeliveryNote = () => {
                                                                     createNewText="+ Create a new Cost Center"
                                                                 />
                                                             </div>
+</CustomFormField>
 
-                                                            <div className="clp-form-group">
+                                                            <CustomFormField fieldname="project" label="Project" section="accounting_dimensions" customization={deliveryNoteCustom} showLabel={false}>
+<div className="clp-form-group">
                                                                 <label className="clp-label">Project</label>
                                                                 <SearchableSelect
                                                                     value={formData.project}
@@ -1355,12 +1445,16 @@ const CreateDeliveryNote = () => {
                                                                     createNewText="+ Create a new Project"
                                                                 />
                                                             </div>
+</CustomFormField>
                                                         </div>
                                                     </div>
-                                                </div>
+                                                
+{renderCustomFieldsForSection("accounting_dimensions")}
+</div>
 
                                                 {/* 3. Currency and Price List */}
-                                                <div className="clp-section-card">
+                                                <div className="clp-section-card" data-section-key="currency_and_price_list" data-section-label="Currency and Price List">
+                                                    <div id="slot-section-currency_and_price_list" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                     <div className="clp-section-header">
                                                         <div className="clp-section-header-left">
                                                             <div className="clp-section-number-badge">03</div>
@@ -1372,7 +1466,8 @@ const CreateDeliveryNote = () => {
                                                     </div>
                                                     <div className="clp-section-body">
                                                         <div className="clp-grid-2">
-                                                            <div className="clp-form-group">
+                                                            <CustomFormField fieldname="currency" label="Currency" section="currency_and_price_list" customization={deliveryNoteCustom} showLabel={false}>
+<div className="clp-form-group">
                                                                 <label className="clp-label">Currency <span className="clp-required-star">*</span></label>
                                                                 <SearchableSelect
                                                                     options={currencies.map(c => ({ value: c.name || c.currency_name || c.id, label: c.name || c.currency_name || c.id }))}
@@ -1382,6 +1477,7 @@ const CreateDeliveryNote = () => {
                                                                     isReadOnly={isReadOnly}
                                                                 />
                                                             </div>
+</CustomFormField>
 
                                                             {formData.currency && companyCurrency && formData.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
                                                                 <>
@@ -1439,10 +1535,13 @@ const CreateDeliveryNote = () => {
                                                             </div>
                                                         </div>
                                                     </div>
-                                                </div>
+                                                
+{renderCustomFieldsForSection("currency_and_price_list")}
+</div>
 
                                                 {/* 4. Items */}
-                                                <div className="clp-section-card">
+                                                <div className="clp-section-card" data-section-key="items" data-section-label="Items">
+                                                    <div id="slot-section-items" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                     <div className="clp-section-header">
                                                         <div className="clp-section-header-left">
                                                             <div className="clp-section-number-badge">04</div>
@@ -1506,7 +1605,8 @@ const CreateDeliveryNote = () => {
                                                 </div>
 
                                                 {/* 5. Taxes and Charges */}
-                                                <div className="clp-section-card">
+                                                <div className="clp-section-card" data-section-key="taxes_and_charges" data-section-label="Taxes and Charges">
+                                                    <div id="slot-section-taxes_and_charges" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                     <div className="clp-section-header">
                                                         <div className="clp-section-header-left">
                                                             <div className="clp-section-number-badge">05</div>
@@ -1587,10 +1687,13 @@ const CreateDeliveryNote = () => {
                                                             </div>
                                                         </div>
                                                     </div>
-                                                </div>
+                                                
+{renderCustomFieldsForSection("taxes_and_charges")}
+</div>
 
                                                 {/* 6. Additional Discount */}
-                                                <div className="clp-section-card">
+                                                <div className="clp-section-card" data-section-key="additional_discount" data-section-label="Additional Discount">
+                                                    <div id="slot-section-additional_discount" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                     <div className="clp-section-header">
                                                         <div className="clp-section-header-left">
                                                             <div className="clp-section-number-badge">06</div>
@@ -1658,11 +1761,11 @@ const CreateDeliveryNote = () => {
                                                     </div>
                                                 </div>
                                             </>
-                                        )}
+                                        </div>
 
                                         {/* ─── TAB 2: ADDRESS & CONTACT ─── */}
-                                        {activeSection === "Address & Contact" && (
-                                            <div className="clp-section-card">
+                                        <div style={{ display: activeSection === "Address & Contact" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
+                                            <div className="clp-section-card" data-section-key="address_and_contact" data-section-label="Address & Contact"><div id="slot-section-address_and_contact" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <div className="clp-section-header">
                                                     <div className="clp-section-header-left">
                                                         <div className="clp-section-number-badge">01</div>
@@ -1676,11 +1779,11 @@ const CreateDeliveryNote = () => {
                                                     <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
                                                 </div>
                                             </div>
-                                        )}
+                                        </div>
 
                                         {/* ─── TAB 3: TERMS ─── */}
-                                        {activeSection === "terms" && (
-                                            <div className="clp-section-card">
+                                        <div style={{ display: activeSection === "terms" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
+                                            <div className="clp-section-card" data-section-key="terms" data-section-label="Terms & Conditions"><div id="slot-section-terms" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <div className="clp-section-header">
                                                     <div className="clp-section-header-left">
                                                         <div className="clp-section-number-badge">01</div>
@@ -1701,11 +1804,11 @@ const CreateDeliveryNote = () => {
                                                     />
                                                 </div>
                                             </div>
-                                        )}
+                                        </div>
 
                                         {/* ─── TAB 4: MORE INFO ─── */}
-                                        {activeSection === "More Info" && (
-                                            <div className="clp-section-card">
+                                        <div style={{ display: activeSection === "More Info" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
+                                            <div className="clp-section-card" data-section-key="sales_team" data-section-label="Sales Team"><div id="slot-section-sales_team" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <div className="clp-section-header">
                                                     <div className="clp-section-header-left">
                                                         <div className="clp-section-number-badge">01</div>
@@ -1725,11 +1828,23 @@ const CreateDeliveryNote = () => {
                                                     />
                                                 </div>
                                             </div>
-                                        )}
+                                        </div>
 
                                         {/* NAVIGATION BUTTONS */}
                                         {renderNavButtons()}
 
+                                    
+                        <CustomizeFormModal
+                            isOpen={showCustomizeModal}
+                            onClose={() => setShowCustomizeModal(false)}
+                            doctype="Delivery Note"
+                            defaultSections={discoveredSections}
+                            onSave={() => {
+                                if (typeof deliveryNoteCustom?.refetchCustomFields === "function") {
+                                    deliveryNoteCustom.refetchCustomFields();
+                                }
+                            }}
+                        />
                                     </fieldset>
                                 </form>
                             </div>

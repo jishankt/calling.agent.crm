@@ -1,9 +1,14 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import SearchableSelect from "../common/SearchableSelect";
 import StockReconciliationItemModal from "./StockReconciliationItemModal";
 import GetItemsModal from "./GetItemsModal";
+import { MoreVertical, Settings } from "lucide-react";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 export default function CreateStockReconciliation() {
     const navigate = useNavigate();
@@ -24,8 +29,84 @@ export default function CreateStockReconciliation() {
         cost_center: amendData?.cost_center || "",
         project: amendData?.project || "",
         amended_from: amendData?.id || null,
-        items: amendData?.items ? amendData.items.map(i => ({ ...i, id: undefined, stock_reconciliation_id: undefined })) : []
+        items: amendData?.items ? amendData.items.map(i => ({ ...i, id: undefined, stock_reconciliation_id: undefined })) : [],
+        custom_fields: amendData?.custom_fields || {}
     });
+
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState(null);
+    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+    const moreMenuRef = useRef(null);
+
+    const stockReconCustom = useDocTypeCustomization("Stock Reconciliation", {
+        form: formData,
+        setForm: setFormData,
+        custom_fields: formData.custom_fields
+    });
+
+    useEffect(() => {
+        const handleMenuClickOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setIsMoreMenuOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleMenuClickOutside);
+        return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+    }, []);
+
+    const handleOpenCustomize = () => {
+        try {
+            const formEl = document.querySelector(".so-shell") || document.querySelector(".so-main") || document.querySelector("form");
+            if (formEl) {
+                const layout = discoverFormLayoutFromDOM(formEl, "Stock Reconciliation");
+                if (layout?.sections?.length) {
+                    setDiscoveredSections(layout.sections);
+                }
+            }
+        } catch (e) {
+            console.warn("DOM layout discovery failed:", e);
+        }
+        setShowCustomizeModal(true);
+    };
+
+    const handleCustomFieldChange = (fieldname, value) => {
+        setFormData(prev => ({
+            ...prev,
+            custom_fields: {
+                ...(prev.custom_fields || {}),
+                [fieldname]: value
+            }
+        }));
+    };
+
+    const renderCustomSection = (sec) => {
+        if (!sec || sec.hidden) return null;
+        const customFields = (sec.fields || []).filter(f => f.is_custom || f.isCustom);
+        if (customFields.length === 0) return null;
+
+        return (
+            <div key={sec.key || sec._uid} className="so-card" style={{ padding: '30px', marginTop: '20px' }}>
+                <h4 style={{ marginBottom: '16px', fontSize: '15px', fontWeight: 'bold', color: '#0f172a' }} className="so-card-title">
+                    {sec.label || 'Custom Section'}
+                </h4>
+                <div className="so-two-col">
+                    {customFields.map((cf) => (
+                        <div key={cf.fieldname} className="so-fg">
+                            <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                {cf.label || cf.fieldname} {cf.required && <span className="so-star">*</span>}
+                            </label>
+                            <DynamicCustomField
+                                field={cf}
+                                value={formData?.custom_fields?.[cf.fieldname]}
+                                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                readOnly={Boolean(cf.read_only)}
+                            />
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+    };
 
     const [itemsList, setItemsList] = useState([]);
     const [warehouses, setWarehouses] = useState([]);
@@ -286,6 +367,12 @@ export default function CreateStockReconciliation() {
     };
 
     const saveEntry = async () => {
+        const customValErr = stockReconCustom.validateRequiredFields();
+        if (customValErr) {
+            alert(customValErr);
+            return;
+        }
+
         const requiredFields = [
             { field: 'series', name: 'Series' },
             { field: 'company', name: 'Company' },
@@ -634,76 +721,221 @@ export default function CreateStockReconciliation() {
                                 </div>
                             </div>
                         </button>
+
+                        <div style={{ position: 'relative' }} ref={moreMenuRef}>
+                            <button
+                                type="button"
+                                onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                                className="so-btn-icon"
+                                style={{ width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                title="More actions"
+                            >
+                                <MoreVertical size={16} />
+                            </button>
+                            {isMoreMenuOpen && (
+                                <div style={{
+                                    position: 'absolute',
+                                    right: 0,
+                                    top: '100%',
+                                    marginTop: '6px',
+                                    background: '#ffffff',
+                                    border: '1px solid #e2e8f0',
+                                    borderRadius: '8px',
+                                    boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+                                    zIndex: 1000,
+                                    minWidth: '160px',
+                                    padding: '4px 0',
+                                    overflow: 'hidden'
+                                }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setIsMoreMenuOpen(false);
+                                            handleOpenCustomize();
+                                        }}
+                                        style={{
+                                            width: '100%',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '8px',
+                                            padding: '8px 14px',
+                                            fontSize: '13px',
+                                            border: 'none',
+                                            background: 'none',
+                                            color: '#1e293b',
+                                            cursor: 'pointer',
+                                            textAlign: 'left'
+                                        }}
+                                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#eff6ff'}
+                                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                    >
+                                        <Settings size={14} />
+                                        <span>Customize Form</span>
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
 
                 <div className="so-body">
                     <div className="so-main">
                         <div className="so-card" style={{ padding: '30px' }}>
-                            <div className="so-two-col">
-                                <div className="so-fg">
-                                    <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Series <span className="so-star">*</span></label>
-                                    <SearchableSelect
-                                        options={seriesOptions.map(s => ({ value: s, label: s }))}
-                                        value={formData.series}
-                                        onChange={(val) => handleInputChange({ target: { name: 'series', value: val } })}
-                                        placeholder="e.g. MAT-RECO-.YYYY.-"
-                                        entityName="Naming Series"
-                                        onCreateNew={() => navigate("/naming-series")}
-                                    />
-                                </div>
-                                <div className="so-fg">
-                                    <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Posting Date <span className="so-star">*</span></label>
-                                    <input type="date" name="posting_date" className={`so-input ${!formData.edit_posting_date_and_time ? 'ro' : ''}`} value={formData.posting_date || ''} onChange={handleInputChange} disabled={!formData.edit_posting_date_and_time} />
-                                </div>
+                            {stockReconCustom.isSectionVisible("details") && (
+                                <>
+                                    <div className="so-two-col">
+                                        {stockReconCustom.isFieldVisible("series") && (
+                                            <div className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {stockReconCustom.getFieldLabel("series", "Series")} <span className="so-star">*</span>
+                                                </label>
+                                                <SearchableSelect
+                                                    options={seriesOptions.map(s => ({ value: s, label: s }))}
+                                                    value={formData.series}
+                                                    onChange={(val) => handleInputChange({ target: { name: 'series', value: val } })}
+                                                    placeholder="e.g. MAT-RECO-.YYYY.-"
+                                                    entityName="Naming Series"
+                                                    onCreateNew={() => navigate("/naming-series")}
+                                                    disabled={stockReconCustom.isFieldReadOnly("series")}
+                                                />
+                                            </div>
+                                        )}
+                                        {stockReconCustom.isFieldVisible("posting_date") && (
+                                            <div className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {stockReconCustom.getFieldLabel("posting_date", "Posting Date")} <span className="so-star">*</span>
+                                                </label>
+                                                <input
+                                                    type="date"
+                                                    name="posting_date"
+                                                    className={`so-input ${!formData.edit_posting_date_and_time || stockReconCustom.isFieldReadOnly("posting_date") ? 'ro' : ''}`}
+                                                    value={formData.posting_date || ''}
+                                                    onChange={handleInputChange}
+                                                    disabled={!formData.edit_posting_date_and_time || stockReconCustom.isFieldReadOnly("posting_date")}
+                                                />
+                                            </div>
+                                        )}
 
-                                <div className="so-fg">
-                                    <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Company <span className="so-star">*</span></label>
-                                    <SearchableSelect
-                                        options={companies.map(c => ({ value: c.company_name || c.name, label: c.company_name || c.name }))}
-                                        value={formData.company}
-                                        onChange={(val) => handleInputChange({ target: { name: 'company', value: val } })}
-                                        placeholder="Select Company..."
-                                        entityName="Company"
-                                        onCreateNew={() => navigate("/companies/new")}
-                                    />
-                                </div>
-                                <div className="so-fg">
-                                    <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Posting Time <span className="so-star">*</span></label>
-                                    <input type="time" name="posting_time" className={`so-input ${!formData.edit_posting_date_and_time ? 'ro' : ''}`} value={formData.posting_time || ''} onChange={handleInputChange} disabled={!formData.edit_posting_date_and_time} />
-                                </div>
+                                        {stockReconCustom.isFieldVisible("company") && (
+                                            <div className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {stockReconCustom.getFieldLabel("company", "Company")} <span className="so-star">*</span>
+                                                </label>
+                                                <SearchableSelect
+                                                    options={companies.map(c => ({ value: c.company_name || c.name, label: c.company_name || c.name }))}
+                                                    value={formData.company}
+                                                    onChange={(val) => handleInputChange({ target: { name: 'company', value: val } })}
+                                                    placeholder="Select Company..."
+                                                    entityName="Company"
+                                                    onCreateNew={() => navigate("/companies/new")}
+                                                    disabled={stockReconCustom.isFieldReadOnly("company")}
+                                                />
+                                            </div>
+                                        )}
+                                        {stockReconCustom.isFieldVisible("posting_time") && (
+                                            <div className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {stockReconCustom.getFieldLabel("posting_time", "Posting Time")} <span className="so-star">*</span>
+                                                </label>
+                                                <input
+                                                    type="time"
+                                                    name="posting_time"
+                                                    className={`so-input ${!formData.edit_posting_date_and_time || stockReconCustom.isFieldReadOnly("posting_time") ? 'ro' : ''}`}
+                                                    value={formData.posting_time || ''}
+                                                    onChange={handleInputChange}
+                                                    disabled={!formData.edit_posting_date_and_time || stockReconCustom.isFieldReadOnly("posting_time")}
+                                                />
+                                            </div>
+                                        )}
 
-                                <div className="so-fg">
-                                    <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Purpose <span className="so-star">*</span></label>
-                                    <select name="purpose" className="so-select" value={formData.purpose} onChange={handleInputChange}>
-                                        <option value="Stock Reconciliation">Stock Reconciliation</option>
-                                        <option value="Opening Stock">Opening Stock</option>
-                                    </select>
-                                </div>
-                                <div className="so-fg" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px', marginTop: '22px' }}>
-                                    <input type="checkbox" name="edit_posting_date_and_time" id="edit_posting_date_and_time" checked={formData.edit_posting_date_and_time} onChange={handleInputChange} style={{ cursor: 'pointer', width: '16px', height: '16px', margin: 0, accentColor: '#2563eb' }} />
-                                    <label className="so-label" htmlFor="edit_posting_date_and_time" style={{ cursor: 'pointer', margin: 0, padding: 0, textTransform: 'none', fontWeight: '500', color: '#0f172a', fontSize: '13px' }}>Edit Posting Date and Time</label>
-                                </div>
-                            </div>
+                                        {stockReconCustom.isFieldVisible("purpose") && (
+                                            <div className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {stockReconCustom.getFieldLabel("purpose", "Purpose")} <span className="so-star">*</span>
+                                                </label>
+                                                <select
+                                                    name="purpose"
+                                                    className="so-select"
+                                                    value={formData.purpose}
+                                                    onChange={handleInputChange}
+                                                    disabled={stockReconCustom.isFieldReadOnly("purpose")}
+                                                >
+                                                    <option value="Stock Reconciliation">Stock Reconciliation</option>
+                                                    <option value="Opening Stock">Opening Stock</option>
+                                                </select>
+                                            </div>
+                                        )}
+                                        {stockReconCustom.isFieldVisible("edit_posting_date_and_time") && (
+                                            <div className="so-fg" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px', marginTop: '22px' }}>
+                                                <input
+                                                    type="checkbox"
+                                                    name="edit_posting_date_and_time"
+                                                    id="edit_posting_date_and_time"
+                                                    checked={formData.edit_posting_date_and_time}
+                                                    onChange={handleInputChange}
+                                                    style={{ cursor: 'pointer', width: '16px', height: '16px', margin: 0, accentColor: '#2563eb' }}
+                                                    disabled={stockReconCustom.isFieldReadOnly("edit_posting_date_and_time")}
+                                                />
+                                                <label className="so-label" htmlFor="edit_posting_date_and_time" style={{ cursor: 'pointer', margin: 0, padding: 0, textTransform: 'none', fontWeight: '500', color: '#0f172a', fontSize: '13px' }}>
+                                                    {stockReconCustom.getFieldLabel("edit_posting_date_and_time", "Edit Posting Date and Time")}
+                                                </label>
+                                            </div>
+                                        )}
 
-                            <hr className="so-divider" style={{ margin: '30px 0', borderColor: '#e9ecf2' }} />
+                                        {stockReconCustom.getSectionCustomFields("details").map(cf => (
+                                            <div key={cf.fieldname} className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {cf.label || cf.fieldname} {cf.required && <span className="so-star">*</span>}
+                                                </label>
+                                                <DynamicCustomField
+                                                    field={cf}
+                                                    value={formData?.custom_fields?.[cf.fieldname]}
+                                                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                    readOnly={Boolean(cf.read_only)}
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <hr className="so-divider" style={{ margin: '30px 0', borderColor: '#e9ecf2' }} />
+                                </>
+                            )}
 
-                            <div className="so-two-col">
-                                <div className="so-fg">
-                                    <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Default Warehouse</label>
-                                    <SearchableSelect
-                                        options={warehouses.map(w => ({ value: w.id, label: w.warehouse_name || w.id }))}
-                                        value={formData.default_warehouse}
-                                        onChange={(val) => handleInputChange({ target: { name: 'default_warehouse', value: val } })}
-                                        placeholder="Select Warehouse..."
-                                        entityName="Warehouse"
-                                        onCreateNew={() => navigate("/warehouses/new")}
-                                    />
-                                </div>
-                                <div></div>
-                            </div>
-
-                            <hr className="so-divider" style={{ margin: '30px 0', borderColor: '#e9ecf2' }} />
+                            {stockReconCustom.isSectionVisible("default_warehouse") && (
+                                <>
+                                    <div className="so-two-col">
+                                        {stockReconCustom.isFieldVisible("default_warehouse") && (
+                                            <div className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {stockReconCustom.getFieldLabel("default_warehouse", "Default Warehouse")}
+                                                </label>
+                                                <SearchableSelect
+                                                    options={warehouses.map(w => ({ value: w.id, label: w.warehouse_name || w.id }))}
+                                                    value={formData.default_warehouse}
+                                                    onChange={(val) => handleInputChange({ target: { name: 'default_warehouse', value: val } })}
+                                                    placeholder="Select Warehouse..."
+                                                    entityName="Warehouse"
+                                                    onCreateNew={() => navigate("/warehouses/new")}
+                                                    disabled={stockReconCustom.isFieldReadOnly("default_warehouse")}
+                                                />
+                                            </div>
+                                        )}
+                                        {stockReconCustom.getSectionCustomFields("default_warehouse").map(cf => (
+                                            <div key={cf.fieldname} className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {cf.label || cf.fieldname} {cf.required && <span className="so-star">*</span>}
+                                                </label>
+                                                <DynamicCustomField
+                                                    field={cf}
+                                                    value={formData?.custom_fields?.[cf.fieldname]}
+                                                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                    readOnly={Boolean(cf.read_only)}
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <hr className="so-divider" style={{ margin: '30px 0', borderColor: '#e9ecf2' }} />
+                                </>
+                            )}
 
                             <div className="so-two-col">
                                 <div className="so-fg">
@@ -827,52 +1059,83 @@ export default function CreateStockReconciliation() {
                                 </div>
                             </div>
 
-                            <hr className="so-divider" style={{ margin: '30px 0', borderColor: '#e9ecf2' }} />
+                            {stockReconCustom.isSectionVisible("accounting_dimensions") && (
+                                <>
+                                    <hr className="so-divider" style={{ margin: '30px 0', borderColor: '#e9ecf2' }} />
 
-                            <div className="so-two-col">
-                                <div className="so-fg">
-                                    <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Difference Account</label>
-                                    <SearchableSelect
-                                        options={accounts.map(a => ({ value: a.id, label: a.account_name || a.id }))}
-                                        value={formData.difference_account}
-                                        onChange={(val) => handleInputChange({ target: { name: 'difference_account', value: val } })}
-                                        placeholder="Select Difference Account..."
-                                        entityName="Account"
-                                        onCreateNew={() => navigate("/accounts/new")}
-                                    />
-                                </div>
-                                <div></div>
-                            </div>
-
-                            <hr className="so-divider" style={{ margin: '30px 0', borderColor: '#e9ecf2' }} />
-
-                            <h4 style={{ marginBottom: '16px', fontSize: '15px', fontWeight: 'bold', color: '#0f172a' }} className="so-card-title">Accounting Dimensions</h4>
-                            <div className="so-two-col">
-                                <div className="so-fg">
-                                    <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Cost Center</label>
-                                    <SearchableSelect
-                                        options={costCenters.map(c => ({ value: String(c.id), label: c.cost_center_name || c.id }))}
-                                        value={formData.cost_center}
-                                        onChange={(val) => handleInputChange({ target: { name: 'cost_center', value: val } })}
-                                        placeholder="Select Cost Center..."
-                                        entityName="Cost Center"
-                                        onCreateNew={() => navigate("/cost-centers/new")}
-                                    />
-                                </div>
-                                <div className="so-fg">
-                                    <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Project</label>
-                                    <SearchableSelect
-                                        options={projects.map(p => ({ value: String(p.id), label: p.project_name || p.id }))}
-                                        value={formData.project}
-                                        onChange={(val) => handleInputChange({ target: { name: 'project', value: val } })}
-                                        placeholder="Select Project..."
-                                        entityName="Project"
-                                        onCreateNew={() => navigate("/create-project")}
-                                    />
-                                </div>
-                            </div>
+                                    <h4 style={{ marginBottom: '16px', fontSize: '15px', fontWeight: 'bold', color: '#0f172a' }} className="so-card-title">
+                                        {stockReconCustom.getSectionLabel("accounting_dimensions", "Accounting Dimensions")}
+                                    </h4>
+                                    <div className="so-two-col">
+                                        {stockReconCustom.isFieldVisible("difference_account") && (
+                                            <div className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {stockReconCustom.getFieldLabel("difference_account", "Difference Account")}
+                                                </label>
+                                                <SearchableSelect
+                                                    options={accounts.map(a => ({ value: a.id, label: a.account_name || a.id }))}
+                                                    value={formData.difference_account}
+                                                    onChange={(val) => handleInputChange({ target: { name: 'difference_account', value: val } })}
+                                                    placeholder="Select Difference Account..."
+                                                    entityName="Account"
+                                                    onCreateNew={() => navigate("/accounts/new")}
+                                                    disabled={stockReconCustom.isFieldReadOnly("difference_account")}
+                                                />
+                                            </div>
+                                        )}
+                                        {stockReconCustom.isFieldVisible("cost_center") && (
+                                            <div className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {stockReconCustom.getFieldLabel("cost_center", "Cost Center")}
+                                                </label>
+                                                <SearchableSelect
+                                                    options={costCenters.map(c => ({ value: String(c.id), label: c.cost_center_name || c.id }))}
+                                                    value={formData.cost_center}
+                                                    onChange={(val) => handleInputChange({ target: { name: 'cost_center', value: val } })}
+                                                    placeholder="Select Cost Center..."
+                                                    entityName="Cost Center"
+                                                    onCreateNew={() => navigate("/cost-centers/new")}
+                                                    disabled={stockReconCustom.isFieldReadOnly("cost_center")}
+                                                />
+                                            </div>
+                                        )}
+                                        {stockReconCustom.isFieldVisible("project") && (
+                                            <div className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {stockReconCustom.getFieldLabel("project", "Project")}
+                                                </label>
+                                                <SearchableSelect
+                                                    options={projects.map(p => ({ value: String(p.id), label: p.project_name || p.id }))}
+                                                    value={formData.project}
+                                                    onChange={(val) => handleInputChange({ target: { name: 'project', value: val } })}
+                                                    placeholder="Select Project..."
+                                                    entityName="Project"
+                                                    onCreateNew={() => navigate("/create-project")}
+                                                    disabled={stockReconCustom.isFieldReadOnly("project")}
+                                                />
+                                            </div>
+                                        )}
+                                        {stockReconCustom.getSectionCustomFields("accounting_dimensions").map(cf => (
+                                            <div key={cf.fieldname} className="so-fg">
+                                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                                    {cf.label || cf.fieldname} {cf.required && <span className="so-star">*</span>}
+                                                </label>
+                                                <DynamicCustomField
+                                                    field={cf}
+                                                    value={formData?.custom_fields?.[cf.fieldname]}
+                                                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                    readOnly={Boolean(cf.read_only)}
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </>
+                            )}
 
                         </div>
+
+                        {/* Render any additional Custom Sections */}
+                        {stockReconCustom?.getCustomSections?.()?.map(renderCustomSection)}
                     </div>
                 </div>
             </div>
@@ -918,6 +1181,18 @@ export default function CreateStockReconciliation() {
                 navigate={navigate}
                 saveStateBeforeNavigation={saveStateBeforeNavigation}
             />
+
+            {showCustomizeModal && (
+                <CustomizeFormModal
+                    isOpen={showCustomizeModal}
+                    onClose={() => setShowCustomizeModal(false)}
+                    docType="Stock Reconciliation"
+                    initialSections={discoveredSections}
+                    onLayoutSaved={() => {
+                        stockReconCustom?.refresh?.();
+                    }}
+                />
+            )}
         </>
     );
 }

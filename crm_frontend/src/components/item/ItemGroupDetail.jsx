@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Building2,
@@ -13,6 +13,7 @@ import {
   FileText,
   Printer,
   MoreVertical,
+  Settings,
   Tag,
   CheckCircle2,
   XCircle,
@@ -30,6 +31,9 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import ItemGroupCreate from "./ItemGroupCreate";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 export default function ItemGroupDetail() {
   const { id } = useParams();
@@ -45,6 +49,55 @@ export default function ItemGroupDetail() {
   const [canWrite, setCanWrite] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
+
+  // Customization & More menu states
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState(null);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef(null);
+
+  const itemGroupCustom = useDocTypeCustomization("Item Group");
+
+  useEffect(() => {
+    const handleMenuClickOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleMenuClickOutside);
+    return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+  }, []);
+
+  const handleOpenCustomize = () => {
+    try {
+      const formEl = document.querySelector(".scroll-area") || document.body;
+      if (formEl) {
+        const layout = discoverFormLayoutFromDOM(formEl, "Item Group");
+        const sections = Array.isArray(layout) ? layout : (layout?.sections || []);
+        if (sections.length) {
+          setDiscoveredSections(sections);
+        }
+      }
+    } catch (e) {
+      console.warn("DOM layout discovery failed:", e);
+    }
+    setShowCustomizeModal(true);
+  };
+
+  const renderCustomFieldsForSection = (sectionKey) => {
+    const fields = itemGroupCustom?.getSectionCustomFields?.(sectionKey) || [];
+    if (!fields.length) return null;
+    return fields.map(cf => {
+      const val = group?.custom_fields?.[cf.fieldname];
+      const displayVal = typeof val === 'boolean' ? (val ? 'Yes' : 'No') : (val !== undefined && val !== null && val !== '' ? String(val) : '—');
+      return (
+        <div key={cf.fieldname} className="data-item" data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
+          <div className="item-label">{itemGroupCustom?.getFieldLabel?.(cf.fieldname, cf.label || cf.fieldname) || cf.label || cf.fieldname}</div>
+          <div className="item-value">{displayVal}</div>
+        </div>
+      );
+    });
+  };
 
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
@@ -534,6 +587,38 @@ export default function ItemGroupDetail() {
           margin: 0 auto;
         }
 
+        /* More Actions Dropdown Menu */
+        .terr-dropdown-menu {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+        }
+        .terr-dropdown-item {
+          color: #0f172a;
+          border-bottom: 1px solid #f1f5f9;
+        }
+        .terr-dropdown-item:hover {
+          background: #f8fafc;
+          color: #2563eb;
+        }
+        html[data-theme="dark"] .terr-dropdown-menu,
+        [data-theme="dark"] .terr-dropdown-menu,
+        .dark .terr-dropdown-menu {
+          background: #151d27 !important;
+          border-color: #263044 !important;
+        }
+        html[data-theme="dark"] .terr-dropdown-item,
+        [data-theme="dark"] .terr-dropdown-item,
+        .dark .terr-dropdown-item {
+          color: #f8fafc !important;
+          border-bottom-color: #1e2638 !important;
+        }
+        html[data-theme="dark"] .terr-dropdown-item:hover,
+        [data-theme="dark"] .terr-dropdown-item:hover,
+        .dark .terr-dropdown-item:hover {
+          background: #1e293b !important;
+          color: #38bdf8 !important;
+        }
+
         @keyframes spin {
           to { transform: rotate(360deg); }
         }
@@ -598,7 +683,56 @@ export default function ItemGroupDetail() {
           </div>
           <div className="topbar-right">
             <button className="icon-btn"><Printer size={18} /></button>
-            <button className="icon-btn"><MoreVertical size={18} /></button>
+            <div style={{ position: 'relative' }} ref={moreMenuRef}>
+              <button
+                className="icon-btn"
+                onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                title="More options"
+              >
+                <MoreVertical size={18} />
+              </button>
+              {isMoreMenuOpen && (
+                <div
+                  className="terr-dropdown-menu"
+                  style={{
+                    position: "absolute",
+                    top: "100%",
+                    right: 0,
+                    marginTop: "6px",
+                    borderRadius: "8px",
+                    boxShadow: "0 10px 25px rgba(0,0,0,0.18)",
+                    zIndex: 1000,
+                    minWidth: "160px",
+                    overflow: "hidden",
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="terr-dropdown-item"
+                    style={{
+                      width: "100%",
+                      padding: "10px 14px",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      background: "transparent",
+                      border: "none",
+                      fontSize: "13px",
+                      fontWeight: 500,
+                      cursor: "pointer",
+                      textAlign: "left",
+                    }}
+                    onClick={() => {
+                      setIsMoreMenuOpen(false);
+                      handleOpenCustomize();
+                    }}
+                  >
+                    <Settings size={14} />
+                    <span>Customize Form</span>
+                  </button>
+                </div>
+              )}
+            </div>
 
             {permissionsLoaded && canDelete && (
               <button className="delete-btn" onClick={handleDelete}>
@@ -616,128 +750,170 @@ export default function ItemGroupDetail() {
 
         <div className="scroll-area">
           {/* Basic Information - 3 columns like form */}
-          <div className="info-card">
+          <div className="info-card" data-section="general_settings">
             <div className="card-header">
               <Folder size={18} color="#0e8a66" />
-              General Information
+              {itemGroupCustom?.getSectionLabel?.("general_settings", "General Information") || "General Information"}
             </div>
             <div className="card-body">
               <div className="data-grid">
-                <div className="data-item">
-                  <div className="item-label">Item Group Name</div>
-                  <div className="item-value">{group.name}</div>
-                </div>
-                <div className="data-item">
-                  <div className="item-label">Parent Item Group</div>
-                  <div className="item-value">{parentName || 'None (Root Level)'}</div>
-                </div>
-                <div className="data-item">
-                  <div className="item-label">Is Group</div>
-                  <div className="item-value">
-                    {group.is_group ? (
-                      <span className="status-badge status-active">Yes</span>
-                    ) : (
-                      <span className="status-badge status-inactive">No</span>
-                    )}
+                {!itemGroupCustom?.isFieldHidden?.("name") && (
+                  <div className="data-item" data-fieldname="name" data-fieldtype="Data" data-original-label="Item Group Name">
+                    <div className="item-label">{itemGroupCustom?.getFieldLabel?.("name", "Item Group Name") || "Item Group Name"}</div>
+                    <div className="item-value">{group.name}</div>
                   </div>
-                </div>
-                <div className="data-item">
-                  <div className="item-label">Status</div>
-                  <div className="item-value">
-                    <span className={`status-badge ${group.is_active ? 'status-active' : 'status-inactive'}`}>
-                      {group.is_active ? 'Enabled (Active)' : 'Disabled (Inactive)'}
-                    </span>
+                )}
+                {!itemGroupCustom?.isFieldHidden?.("parent_group_id") && (
+                  <div className="data-item" data-fieldname="parent_group_id" data-fieldtype="Link" data-original-label="Parent Item Group">
+                    <div className="item-label">{itemGroupCustom?.getFieldLabel?.("parent_group_id", "Parent Item Group") || "Parent Item Group"}</div>
+                    <div className="item-value">{parentName || 'None (Root Level)'}</div>
                   </div>
-                </div>
-                <div className="data-item-full">
-                  <div className="item-label">Description</div>
-                  <div className="item-value">{group.description || 'No description'}</div>
-                </div>
+                )}
+                {!itemGroupCustom?.isFieldHidden?.("is_group") && (
+                  <div className="data-item" data-fieldname="is_group" data-fieldtype="Check" data-original-label="Is Group">
+                    <div className="item-label">{itemGroupCustom?.getFieldLabel?.("is_group", "Is Group") || "Is Group"}</div>
+                    <div className="item-value">
+                      {group.is_group ? (
+                        <span className="status-badge status-active">Yes</span>
+                      ) : (
+                        <span className="status-badge status-inactive">No</span>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {!itemGroupCustom?.isFieldHidden?.("is_active") && (
+                  <div className="data-item" data-fieldname="is_active" data-fieldtype="Check" data-original-label="Status">
+                    <div className="item-label">{itemGroupCustom?.getFieldLabel?.("is_active", "Status") || "Status"}</div>
+                    <div className="item-value">
+                      <span className={`status-badge ${group.is_active ? 'status-active' : 'status-inactive'}`}>
+                        {group.is_active ? 'Enabled (Active)' : 'Disabled (Inactive)'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+                {!itemGroupCustom?.isFieldHidden?.("description") && (
+                  <div className="data-item-full" data-fieldname="description" data-fieldtype="Text" data-original-label="Description">
+                    <div className="item-label">{itemGroupCustom?.getFieldLabel?.("description", "Description") || "Description"}</div>
+                    <div className="item-value">{group.description || 'No description'}</div>
+                  </div>
+                )}
+                {/* Custom fields in general_settings */}
+                {renderCustomFieldsForSection("general_settings")}
               </div>
             </div>
           </div>
 
           {/* Defaults Table - matching form structure */}
-          <div className="info-card">
-            <div className="card-header">
-              <Building2 size={18} color="#0e8a66" />
-              Defaults
-            </div>
-            <div className="card-body">
-              {group.defaults?.length > 0 ? (
-                <div className="table-container">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>#</th>
-                        <th>Company</th>
-                        <th>Default Warehouse</th>
-                        <th>Default Price List</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {group.defaults.map((defaultRow, index) => (
-                        <tr key={index}>
-                          <td style={{ width: '40px', color: '#9b98b8' }}>{index + 1}</td>
-                          <td>{getCompanyName(defaultRow.company_id)}</td>
-                          <td>{defaultRow.warehouse_id || '—'}</td>
-                          <td>{getPriceListName(defaultRow.price_list_id)}</td>
+          {!itemGroupCustom?.isFieldHidden?.("defaults") && (
+            <div className="info-card" data-section="defaults">
+              <div className="card-header">
+                <Building2 size={18} color="#0e8a66" />
+                {itemGroupCustom?.getSectionLabel?.("defaults", "Defaults") || "Defaults"}
+              </div>
+              <div className="card-body">
+                {group.defaults?.length > 0 ? (
+                  <div className="table-container">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th>Company</th>
+                          <th>Default Warehouse</th>
+                          <th>Default Price List</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="empty-state">
-                  <Building2 size={40} />
-                  No defaults configured
-                </div>
-              )}
+                      </thead>
+                      <tbody>
+                        {group.defaults.map((defaultRow, index) => (
+                          <tr key={index}>
+                            <td style={{ width: '40px', color: '#9b98b8' }}>{index + 1}</td>
+                            <td>{getCompanyName(defaultRow.company_id)}</td>
+                            <td>{defaultRow.warehouse_id || '—'}</td>
+                            <td>{getPriceListName(defaultRow.price_list_id)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="empty-state">
+                    <Building2 size={40} />
+                    No defaults configured
+                  </div>
+                )}
+                {renderCustomFieldsForSection("defaults")}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Item Tax Table - matching form structure */}
-          <div className="info-card">
-            <div className="card-header">
-              <Tag size={18} color="#0e8a66" />
-              Item Tax
-            </div>
-            <div className="card-body">
-              {group.taxes?.length > 0 ? (
-                <div className="table-container">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>#</th>
-                        <th>Item Tax Template</th>
-                        <th>Tax Category</th>
-                        <th>Valid From</th>
-                        <th>Min Net Rate</th>
-                        <th>Max Net Rate</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {group.taxes.map((taxRow, index) => (
-                        <tr key={index}>
-                          <td style={{ width: '40px', color: '#9b98b8' }}>{index + 1}</td>
-                          <td>{getTaxTemplateName(taxRow.item_tax_template_id)}</td>
-                          <td>{getTaxCategoryName(taxRow.tax_category)}</td>
-                          <td>{taxRow.valid_from || '—'}</td>
-                          <td>{taxRow.min_net_rate || '—'}</td>
-                          <td>{taxRow.max_net_rate || '—'}</td>
+          {!itemGroupCustom?.isFieldHidden?.("taxes") && (
+            <div className="info-card" data-section="taxes">
+              <div className="card-header">
+                <Tag size={18} color="#0e8a66" />
+                {itemGroupCustom?.getSectionLabel?.("taxes", "Item Tax") || "Item Tax"}
+              </div>
+              <div className="card-body">
+                {group.taxes?.length > 0 ? (
+                  <div className="table-container">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th>Item Tax Template</th>
+                          <th>Tax Category</th>
+                          <th>Valid From</th>
+                          <th>Min Net Rate</th>
+                          <th>Max Net Rate</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="empty-state">
-                  <Tag size={40} />
-                  No tax configurations
-                </div>
-              )}
+                      </thead>
+                      <tbody>
+                        {group.taxes.map((taxRow, index) => (
+                          <tr key={index}>
+                            <td style={{ width: '40px', color: '#9b98b8' }}>{index + 1}</td>
+                            <td>{getTaxTemplateName(taxRow.item_tax_template_id)}</td>
+                            <td>{getTaxCategoryName(taxRow.tax_category)}</td>
+                            <td>{taxRow.valid_from || '—'}</td>
+                            <td>{taxRow.min_net_rate || '—'}</td>
+                            <td>{taxRow.max_net_rate || '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="empty-state">
+                    <Tag size={40} />
+                    No tax configurations
+                  </div>
+                )}
+                {renderCustomFieldsForSection("taxes")}
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* Dynamic Custom Sections */}
+          {itemGroupCustom?.getCustomSections?.()?.map((sec) => (
+            <div key={sec.key || sec.name} className="info-card" data-section={sec.key || sec.name} data-custom-section="true">
+              <div className="card-header">
+                <Folder size={18} color="#0e8a66" />
+                {sec.label || sec.title || sec.name}
+              </div>
+              <div className="card-body">
+                <div className="data-grid">
+                  {sec.fields?.map((cf) => {
+                    const val = group?.custom_fields?.[cf.fieldname];
+                    const displayVal = typeof val === 'boolean' ? (val ? 'Yes' : 'No') : (val !== undefined && val !== null && val !== '' ? String(val) : '—');
+                    return (
+                      <div key={cf.fieldname} className="data-item" data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
+                        <div className="item-label">{itemGroupCustom?.getFieldLabel?.(cf.fieldname, cf.label || cf.fieldname) || cf.label || cf.fieldname}</div>
+                        <div className="item-value">{displayVal}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -749,6 +925,22 @@ export default function ItemGroupDetail() {
           onSuccess={handleUpdate}
           initialData={group}
           isEditing={true}
+        />
+      )}
+
+      {/* Customize Form Modal */}
+      {showCustomizeModal && (
+        <CustomizeFormModal
+          isOpen={showCustomizeModal}
+          onClose={() => setShowCustomizeModal(false)}
+          onSave={() => {
+            setShowCustomizeModal(false);
+            itemGroupCustom?.refetch();
+            fetchGroup();
+          }}
+          docType="Item Group"
+          initialSections={discoveredSections}
+          defaultSections={discoveredSections}
         />
       )}
     </div>

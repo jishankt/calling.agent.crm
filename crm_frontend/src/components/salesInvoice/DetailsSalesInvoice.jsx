@@ -19,6 +19,12 @@ import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import { getExchangeRate } from "../../services/exchangeRateService";
+import CustomizeFormModal from "../CustomizeFormModal";
+import CustomFormField from "../common/CustomFormField";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import { toSnake } from "../../utils/metaEngine";
 
 const DetailsSalesInvoice = () => {
     const { id } = useParams();
@@ -144,7 +150,8 @@ const DetailsSalesInvoice = () => {
         payment_terms: "",
         tc_name: "",
         letter_head: "",
-        group_same_items: false
+        group_same_items: false,
+        custom_fields: {}
     });
 
     // Dynamic Table States
@@ -256,6 +263,142 @@ const DetailsSalesInvoice = () => {
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
+
+    // Customization Hook Integration
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState([]);
+
+    const salesInvoiceCustom = useDocTypeCustomization("Sales Invoice", {
+        form: formData,
+        setForm: setFormData,
+        custom_fields: formData?.custom_fields
+    });
+
+    const {
+        getFieldProperty,
+        isFieldHidden,
+        isFieldRequired,
+        isFieldReadOnly,
+        getFieldOrder,
+        isSectionHidden,
+        getSectionProperty,
+        getSectionOrder,
+        getSectionNumber,
+        getCustomSections,
+        validateForm: validateSIForm,
+        refetchCustomFields
+    } = salesInvoiceCustom;
+
+    const handleOpenCustomize = () => {
+        const formEl = document.getElementById('sales-invoice-form') || document.querySelector('.clp-form-column');
+        if (formEl) {
+            const discovered = discoverFormLayoutFromDOM(formEl);
+            if (discovered && discovered.length > 0) {
+                setDiscoveredSections(discovered);
+            }
+        }
+        setShowCustomizeModal(true);
+    };
+
+    const renderCustomFieldsForSection = (secKeyOrLabel) => {
+        let fields = [];
+        if (salesInvoiceCustom && typeof salesInvoiceCustom.getSectionCustomFields === 'function') {
+            fields = salesInvoiceCustom.getSectionCustomFields(secKeyOrLabel);
+        }
+        if ((!fields || fields.length === 0) && salesInvoiceCustom?.customFields && salesInvoiceCustom.customFields.length > 0) {
+            const targetNorm = String(secKeyOrLabel || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            fields = salesInvoiceCustom.customFields.filter(f => {
+                const fSecNorm = String(f.section || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                return fSecNorm === targetNorm || fSecNorm.includes(targetNorm) || targetNorm.includes(fSecNorm) ||
+                       (targetNorm.includes('general') && (fSecNorm === '' || fSecNorm === 'default'));
+            });
+        }
+        if (!fields || fields.length === 0) return null;
+        return fields.map(f => {
+            const fn = f.fieldname;
+            if (salesInvoiceCustom?.isFieldHidden?.(fn)) return null;
+            return (
+                <CustomFormField
+                    key={fn}
+                    fieldname={fn}
+                    section={secKeyOrLabel}
+                    customization={salesInvoiceCustom}
+                    label={f.label}
+                    required={f.reqd || f.required}
+                    readOnly={f.read_only}
+                    showLabel={false}
+                >
+                    <div className="clp-form-group">
+                        <DynamicCustomField
+                            field={f}
+                            value={formData.custom_fields?.[fn] !== undefined ? formData.custom_fields[fn] : ""}
+                            onChange={(val) => setFormData(prev => ({
+                                ...prev,
+                                custom_fields: { ...(prev.custom_fields || {}), [fn]: val }
+                            }))}
+                            disabled={Boolean(f.read_only || salesInvoiceCustom?.isFieldReadOnly?.(fn))}
+                        />
+                    </div>
+                </CustomFormField>
+            );
+        });
+    };
+
+    const renderCustomSection = (sec, idx) => {
+        if (!sec || sec.hidden || isSectionHidden(sec.key)) return null;
+        const secOrder = getSectionOrder(sec.key, sec.layoutOrder || (idx + 20));
+
+        return (
+            <div
+                key={sec.key}
+                className="clp-section-card"
+                data-section={sec.key}
+                data-section-key={sec.key}
+                data-section-label={sec.label || 'Custom Section'}
+                data-section-columns={sec.columns || 2}
+                data-custom-section="true"
+                style={{ order: secOrder }}
+            >
+                <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">C{idx + 1}</div>
+                        <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">
+                                {sec.label || 'Custom Section'}
+                                {sec.mandatory && <span className="clp-required-star">*</span>}
+                            </h3>
+                            <p className="clp-section-desc">Custom section configured for Sales Invoice</p>
+                        </div>
+                    </div>
+                </div>
+                <div className="clp-section-body">
+                    <div className="clp-grid-2">
+                        <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                        <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                        {sec.fields && sec.fields.length > 0 ? (
+                            sec.fields.filter(f => !f.hidden && !isFieldHidden(f.fieldname)).map((f) => (
+                                <div key={f.fieldname} className="clp-form-group" data-fieldname={f.fieldname} data-is-custom="true" style={{ order: getFieldOrder(f.fieldname, 0) }}>
+                                    <DynamicCustomField
+                                        field={f}
+                                        value={formData.custom_fields?.[f.fieldname] !== undefined ? formData.custom_fields[f.fieldname] : ""}
+                                        onChange={(val) => setFormData(prev => ({
+                                            ...prev,
+                                            custom_fields: { ...(prev.custom_fields || {}), [f.fieldname]: val }
+                                        }))}
+                                        disabled={f.read_only || sec.read_only || isFieldReadOnly(f.fieldname)}
+                                    />
+                                </div>
+                            ))
+                        ) : (
+                            <p style={{ fontSize: '13px', color: 'var(--clp-text-muted)', margin: 0, fontStyle: 'italic' }}>
+                                No fields added to this section yet.
+                            </p>
+                        )}
+                    </div>
+                </div>
+            </div>
+        );
+    };
 
     const [assignedTo, setAssignedTo] = useState("");
     const [showAddToDoModal, setShowAddToDoModal] = useState(false);
@@ -706,6 +849,14 @@ const DetailsSalesInvoice = () => {
             }
         }
 
+        if (typeof validateSIForm === 'function') {
+            const valError = validateSIForm(formData);
+            if (valError) {
+                alert(valError);
+                return;
+            }
+        }
+
         for (let i = 0; i < taxes.length; i++) {
             if (!taxes[i].type || !taxes[i].account_head) {
                 alert(`Please fill in Type and Account Head for Sales Tax at row ${i + 1}`);
@@ -750,7 +901,8 @@ const DetailsSalesInvoice = () => {
                 assigned_to: assignedTo,
                 tags: Array.isArray(tags) ? tags.join(",") : tags,
                 doc_status: docStatus,
-                tc_details: tcDetails
+                tc_details: tcDetails,
+                custom_fields: cleanData.custom_fields || {}
             };
 
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
@@ -905,7 +1057,8 @@ const DetailsSalesInvoice = () => {
                     const data = await response.json();
                     setFormData(prev => ({
                         ...data,
-                        series: (data.name && !data.name.includes('#')) ? data.name : (data.series && !data.series.includes('#')) ? data.series : (prev.series && !prev.series.includes('#')) ? prev.series : data.name || data.series || id
+                        series: (data.name && !data.name.includes('#')) ? data.name : (data.series && !data.series.includes('#')) ? data.series : (prev.series && !prev.series.includes('#')) ? prev.series : data.name || data.series || id,
+                        custom_fields: data.custom_fields || {}
                     }));
                     setDocStatus(data.doc_status || "Draft");
                     if (data.items) setItems(data.items);
@@ -1762,6 +1915,62 @@ const DetailsSalesInvoice = () => {
                                 </div>
                             </button>
                         ) : null}
+
+                        {/* 3-Dots Action Menu */}
+                        <div style={{ position: 'relative' }} ref={moreMenuRef}>
+                            <button
+                                type="button"
+                                className="clp-btn clp-btn-ghost"
+                                onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                                style={{
+                                    width: '32px',
+                                    height: '32px',
+                                    borderRadius: '50%',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 0,
+                                    background: isMoreMenuOpen ? '#f1f5f9' : 'transparent',
+                                    border: '1px solid var(--clp-border, #e2e8f0)',
+                                    cursor: 'pointer'
+                                }}
+                                title="More Actions"
+                            >
+                                <MoreVertical size={16} />
+                            </button>
+                            {isMoreMenuOpen && (
+                                <div style={{
+                                    position: 'absolute',
+                                    top: '100%',
+                                    right: 0,
+                                    marginTop: '6px',
+                                    background: '#ffffff',
+                                    border: '1px solid var(--clp-border, #e2e8f0)',
+                                    borderRadius: '8px',
+                                    boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+                                    zIndex: 50,
+                                    minWidth: '170px',
+                                    padding: '6px'
+                                }}>
+                                    <div
+                                        onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
+                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}
+                                        onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                    >
+                                        <Settings size={14} /> Customize Form
+                                    </div>
+                                    <div
+                                        onClick={() => { setIsMoreMenuOpen(false); handlePrintInvoice(); }}
+                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}
+                                        onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                    >
+                                        <Printer size={14} /> Print
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </header>
 
@@ -1875,7 +2084,7 @@ const DetailsSalesInvoice = () => {
                     <div className="clp-main-content-layout">
 
                         {/* LEFT COLUMN: Form Section Cards */}
-                        <div className="clp-form-column">
+                        <div className="clp-form-column" id="sales-invoice-form">
 
                             {/* HORIZONTAL STEPPER BAR */}
                             <div className="clp-stepper-bar">
@@ -1896,15 +2105,27 @@ const DetailsSalesInvoice = () => {
                             <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '12px' }}>
 
                                 {/* -- DETAILS TAB -- */}
-                                {activeSection === "Details" && (
-                                    <>
-                                        {/* 1. General Details */}
-                                        <div className={"clp-section-card " + (!expandedBoxes.general ? 'is-collapsed' : '')}>
+                                <div style={{ display: activeSection === "Details" ? "flex" : "none", flexDirection: "column", gap: "12px" }}>
+                                    {!isSectionHidden('general_details') && (
+                                        /* 1. General Details */
+                                        <div
+                                            className={"clp-section-card " + (!expandedBoxes.general ? 'is-collapsed' : '')}
+                                            data-section="general_details"
+                                            data-section-key="general_details"
+                                            data-section-label="General Details"
+                                            data-section-columns="2"
+                                            style={{ order: getSectionOrder('general_details', 1) }}
+                                        >
+                                            <div id="slot-section-general_details" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                            <div id="slot-section-general" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="clp-section-header" onClick={() => toggleBox('general')} style={{ cursor: 'pointer' }}>
                                                 <div className="clp-section-header-left">
                                                     <div className="clp-section-number-badge">01</div>
                                                     <div className="clp-section-title-wrap">
-                                                        <h3 className="clp-section-title">{getDoctypeAlias('General')} Details</h3>
+                                                        <h3 className="clp-section-title">
+                                                            {getSectionProperty('general_details', { label: `${getDoctypeAlias('General')} Details` }).label}
+                                                            {getSectionProperty('general_details', {}).mandatory && <span className="clp-required-star">*</span>}
+                                                        </h3>
                                                         <p className="clp-section-desc">Basic sales invoice identity and classification</p>
                                                     </div>
                                                 </div>
@@ -1915,70 +2136,97 @@ const DetailsSalesInvoice = () => {
                                             {expandedBoxes.general && (
                                                 <div className="clp-section-body">
                                                     <div className="clp-grid-2">
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Series <span className="clp-required-star">*</span></label>
-                                                            <input
-                                                                className="clp-input"
-                                                                type="text"
-                                                                name="series"
-                                                                value={displayInvoiceId || formData.series || ""}
-                                                                readOnly
-                                                                style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
-                                                            />
-                                                        </div>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Date <span className="clp-required-star">*</span></label>
-                                                            <input className="clp-input" type="date" name="date" value={formData.date} onChange={handleChange} />
-                                                        </div>
-
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Customer <span className="clp-required-star">*</span></label>
-                                                            <SearchableSelect
-                                                                value={formData.customer}
-                                                                onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
-                                                                options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
-                                                                placeholder="Select a customer..."
-                                                                isReadOnly={isReadOnly}
-                                                                onCreateNew={() => navigate("/create-customer", { state: { returnUrl: location.pathname } })}
-                                                                createNewText="+ Create a new Customer"
-                                                            />
-                                                        </div>
-
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Posting Time</label>
-                                                            <style>{".hide-time-icon::-webkit-calendar-picker-indicator { display: none; }"}</style>
-                                                            <input className="clp-input hide-time-icon" type="time" step="1" name="posting_time" value={formData.posting_time} onChange={handleChange} readOnly={!formData.edit_posting_date} style={!formData.edit_posting_date ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }} onClick={(e) => { if (formData.edit_posting_date && e.target.showPicker) e.target.showPicker(); }} />
-                                                            <div className="so-checkbox-row" style={{ marginTop: 8 }}>
-                                                                <input type="checkbox" id="edit_posting_date" name="edit_posting_date" checked={formData.edit_posting_date || false} onChange={handleChange} />
-                                                                <label htmlFor="edit_posting_date" style={{ fontSize: '12px', color: '#475569' }}>Edit Posting Date &amp; Time</label>
+                                                        <CustomFormField fieldname="series" section="general_details" customization={salesInvoiceCustom} label="Series" required={true} defaultOrder={1} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('series', { label: 'Series' }).label} <span className="clp-required-star">*</span></label>
+                                                                <input
+                                                                    className="clp-input"
+                                                                    type="text"
+                                                                    name="series"
+                                                                    value={displayInvoiceId || formData.series || ""}
+                                                                    readOnly
+                                                                    style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
+                                                                />
                                                             </div>
-                                                            <div className="so-checkbox-row" style={{ marginTop: 6 }}>
-                                                                <input type="checkbox" id="is_return" name="is_return" checked={formData.is_return || false} onChange={handleChange} />
-                                                                <label htmlFor="is_return" style={{ fontSize: '12px', color: '#475569', fontWeight: 'bold' }}>Is Return (Credit Note)</label>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="date" section="general_details" customization={salesInvoiceCustom} label="Date" required={true} defaultOrder={2} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('date', { label: 'Date' }).label} <span className="clp-required-star">*</span></label>
+                                                                <input className="clp-input" type="date" name="date" value={formData.date} onChange={handleChange} />
                                                             </div>
-                                                        </div>
+                                                        </CustomFormField>
 
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Company Tax ID</label>
-                                                            <input className="clp-input" type="text" name="company_tax_id" value={formData.company_tax_id} onChange={handleChange} />
-                                                        </div>
+                                                        <CustomFormField fieldname="customer" section="general_details" customization={salesInvoiceCustom} label="Customer" required={true} defaultOrder={3} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('customer', { label: 'Customer' }).label} <span className="clp-required-star">*</span></label>
+                                                                <SearchableSelect
+                                                                    value={formData.customer}
+                                                                    onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
+                                                                    options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
+                                                                    placeholder="Select a customer..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => navigate("/create-customer", { state: { returnUrl: location.pathname } })}
+                                                                    createNewText="+ Create a new Customer"
+                                                                />
+                                                            </div>
+                                                        </CustomFormField>
 
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Payment Due Date <span className="clp-required-star">*</span></label>
-                                                            <input className="clp-input" type="date" name="payment_due_date" value={formData.payment_due_date} onChange={handleChange} />
-                                                        </div>
+                                                        <CustomFormField fieldname="posting_time" section="general_details" customization={salesInvoiceCustom} label="Posting Time" defaultOrder={4} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('posting_time', { label: 'Posting Time' }).label}</label>
+                                                                <style>{".hide-time-icon::-webkit-calendar-picker-indicator { display: none; }"}</style>
+                                                                <input className="clp-input hide-time-icon" type="time" step="1" name="posting_time" value={formData.posting_time} onChange={handleChange} readOnly={!formData.edit_posting_date} style={!formData.edit_posting_date ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }} onClick={(e) => { if (formData.edit_posting_date && e.target.showPicker) e.target.showPicker(); }} />
+                                                                <div className="so-checkbox-row" style={{ marginTop: 8 }}>
+                                                                    <input type="checkbox" id="edit_posting_date" name="edit_posting_date" checked={formData.edit_posting_date || false} onChange={handleChange} />
+                                                                    <label htmlFor="edit_posting_date" style={{ fontSize: '12px', color: '#475569' }}>Edit Posting Date &amp; Time</label>
+                                                                </div>
+                                                                <div className="so-checkbox-row" style={{ marginTop: 6 }}>
+                                                                    <input type="checkbox" id="is_return" name="is_return" checked={formData.is_return || false} onChange={handleChange} />
+                                                                    <label htmlFor="is_return" style={{ fontSize: '12px', color: '#475569', fontWeight: 'bold' }}>Is Return (Credit Note)</label>
+                                                                </div>
+                                                            </div>
+                                                        </CustomFormField>
+
+                                                        <CustomFormField fieldname="company_tax_id" section="general_details" customization={salesInvoiceCustom} label="Company Tax ID" defaultOrder={5} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('company_tax_id', { label: 'Company Tax ID' }).label}</label>
+                                                                <input className="clp-input" type="text" name="company_tax_id" value={formData.company_tax_id} onChange={handleChange} />
+                                                            </div>
+                                                        </CustomFormField>
+
+                                                        <CustomFormField fieldname="payment_due_date" section="general_details" customization={salesInvoiceCustom} label="Payment Due Date" required={true} defaultOrder={6} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('payment_due_date', { label: 'Payment Due Date' }).label} <span className="clp-required-star">*</span></label>
+                                                                <input className="clp-input" type="date" name="payment_due_date" value={formData.payment_due_date} onChange={handleChange} />
+                                                            </div>
+                                                        </CustomFormField>
+
+                                                        {renderCustomFieldsForSection('general_details')}
                                                     </div>
                                                 </div>
                                             )}
                                         </div>
+                                    )}
 
-                                        {/* 2. Accounting Dimensions */}
-                                        <div className={"clp-section-card " + (!expandedBoxes.dimensions ? 'is-collapsed' : '')}>
+                                    {!isSectionHidden('accounting_dimensions') && (
+                                        /* 2. Accounting Dimensions */
+                                        <div
+                                            className={"clp-section-card " + (!expandedBoxes.dimensions ? 'is-collapsed' : '')}
+                                            data-section="accounting_dimensions"
+                                            data-section-key="accounting_dimensions"
+                                            data-section-label="Accounting Dimensions"
+                                            data-section-columns="2"
+                                            style={{ order: getSectionOrder('accounting_dimensions', 2) }}
+                                        >
+                                            <div id="slot-section-accounting_dimensions" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="clp-section-header" onClick={() => toggleBox('dimensions')} style={{ cursor: 'pointer' }}>
                                                 <div className="clp-section-header-left">
                                                     <div className="clp-section-number-badge">02</div>
                                                     <div className="clp-section-title-wrap">
-                                                        <h3 className="clp-section-title">Accounting Dimensions</h3>
+                                                        <h3 className="clp-section-title">
+                                                            {getSectionProperty('accounting_dimensions', { label: 'Accounting Dimensions' }).label}
+                                                            {getSectionProperty('accounting_dimensions', {}).mandatory && <span className="clp-required-star">*</span>}
+                                                        </h3>
                                                         <p className="clp-section-desc">Project, Cost Center, and Currency tracking</p>
                                                     </div>
                                                 </div>
@@ -1989,42 +2237,61 @@ const DetailsSalesInvoice = () => {
                                             {expandedBoxes.dimensions && (
                                                 <div className="clp-section-body">
                                                     <div className="clp-grid-2">
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Cost Center <span className="clp-required-star">*</span></label>
-                                                            <SearchableSelect
-                                                                value={formData.cost_center}
-                                                                onChange={(val) => handleChange({ target: { name: "cost_center", value: val } })}
-                                                                options={costCenters.map(cc => ({ value: cc.cost_center_name || cc.costCenterName || cc.name || cc.id, label: cc.cost_center_name || cc.costCenterName || cc.name || cc.id }))}
-                                                                placeholder="Select Cost Center..."
-                                                                isReadOnly={isReadOnly}
-                                                                onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: location.pathname } })}
-                                                                createNewText="+ Create a new Cost Center"
-                                                            />
-                                                        </div>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Project</label>
-                                                            <SearchableSelect
-                                                                value={formData.project}
-                                                                onChange={(val) => handleChange({ target: { name: "project", value: val } })}
-                                                                options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
-                                                                placeholder="Select Project..."
-                                                                isReadOnly={isReadOnly}
-                                                                onCreateNew={() => navigate("/create-project", { state: { returnTo: location.pathname } })}
-                                                                createNewText="+ Create a new Project"
-                                                            />
-                                                        </div>
+                                                        <CustomFormField fieldname="cost_center" section="accounting_dimensions" customization={salesInvoiceCustom} label="Cost Center" required={true} defaultOrder={1} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('cost_center', { label: 'Cost Center' }).label} <span className="clp-required-star">*</span></label>
+                                                                <SearchableSelect
+                                                                    value={formData.cost_center}
+                                                                    onChange={(val) => handleChange({ target: { name: "cost_center", value: val } })}
+                                                                    options={costCenters.map(cc => ({ value: cc.cost_center_name || cc.costCenterName || cc.name || cc.id, label: cc.cost_center_name || cc.costCenterName || cc.name || cc.id }))}
+                                                                    placeholder="Select Cost Center..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: location.pathname } })}
+                                                                    createNewText="+ Create a new Cost Center"
+                                                                />
+                                                            </div>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="project" section="accounting_dimensions" customization={salesInvoiceCustom} label="Project" defaultOrder={2} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('project', { label: 'Project' }).label}</label>
+                                                                <SearchableSelect
+                                                                    value={formData.project}
+                                                                    onChange={(val) => handleChange({ target: { name: "project", value: val } })}
+                                                                    options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
+                                                                    placeholder="Select Project..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => navigate("/create-project", { state: { returnTo: location.pathname } })}
+                                                                    createNewText="+ Create a new Project"
+                                                                />
+                                                            </div>
+                                                        </CustomFormField>
+
+                                                        {renderCustomFieldsForSection('accounting_dimensions')}
                                                     </div>
                                                 </div>
                                             )}
                                         </div>
+                                    )}
 
-                                        {/* 3. Currency and Price List */}
-                                        <div className={"clp-section-card " + (!expandedBoxes.currency ? 'is-collapsed' : '')}>
+                                    {!isSectionHidden('currency_pricelist') && (
+                                        /* 3. Currency and Price List */
+                                        <div
+                                            className={"clp-section-card " + (!expandedBoxes.currency ? 'is-collapsed' : '')}
+                                            data-section="currency_pricelist"
+                                            data-section-key="currency_pricelist"
+                                            data-section-label="Currency and Price List"
+                                            data-section-columns="2"
+                                            style={{ order: getSectionOrder('currency_pricelist', 3) }}
+                                        >
+                                            <div id="slot-section-currency_pricelist" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="clp-section-header" style={{ cursor: "pointer" }} onClick={() => toggleBox('currency')}>
                                                 <div className="clp-section-header-left">
                                                     <div className="clp-section-number-badge">03</div>
                                                     <div className="clp-section-title-wrap">
-                                                        <h3 className="clp-section-title">Currency and Price List</h3>
+                                                        <h3 className="clp-section-title">
+                                                            {getSectionProperty('currency_pricelist', { label: 'Currency and Price List' }).label}
+                                                            {getSectionProperty('currency_pricelist', {}).mandatory && <span className="clp-required-star">*</span>}
+                                                        </h3>
                                                         <p className="clp-section-desc">Currency selection and price list configuration</p>
                                                     </div>
                                                 </div>
@@ -2035,88 +2302,113 @@ const DetailsSalesInvoice = () => {
                                             {expandedBoxes.currency && (
                                                 <div className="clp-section-body">
                                                     <div className="clp-grid-2">
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Currency</label>
-                                                            <SearchableSelect
-                                                                value={formData.currency}
-                                                                onChange={(val) => {
-                                                                    if (val === "CREATE_NEW") {
-                                                                        navigate("/create-currency", { state: { returnUrl: location.pathname } });
-                                                                    } else {
-                                                                        handleChange({ target: { name: "currency", value: val } });
-                                                                    }
-                                                                }}
-                                                                options={currencies.map((item) => ({
-                                                                    value: item.name || item.currency_name || item.id,
-                                                                    label: item.name || item.currency_name
-                                                                }))}
-                                                                placeholder="Select Currency..."
-                                                                isReadOnly={isReadOnly}
-                                                            />
-                                                        </div>
+                                                        <CustomFormField fieldname="currency" section="currency_pricelist" customization={salesInvoiceCustom} label="Currency" defaultOrder={1} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('currency', { label: 'Currency' }).label}</label>
+                                                                <SearchableSelect
+                                                                    value={formData.currency}
+                                                                    onChange={(val) => {
+                                                                        if (val === "CREATE_NEW") {
+                                                                            navigate("/create-currency", { state: { returnUrl: location.pathname } });
+                                                                        } else {
+                                                                            handleChange({ target: { name: "currency", value: val } });
+                                                                        }
+                                                                    }}
+                                                                    options={currencies.map((item) => ({
+                                                                        value: item.name || item.currency_name || item.id,
+                                                                        label: item.name || item.currency_name
+                                                                    }))}
+                                                                    placeholder="Select Currency..."
+                                                                    isReadOnly={isReadOnly}
+                                                                />
+                                                            </div>
+                                                        </CustomFormField>
                                                         {formData.currency && companyCurrency && formData.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
                                                             <>
-                                                                <div className="clp-form-group">
-                                                                    <label className="clp-label">Exchange Rate</label>
-                                                                    <input
-                                                                        type="number"
-                                                                        className="clp-input"
-                                                                        name="exchange_rate"
-                                                                        value={formData.exchange_rate ?? ''}
-                                                                        onChange={handleChange}
-                                                                        readOnly={isReadOnly}
-                                                                    />
-                                                                    <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
-                                                                        1 {formData.currency || '[?]'} = {formData.exchange_rate || 0} {companyCurrency || ''}
+                                                                <CustomFormField fieldname="exchange_rate" section="currency_pricelist" customization={salesInvoiceCustom} label="Exchange Rate" defaultOrder={2} showLabel={false}>
+                                                                    <div className="clp-form-group">
+                                                                        <label className="clp-label">{getFieldProperty('exchange_rate', { label: 'Exchange Rate' }).label}</label>
+                                                                        <input
+                                                                            type="number"
+                                                                            className="clp-input"
+                                                                            name="exchange_rate"
+                                                                            value={formData.exchange_rate ?? ''}
+                                                                            onChange={handleChange}
+                                                                            readOnly={isReadOnly}
+                                                                        />
+                                                                        <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
+                                                                            1 {formData.currency || '[?]'} = {formData.exchange_rate || 0} {companyCurrency || ''}
+                                                                        </div>
                                                                     </div>
-                                                                </div>
-                                                                <div className="clp-form-group">
-                                                                    <label className="clp-label">Base Currency</label>
-                                                                    <input
-                                                                        type="text"
-                                                                        className="clp-input"
-                                                                        name="base_currency"
-                                                                        value={formData.base_currency}
-                                                                        readOnly
-                                                                    />
-                                                                </div>
-                                                                <div className="clp-form-group">
-                                                                    <label className="clp-label">Base Amount</label>
-                                                                    <input
-                                                                        type="number"
-                                                                        className="clp-input"
-                                                                        name="base_amount"
-                                                                        value={formData.base_amount ?? ''}
-                                                                        onChange={handleChange}
-                                                                        readOnly={isReadOnly}
-                                                                    />
-                                                                </div>
+                                                                </CustomFormField>
+                                                                <CustomFormField fieldname="base_currency" section="currency_pricelist" customization={salesInvoiceCustom} label="Base Currency" defaultOrder={3} showLabel={false}>
+                                                                    <div className="clp-form-group">
+                                                                        <label className="clp-label">{getFieldProperty('base_currency', { label: 'Base Currency' }).label}</label>
+                                                                        <input
+                                                                            type="text"
+                                                                            className="clp-input"
+                                                                            name="base_currency"
+                                                                            value={formData.base_currency}
+                                                                            readOnly
+                                                                        />
+                                                                    </div>
+                                                                </CustomFormField>
+                                                                <CustomFormField fieldname="base_amount" section="currency_pricelist" customization={salesInvoiceCustom} label="Base Amount" defaultOrder={4} showLabel={false}>
+                                                                    <div className="clp-form-group">
+                                                                        <label className="clp-label">{getFieldProperty('base_amount', { label: 'Base Amount' }).label}</label>
+                                                                        <input
+                                                                            type="number"
+                                                                            className="clp-input"
+                                                                            name="base_amount"
+                                                                            value={formData.base_amount ?? ''}
+                                                                            onChange={handleChange}
+                                                                            readOnly={isReadOnly}
+                                                                        />
+                                                                    </div>
+                                                                </CustomFormField>
                                                             </>
                                                         )}
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Price List</label>
-                                                            <SearchableSelect
-                                                                value={formData.price_list}
-                                                                onChange={(val) => handleChange({ target: { name: "price_list", value: val } })}
-                                                                options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
-                                                                placeholder="Select Price List..."
-                                                                isReadOnly={isReadOnly}
-                                                                onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: location.pathname } })}
-                                                                createNewText="+ Create a new Price List"
-                                                            />
-                                                        </div>
+                                                        <CustomFormField fieldname="price_list" section="currency_pricelist" customization={salesInvoiceCustom} label="Price List" defaultOrder={5} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('price_list', { label: 'Price List' }).label}</label>
+                                                                <SearchableSelect
+                                                                    value={formData.price_list}
+                                                                    onChange={(val) => handleChange({ target: { name: "price_list", value: val } })}
+                                                                    options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
+                                                                    placeholder="Select Price List..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: location.pathname } })}
+                                                                    createNewText="+ Create a new Price List"
+                                                                />
+                                                            </div>
+                                                        </CustomFormField>
+
+                                                        {renderCustomFieldsForSection('currency_pricelist')}
                                                     </div>
                                                 </div>
                                             )}
                                         </div>
+                                    )}
 
-                                        {/* 4. Item Details */}
-                                        <div className={"clp-section-card " + (!expandedBoxes.items ? 'is-collapsed' : '')}>
+                                    {!isSectionHidden('item_details') && (
+                                        /* 4. Item Details */
+                                        <div
+                                            className={"clp-section-card " + (!expandedBoxes.items ? 'is-collapsed' : '')}
+                                            data-section="item_details"
+                                            data-section-key="item_details"
+                                            data-section-label="Item Details"
+                                            data-section-columns="1"
+                                            style={{ order: getSectionOrder('item_details', 4) }}
+                                        >
+                                            <div id="slot-section-item_details" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="clp-section-header" onClick={() => toggleBox('items')} style={{ cursor: 'pointer' }}>
                                                 <div className="clp-section-header-left">
                                                     <div className="clp-section-number-badge">04</div>
                                                     <div className="clp-section-title-wrap">
-                                                        <h3 className="clp-section-title">{getDoctypeAlias('Item')} Details</h3>
+                                                        <h3 className="clp-section-title">
+                                                            {getSectionProperty('item_details', { label: `${getDoctypeAlias('Item')} Details` }).label}
+                                                            {getSectionProperty('item_details', {}).mandatory && <span className="clp-required-star">*</span>}
+                                                        </h3>
                                                         <p className="clp-section-desc">Manage invoice items, rates, and stock settings</p>
                                                     </div>
                                                 </div>
@@ -2127,44 +2419,65 @@ const DetailsSalesInvoice = () => {
                                             {expandedBoxes.items && (
                                                 <div className="clp-section-body">
                                                     <div className="clp-grid-2" style={{ marginBottom: 16 }}>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Scan Barcode</label>
-                                                            <div style={{ position: 'relative' }}>
-                                                                <input
-                                                                    className="clp-input"
-                                                                    type="text"
-                                                                    name="scan_barcode"
-                                                                    value={formData.scan_barcode}
-                                                                    onChange={handleChange}
-                                                                    onKeyDown={handleBarcodeScan}
-                                                                    placeholder={isScanningBarcode ? "Scanning..." : "Scan barcode & press Enter..."}
-                                                                    disabled={isReadOnly || isScanningBarcode}
-                                                                />
-                                                                <Barcode
-                                                                    onClick={handleBarcodeScan}
-                                                                    style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: isScanningBarcode ? '#10b981' : '#94a3b8', cursor: 'pointer' }}
-                                                                    title="Scan barcode"
-                                                                />
+                                                        <CustomFormField fieldname="scan_barcode" section="item_details" customization={salesInvoiceCustom} label="Scan Barcode" defaultOrder={1} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('scan_barcode', { label: 'Scan Barcode' }).label}</label>
+                                                                <div style={{ position: 'relative' }}>
+                                                                    <input
+                                                                        className="clp-input"
+                                                                        type="text"
+                                                                        name="scan_barcode"
+                                                                        value={formData.scan_barcode}
+                                                                        onChange={handleChange}
+                                                                        onKeyDown={handleBarcodeScan}
+                                                                        placeholder={isScanningBarcode ? "Scanning..." : "Scan barcode & press Enter..."}
+                                                                        disabled={isReadOnly || isScanningBarcode}
+                                                                    />
+                                                                    <Barcode
+                                                                        onClick={handleBarcodeScan}
+                                                                        style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: isScanningBarcode ? '#10b981' : '#94a3b8', cursor: 'pointer' }}
+                                                                        title="Scan barcode"
+                                                                    />
+                                                                </div>
                                                             </div>
-                                                        </div>
-                                                        <div className="so-checkbox-row" style={{ marginTop: 24 }}>
-                                                            <input type="checkbox" id="update_stock" name="update_stock" checked={formData.update_stock} onChange={handleChange} />
-                                                            <label htmlFor="update_stock" style={{ fontWeight: 600 }}>Update Stock</label>
-                                                        </div>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="update_stock" section="item_details" customization={salesInvoiceCustom} label="Update Stock" defaultOrder={2} showLabel={false}>
+                                                            <div className="so-checkbox-row" style={{ marginTop: 24 }}>
+                                                                <input type="checkbox" id="update_stock" name="update_stock" checked={formData.update_stock} onChange={handleChange} />
+                                                                <label htmlFor="update_stock" style={{ fontWeight: 600 }}>{getFieldProperty('update_stock', { label: 'Update Stock' }).label}</label>
+                                                            </div>
+                                                        </CustomFormField>
                                                     </div>
 
-                                                    <ItemTable items={items} setItems={setItems} currency={formData.currency || ""} isReadOnly={isReadOnly} onCreateNewItem={launchItemCreationForm} hideHeader={true} />
+                                                    <CustomFormField fieldname="items" section="item_details" customization={salesInvoiceCustom} label="Items" defaultOrder={3} showLabel={false}>
+                                                        <ItemTable items={items} setItems={setItems} currency={formData.currency || ""} isReadOnly={isReadOnly} onCreateNewItem={launchItemCreationForm} hideHeader={true} />
+                                                    </CustomFormField>
+
+                                                    {renderCustomFieldsForSection('item_details')}
                                                 </div>
                                             )}
                                         </div>
+                                    )}
 
-                                        {/* 5. Taxes and Charges */}
-                                        <div className={"clp-section-card " + (!expandedBoxes.taxes ? 'is-collapsed' : '')}>
+                                    {!isSectionHidden('taxes_charges') && (
+                                        /* 5. Taxes and Charges */
+                                        <div
+                                            className={"clp-section-card " + (!expandedBoxes.taxes ? 'is-collapsed' : '')}
+                                            data-section="taxes_charges"
+                                            data-section-key="taxes_charges"
+                                            data-section-label="Taxes and Charges"
+                                            data-section-columns="2"
+                                            style={{ order: getSectionOrder('taxes_charges', 5) }}
+                                        >
+                                            <div id="slot-section-taxes_charges" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="clp-section-header" onClick={() => toggleBox('taxes')} style={{ cursor: 'pointer' }}>
                                                 <div className="clp-section-header-left">
                                                     <div className="clp-section-number-badge">05</div>
                                                     <div className="clp-section-title-wrap">
-                                                        <h3 className="clp-section-title">Taxes and Charges</h3>
+                                                        <h3 className="clp-section-title">
+                                                            {getSectionProperty('taxes_charges', { label: 'Taxes and Charges' }).label}
+                                                            {getSectionProperty('taxes_charges', {}).mandatory && <span className="clp-required-star">*</span>}
+                                                        </h3>
                                                         <p className="clp-section-desc">Tax category and sales tax template selection</p>
                                                     </div>
                                                 </div>
@@ -2175,64 +2488,87 @@ const DetailsSalesInvoice = () => {
                                             {expandedBoxes.taxes && (
                                                 <div className="clp-section-body">
                                                     <div className="clp-grid-2" style={{ marginBottom: 16 }}>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Tax Category</label>
-                                                            <SearchableSelect
-                                                                value={formData.tax_category}
-                                                                onChange={(val) => handleChange({ target: { name: "tax_category", value: val } })}
-                                                                options={taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))}
-                                                                placeholder="Select Tax Category..."
-                                                                isReadOnly={isReadOnly}
-                                                                onCreateNew={() => navigate("/create-tax-category", { state: { returnUrl: location.pathname } })}
-                                                                createNewText="+ Create a new Tax Category"
-                                                            />
-                                                        </div>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Sales Taxes and Charges Template <span className="clp-required-star">*</span></label>
-                                                            <SearchableSelect
-                                                                value={formData.sales_taxes_template}
-                                                                onChange={(val) => {
-                                                                    handleChange({ target: { name: "sales_taxes_template", value: val } });
-                                                                    if (val === "") {
-                                                                        setTaxes([]);
-                                                                    } else {
-                                                                        fetchAndApplyTaxTemplate(val, salesTaxesTemplates, setTaxes);
-                                                                    }
-                                                                }}
-                                                                options={salesTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
-                                                                placeholder="Select Template..."
-                                                                isReadOnly={isReadOnly}
-                                                                onCreateNew={() => navigate("/sales-taxes-templates/new", { state: { returnUrl: location.pathname } })}
-                                                                createNewText="+ Create a new Template"
-                                                            />
-                                                        </div>
+                                                        <CustomFormField fieldname="tax_category" section="taxes_charges" customization={salesInvoiceCustom} label="Tax Category" defaultOrder={1} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('tax_category', { label: 'Tax Category' }).label}</label>
+                                                                <SearchableSelect
+                                                                    value={formData.tax_category}
+                                                                    onChange={(val) => handleChange({ target: { name: "tax_category", value: val } })}
+                                                                    options={taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))}
+                                                                    placeholder="Select Tax Category..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => navigate("/create-tax-category", { state: { returnUrl: location.pathname } })}
+                                                                    createNewText="+ Create a new Tax Category"
+                                                                />
+                                                            </div>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="sales_taxes_template" section="taxes_charges" customization={salesInvoiceCustom} label="Sales Taxes and Charges Template" required={true} defaultOrder={2} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('sales_taxes_template', { label: 'Sales Taxes and Charges Template' }).label} <span className="clp-required-star">*</span></label>
+                                                                <SearchableSelect
+                                                                    value={formData.sales_taxes_template}
+                                                                    onChange={(val) => {
+                                                                        handleChange({ target: { name: "sales_taxes_template", value: val } });
+                                                                        if (val === "") {
+                                                                            setTaxes([]);
+                                                                        } else {
+                                                                            fetchAndApplyTaxTemplate(val, salesTaxesTemplates, setTaxes);
+                                                                        }
+                                                                    }}
+                                                                    options={salesTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
+                                                                    placeholder="Select Template..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => navigate("/sales-taxes-templates/new", { state: { returnUrl: location.pathname } })}
+                                                                    createNewText="+ Create a new Template"
+                                                                />
+                                                            </div>
+                                                        </CustomFormField>
                                                     </div>
 
-                                                    <label className="clp-label" style={{ marginBottom: 8, display: 'block', fontWeight: 600 }}>Sales Taxes and Charges</label>
-                                                    <SalesTaxTable
-                                                        taxes={taxes}
-                                                        setTaxes={setTaxes}
-                                                        accounts={accounts}
-                                                        navigate={navigate}
-                                                        handleTableChange={handleTableChange}
-                                                        handleAddRow={handleAddRow}
-                                                        handleRemoveRow={handleRemoveRow}
-                                                        emptyTax={emptyTax}
-                                                        totalTaxes={formData.total_taxes}
-                                                        subtotal={formData.total_aed || 0}
-                                                        totalQuantity={formData.total_quantity || 0}
-                                                    />
+                                                    <CustomFormField fieldname="sales_taxes" section="taxes_charges" customization={salesInvoiceCustom} label="Sales Taxes and Charges" defaultOrder={3} showLabel={false}>
+                                                        <div>
+                                                            <label className="clp-label" style={{ marginBottom: 8, display: 'block', fontWeight: 600 }}>{getFieldProperty('sales_taxes', { label: 'Sales Taxes and Charges' }).label}</label>
+                                                            <SalesTaxTable
+                                                                taxes={taxes}
+                                                                setTaxes={setTaxes}
+                                                                accounts={accounts}
+                                                                navigate={navigate}
+                                                                handleTableChange={handleTableChange}
+                                                                handleAddRow={handleAddRow}
+                                                                handleRemoveRow={handleRemoveRow}
+                                                                emptyTax={emptyTax}
+                                                                totalTaxes={formData.total_taxes}
+                                                                subtotal={formData.total_aed || 0}
+                                                                totalQuantity={formData.total_quantity || 0}
+                                                            />
+                                                        </div>
+                                                    </CustomFormField>
+
+                                                    {renderCustomFieldsForSection('taxes_charges')}
                                                 </div>
                                             )}
                                         </div>
+                                    )}
 
-                                        {/* 6. Totals */}
-                                        <div className={"clp-section-card " + (!expandedBoxes.totals ? 'is-collapsed' : '')}>
+                                    {!isSectionHidden('totals') && (
+                                        /* 6. Totals */
+                                        <div
+                                            className={"clp-section-card " + (!expandedBoxes.totals ? 'is-collapsed' : '')}
+                                            data-section="totals"
+                                            data-section-key="totals"
+                                            data-section-label="Totals"
+                                            data-section-columns="2"
+                                            style={{ order: getSectionOrder('totals', 6) }}
+                                        >
+                                            <div id="slot-section-totals" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="clp-section-header" onClick={() => toggleBox('totals')} style={{ cursor: 'pointer' }}>
                                                 <div className="clp-section-header-left">
                                                     <div className="clp-section-number-badge">06</div>
                                                     <div className="clp-section-title-wrap">
-                                                        <h3 className="clp-section-title">Totals</h3>
+                                                        <h3 className="clp-section-title">
+                                                            {getSectionProperty('totals', { label: 'Totals' }).label}
+                                                            {getSectionProperty('totals', {}).mandatory && <span className="clp-required-star">*</span>}
+                                                        </h3>
                                                         <p className="clp-section-desc">Invoice subtotal, taxes, rounding, and net total calculation</p>
                                                     </div>
                                                 </div>
@@ -2243,44 +2579,71 @@ const DetailsSalesInvoice = () => {
                                             {expandedBoxes.totals && (
                                                 <div className="clp-section-body">
                                                     <div className="clp-grid-2">
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Grand Total ({(formData?.currency || companyCurrency || '')}) <span className="clp-required-star">*</span></label>
-                                                            <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.grand_total || 0)} />
-                                                        </div>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Rounding Adjustment ({(formData?.currency || companyCurrency || '')})</label>
-                                                            <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.rounding_adjustment || 0)} />
-                                                        </div>
-                                                        <div className="clp-form-group" style={{ gridColumn: 'span 2' }}>
-                                                            <div className="so-checkbox-row" style={{ marginTop: 4 }}>
-                                                                <input type="checkbox" id="use_default_cost" name="use_default_cost_center" checked={formData.use_default_cost_center || false} onChange={handleChange} />
-                                                                <label htmlFor="use_default_cost" className="clp-label" style={{ marginBottom: 0, cursor: 'pointer' }}>Use Company default Cost Center for Round off</label>
+                                                        <CustomFormField fieldname="grand_total" section="totals" customization={salesInvoiceCustom} label="Grand Total" required={true} defaultOrder={1} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('grand_total', { label: `Grand Total (${formData?.currency || companyCurrency || ''})` }).label} <span className="clp-required-star">*</span></label>
+                                                                <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.grand_total || 0)} />
                                                             </div>
-                                                        </div>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Rounded Total ({(formData?.currency || companyCurrency || '')})</label>
-                                                            <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.rounded_total || 0)} />
-                                                        </div>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Total Advance ({(formData?.currency || companyCurrency || '')})</label>
-                                                            <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.total_advance || 0)} />
-                                                        </div>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Outstanding Amount ({(formData?.currency || companyCurrency || '')})</label>
-                                                            <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.outstanding_amount || 0)} />
-                                                        </div>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="rounding_adjustment" section="totals" customization={salesInvoiceCustom} label="Rounding Adjustment" defaultOrder={2} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('rounding_adjustment', { label: `Rounding Adjustment (${formData?.currency || companyCurrency || ''})` }).label}</label>
+                                                                <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.rounding_adjustment || 0)} />
+                                                            </div>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="use_default_cost_center" section="totals" customization={salesInvoiceCustom} label="Use Company default Cost Center for Round off" defaultOrder={3} showLabel={false}>
+                                                            <div className="clp-form-group" style={{ gridColumn: 'span 2' }}>
+                                                                <div className="so-checkbox-row" style={{ marginTop: 4 }}>
+                                                                    <input type="checkbox" id="use_default_cost" name="use_default_cost_center" checked={formData.use_default_cost_center || false} onChange={handleChange} />
+                                                                    <label htmlFor="use_default_cost" className="clp-label" style={{ marginBottom: 0, cursor: 'pointer' }}>{getFieldProperty('use_default_cost_center', { label: 'Use Company default Cost Center for Round off' }).label}</label>
+                                                                </div>
+                                                            </div>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="rounded_total" section="totals" customization={salesInvoiceCustom} label="Rounded Total" defaultOrder={4} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('rounded_total', { label: `Rounded Total (${formData?.currency || companyCurrency || ''})` }).label}</label>
+                                                                <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.rounded_total || 0)} />
+                                                            </div>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="total_advance" section="totals" customization={salesInvoiceCustom} label="Total Advance" defaultOrder={5} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('total_advance', { label: `Total Advance (${formData?.currency || companyCurrency || ''})` }).label}</label>
+                                                                <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.total_advance || 0)} />
+                                                            </div>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="outstanding_amount" section="totals" customization={salesInvoiceCustom} label="Outstanding Amount" defaultOrder={6} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('outstanding_amount', { label: `Outstanding Amount (${formData?.currency || companyCurrency || ''})` }).label}</label>
+                                                                <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.outstanding_amount || 0)} />
+                                                            </div>
+                                                        </CustomFormField>
+
+                                                        {renderCustomFieldsForSection('totals')}
                                                     </div>
                                                 </div>
                                             )}
                                         </div>
+                                    )}
 
-                                        {/* 7. Additional Discount */}
-                                        <div className={"clp-section-card " + (!expandedBoxes.discount ? 'is-collapsed' : '')}>
+                                    {!isSectionHidden('additional_discount') && (
+                                        /* 7. Additional Discount */
+                                        <div
+                                            className={"clp-section-card " + (!expandedBoxes.discount ? 'is-collapsed' : '')}
+                                            data-section="additional_discount"
+                                            data-section-key="additional_discount"
+                                            data-section-label="Additional Discount"
+                                            data-section-columns="2"
+                                            style={{ order: getSectionOrder('additional_discount', 7) }}
+                                        >
+                                            <div id="slot-section-additional_discount" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="clp-section-header" onClick={() => toggleBox('discount')} style={{ cursor: 'pointer' }}>
                                                 <div className="clp-section-header-left">
                                                     <div className="clp-section-number-badge">07</div>
                                                     <div className="clp-section-title-wrap">
-                                                        <h3 className="clp-section-title">Additional Discount</h3>
+                                                        <h3 className="clp-section-title">
+                                                            {getSectionProperty('additional_discount', { label: 'Additional Discount' }).label}
+                                                            {getSectionProperty('additional_discount', {}).mandatory && <span className="clp-required-star">*</span>}
+                                                        </h3>
                                                         <p className="clp-section-desc">Apply discount on net or grand total</p>
                                                     </div>
                                                 </div>
@@ -2291,53 +2654,79 @@ const DetailsSalesInvoice = () => {
                                             {expandedBoxes.discount && (
                                                 <div className="clp-section-body">
                                                     <div className="clp-grid-2">
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Apply Additional Discount On</label>
-                                                            <select className="clp-select" name="apply_additional_discount_on" value={formData.apply_additional_discount_on} onChange={handleChange}>
-                                                                <option value="Grand Total">Grand Total</option>
-                                                                <option value="Net Total">Net Total</option>
-                                                            </select>
-                                                        </div>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Additional Discount Percentage</label>
-                                                            <input className="clp-input" type="number" name="additional_discount_percentage" value={formData.additional_discount_percentage} onChange={handleChange} placeholder="0.00" />
-                                                        </div>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Coupon Code</label>
-                                                            <SearchableSelect
-                                                                value={formData.coupon_code}
-                                                                onChange={(val) => handleCouponChange(val)}
-                                                                options={coupons.map(c => ({ value: c.coupon_code, label: `${c.coupon_code} - ${c.coupon_name}` }))}
-                                                                placeholder="Select a coupon..."
-                                                                isReadOnly={isReadOnly}
-                                                                onCreateNew={() => navigate("/coupons/new", { state: { returnUrl: location.pathname } })}
-                                                                createNewText="+ Create a new Coupon"
-                                                            />
-                                                        </div>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Additional Discount Amount ({(formData?.currency || companyCurrency || '')})</label>
-                                                            <input className="clp-input" type="number" name="additional_discount_amount" value={formData.additional_discount_amount} onChange={handleChange} placeholder="0.00" />
-                                                        </div>
-                                                        <div className="so-checkbox-row" style={{ alignItems: 'flex-start', marginTop: 8, gridColumn: 'span 2' }}>
-                                                            <input type="checkbox" id="cash_discount" name="is_cash_or_non_trade" checked={formData.is_cash_or_non_trade} onChange={handleChange} />
-                                                            <label htmlFor="cash_discount">Is Cash or Non Trade Discount</label>
-                                                        </div>
+                                                        <CustomFormField fieldname="apply_additional_discount_on" section="additional_discount" customization={salesInvoiceCustom} label="Apply Additional Discount On" defaultOrder={1} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('apply_additional_discount_on', { label: 'Apply Additional Discount On' }).label}</label>
+                                                                <select className="clp-select" name="apply_additional_discount_on" value={formData.apply_additional_discount_on} onChange={handleChange}>
+                                                                    <option value="Grand Total">Grand Total</option>
+                                                                    <option value="Net Total">Net Total</option>
+                                                                </select>
+                                                            </div>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="additional_discount_percentage" section="additional_discount" customization={salesInvoiceCustom} label="Additional Discount Percentage" defaultOrder={2} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('additional_discount_percentage', { label: 'Additional Discount Percentage' }).label}</label>
+                                                                <input className="clp-input" type="number" name="additional_discount_percentage" value={formData.additional_discount_percentage} onChange={handleChange} placeholder="0.00" />
+                                                            </div>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="coupon_code" section="additional_discount" customization={salesInvoiceCustom} label="Coupon Code" defaultOrder={3} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('coupon_code', { label: 'Coupon Code' }).label}</label>
+                                                                <SearchableSelect
+                                                                    value={formData.coupon_code}
+                                                                    onChange={(val) => handleCouponChange(val)}
+                                                                    options={coupons.map(c => ({ value: c.coupon_code, label: `${c.coupon_code} - ${c.coupon_name}` }))}
+                                                                    placeholder="Select a coupon..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => navigate("/coupons/new", { state: { returnUrl: location.pathname } })}
+                                                                    createNewText="+ Create a new Coupon"
+                                                                />
+                                                            </div>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="additional_discount_amount" section="additional_discount" customization={salesInvoiceCustom} label="Additional Discount Amount" defaultOrder={4} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('additional_discount_amount', { label: `Additional Discount Amount (${formData?.currency || companyCurrency || ''})` }).label}</label>
+                                                                <input className="clp-input" type="number" name="additional_discount_amount" value={formData.additional_discount_amount} onChange={handleChange} placeholder="0.00" />
+                                                            </div>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="is_cash_or_non_trade" section="additional_discount" customization={salesInvoiceCustom} label="Is Cash or Non Trade Discount" defaultOrder={5} showLabel={false}>
+                                                            <div className="so-checkbox-row" style={{ alignItems: 'flex-start', marginTop: 8, gridColumn: 'span 2' }}>
+                                                                <input type="checkbox" id="cash_discount" name="is_cash_or_non_trade" checked={formData.is_cash_or_non_trade} onChange={handleChange} />
+                                                                <label htmlFor="cash_discount">{getFieldProperty('is_cash_or_non_trade', { label: 'Is Cash or Non Trade Discount' }).label}</label>
+                                                            </div>
+                                                        </CustomFormField>
+
+                                                        {renderCustomFieldsForSection('additional_discount')}
                                                     </div>
                                                 </div>
                                             )}
                                         </div>
-                                    </>
-                                )}
+                                    )}
+
+                                    {getCustomSections().map(renderCustomSection)}
+                                </div>
 
                                 {/* -- PAYMENTS TAB -- */}
-                                {activeSection === "Payments" && (
-                                    <>
-                                        <div className={"clp-section-card " + (!expandedBoxes.advances ? 'is-collapsed' : '')}>
+                                <div style={{ display: activeSection === "Payments" ? "flex" : "none", flexDirection: "column", gap: "12px" }}>
+                                    {!isSectionHidden('advance_payments') && (
+                                        /* 8. Advance Payments */
+                                        <div
+                                            className={"clp-section-card " + (!expandedBoxes.advances ? 'is-collapsed' : '')}
+                                            data-section="advance_payments"
+                                            data-section-key="advance_payments"
+                                            data-section-label="Advance Payments"
+                                            data-section-columns="1"
+                                            style={{ order: getSectionOrder('advance_payments', 8) }}
+                                        >
+                                            <div id="slot-section-advance_payments" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="clp-section-header" onClick={() => toggleBox('advances')} style={{ cursor: 'pointer' }}>
                                                 <div className="clp-section-header-left">
                                                     <div className="clp-section-number-badge">01</div>
                                                     <div className="clp-section-title-wrap">
-                                                        <h3 className="clp-section-title">Advance Payments</h3>
+                                                        <h3 className="clp-section-title">
+                                                            {getSectionProperty('advance_payments', { label: 'Advance Payments' }).label}
+                                                            {getSectionProperty('advance_payments', {}).mandatory && <span className="clp-required-star">*</span>}
+                                                        </h3>
                                                         <p className="clp-section-desc">Manage advance payments and allocation</p>
                                                     </div>
                                                 </div>
@@ -2347,75 +2736,97 @@ const DetailsSalesInvoice = () => {
                                             </div>
                                             {expandedBoxes.advances && (
                                                 <div className="clp-section-body">
-                                                    <div className="so-checkbox-row" style={{ marginBottom: 16 }}>
-                                                        <input type="checkbox" id="allocate_advances" name="allocate_advances_automatically" checked={formData.allocate_advances_automatically || false} onChange={handleChange} />
-                                                        <label htmlFor="allocate_advances" style={{ fontWeight: 600 }}>Allocate Advances Automatically (FIFO)</label>
-                                                    </div>
+                                                    <CustomFormField fieldname="allocate_advances_automatically" section="advance_payments" customization={salesInvoiceCustom} label="Allocate Advances Automatically (FIFO)" defaultOrder={1} showLabel={false}>
+                                                        <div className="so-checkbox-row" style={{ marginBottom: 16 }}>
+                                                            <input type="checkbox" id="allocate_advances" name="allocate_advances_automatically" checked={formData.allocate_advances_automatically || false} onChange={handleChange} />
+                                                            <label htmlFor="allocate_advances" style={{ fontWeight: 600 }}>{getFieldProperty('allocate_advances_automatically', { label: 'Allocate Advances Automatically (FIFO)' }).label}</label>
+                                                        </div>
+                                                    </CustomFormField>
 
                                                     <button type="button" className="clp-btn clp-btn-ghost" style={{ marginBottom: 16 }}>
                                                         Get Advances Received
                                                     </button>
 
-                                                    <label className="clp-label" style={{ marginBottom: 8, display: 'block', fontWeight: 600 }}>Advances</label>
-                                                    <div className="so-table-wrap">
-                                                        <table className="so-table">
-                                                            <thead>
-                                                                <tr>
-                                                                    <th style={{ width: 40, textAlign: 'center' }}><input type="checkbox" disabled={advances.length === 0} /></th>
-                                                                    <th style={{ width: 60 }}>No.</th>
-                                                                    <th>Reference Name</th>
-                                                                    <th>Remarks</th>
-                                                                    <th style={{ textAlign: 'right' }}>Advance amount</th>
-                                                                    <th style={{ textAlign: 'right' }}>Allocated amount</th>
-                                                                    <th>Difference Posting Date</th>
-                                                                    <th style={{ width: 40 }}></th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody>
-                                                                {advances.length === 0 ? (
-                                                                    <tr>
-                                                                        <td colSpan={8}>
-                                                                            <div className="empty-state">
-                                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                                                                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                                                                                    <line x1="8" y1="12" x2="16" y2="12"></line>
-                                                                                    <line x1="8" y1="8" x2="16" y2="8"></line>
-                                                                                    <line x1="8" y1="16" x2="12" y2="16"></line>
-                                                                                </svg>
-                                                                                <span>No Advances Found</span>
-                                                                            </div>
-                                                                        </td>
-                                                                    </tr>
-                                                                ) : (
-                                                                    advances.map((row, idx) => (
-                                                                        <tr key={row.id}>
-                                                                            <td style={{ textAlign: 'center' }}><input type="checkbox" /></td>
-                                                                            <td style={{ paddingLeft: 12 }}>{idx + 1}</td>
-                                                                            <td><input className="so-ti" value={row.reference_name} onChange={(e) => handleTableChange(setAdvances, row.id, 'reference_name', e.target.value)} /></td>
-                                                                            <td><input className="so-ti" value={row.remarks} onChange={(e) => handleTableChange(setAdvances, row.id, 'remarks', e.target.value)} /></td>
-                                                                            <td><input className="so-ti num" type="number" value={row.advance_amount} onChange={(e) => handleTableChange(setAdvances, row.id, 'advance_amount', e.target.value)} /></td>
-                                                                            <td><input className="so-ti num" type="number" value={row.allocated_amount} onChange={(e) => handleTableChange(setAdvances, row.id, 'allocated_amount', e.target.value)} /></td>
-                                                                            <td><input className="so-ti" type="date" value={row.difference_posting_date} onChange={(e) => handleTableChange(setAdvances, row.id, 'difference_posting_date', e.target.value)} /></td>
-                                                                            <td><button type="button" className="del-btn" onClick={() => handleRemoveRow(setAdvances, row.id)}>×</button></td>
+                                                    <CustomFormField fieldname="advances" section="advance_payments" customization={salesInvoiceCustom} label="Advances" defaultOrder={2} showLabel={false}>
+                                                        <div>
+                                                            <label className="clp-label" style={{ marginBottom: 8, display: 'block', fontWeight: 600 }}>{getFieldProperty('advances', { label: 'Advances' }).label}</label>
+                                                            <div className="so-table-wrap">
+                                                                <table className="so-table">
+                                                                    <thead>
+                                                                        <tr>
+                                                                            <th style={{ width: 40, textAlign: 'center' }}><input type="checkbox" disabled={advances.length === 0} /></th>
+                                                                            <th style={{ width: 60 }}>No.</th>
+                                                                            <th>Reference Name</th>
+                                                                            <th>Remarks</th>
+                                                                            <th style={{ textAlign: 'right' }}>Advance amount</th>
+                                                                            <th style={{ textAlign: 'right' }}>Allocated amount</th>
+                                                                            <th>Difference Posting Date</th>
+                                                                            <th style={{ width: 40 }}></th>
                                                                         </tr>
-                                                                    ))
-                                                                )}
-                                                            </tbody>
-                                                        </table>
-                                                    </div>
-                                                    <button type="button" className="clp-btn clp-btn-ghost" onClick={() => handleAddRow(setAdvances, emptyAdvance)}>
-                                                        <Plus size={14} /> Add Row
-                                                    </button>
+                                                                    </thead>
+                                                                    <tbody>
+                                                                        {advances.length === 0 ? (
+                                                                            <tr>
+                                                                                <td colSpan={8}>
+                                                                                    <div className="empty-state">
+                                                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                                                                                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                                                                            <line x1="8" y1="12" x2="16" y2="12"></line>
+                                                                                            <line x1="8" y1="8" x2="16" y2="8"></line>
+                                                                                            <line x1="8" y1="16" x2="12" y2="16"></line>
+                                                                                        </svg>
+                                                                                        <span>No Advances Found</span>
+                                                                                    </div>
+                                                                                </td>
+                                                                            </tr>
+                                                                        ) : (
+                                                                            advances.map((row, idx) => (
+                                                                                <tr key={row.id}>
+                                                                                    <td style={{ textAlign: 'center' }}><input type="checkbox" /></td>
+                                                                                    <td style={{ paddingLeft: 12 }}>{idx + 1}</td>
+                                                                                    <td><input className="so-ti" value={row.reference_name} onChange={(e) => handleTableChange(setAdvances, row.id, 'reference_name', e.target.value)} /></td>
+                                                                                    <td><input className="so-ti" value={row.remarks} onChange={(e) => handleTableChange(setAdvances, row.id, 'remarks', e.target.value)} /></td>
+                                                                                    <td><input className="so-ti num" type="number" value={row.advance_amount} onChange={(e) => handleTableChange(setAdvances, row.id, 'advance_amount', e.target.value)} /></td>
+                                                                                    <td><input className="so-ti num" type="number" value={row.allocated_amount} onChange={(e) => handleTableChange(setAdvances, row.id, 'allocated_amount', e.target.value)} /></td>
+                                                                                    <td><input className="so-ti" type="date" value={row.difference_posting_date} onChange={(e) => handleTableChange(setAdvances, row.id, 'difference_posting_date', e.target.value)} /></td>
+                                                                                    <td><button type="button" className="del-btn" onClick={() => handleRemoveRow(setAdvances, row.id)}>×</button></td>
+                                                                                </tr>
+                                                                            ))
+                                                                        )}
+                                                                    </tbody>
+                                                                </table>
+                                                            </div>
+                                                            <button type="button" className="clp-btn clp-btn-ghost" onClick={() => handleAddRow(setAdvances, emptyAdvance)}>
+                                                                <Plus size={14} /> Add Row
+                                                            </button>
+                                                        </div>
+                                                    </CustomFormField>
+
+                                                    {renderCustomFieldsForSection('advance_payments')}
                                                 </div>
                                             )}
                                         </div>
+                                    )}
 
-                                        <div className={"clp-section-card " + (!expandedBoxes.loyalty ? 'is-collapsed' : '')}>
+                                    {!isSectionHidden('loyalty_points') && (
+                                        /* 9. Loyalty Points Redemption */
+                                        <div
+                                            className={"clp-section-card " + (!expandedBoxes.loyalty ? 'is-collapsed' : '')}
+                                            data-section="loyalty_points"
+                                            data-section-key="loyalty_points"
+                                            data-section-label="Loyalty Points Redemption"
+                                            data-section-columns="2"
+                                            style={{ order: getSectionOrder('loyalty_points', 9) }}
+                                        >
+                                            <div id="slot-section-loyalty_points" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="clp-section-header" onClick={() => toggleBox('loyalty')} style={{ cursor: 'pointer' }}>
                                                 <div className="clp-section-header-left">
                                                     <div className="clp-section-number-badge">02</div>
                                                     <div className="clp-section-title-wrap">
-                                                        <h3 className="clp-section-title">Loyalty Points Redemption</h3>
+                                                        <h3 className="clp-section-title">
+                                                            {getSectionProperty('loyalty_points', { label: 'Loyalty Points Redemption' }).label}
+                                                            {getSectionProperty('loyalty_points', {}).mandatory && <span className="clp-required-star">*</span>}
+                                                        </h3>
                                                         <p className="clp-section-desc">Redeem customer loyalty points on this invoice</p>
                                                     </div>
                                                 </div>
@@ -2425,128 +2836,186 @@ const DetailsSalesInvoice = () => {
                                             </div>
                                             {expandedBoxes.loyalty && (
                                                 <div className="clp-section-body">
-                                                    <div className="so-checkbox-row" style={{ marginBottom: 16 }}>
-                                                        <input type="checkbox" id="redeem_loyalty_points" name="redeem_loyalty_points" checked={formData.redeem_loyalty_points || false} onChange={handleChange} />
-                                                        <label htmlFor="redeem_loyalty_points" style={{ fontWeight: 600 }}>Redeem Loyalty Points</label>
-                                                    </div>
+                                                    <CustomFormField fieldname="redeem_loyalty_points" section="loyalty_points" customization={salesInvoiceCustom} label="Redeem Loyalty Points" defaultOrder={1} showLabel={false}>
+                                                        <div className="so-checkbox-row" style={{ marginBottom: 16 }}>
+                                                            <input type="checkbox" id="redeem_loyalty_points" name="redeem_loyalty_points" checked={formData.redeem_loyalty_points || false} onChange={handleChange} />
+                                                            <label htmlFor="redeem_loyalty_points" style={{ fontWeight: 600 }}>{getFieldProperty('redeem_loyalty_points', { label: 'Redeem Loyalty Points' }).label}</label>
+                                                        </div>
+                                                    </CustomFormField>
 
                                                     {formData.redeem_loyalty_points && (
                                                         <div className="clp-grid-2">
-                                                            <div className="clp-form-group">
-                                                                <label className="clp-label">Loyalty Points</label>
-                                                                <input className="clp-input" type="number" name="loyalty_points" value={formData.loyalty_points || ''} onChange={handleChange} />
-                                                            </div>
-                                                            <div className="clp-form-group">
-                                                                <label className="clp-label">Redemption Account</label>
-                                                                <input className="clp-input" type="text" name="redemption_account" value={formData.redemption_account || ''} onChange={handleChange} />
-                                                            </div>
+                                                            <CustomFormField fieldname="loyalty_points" section="loyalty_points" customization={salesInvoiceCustom} label="Loyalty Points" defaultOrder={2} showLabel={false}>
+                                                                <div className="clp-form-group">
+                                                                    <label className="clp-label">{getFieldProperty('loyalty_points', { label: 'Loyalty Points' }).label}</label>
+                                                                    <input className="clp-input" type="number" name="loyalty_points" value={formData.loyalty_points || ''} onChange={handleChange} />
+                                                                </div>
+                                                            </CustomFormField>
+                                                            <CustomFormField fieldname="redemption_account" section="loyalty_points" customization={salesInvoiceCustom} label="Redemption Account" defaultOrder={3} showLabel={false}>
+                                                                <div className="clp-form-group">
+                                                                    <label className="clp-label">{getFieldProperty('redemption_account', { label: 'Redemption Account' }).label}</label>
+                                                                    <input className="clp-input" type="text" name="redemption_account" value={formData.redemption_account || ''} onChange={handleChange} />
+                                                                </div>
+                                                            </CustomFormField>
                                                             <div className="clp-form-group"></div>
-                                                            <div className="clp-form-group">
-                                                                <label className="clp-label">Redemption Cost Center</label>
-                                                                <input className="clp-input" type="text" name="redemption_cost_center" value={formData.redemption_cost_center || ''} onChange={handleChange} />
-                                                            </div>
+                                                            <CustomFormField fieldname="redemption_cost_center" section="loyalty_points" customization={salesInvoiceCustom} label="Redemption Cost Center" defaultOrder={4} showLabel={false}>
+                                                                <div className="clp-form-group">
+                                                                    <label className="clp-label">{getFieldProperty('redemption_cost_center', { label: 'Redemption Cost Center' }).label}</label>
+                                                                    <input className="clp-input" type="text" name="redemption_cost_center" value={formData.redemption_cost_center || ''} onChange={handleChange} />
+                                                                </div>
+                                                            </CustomFormField>
                                                         </div>
                                                     )}
+
+                                                    {renderCustomFieldsForSection('loyalty_points')}
                                                 </div>
                                             )}
                                         </div>
-                                    </>
-                                )}
+                                    )}
+                                </div>
 
                                 {/* -- ADDRESS TAB -- */}
-                                {activeSection === "Address" && (
-                                    <div className={"clp-section-card " + (!expandedBoxes.address ? 'is-collapsed' : '')}>
-                                        <div className="clp-section-header" onClick={() => toggleBox('address')} style={{ cursor: 'pointer' }}>
-                                            <div className="clp-section-header-left">
-                                                <div className="clp-section-number-badge">01</div>
-                                                <div className="clp-section-title-wrap">
-                                                    <h3 className="clp-section-title">Address &amp; Office Locations</h3>
-                                                    <p className="clp-section-desc">Billing and shipping addresses for the customer</p>
+                                <div style={{ display: activeSection === "Address" ? "flex" : "none", flexDirection: "column", gap: "12px" }}>
+                                    {!isSectionHidden('address') && (
+                                        <div
+                                            className={"clp-section-card " + (!expandedBoxes.address ? 'is-collapsed' : '')}
+                                            data-section="address"
+                                            data-section-key="address"
+                                            data-section-label="Address & Office Locations"
+                                            data-section-columns="1"
+                                            style={{ order: getSectionOrder('address', 10) }}
+                                        >
+                                            <div id="slot-section-address" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                            <div className="clp-section-header" onClick={() => toggleBox('address')} style={{ cursor: 'pointer' }}>
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">01</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">
+                                                            {getSectionProperty('address', { label: 'Address & Office Locations' }).label}
+                                                            {getSectionProperty('address', {}).mandatory && <span className="clp-required-star">*</span>}
+                                                        </h3>
+                                                        <p className="clp-section-desc">Billing and shipping addresses for the customer</p>
+                                                    </div>
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    {expandedBoxes.address ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
                                                 </div>
                                             </div>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                {expandedBoxes.address ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
-                                            </div>
+                                            {expandedBoxes.address && (
+                                                <div className="clp-section-body">
+                                                    <CustomFormField fieldname="addresses" section="address" customization={salesInvoiceCustom} label="Address & Office Locations" defaultOrder={1} showLabel={false}>
+                                                        <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                                                    </CustomFormField>
+                                                    {renderCustomFieldsForSection('address')}
+                                                </div>
+                                            )}
                                         </div>
-                                        {expandedBoxes.address && (
-                                            <div className="clp-section-body">
-                                                <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
+                                    )}
+                                </div>
 
                                 {/* -- TERMS TAB -- */}
-                                {activeSection === "Terms" && (
-                                    <div className={"clp-section-card " + (!expandedBoxes.terms ? 'is-collapsed' : '')}>
-                                        <div className="clp-section-header" onClick={() => toggleBox('terms')} style={{ cursor: 'pointer' }}>
-                                            <div className="clp-section-header-left">
-                                                <div className="clp-section-number-badge">01</div>
-                                                <div className="clp-section-title-wrap">
-                                                    <h3 className="clp-section-title">Payment Terms &amp; Conditions</h3>
-                                                    <p className="clp-section-desc">Payment schedules and contract terms</p>
+                                <div style={{ display: activeSection === "Terms" ? "flex" : "none", flexDirection: "column", gap: "12px" }}>
+                                    {!isSectionHidden('terms') && (
+                                        <div
+                                            className={"clp-section-card " + (!expandedBoxes.terms ? 'is-collapsed' : '')}
+                                            data-section="terms"
+                                            data-section-key="terms"
+                                            data-section-label="Payment Terms & Conditions"
+                                            data-section-columns="1"
+                                            style={{ order: getSectionOrder('terms', 11) }}
+                                        >
+                                            <div id="slot-section-terms" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                            <div className="clp-section-header" onClick={() => toggleBox('terms')} style={{ cursor: 'pointer' }}>
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">01</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">
+                                                            {getSectionProperty('terms', { label: 'Payment Terms & Conditions' }).label}
+                                                            {getSectionProperty('terms', {}).mandatory && <span className="clp-required-star">*</span>}
+                                                        </h3>
+                                                        <p className="clp-section-desc">Payment schedules and contract terms</p>
+                                                    </div>
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    {expandedBoxes.terms ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
                                                 </div>
                                             </div>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                {expandedBoxes.terms ? <ChevronDown size={18} color="var(--clp-text-muted)" /> : <ChevronRight size={18} color="var(--clp-text-muted)" />}
-                                            </div>
-                                        </div>
-                                        {expandedBoxes.terms && (
-                                            <div className="clp-section-body">
-                                                <div style={{ marginBottom: 28 }}>
-                                                    <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 13.5, fontWeight: 700, color: "var(--clp-text-primary)", marginBottom: 14 }}>Payment Terms</p>
+                                            {expandedBoxes.terms && (
+                                                <div className="clp-section-body">
+                                                    <div style={{ marginBottom: 28 }}>
+                                                        <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 13.5, fontWeight: 700, color: "var(--clp-text-primary)", marginBottom: 14 }}>Payment Terms</p>
 
-                                                    <div className="clp-form-group" style={{ maxWidth: 380, marginBottom: 20 }}>
-                                                        <label className="clp-label">Payment Terms Template</label>
-                                                        <SearchableSelect
-                                                            value={formData.payment_terms}
-                                                            onChange={(val) => {
-                                                                handleChange({ target: { name: "payment_terms", value: val } });
-                                                                if (val) applyPaymentTermsTemplate(val, paymentTermTemplates);
-                                                            }}
-                                                            options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
-                                                            placeholder="Select Template..."
-                                                            isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate("/create-payment-terms-template")}
-                                                            createNewText="+ Create a new Template"
-                                                        />
+                                                        <CustomFormField fieldname="payment_terms" section="terms" customization={salesInvoiceCustom} label="Payment Terms Template" defaultOrder={1} showLabel={false}>
+                                                            <div className="clp-form-group" style={{ maxWidth: 380, marginBottom: 20 }}>
+                                                                <label className="clp-label">{getFieldProperty('payment_terms', { label: 'Payment Terms Template' }).label}</label>
+                                                                <SearchableSelect
+                                                                    value={formData.payment_terms}
+                                                                    onChange={(val) => {
+                                                                        handleChange({ target: { name: "payment_terms", value: val } });
+                                                                        if (val) applyPaymentTermsTemplate(val, paymentTermTemplates);
+                                                                    }}
+                                                                    options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
+                                                                    placeholder="Select Template..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => navigate("/create-payment-terms-template")}
+                                                                    createNewText="+ Create a new Template"
+                                                                />
+                                                            </div>
+                                                        </CustomFormField>
+
+                                                        <CustomFormField fieldname="payment_schedule" section="terms" customization={salesInvoiceCustom} label="Payment Schedule Table" defaultOrder={2} showLabel={false}>
+                                                            <div style={{ marginTop: 16 }}>
+                                                                <PaymentScheduleTable
+                                                                    payment_schedule={payment_schedule}
+                                                                    setPaymentSchedule={setPaymentSchedule}
+                                                                    paymentTermsList={paymentTermsList}
+                                                                    isReadOnly={false}
+                                                                />
+                                                            </div>
+                                                        </CustomFormField>
                                                     </div>
 
-                                                    <div style={{ marginTop: 16 }}>
-                                                        <PaymentScheduleTable
-                                                            payment_schedule={payment_schedule}
-                                                            setPaymentSchedule={setPaymentSchedule}
-                                                            paymentTermsList={paymentTermsList}
+                                                    <hr style={{ border: 0, borderTop: "1px solid var(--clp-border-subtle)", margin: "24px 0" }} />
+
+                                                    <CustomFormField fieldname="tc_name" section="terms" customization={salesInvoiceCustom} label="Terms and Conditions Template" defaultOrder={3} showLabel={false}>
+                                                        <TermsandCondition
+                                                            tcName={formData.tc_name}
+                                                            onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
+                                                            tcDetails={tcDetails}
+                                                            onTcDetailsChange={setTcDetails}
+                                                            termsList={termsList}
                                                             isReadOnly={false}
                                                         />
-                                                    </div>
+                                                    </CustomFormField>
+
+                                                    {renderCustomFieldsForSection('terms')}
                                                 </div>
-
-                                                <hr style={{ border: 0, borderTop: "1px solid var(--clp-border-subtle)", margin: "24px 0" }} />
-
-                                                <TermsandCondition
-                                                    tcName={formData.tc_name}
-                                                    onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
-                                                    tcDetails={tcDetails}
-                                                    onTcDetailsChange={setTcDetails}
-                                                    termsList={termsList}
-                                                    isReadOnly={false}
-                                                />
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
 
                                 {/* -- MORE INFO TAB -- */}
-                                {activeSection === "More Info" && (
-                                    <>
-                                        {/* Accounting Details */}
-                                        <div className={"clp-section-card " + (!expandedBoxes.accounting ? 'is-collapsed' : '')}>
+                                <div style={{ display: activeSection === "More Info" ? "flex" : "none", flexDirection: "column", gap: "12px" }}>
+                                    {!isSectionHidden('accounting_details') && (
+                                        /* 12. Accounting Details */
+                                        <div
+                                            className={"clp-section-card " + (!expandedBoxes.accounting ? 'is-collapsed' : '')}
+                                            data-section="accounting_details"
+                                            data-section-key="accounting_details"
+                                            data-section-label="Accounting Details"
+                                            data-section-columns="2"
+                                            style={{ order: getSectionOrder('accounting_details', 12) }}
+                                        >
+                                            <div id="slot-section-accounting_details" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="clp-section-header" onClick={() => toggleBox('accounting')} style={{ cursor: 'pointer' }}>
                                                 <div className="clp-section-header-left">
                                                     <div className="clp-section-number-badge">01</div>
                                                     <div className="clp-section-title-wrap">
-                                                        <h3 className="clp-section-title">{getDoctypeAlias('Accounting')} Details</h3>
+                                                        <h3 className="clp-section-title">
+                                                            {getSectionProperty('accounting_details', { label: `${getDoctypeAlias('Accounting')} Details` }).label}
+                                                            {getSectionProperty('accounting_details', {}).mandatory && <span className="clp-required-star">*</span>}
+                                                        </h3>
                                                         <p className="clp-section-desc">Debit account and entry settings</p>
                                                     </div>
                                                 </div>
@@ -2557,46 +3026,65 @@ const DetailsSalesInvoice = () => {
                                             {expandedBoxes.accounting && (
                                                 <div className="clp-section-body">
                                                     <div className="clp-grid-2">
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Debit To <span className="clp-required-star">*</span></label>
-                                                            <SearchableSelect
-                                                                value={formData.debit_to || formData.receivable_account || ''}
-                                                                onChange={(val) => {
-                                                                    handleChange({ target: { name: "debit_to", value: val } });
-                                                                    handleChange({ target: { name: "receivable_account", value: val } });
-                                                                }}
-                                                                options={accounts.map(acc => ({ value: acc.account_name || acc.name || acc.id, label: acc.account_name || acc.name || acc.id }))}
-                                                                placeholder="Select Account..."
-                                                                isReadOnly={isReadOnly}
-                                                                onCreateNew={() => navigate("/accounts/new", { state: { returnUrl: location.pathname } })}
-                                                                createNewText="+ Create a new Account"
-                                                            />
-                                                        </div>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Is Opening Entry</label>
-                                                            <select
-                                                                className="clp-select"
-                                                                name="is_opening_entry"
-                                                                value={formData.is_opening_entry || 'No'}
-                                                                onChange={handleChange}
-                                                                disabled={isReadOnly}
-                                                            >
-                                                                <option value="No">No</option>
-                                                                <option value="Yes">Yes</option>
-                                                            </select>
-                                                        </div>
+                                                        <CustomFormField fieldname="debit_to" section="accounting_details" customization={salesInvoiceCustom} label="Debit To" required={true} defaultOrder={1} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('debit_to', { label: 'Debit To' }).label} <span className="clp-required-star">*</span></label>
+                                                                <SearchableSelect
+                                                                    value={formData.debit_to || formData.receivable_account || ''}
+                                                                    onChange={(val) => {
+                                                                        handleChange({ target: { name: "debit_to", value: val } });
+                                                                        handleChange({ target: { name: "receivable_account", value: val } });
+                                                                    }}
+                                                                    options={accounts.map(acc => ({ value: acc.account_name || acc.name || acc.id, label: acc.account_name || acc.name || acc.id }))}
+                                                                    placeholder="Select Account..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => navigate("/accounts/new", { state: { returnUrl: location.pathname } })}
+                                                                    createNewText="+ Create a new Account"
+                                                                />
+                                                            </div>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="is_opening_entry" section="accounting_details" customization={salesInvoiceCustom} label="Is Opening Entry" defaultOrder={2} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">{getFieldProperty('is_opening_entry', { label: 'Is Opening Entry' }).label}</label>
+                                                                <select
+                                                                    className="clp-select"
+                                                                    name="is_opening_entry"
+                                                                    value={formData.is_opening_entry || 'No'}
+                                                                    onChange={handleChange}
+                                                                    disabled={isReadOnly}
+                                                                >
+                                                                    <option value="No">No</option>
+                                                                    <option value="Yes">Yes</option>
+                                                                </select>
+                                                            </div>
+                                                        </CustomFormField>
+
+                                                        {renderCustomFieldsForSection('accounting_details')}
                                                     </div>
                                                 </div>
                                             )}
                                         </div>
+                                    )}
 
-                                        {/* Sales Team */}
-                                        <div className={"clp-section-card " + (!expandedBoxes.salesTeam ? 'is-collapsed' : '')}>
+                                    {!isSectionHidden('sales_team') && (
+                                        /* 13. Sales Team */
+                                        <div
+                                            className={"clp-section-card " + (!expandedBoxes.salesTeam ? 'is-collapsed' : '')}
+                                            data-section="sales_team"
+                                            data-section-key="sales_team"
+                                            data-section-label="Sales Team"
+                                            data-section-columns="1"
+                                            style={{ order: getSectionOrder('sales_team', 13) }}
+                                        >
+                                            <div id="slot-section-sales_team" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="clp-section-header" onClick={() => toggleBox('salesTeam')} style={{ cursor: 'pointer' }}>
                                                 <div className="clp-section-header-left">
                                                     <div className="clp-section-number-badge">02</div>
                                                     <div className="clp-section-title-wrap">
-                                                        <h3 className="clp-section-title">Sales Team</h3>
+                                                        <h3 className="clp-section-title">
+                                                            {getSectionProperty('sales_team', { label: 'Sales Team' }).label}
+                                                            {getSectionProperty('sales_team', {}).mandatory && <span className="clp-required-star">*</span>}
+                                                        </h3>
                                                         <p className="clp-section-desc">Salesperson allocation and commission settings</p>
                                                     </div>
                                                 </div>
@@ -2606,18 +3094,22 @@ const DetailsSalesInvoice = () => {
                                             </div>
                                             {expandedBoxes.salesTeam && (
                                                 <div className="clp-section-body">
-                                                    <SalesPersonTable
-                                                        salesTeam={salesTeam}
-                                                        setSalesTeam={setSalesTeam}
-                                                        isReadOnly={isReadOnly}
-                                                        prefix="so"
-                                                        netTotal={formData.net_total || 0}
-                                                    />
+                                                    <CustomFormField fieldname="sales_team" section="sales_team" customization={salesInvoiceCustom} label="Sales Team" defaultOrder={1} showLabel={false}>
+                                                        <SalesPersonTable
+                                                            salesTeam={salesTeam}
+                                                            setSalesTeam={setSalesTeam}
+                                                            isReadOnly={isReadOnly}
+                                                            prefix="so"
+                                                            netTotal={formData.net_total || 0}
+                                                        />
+                                                    </CustomFormField>
+
+                                                    {renderCustomFieldsForSection('sales_team')}
                                                 </div>
                                             )}
                                         </div>
-                                    </>
-                                )}
+                                    )}
+                                </div>
 
                                 {renderNavButtons()}
 
@@ -2881,6 +3373,22 @@ const DetailsSalesInvoice = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Customize Form Modal */}
+            {showCustomizeModal && (
+                <CustomizeFormModal
+                    isOpen={showCustomizeModal}
+                    onClose={() => setShowCustomizeModal(false)}
+                    doctype="Sales Invoice"
+                    defaultSections={discoveredSections}
+                    discoveredSections={discoveredSections}
+                    onSave={() => {
+                        if (typeof refetchCustomFields === "function") {
+                            refetchCustomFields();
+                        }
+                    }}
+                />
+            )}
 
             {showAddToDoModal && (
                 <AddToDoModal

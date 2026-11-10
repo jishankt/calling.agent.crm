@@ -1,3 +1,8 @@
+import { MoreVertical, Settings } from "lucide-react";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 ﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { API_BASE_URL } from "../../config";
@@ -337,8 +342,80 @@ const CreateEmployee = () => {
       new_workplace: "",
       reason_for_leaving: "",
       feedback: "",
+      custom_fields: {},
     };
   });
+
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [actionMenuOpen, setActionMenuOpen] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState(null);
+  const actionMenuRef = useRef(null);
+
+  const employeeCustom = useDocTypeCustomization("Employee", {
+    form: formData,
+    setForm: setFormData,
+    custom_fields: formData.custom_fields,
+    onCustomFieldsChange: (nextCustom) => {
+      setFormData(prev => ({
+        ...prev,
+        custom_fields: typeof nextCustom === 'function' ? nextCustom(prev.custom_fields || {}) : nextCustom
+      }));
+    }
+  });
+
+  useEffect(() => {
+    const handleMenuClickOutside = (e) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target)) {
+        setActionMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleMenuClickOutside);
+    return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+  }, []);
+
+  const handleOpenCustomize = () => {
+    setActionMenuOpen(false);
+    setShowCustomizeModal(true);
+  };
+
+  const handleCustomFieldChange = (fieldname, value) => {
+    setFormData(prev => ({
+      ...prev,
+      custom_fields: {
+        ...(prev.custom_fields || {}),
+        [fieldname]: value
+      }
+    }));
+  };
+
+  const renderCustomSection = (sec) => {
+    if (!sec || sec.hidden || sec.is_visible === false) return null;
+    const customFields = (sec.fields || []).filter(f => f.is_custom || f.isCustom);
+    if (customFields.length === 0) return null;
+
+    return (
+      <div className="emp-card" key={sec.key || sec._uid || sec.name} data-section={sec.name || sec.key}>
+        <div className="emp-card-header">
+          <div className="emp-section-badge">★</div>
+          <span className="emp-card-title">{sec.label || 'Custom Section'}</span>
+        </div>
+        <div className="emp-grid" style={{ gridTemplateColumns: sec.columns === 1 ? '1fr' : '1fr 1fr' }}>
+          {customFields.map((cf) => (
+            <div key={cf.fieldname} className="emp-fg">
+              <DynamicCustomField
+                field={cf}
+                value={formData.custom_fields?.[cf.fieldname]}
+                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                labelClassName="emp-label"
+                inputClassName="emp-input"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -355,6 +432,15 @@ const CreateEmployee = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (employeeCustom?.validateRequiredFields) {
+      const err = employeeCustom.validateRequiredFields(formData.custom_fields);
+      if (err) {
+        alert(err);
+        return;
+      }
+    }
+
 
     const requiredFields = [
       { field: 'series', name: 'Series' },
@@ -395,6 +481,7 @@ const CreateEmployee = () => {
       payload.educational_qualifications = eduQualifications;
       payload.previous_work_experience = prevWorkExperience;
       payload.history_in_company = historyInCompany;
+      payload.custom_fields = formData.custom_fields || {};
 
 
       const response = await axios.post(`${API_BASE_URL}/employees/`, payload, {
@@ -527,10 +614,61 @@ const CreateEmployee = () => {
               <span className="emp-topbar-sub">Not Saved</span>
             </div>
           </div>
-          <div className="emp-topbar-right">
+          <div className="emp-topbar-right" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <button type="button" className="emp-btn emp-btn-primary" onClick={handleSubmit}>
               Save
             </button>
+            <div style={{ position: 'relative' }} ref={actionMenuRef}>
+              <button
+                type="button"
+                className="emp-btn emp-btn-secondary"
+                style={{ padding: '0 8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                onClick={() => setActionMenuOpen(prev => !prev)}
+                title="More Actions"
+              >
+                <MoreVertical size={16} />
+              </button>
+              {actionMenuOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 4px)',
+                    right: 0,
+                    background: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '8px',
+                    boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+                    zIndex: 1000,
+                    minWidth: '160px',
+                    padding: '4px 0'
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={handleOpenCustomize}
+                    style={{
+                      width: '100%',
+                      padding: '8px 14px',
+                      background: 'none',
+                      border: 'none',
+                      textAlign: 'left',
+                      fontSize: '13px',
+                      color: '#1e293b',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px'
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f1f5f9')}
+                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                  >
+                    <Settings size={14} color="#64748b" />
+                    Customize Form
+                  </button>
+                </div>
+              )}
+            </div>
+
           </div>
         </div>
 
@@ -705,14 +843,18 @@ const CreateEmployee = () => {
             {activeSection === "Overview" && (
               <form id="employee-form" onSubmit={handleSubmit}>
                 {/* General Details Section */}
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('general_details') && (
+                <div className="emp-card" data-section="general_details">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">1</div>
-                    <span className="emp-card-title"> {getDoctypeAlias('General')} Details </span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('general_details', `${getDoctypeAlias('General')} Details`) || `${getDoctypeAlias('General')} Details`}</span>
                   </div>
                   <div className="emp-grid">
                     <div className="emp-fg">
-                      <label className="emp-label">Series <span className="emp-star">*</span></label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("series", "Series") || "Series"}
+  {employeeCustom?.isFieldRequired?.("series", true) && <span className="emp-star">*</span>}
+</label>
                       <select className="emp-select" name="series" value={formData.series} onChange={handleChange} required>
                         <option value="" disabled>Select Series</option>
                         {formData.series && formData.series !== "CREATE_NEW" && !namingSeriesList.includes(formData.series) && (
@@ -725,7 +867,10 @@ const CreateEmployee = () => {
                       </select>
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Gender <span className="emp-star">*</span></label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("gender", "Gender") || "Gender"}
+  {employeeCustom?.isFieldRequired?.("gender", true) && <span className="emp-star">*</span>}
+</label>
                       <SearchableDropdown
                         options={genders.map(g => typeof g === 'string' ? g : (g.name || g.gender))}
                         value={formData.gender}
@@ -736,19 +881,31 @@ const CreateEmployee = () => {
                       />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">First Name <span className="emp-star">*</span></label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("first_name", "First Name") || "First Name"}
+  {employeeCustom?.isFieldRequired?.("first_name", true) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input error" name="first_name" value={formData.first_name} onChange={handleChange} required />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Date of Birth <span className="emp-star">*</span></label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("date_of_birth", "Date of Birth") || "Date of Birth"}
+  {employeeCustom?.isFieldRequired?.("date_of_birth", true) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input error" name="date_of_birth" value={formData.date_of_birth} onChange={handleChange} required />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Middle Name</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("middle_name", "Middle Name") || "Middle Name"}
+  {employeeCustom?.isFieldRequired?.("middle_name", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="middle_name" value={formData.middle_name} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Salutation</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("salutation", "Salutation") || "Salutation"}
+  {employeeCustom?.isFieldRequired?.("salutation", false) && <span className="emp-star">*</span>}
+</label>
                       <SearchableDropdown
                         options={salutations.map(s => typeof s === 'string' ? s : (s.name || s.salutation))}
                         value={formData.salutation}
@@ -759,28 +916,53 @@ const CreateEmployee = () => {
                       />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Last Name</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("last_name", "Last Name") || "Last Name"}
+  {employeeCustom?.isFieldRequired?.("last_name", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="last_name" value={formData.last_name} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Status <span className="emp-star">*</span></label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("status", "Status") || "Status"}
+  {employeeCustom?.isFieldRequired?.("status", true) && <span className="emp-star">*</span>}
+</label>
                       <select className="emp-select" name="status" value={formData.status} onChange={handleChange} required>
                         <option value="Active">Active</option>
                         <option value="Inactive">Inactive</option>
                       </select>
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in general_details */}
+                    {employeeCustom?.getCustomFieldsForSection?.('general_details')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
 
                 {/* {getDoctypeAlias('User')} Details Section */}
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('user_details') && (
+                <div className="emp-card" data-section="user_details">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">2</div>
-                    <span className="emp-card-title"> {getDoctypeAlias('User')} Details </span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('user_details', `${getDoctypeAlias('User')} Details`) || `${getDoctypeAlias('User')} Details`}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr' }}>
                     <div className="emp-fg" style={{ maxWidth: '50%' }}>
-                      <label className="emp-label">User ID</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("user_id", "User ID") || "User ID"}
+  {employeeCustom?.isFieldRequired?.("user_id", false) && <span className="emp-star">*</span>}
+</label>
                       <SearchableDropdown
                         options={users.map(u => u.email)}
                         value={formData.user_id}
@@ -796,18 +978,37 @@ const CreateEmployee = () => {
                         Create User
                       </button> */}
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in user_details */}
+                    {employeeCustom?.getCustomFieldsForSection?.('user_details')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
 
                 {/* {getDoctypeAlias('Company')} Details Section */}
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('company_details') && (
+                <div className="emp-card" data-section="company_details">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">3</div>
-                    <span className="emp-card-title"> {getDoctypeAlias('Company')} Details </span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('company_details', `${getDoctypeAlias('Company')} Details`) || `${getDoctypeAlias('Company')} Details`}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
                     <div className="emp-fg">
-                      <label className="emp-label">Company <span className="emp-star">*</span></label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("company", "Company") || "Company"}
+  {employeeCustom?.isFieldRequired?.("company", true) && <span className="emp-star">*</span>}
+</label>
                       <SearchableDropdown
                         options={companies.map(c => typeof c === 'string' ? c : (c.company_name || c.name || c.company))}
                         value={formData.company}
@@ -818,7 +1019,10 @@ const CreateEmployee = () => {
                       />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Designation</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("designation", "Designation") || "Designation"}
+  {employeeCustom?.isFieldRequired?.("designation", false) && <span className="emp-star">*</span>}
+</label>
                       <SearchableDropdown
                         options={designations.map(d => typeof d === 'string' ? d : (d.designation_name || d.name || d.designation))}
                         value={formData.designation}
@@ -828,11 +1032,17 @@ const CreateEmployee = () => {
                       />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Branch</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("branch", "Branch") || "Branch"}
+  {employeeCustom?.isFieldRequired?.("branch", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="branch" value={formData.branch} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Department</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("department", "Department") || "Department"}
+  {employeeCustom?.isFieldRequired?.("department", false) && <span className="emp-star">*</span>}
+</label>
                       <SearchableDropdown
                         options={departments.map(d => typeof d === 'string' ? d : (d.department_name || d.name || d.department))}
                         value={formData.department}
@@ -846,81 +1056,152 @@ const CreateEmployee = () => {
                       />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Reports to</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("reports_to", "Reports to") || "Reports to"}
+  {employeeCustom?.isFieldRequired?.("reports_to", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="reports_to" value={formData.reports_to} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Grade</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("grade", "Grade") || "Grade"}
+  {employeeCustom?.isFieldRequired?.("grade", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="grade" value={formData.grade} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Employment Type</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("employment_type", "Employment Type") || "Employment Type"}
+  {employeeCustom?.isFieldRequired?.("employment_type", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="employment_type" value={formData.employment_type} onChange={handleChange} />
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in company_details */}
+                    {employeeCustom?.getCustomFieldsForSection?.('company_details')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
               </form>
             )}
 
             {activeSection === "Joining" && (
               <form id="employee-joining-form" onSubmit={handleSubmit}>
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('joining_details') && (
+                <div className="emp-card" data-section="joining_details">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">1</div>
-                    <span className="emp-card-title"> {getDoctypeAlias('Joining')} Details </span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('joining_details', `${getDoctypeAlias('Joining')} Details`) || `${getDoctypeAlias('Joining')} Details`}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
                     <div className="emp-fg">
-                      <label className="emp-label">Date of Joining <span className="emp-star">*</span></label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("date_of_joining", "Date of Joining") || "Date of Joining"}
+  {employeeCustom?.isFieldRequired?.("date_of_joining", true) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input error" name="date_of_joining" value={formData.date_of_joining} onChange={handleChange} required />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Confirmation Date <span className="emp-star">*</span></label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("confirmation_date", "Confirmation Date") || "Confirmation Date"}
+  {employeeCustom?.isFieldRequired?.("confirmation_date", true) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input error" name="confirmation_date" value={formData.confirmation_date} onChange={handleChange} required />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Notice (days) <span className="emp-star">*</span></label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("notice_days", "Notice (days)") || "Notice (days)"}
+  {employeeCustom?.isFieldRequired?.("notice_days", true) && <span className="emp-star">*</span>}
+</label>
                       <input type="number" className="emp-input error" name="notice_days" value={formData.notice_days} onChange={handleChange} required />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Job Applicant</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("job_applicant", "Job Applicant") || "Job Applicant"}
+  {employeeCustom?.isFieldRequired?.("job_applicant", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="job_applicant" value={formData.job_applicant} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Contract End Date <span className="emp-star">*</span></label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("contract_end_date", "Contract End Date") || "Contract End Date"}
+  {employeeCustom?.isFieldRequired?.("contract_end_date", true) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input error" name="contract_end_date" value={formData.contract_end_date} onChange={handleChange} required />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Date Of Retirement</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("date_of_retirement", "Date of Retirement") || "Date of Retirement"}
+  {employeeCustom?.isFieldRequired?.("date_of_retirement", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input" name="date_of_retirement" value={formData.date_of_retirement} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Offer Date</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("offer_date", "Offer Date") || "Offer Date"}
+  {employeeCustom?.isFieldRequired?.("offer_date", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input" name="offer_date" value={formData.offer_date} onChange={handleChange} />
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in joining_details */}
+                    {employeeCustom?.getCustomFieldsForSection?.('joining_details')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
               </form>
             )}
 
             {activeSection === "Address & Contacts" && (
               <form id="employee-address-form" onSubmit={handleSubmit}>
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('contact_details') && (
+                <div className="emp-card" data-section="contact_details">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">1</div>
-                    <span className="emp-card-title"> {getDoctypeAlias('Contact')} Details </span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('contact_details', `${getDoctypeAlias('Contact')} Details`) || `${getDoctypeAlias('Contact')} Details`}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
                     <div className="emp-fg">
-                      <label className="emp-label">Mobile <span className="emp-star">*</span></label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("mobile", "Mobile") || "Mobile"}
+  {employeeCustom?.isFieldRequired?.("mobile", true) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input error" name="mobile" value={formData.mobile} onChange={handleChange} required />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Personal Email <span className="emp-star">*</span></label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("personal_email", "Personal Email") || "Personal Email"}
+  {employeeCustom?.isFieldRequired?.("personal_email", true) && <span className="emp-star">*</span>}
+</label>
                       <input type="email" className="emp-input error" name="personal_email" value={formData.personal_email} onChange={handleChange} required />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Prefered Contact Email</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("prefered_contact_email", "Preferred Contact Email") || "Preferred Contact Email"}
+  {employeeCustom?.isFieldRequired?.("prefered_contact_email", false) && <span className="emp-star">*</span>}
+</label>
                       <select className="emp-select" name="prefered_contact_email" value={formData.prefered_contact_email} onChange={handleChange}>
                         <option value="">Select...</option>
                         <option value="Company Email">Company Email</option>
@@ -929,11 +1210,17 @@ const CreateEmployee = () => {
                     </div>
 
                     <div className="emp-fg">
-                      <label className="emp-label">Personal Mobile Number</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("personal_mobile_number", "Personal Mobile Number") || "Personal Mobile Number"}
+  {employeeCustom?.isFieldRequired?.("personal_mobile_number", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="personal_mobile_number" value={formData.personal_mobile_number} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Company Email <span className="emp-star">*</span></label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("company_email", "Company Email") || "Company Email"}
+  {employeeCustom?.isFieldRequired?.("company_email", true) && <span className="emp-star">*</span>}
+</label>
                       <input type="email" className="emp-input error" name="company_email" value={formData.company_email} onChange={handleChange} required />
                       <div className="emp-subtext">Provide Email Address registered in company</div>
                     </div>
@@ -943,28 +1230,56 @@ const CreateEmployee = () => {
                     </div> */}
 
                     <div className="emp-fg">
-                      <label className="emp-label">Reference Mobile Number</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("reference_mobile_number", "Reference Mobile Number") || "Reference Mobile Number"}
+  {employeeCustom?.isFieldRequired?.("reference_mobile_number", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="reference_mobile_number" value={formData.reference_mobile_number} onChange={handleChange} />
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in contact_details */}
+                    {employeeCustom?.getCustomFieldsForSection?.('contact_details')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
 
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('address') && (
+                <div className="emp-card" data-section="address">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">2</div>
-                    <span className="emp-card-title">Address</span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('address', "Address") || "Address"}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
-                      <label className="emp-label">Current Address</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("current_address", "Current Address") || "Current Address"}
+  {employeeCustom?.isFieldRequired?.("current_address", false) && <span className="emp-star">*</span>}
+</label>
                       <textarea className="emp-input" name="current_address" value={formData.current_address} onChange={handleChange} style={{ minHeight: '120px', resize: 'vertical', padding: '12px' }}></textarea>
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Permanent Address</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("permanent_address", "Permanent Address") || "Permanent Address"}
+  {employeeCustom?.isFieldRequired?.("permanent_address", false) && <span className="emp-star">*</span>}
+</label>
                       <textarea className="emp-input" name="permanent_address" value={formData.permanent_address} onChange={handleChange} style={{ minHeight: '120px', resize: 'vertical', padding: '12px' }}></textarea>
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Current Address Is</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("current_address_is", "Current Address Is") || "Current Address Is"}
+  {employeeCustom?.isFieldRequired?.("current_address_is", false) && <span className="emp-star">*</span>}
+</label>
                       <select className="emp-select" name="current_address_is" value={formData.current_address_is} onChange={handleChange}>
                         <option value="">Select...</option>
                         <option value="Rented">Rented</option>
@@ -972,45 +1287,89 @@ const CreateEmployee = () => {
                       </select>
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Permanent Address Is</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("permanent_address_is", "Permanent Address Is") || "Permanent Address Is"}
+  {employeeCustom?.isFieldRequired?.("permanent_address_is", false) && <span className="emp-star">*</span>}
+</label>
                       <select className="emp-select" name="permanent_address_is" value={formData.permanent_address_is} onChange={handleChange}>
                         <option value="">Select...</option>
                         <option value="Rented">Rented</option>
                         <option value="Owned">Owned</option>
                       </select>
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in address */}
+                    {employeeCustom?.getCustomFieldsForSection?.('address')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
 
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('emergency_contact') && (
+                <div className="emp-card" data-section="emergency_contact">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">3</div>
-                    <span className="emp-card-title">Emergency Contact</span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('emergency_contact', "Emergency Contact") || "Emergency Contact"}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
                     <div className="emp-fg">
-                      <label className="emp-label">Emergency Contact Name <span className="emp-star">*</span></label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("emergency_contact_name", "Emergency Contact Name") || "Emergency Contact Name"}
+  {employeeCustom?.isFieldRequired?.("emergency_contact_name", true) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input error" name="emergency_contact_name" value={formData.emergency_contact_name} onChange={handleChange} required />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Emergency Phone <span className="emp-star">*</span></label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("emergency_phone", "Emergency Phone") || "Emergency Phone"}
+  {employeeCustom?.isFieldRequired?.("emergency_phone", true) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input error" name="emergency_phone" value={formData.emergency_phone} onChange={handleChange} required />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Relation <span className="emp-star">*</span></label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("relation", "Relation") || "Relation"}
+  {employeeCustom?.isFieldRequired?.("relation", true) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input error" name="relation" value={formData.relation} onChange={handleChange} required />
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in emergency_contact */}
+                    {employeeCustom?.getCustomFieldsForSection?.('emergency_contact')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
               </form>
             )}
 
             {activeSection === "Attendance & Leaves" && (
               <form id="employee-attendance-form" onSubmit={handleSubmit}>
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('attendance_details') && (
+                <div className="emp-card" data-section="attendance_details">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">1</div>
-                    <span className="emp-card-title"> {getDoctypeAlias('Attendance')} Details </span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('attendance_details', `${getDoctypeAlias('Attendance')} Details`) || `${getDoctypeAlias('Attendance')} Details`}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
@@ -1018,24 +1377,49 @@ const CreateEmployee = () => {
                       <input type="text" className="emp-input" name="attendance_device_id" value={formData.attendance_device_id} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Holiday List</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("holiday_list", "Holiday List") || "Holiday List"}
+  {employeeCustom?.isFieldRequired?.("holiday_list", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="holiday_list" value={formData.holiday_list} onChange={handleChange} />
                       <div className="emp-subtext" style={{ marginBottom: '8px' }}>Applicable Holiday List</div>
 
-                      <label className="emp-label">Default Shift</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("default_shift", "Default Shift") || "Default Shift"}
+  {employeeCustom?.isFieldRequired?.("default_shift", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="default_shift" value={formData.default_shift} onChange={handleChange} />
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in attendance_details */}
+                    {employeeCustom?.getCustomFieldsForSection?.('attendance_details')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
 
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('approvers') && (
+                <div className="emp-card" data-section="approvers">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">2</div>
-                    <span className="emp-card-title">Approvers</span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('approvers', "Approvers") || "Approvers"}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
-                      <label className="emp-label">Expense Approver</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("expense_approver", "Expense Approver") || "Expense Approver"}
+  {employeeCustom?.isFieldRequired?.("expense_approver", false) && <span className="emp-star">*</span>}
+</label>
                       <SearchableDropdown
                         options={users.map(u => u.email)}
                         value={formData.expense_approver}
@@ -1056,7 +1440,10 @@ const CreateEmployee = () => {
                       />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Shift Request Approver</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("shift_request_approver", "Shift Request Approver") || "Shift Request Approver"}
+  {employeeCustom?.isFieldRequired?.("shift_request_approver", false) && <span className="emp-star">*</span>}
+</label>
                       <SearchableDropdown
                         options={users.map(u => u.email)}
                         value={formData.shift_request_approver}
@@ -1066,17 +1453,33 @@ const CreateEmployee = () => {
                         onCreateNew={() => navigate('/users/create')}
                       />
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in approvers */}
+                    {employeeCustom?.getCustomFieldsForSection?.('approvers')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
               </form>
             )}
 
             {activeSection === "Salary" && (
               <form id="employee-salary-form" onSubmit={handleSubmit}>
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('salary_details') && (
+                <div className="emp-card" data-section="salary_details">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">1</div>
-                    <span className="emp-card-title"> {getDoctypeAlias('Salary')} Details </span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('salary_details', `${getDoctypeAlias('Salary')} Details`) || `${getDoctypeAlias('Salary')} Details`}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
@@ -1084,7 +1487,10 @@ const CreateEmployee = () => {
                       <input type="text" className="emp-input" name="ctc" value={formData.ctc} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Payroll Cost Center</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("payroll_cost_center", "Payroll Cost Center") || "Payroll Cost Center"}
+  {employeeCustom?.isFieldRequired?.("payroll_cost_center", false) && <span className="emp-star">*</span>}
+</label>
                       <SearchableDropdown
                         options={costCenters.map(c => c.cost_center_name || c.costCenterName || c.name || c.id || c)}
                         value={formData.payroll_cost_center}
@@ -1095,7 +1501,10 @@ const CreateEmployee = () => {
                       />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Salary Currency</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("salary_currency", "Salary Currency") || "Salary Currency"}
+  {employeeCustom?.isFieldRequired?.("salary_currency", false) && <span className="emp-star">*</span>}
+</label>
                       <SearchableDropdown
                         options={currencies.map(c => c.name || c.currency_name || c.id || c)}
                         value={formData.salary_currency}
@@ -1106,11 +1515,17 @@ const CreateEmployee = () => {
                       />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Basic Salary</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("basic_salary", "Basic Salary") || "Basic Salary"}
+  {employeeCustom?.isFieldRequired?.("basic_salary", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="basic_salary" value={formData.basic_salary} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Salary Mode</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("salary_mode", "Salary Mode") || "Salary Mode"}
+  {employeeCustom?.isFieldRequired?.("salary_mode", false) && <span className="emp-star">*</span>}
+</label>
                       <select className="emp-select" name="salary_mode" value={formData.salary_mode} onChange={handleChange}>
                         <option value="">Select...</option>
                         <option value="Bank Transfer">Bank Transfer</option>
@@ -1119,11 +1534,17 @@ const CreateEmployee = () => {
                       </select>
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">HRA</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("hra", "HRA") || "HRA"}
+  {employeeCustom?.isFieldRequired?.("hra", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="hra" value={formData.hra} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Employee Advance Account</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("employee_advance_account", "Employee Advance Account") || "Employee Advance Account"}
+  {employeeCustom?.isFieldRequired?.("employee_advance_account", false) && <span className="emp-star">*</span>}
+</label>
                       <SearchableDropdown
                         options={accounts.map(c => c.account_name || c.name || c.account_head || c.id || c)}
                         value={formData.employee_advance_account}
@@ -1134,24 +1555,46 @@ const CreateEmployee = () => {
                       />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">TA</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("ta", "TA") || "TA"}
+  {employeeCustom?.isFieldRequired?.("ta", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="ta" value={formData.ta} onChange={handleChange} />
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in salary_details */}
+                    {employeeCustom?.getCustomFieldsForSection?.('salary_details')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
               </form>
             )}
 
             {activeSection === "Personal Details" && (
               <form id="employee-personal-form" onSubmit={handleSubmit}>
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('personal_details') && (
+                <div className="emp-card" data-section="personal_details">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">1</div>
-                    <span className="emp-card-title"> {getDoctypeAlias('Personal')} Details </span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('personal_details', `${getDoctypeAlias('Personal')} Details`) || `${getDoctypeAlias('Personal')} Details`}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
-                      <label className="emp-label">Marital Status</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("marital_status", "Marital Status") || "Marital Status"}
+  {employeeCustom?.isFieldRequired?.("marital_status", false) && <span className="emp-star">*</span>}
+</label>
                       <select className="emp-select" name="marital_status" value={formData.marital_status} onChange={handleChange}>
                         <option value="">Select...</option>
                         <option value="Single">Single</option>
@@ -1159,7 +1602,10 @@ const CreateEmployee = () => {
                       </select>
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Blood Group</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("blood_group", "Blood Group") || "Blood Group"}
+  {employeeCustom?.isFieldRequired?.("blood_group", false) && <span className="emp-star">*</span>}
+</label>
                       <select className="emp-select" name="blood_group" value={formData.blood_group} onChange={handleChange}>
                         <option value="">Select...</option>
                         <option value="A+">A+</option>
@@ -1173,7 +1619,10 @@ const CreateEmployee = () => {
                       </select>
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Family Background</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("family_background", "Family Background") || "Family Background"}
+  {employeeCustom?.isFieldRequired?.("family_background", false) && <span className="emp-star">*</span>}
+</label>
                       <textarea className="emp-input" name="family_background" value={formData.family_background} onChange={handleChange} style={{ minHeight: '100px', resize: 'vertical' }}></textarea>
                       <div className="emp-subtext" style={{ marginTop: '4px' }}>Here you can maintain family details like name and occupation of parent, spouse and children</div>
                     </div>
@@ -1182,30 +1631,68 @@ const CreateEmployee = () => {
                       <textarea className="emp-input" name="health_details" value={formData.health_details} onChange={handleChange} style={{ minHeight: '100px', resize: 'vertical' }}></textarea>
                       <div className="emp-subtext" style={{ marginTop: '4px' }}>Here you can maintain height, weight, allergies, medical concerns, etc</div>
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in personal_details */}
+                    {employeeCustom?.getCustomFieldsForSection?.('personal_details')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
 
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('health_insurance') && (
+                <div className="emp-card" data-section="health_insurance">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">2</div>
-                    <span className="emp-card-title">Health Insurance</span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('health_insurance', "Health Insurance") || "Health Insurance"}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
-                      <label className="emp-label">Health Insurance Provider</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("health_insurance_provider", "Health Insurance Provider") || "Health Insurance Provider"}
+  {employeeCustom?.isFieldRequired?.("health_insurance_provider", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="health_insurance_provider" value={formData.health_insurance_provider} onChange={handleChange} />
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in health_insurance */}
+                    {employeeCustom?.getCustomFieldsForSection?.('health_insurance')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
 
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('passport_details') && (
+                <div className="emp-card" data-section="passport_details">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">3</div>
-                    <span className="emp-card-title"> {getDoctypeAlias('Passport')} Details </span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('passport_details', `${getDoctypeAlias('Passport')} Details`) || `${getDoctypeAlias('Passport')} Details`}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
-                      <label className="emp-label">Passport Number</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("passport_number", "Passport Number") || "Passport Number"}
+  {employeeCustom?.isFieldRequired?.("passport_number", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="passport_number" value={formData.passport_number} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
@@ -1220,113 +1707,238 @@ const CreateEmployee = () => {
                       <label className="emp-label">Place of Issue</label>
                       <input type="text" className="emp-input" name="passport_place_of_issue" value={formData.passport_place_of_issue} onChange={handleChange} />
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in passport_details */}
+                    {employeeCustom?.getCustomFieldsForSection?.('passport_details')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
 
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('visa') && (
+                <div className="emp-card" data-section="visa">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">4</div>
-                    <span className="emp-card-title">Visa</span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('visa', "Visa") || "Visa"}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
-                      <label className="emp-label">Visa Number</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("visa_number", "Visa Number") || "Visa Number"}
+  {employeeCustom?.isFieldRequired?.("visa_number", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="visa_number" value={formData.visa_number} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Visa Start Date</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("visa_start_date", "Visa Start Date") || "Visa Start Date"}
+  {employeeCustom?.isFieldRequired?.("visa_start_date", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input" name="visa_start_date" value={formData.visa_start_date} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Visa Valid Upto</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("visa_valid_upto", "Visa Valid Upto") || "Visa Valid Upto"}
+  {employeeCustom?.isFieldRequired?.("visa_valid_upto", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input" name="visa_valid_upto" value={formData.visa_valid_upto} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Visa Issuing Department</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("visa_issuing_department", "Visa Issuing Department") || "Visa Issuing Department"}
+  {employeeCustom?.isFieldRequired?.("visa_issuing_department", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="visa_issuing_department" value={formData.visa_issuing_department} onChange={handleChange} />
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in visa */}
+                    {employeeCustom?.getCustomFieldsForSection?.('visa')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
 
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('labour_card') && (
+                <div className="emp-card" data-section="labour_card">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">5</div>
-                    <span className="emp-card-title">Labour Card</span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('labour_card', "Labour Card") || "Labour Card"}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
-                      <label className="emp-label">Labour Card Number</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("labour_card_number", "Labour Card Number") || "Labour Card Number"}
+  {employeeCustom?.isFieldRequired?.("labour_card_number", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="labour_card_number" value={formData.labour_card_number} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Labour Card Starting Date</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("labour_card_starting_date", "Labour Card Starting Date") || "Labour Card Starting Date"}
+  {employeeCustom?.isFieldRequired?.("labour_card_starting_date", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input" name="labour_card_starting_date" value={formData.labour_card_starting_date} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Labour Card Valid Upto</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("labour_card_valid_upto", "Labour Card Valid Upto") || "Labour Card Valid Upto"}
+  {employeeCustom?.isFieldRequired?.("labour_card_valid_upto", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input" name="labour_card_valid_upto" value={formData.labour_card_valid_upto} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Labour Card Issuing Department</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("labour_card_issuing_department", "Labour Card Issuing Department") || "Labour Card Issuing Department"}
+  {employeeCustom?.isFieldRequired?.("labour_card_issuing_department", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="labour_card_issuing_department" value={formData.labour_card_issuing_department} onChange={handleChange} />
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in labour_card */}
+                    {employeeCustom?.getCustomFieldsForSection?.('labour_card')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
 
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('driving_licence_details') && (
+                <div className="emp-card" data-section="driving_licence_details">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">6</div>
-                    <span className="emp-card-title"> {getDoctypeAlias('Driving Licence')} Details </span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('driving_licence_details', `${getDoctypeAlias('Driving Licence')} Details`) || `${getDoctypeAlias('Driving Licence')} Details`}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
-                      <label className="emp-label">Driving Licence Number</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("driving_licence_number", "Driving Licence Number") || "Driving Licence Number"}
+  {employeeCustom?.isFieldRequired?.("driving_licence_number", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="driving_licence_number" value={formData.driving_licence_number} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Driving Licence Issue Date</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("driving_licence_issue_date", "Driving Licence Issue Date") || "Driving Licence Issue Date"}
+  {employeeCustom?.isFieldRequired?.("driving_licence_issue_date", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input" name="driving_licence_issue_date" value={formData.driving_licence_issue_date} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Driving Licence Expiry Date</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("driving_licence_expiry_date", "Driving Licence Expiry Date") || "Driving Licence Expiry Date"}
+  {employeeCustom?.isFieldRequired?.("driving_licence_expiry_date", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input" name="driving_licence_expiry_date" value={formData.driving_licence_expiry_date} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Driving Licence Place Of Issue</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("driving_licence_place_of_issue", "Driving Licence Place of Issue") || "Driving Licence Place of Issue"}
+  {employeeCustom?.isFieldRequired?.("driving_licence_place_of_issue", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="driving_licence_place_of_issue" value={formData.driving_licence_place_of_issue} onChange={handleChange} />
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in driving_licence_details */}
+                    {employeeCustom?.getCustomFieldsForSection?.('driving_licence_details')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
 
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('emirates_id_details') && (
+                <div className="emp-card" data-section="emirates_id_details">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">7</div>
-                    <span className="emp-card-title"> {getDoctypeAlias('Emirates ID')} Details </span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('emirates_id_details', `${getDoctypeAlias('Emirates ID')} Details`) || `${getDoctypeAlias('Emirates ID')} Details`}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
-                      <label className="emp-label">Emirates ID</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("emirates_id", "Emirates ID") || "Emirates ID"}
+  {employeeCustom?.isFieldRequired?.("emirates_id", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="emirates_id" value={formData.emirates_id} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Emirates ID Date Of Issue</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("emirates_id_date_of_issue", "Emirates ID Date of Issue") || "Emirates ID Date of Issue"}
+  {employeeCustom?.isFieldRequired?.("emirates_id_date_of_issue", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input" name="emirates_id_date_of_issue" value={formData.emirates_id_date_of_issue} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Emirates ID Valid Upto</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("emirates_id_valid_upto", "Emirates ID Valid Upto") || "Emirates ID Valid Upto"}
+  {employeeCustom?.isFieldRequired?.("emirates_id_valid_upto", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input" name="emirates_id_valid_upto" value={formData.emirates_id_valid_upto} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
                       <label className="emp-label">Department Of Issue</label>
                       <input type="text" className="emp-input" name="emirates_id_department_of_issue" value={formData.emirates_id_department_of_issue} onChange={handleChange} />
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in emirates_id_details */}
+                    {employeeCustom?.getCustomFieldsForSection?.('emirates_id_details')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
 
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('proofs') && (
+                <div className="emp-card" data-section="proofs">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">8</div>
-                    <span className="emp-card-title">Proofs</span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('proofs', "Proofs") || "Proofs"}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg" style={{ gap: '16px' }}>
@@ -1382,17 +1994,33 @@ const CreateEmployee = () => {
                         <label className="emp-label" style={{ margin: 0 }}>Insurance Attached</label>
                       </div>
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in proofs */}
+                    {employeeCustom?.getCustomFieldsForSection?.('proofs')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
               </form>
             )}
 
             {activeSection === "Profile" && (
               <form id="employee-profile-form" onSubmit={handleSubmit}>
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('bio_cover_letter') && (
+                <div className="emp-card" data-section="bio_cover_letter">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">1</div>
-                    <span className="emp-card-title">Bio / Cover Letter</span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('bio_cover_letter', "Bio / Cover Letter") || "Bio / Cover Letter"}</span>
                   </div>
                   <div className="emp-fg">
                     <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
@@ -1409,13 +2037,29 @@ const CreateEmployee = () => {
                       <textarea className="emp-input" name="bio" value={formData.bio} onChange={handleChange} style={{ minHeight: '180px', border: 'none', borderRadius: 0, width: '100%', resize: 'vertical' }}></textarea>
                     </div>
                     <div className="emp-subtext" style={{ marginTop: '8px' }}>Short biography for website and other publications.</div>
-                  </div>
+                  
+                    {/* Custom fields in bio_cover_letter */}
+                    {employeeCustom?.getCustomFieldsForSection?.('bio_cover_letter')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
 
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('educational_qualification') && (
+                <div className="emp-card" data-section="educational_qualification">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">2</div>
-                    <span className="emp-card-title">Educational Qualification</span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('educational_qualification', "Educational Qualification") || "Educational Qualification"}</span>
                   </div>
                   <div className="emp-fg">
                     <label className="emp-label">Education</label>
@@ -1487,13 +2131,29 @@ const CreateEmployee = () => {
                     <div style={{ marginTop: '12px' }}>
                       <button type="button" className="emp-btn emp-btn-secondary" onClick={() => setEduQualifications([...eduQualifications, { school: '', qualification: '', level: '', year: '' }])} style={{ padding: '0 12px', height: '32px', fontSize: '13px', border: '1px solid #cbd5e1' }}>Add Row</button>
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in educational_qualification */}
+                    {employeeCustom?.getCustomFieldsForSection?.('educational_qualification')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
 
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('previous_work_experience') && (
+                <div className="emp-card" data-section="previous_work_experience">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">3</div>
-                    <span className="emp-card-title">Previous Work Experience</span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('previous_work_experience', "Previous Work Experience") || "Previous Work Experience"}</span>
                   </div>
                   <div className="emp-fg">
                     <label className="emp-label">External Work History</label>
@@ -1565,13 +2225,29 @@ const CreateEmployee = () => {
                     <div style={{ marginTop: '12px' }}>
                       <button type="button" className="emp-btn emp-btn-secondary" onClick={() => setPrevWorkExperience([...prevWorkExperience, { company: '', designation: '', salary: '', address: '' }])} style={{ padding: '0 12px', height: '32px', fontSize: '13px', border: '1px solid #cbd5e1' }}>Add Row</button>
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in previous_work_experience */}
+                    {employeeCustom?.getCustomFieldsForSection?.('previous_work_experience')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
 
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('history_in_company') && (
+                <div className="emp-card" data-section="history_in_company">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">4</div>
-                    <span className="emp-card-title">History In Company</span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('history_in_company', "History In Company") || "History In Company"}</span>
                   </div>
                   <div className="emp-fg">
                     <label className="emp-label">Internal Work History</label>
@@ -1651,25 +2327,47 @@ const CreateEmployee = () => {
                     <div style={{ marginTop: '12px' }}>
                       <button type="button" className="emp-btn emp-btn-secondary" onClick={() => setHistoryInCompany([...historyInCompany, { branch: '', department: '', designation: '', from_date: '', to_date: '' }])} style={{ padding: '0 12px', height: '32px', fontSize: '13px', border: '1px solid #cbd5e1' }}>Add Row</button>
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in history_in_company */}
+                    {employeeCustom?.getCustomFieldsForSection?.('history_in_company')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
               </form>
             )}
 
             {activeSection === "Employee Exit" && (
               <form id="employee-exit-form" onSubmit={handleSubmit}>
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('exit_details') && (
+                <div className="emp-card" data-section="exit_details">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">1</div>
-                    <span className="emp-card-title"> {getDoctypeAlias('Exit')} Details </span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('exit_details', `${getDoctypeAlias('Exit')} Details`) || `${getDoctypeAlias('Exit')} Details`}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
                     <div className="emp-fg">
-                      <label className="emp-label">Resignation Letter Date</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("resignation_letter_date", "Resignation Letter Date") || "Resignation Letter Date"}
+  {employeeCustom?.isFieldRequired?.("resignation_letter_date", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input" name="resignation_letter_date" value={formData.resignation_letter_date} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Exit Interview Held On</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("exit_interview_held_on", "Exit Interview Held On") || "Exit Interview Held On"}
+  {employeeCustom?.isFieldRequired?.("exit_interview_held_on", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input" name="exit_interview_held_on" value={formData.exit_interview_held_on} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
@@ -1681,32 +2379,75 @@ const CreateEmployee = () => {
                       </select>
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Relieving Date</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("relieving_date", "Relieving Date") || "Relieving Date"}
+  {employeeCustom?.isFieldRequired?.("relieving_date", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="date" className="emp-input" name="relieving_date" value={formData.relieving_date} onChange={handleChange} />
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">New Workplace</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("new_workplace", "New Workplace") || "New Workplace"}
+  {employeeCustom?.isFieldRequired?.("new_workplace", false) && <span className="emp-star">*</span>}
+</label>
                       <input type="text" className="emp-input" name="new_workplace" value={formData.new_workplace} onChange={handleChange} />
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in exit_details */}
+                    {employeeCustom?.getCustomFieldsForSection?.('exit_details')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
 
-                <div className="emp-card">
+                {!employeeCustom?.isSectionHidden?.('feedback') && (
+                <div className="emp-card" data-section="feedback">
                   <div className="emp-card-header">
                     <div className="emp-section-badge">2</div>
-                    <span className="emp-card-title">Feedback</span>
+                    <span className="emp-card-title">{employeeCustom?.getSectionLabel?.('feedback', "Feedback") || "Feedback"}</span>
                   </div>
                   <div className="emp-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                     <div className="emp-fg">
-                      <label className="emp-label">Reason for Leaving</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("reason_for_leaving", "Reason for Leaving") || "Reason for Leaving"}
+  {employeeCustom?.isFieldRequired?.("reason_for_leaving", false) && <span className="emp-star">*</span>}
+</label>
                       <textarea className="emp-input" name="reason_for_leaving" value={formData.reason_for_leaving} onChange={handleChange} style={{ minHeight: '150px', resize: 'vertical' }}></textarea>
                     </div>
                     <div className="emp-fg">
-                      <label className="emp-label">Feedback</label>
+                      <label className="emp-label">
+  {employeeCustom?.getFieldLabel?.("feedback", "Feedback") || "Feedback"}
+  {employeeCustom?.isFieldRequired?.("feedback", false) && <span className="emp-star">*</span>}
+</label>
                       <textarea className="emp-input" name="feedback" value={formData.feedback} onChange={handleChange} style={{ minHeight: '150px', resize: 'vertical' }}></textarea>
                     </div>
-                  </div>
+                  
+                    {/* Custom fields in feedback */}
+                    {employeeCustom?.getCustomFieldsForSection?.('feedback')?.map(cf => (
+                      <div key={cf.fieldname} className="emp-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="emp-label"
+                          inputClassName="emp-input"
+                        />
+                      </div>
+                    ))}
+</div>
                 </div>
+                )}
               </form>
             )}
 
@@ -1715,6 +2456,8 @@ const CreateEmployee = () => {
                 {activeSection} content will be here.
               </div>
             )}
+
+            {employeeCustom?.getCustomSections?.()?.map(renderCustomSection)}
 
             <input
               type="file"
@@ -1780,6 +2523,13 @@ const CreateEmployee = () => {
           </div>
         </div>
       )}
+
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="Employee"
+        onLayoutSaved={() => employeeCustom?.refresh?.()}
+      />
     </>
   );
 };

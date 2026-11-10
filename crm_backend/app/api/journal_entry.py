@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 from typing import List
 
 from app import models, schemas
@@ -89,8 +90,11 @@ def update_journal_entry(journal_entry_id: int, journal_entry: schemas.JournalEn
         raise HTTPException(status_code=404, detail="Journal Entry not found")
         
     # Update main fields
-    for key, value in journal_entry.model_dump(exclude={"accounts"}).items():
+    update_data = journal_entry.model_dump(exclude={"accounts"})
+    for key, value in update_data.items():
         setattr(db_journal_entry, key, value)
+    if "custom_fields" in update_data:
+        flag_modified(db_journal_entry, "custom_fields")
         
     # Replace accounts
     db.query(models.JournalEntryAccountDB).filter(models.JournalEntryAccountDB.journal_entry_id == journal_entry_id).delete()

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import ItemTableModal from './ItemTableModal';
 import { API_BASE_URL } from '../../config';
 import { Pencil } from 'lucide-react';
-import { useCustomFormLayout } from '../../hooks/useCustomFormLayout';
+import { useDocTypeCustomization } from '../../hooks/useDocTypeCustomization';
 import "./ItemTable.css"
 
 const defaultItem = {
@@ -41,7 +41,7 @@ const getParentDocTypeFromRoute = () => {
 const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNumber, hideHeader = false, currency = "", companyCurrency = "", isReadOnly = false, parentDocType }) => {
   const resolvedParentDocType = parentDocType || getParentDocTypeFromRoute();
   const childTableDocType = `${resolvedParentDocType} Item`;
-  const { getFieldProperty } = useCustomFormLayout(childTableDocType);
+  const { getFieldProperty } = useDocTypeCustomization(childTableDocType);
 
   // Use internal state if props are not provided
   const [internalItems, setInternalItems] = useState(

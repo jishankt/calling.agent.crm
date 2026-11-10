@@ -31,10 +31,41 @@ def create_supplier_group(
         supplier_group_name=payload.supplier_group_name.strip(),
         parent_supplier_group=payload.parent_supplier_group.strip() if payload.parent_supplier_group else None,
         is_group=payload.is_group,
-        default_payment_terms=payload.default_payment_terms.strip() if payload.default_payment_terms else None
+        default_payment_terms=payload.default_payment_terms.strip() if payload.default_payment_terms else None,
+        custom_fields=payload.custom_fields or {}
     )
     
     db.add(db_group)
+    db.commit()
+    db.refresh(db_group)
+    return db_group
+
+
+@router.put("/{group_id}", response_model=schemas.SupplierGroupResponseSchema)
+def update_supplier_group(
+    group_id: int,
+    payload: schemas.SupplierGroupUpdateSchema,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Supplier", "write"):
+        raise HTTPException(status_code=403, detail="Write privileges refused for current context.")
+
+    db_group = db.query(models.SupplierGroup).filter(models.SupplierGroup.id == group_id).first()
+    if not db_group:
+        raise HTTPException(status_code=404, detail="The requested supplier group details record could not be found.")
+
+    if payload.supplier_group_name is not None:
+        db_group.supplier_group_name = payload.supplier_group_name.strip()
+    if payload.parent_supplier_group is not None:
+        db_group.parent_supplier_group = payload.parent_supplier_group.strip() if payload.parent_supplier_group else None
+    if payload.is_group is not None:
+        db_group.is_group = payload.is_group
+    if payload.default_payment_terms is not None:
+        db_group.default_payment_terms = payload.default_payment_terms.strip() if payload.default_payment_terms else None
+    if payload.custom_fields is not None:
+        db_group.custom_fields = payload.custom_fields
+
     db.commit()
     db.refresh(db_group)
     return db_group

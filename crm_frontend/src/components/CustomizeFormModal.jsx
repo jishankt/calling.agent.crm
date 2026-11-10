@@ -1,13 +1,14 @@
 import { useState, useEffect, useRef } from "react";
-import { API_BASE_URL } from "../config";
+import { createPortal } from "react-dom";
 import {
-  DOCTYPE_DEFAULT_LAYOUTS,
+  isMatchingSection,
   toCamel,
   toSnake,
   matchesFieldname,
-  generateFallbackSections,
   getChildDocTypesForParent
-} from "../utils/doctypeLayouts";
+} from "../utils/metaEngine";
+import { API_BASE_URL } from "../config";
+import { discoverFormLayoutFromDOM } from "../utils/globalLayoutDiscovery";
 import {
   Layers,
   Layout,
@@ -46,10 +47,11 @@ import {
   ArrowDown,
   Lightbulb,
   Maximize2,
-  Minimize2
+  Minimize2,
+  Loader2
 } from "lucide-react";
 
-// ─── Default Blueprints ────────────────────────────────────────────────────────
+// ─── Supported Field Types ───────────────────────────────────────────────────
 
 const FIELD_TYPES = ["Data", "Select", "Date", "Check", "Int", "Float", "Text", "Link"];
 
@@ -85,7 +87,7 @@ const css = `
     inset: 0;
     background: rgba(0, 0, 0, 0.45);
     backdrop-filter: blur(2px);
-    z-index: 99999;
+    z-index: 2000000 !important;
     display: flex;
     justify-content: flex-end;
     align-items: stretch;
@@ -139,6 +141,8 @@ const css = `
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    height: 100vh !important;
+    max-height: 100vh !important;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     box-sizing: border-box;
     transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.2s ease, box-shadow 0.2s ease;
@@ -148,7 +152,8 @@ const css = `
   .cfm-modal-container.cfm-default-modal {
     width: 83vw;
     min-width: 980px;
-    height: 100vh;
+    height: 100vh !important;
+    max-height: 100vh !important;
     border-top-left-radius: 20px;
     border-bottom-left-radius: 20px;
     border-top-right-radius: 0;
@@ -171,7 +176,7 @@ const css = `
     border-radius: 0 !important;
     border: none !important;
     box-shadow: none !important;
-    z-index: 100000;
+    z-index: 2000001 !important;
   }
 
   /* Light Theme Overrides */
@@ -501,7 +506,9 @@ const css = `
 
   /* ── 3-Panel Main Workspace (Fixed 260px Left, Flexible Center, Fixed 320px Right) ── */
   .cfm-workspace {
-    flex: 1;
+    flex: 1 1 auto;
+    height: calc(100vh - 70px) !important;
+    max-height: calc(100vh - 70px) !important;
     display: grid;
     grid-template-columns: 260px minmax(0, 1fr) 320px;
     width: 100%;
@@ -1370,7 +1377,7 @@ const css = `
     border-radius: 8px;
     font-size: 13px;
     font-weight: 600;
-    z-index: 999999;
+    z-index: 2000010 !important;
     box-shadow: var(--cfm-popover-shadow);
     display: flex;
     align-items: center;
@@ -1471,7 +1478,7 @@ const css = `
       border-radius: 0 !important;
       border: none !important;
       box-shadow: none !important;
-      z-index: 100000;
+      z-index: 2000001 !important;
     }
 
     .cfm-top-header {
@@ -1668,7 +1675,7 @@ const css = `
     bottom: 50px;
     background: rgba(0, 0, 0, 0.6);
     backdrop-filter: blur(2px);
-    z-index: 1150;
+    z-index: 2000005 !important;
     animation: cfm-backdrop-fade 0.15s ease-out;
   }
 
@@ -1676,28 +1683,2641 @@ const css = `
     from { opacity: 0; }
     to   { opacity: 1; }
   }
+
+  @keyframes cfm-spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
 `;
+
+const STANDARD_QUOTATION_FALLBACK_SECTIONS = [
+  {
+    key: "main",
+    label: "Main Information",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Naming Series", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "quotation_to", label: "Quotation To", fieldtype: "Select", required: true, read_only: false, options: "Customer\nLead" },
+      { fieldname: "customer", label: "Customer Name", fieldtype: "Link", required: true, read_only: false, options: "Customer" },
+      { fieldname: "date", label: "Date", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "order_type", label: "Order Type", fieldtype: "Select", required: true, read_only: false, options: "Sales\nMaintenance\nShopping Cart" },
+      { fieldname: "valid_till", label: "Valid Till", fieldtype: "Date", required: true, read_only: false }
+    ]
+  },
+  {
+    key: "currency_exchange",
+    label: "Currency & Exchange Rate",
+    columns: 2,
+    fields: [
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
+      { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "items_section",
+    label: "Item Details",
+    columns: 1,
+    fields: [
+      { fieldname: "items", label: "Item Details", fieldtype: "Table", required: true, read_only: false }
+    ]
+  },
+  {
+    key: "taxes",
+    label: "Taxes and Charges",
+    columns: 2,
+    fields: [
+      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", required: false, read_only: false, options: "Standard\nZero Rated\nExempt\nOut of Scope" },
+      { fieldname: "shipping_rule", label: "Shipping Rule", fieldtype: "Link", required: false, read_only: false, options: "Shipping Rule" },
+      { fieldname: "incoterm", label: "Incoterm", fieldtype: "Link", required: false, read_only: false, options: "Incoterm" },
+      { fieldname: "tax_template", label: "Sales Taxes Template", fieldtype: "Link", required: false, read_only: false, options: "Sales Taxes Template" },
+      { fieldname: "taxes", label: "Sales Taxes & Charges Table", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "totals",
+    label: "Quotation Totals",
+    columns: 2,
+    fields: [
+      { fieldname: "net_total", label: "Net Total", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "total_taxes", label: "Total Taxes", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "disable_rounded_total", label: "Rounding", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "in_words", label: "In Words", fieldtype: "Data", required: false, read_only: true },
+      { fieldname: "apply_discount_on", label: "Apply Discount On", fieldtype: "Select", required: false, read_only: false, options: "Grand Total\nNet Total" },
+      { fieldname: "coupon_code", label: "Coupon Code", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "additional_discount_percentage", label: "Additional Discount %", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "discount_amount", label: "Additional Discount Amount", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "referral_sales_partner", label: "Referral Sales Partner", fieldtype: "Link", required: false, read_only: false, options: "Sales Partner" }
+    ]
+  },
+  {
+    key: "address",
+    label: "Dynamic Mapped Office & Billing Locations",
+    columns: 1,
+    fields: [
+      { fieldname: "addresses", label: "Select Address (Billing/Shipping)", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "payment_terms_schedule",
+    label: "Payment Terms & Schedule",
+    columns: 1,
+    fields: [
+      { fieldname: "payment_terms_template", label: "Payment Terms Template", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
+      { fieldname: "payment_schedule", label: "Payment Schedule", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "terms_conditions_details",
+    label: "Terms & Conditions Details",
+    columns: 1,
+    fields: [
+      { fieldname: "terms", label: "Terms", fieldtype: "Link", required: false, read_only: false, options: "Terms and Conditions" },
+      { fieldname: "term_details", label: "Terms and Conditions Details", fieldtype: "Text Editor", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "lost_reasons_competitors",
+    label: "Lost Reasons & Competitors",
+    columns: 2,
+    fields: [
+      { fieldname: "lost_reasons", label: "Lost Reasons", fieldtype: "Text", required: false, read_only: false },
+      { fieldname: "competitors", label: "Competitors", fieldtype: "Text", required: false, read_only: false },
+      { fieldname: "status", label: "Status", fieldtype: "Select", required: true, read_only: false, options: "Draft\nOpen\nReplied\nOrdered\nLost\nCancelled" },
+      { fieldname: "opportunity", label: "Opportunity", fieldtype: "Link", required: false, read_only: false, options: "Opportunity" }
+    ]
+  },
+  {
+    key: "additional_info",
+    label: "Additional Info",
+    columns: 2,
+    fields: [
+      { fieldname: "territory", label: "Territory", fieldtype: "Link", required: false, read_only: false, options: "Territory" },
+      { fieldname: "supplier_quotation", label: "Supplier Quotation", fieldtype: "Link", required: false, read_only: false, options: "Supplier Quotation" }
+    ]
+  }
+];
+
+const STANDARD_QUOTATION_REQUIRED_FIELDS = new Set([
+  'series', 'quotation_to', 'customer', 'date', 'order_type', 'valid_till', 'currency', 'items'
+]);
+
+const STANDARD_SALES_INVOICE_FALLBACK_SECTIONS = [
+  {
+    key: "general_details",
+    label: "General Details",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
+      { fieldname: "date", label: "Date", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "customer", label: "Customer", fieldtype: "Link", required: true, read_only: false, options: "Customer" },
+      { fieldname: "posting_time", label: "Posting Time", fieldtype: "Time", required: false, read_only: false },
+      { fieldname: "company_tax_id", label: "Company Tax ID", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "payment_due_date", label: "Payment Due Date", fieldtype: "Date", required: true, read_only: false }
+    ]
+  },
+  {
+    key: "accounting_dimensions",
+    label: "Accounting Dimensions",
+    columns: 2,
+    fields: [
+      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", required: true, read_only: false, options: "Cost Center" },
+      { fieldname: "project", label: "Project", fieldtype: "Link", required: false, read_only: false, options: "Project" }
+    ]
+  },
+  {
+    key: "currency_pricelist",
+    label: "Currency and Price List",
+    columns: 2,
+    fields: [
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
+      { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "base_currency", label: "Base Currency", fieldtype: "Data", required: false, read_only: true },
+      { fieldname: "base_amount", label: "Base Amount", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: false, read_only: false, options: "Price List" }
+    ]
+  },
+  {
+    key: "item_details",
+    label: "Item Details",
+    columns: 1,
+    fields: [
+      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "update_stock", label: "Update Stock", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "items", label: "Item Details", fieldtype: "Table", required: true, read_only: false }
+    ]
+  },
+  {
+    key: "taxes_charges",
+    label: "Taxes and Charges",
+    columns: 2,
+    fields: [
+      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "sales_taxes_template", label: "Sales Taxes and Charges Template", fieldtype: "Link", required: true, read_only: false, options: "Sales Taxes Template" },
+      { fieldname: "taxes", label: "Sales Taxes & Charges Table", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "totals",
+    label: "Totals",
+    columns: 2,
+    fields: [
+      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency", required: true, read_only: true },
+      { fieldname: "rounding_adjustment", label: "Rounding Adjustment", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "use_default_cost_center", label: "Use Company default Cost Center for Round off", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "rounded_total", label: "Rounded Total", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "total_advance", label: "Total Advance", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "outstanding_amount", label: "Outstanding Amount", fieldtype: "Currency", required: false, read_only: true }
+    ]
+  },
+  {
+    key: "additional_discount",
+    label: "Additional Discount",
+    columns: 2,
+    fields: [
+      { fieldname: "apply_additional_discount_on", label: "Apply Additional Discount On", fieldtype: "Select", required: false, read_only: false, options: "Grand Total\nNet Total" },
+      { fieldname: "additional_discount_percentage", label: "Additional Discount Percentage", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "coupon_code", label: "Coupon Code", fieldtype: "Link", required: false, read_only: false, options: "Coupon" },
+      { fieldname: "additional_discount_amount", label: "Additional Discount Amount", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "is_cash_or_non_trade", label: "Is Cash or Non Trade Discount", fieldtype: "Check", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "advance_payments",
+    label: "Advance Payments",
+    columns: 1,
+    fields: [
+      { fieldname: "allocate_advances_automatically", label: "Allocate Advances Automatically (FIFO)", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "advances", label: "Advances Table", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "loyalty_points",
+    label: "Loyalty Points Redemption",
+    columns: 2,
+    fields: [
+      { fieldname: "redeem_loyalty_points", label: "Redeem Loyalty Points", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "loyalty_points", label: "Loyalty Points", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "redemption_account", label: "Redemption Account", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "redemption_cost_center", label: "Redemption Cost Center", fieldtype: "Data", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "address",
+    label: "Address & Office Locations",
+    columns: 1,
+    fields: [
+      { fieldname: "addresses", label: "Select Address (Billing/Shipping)", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "terms",
+    label: "Payment Terms & Conditions",
+    columns: 1,
+    fields: [
+      { fieldname: "payment_terms", label: "Payment Terms Template", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
+      { fieldname: "payment_schedule", label: "Payment Schedule Table", fieldtype: "Table", required: false, read_only: false },
+      { fieldname: "tc_name", label: "Terms and Conditions Template", fieldtype: "Link", required: false, read_only: false, options: "Terms and Conditions" }
+    ]
+  },
+  {
+    key: "accounting_details",
+    label: "Accounting Details",
+    columns: 2,
+    fields: [
+      { fieldname: "debit_to", label: "Debit To", fieldtype: "Link", required: true, read_only: false, options: "Account" },
+      { fieldname: "is_opening_entry", label: "Is Opening Entry", fieldtype: "Select", required: false, read_only: false, options: "No\nYes" }
+    ]
+  },
+  {
+    key: "sales_team",
+    label: "Sales Team",
+    columns: 1,
+    fields: [
+      { fieldname: "sales_team", label: "Sales Team Table", fieldtype: "Table", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_SALES_INVOICE_REQUIRED_FIELDS = new Set([
+  'series', 'date', 'customer', 'payment_due_date', 'cost_center', 'sales_taxes_template', 'debit_to', 'items', 'currency', 'grand_total'
+]);
+
+const STANDARD_PURCHASE_ORDER_FALLBACK_SECTIONS = [
+  {
+    key: "general_details",
+    label: "General Details",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
+      { fieldname: "date", label: "Date", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "required_by", label: "Required By", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "supplier", label: "Supplier", fieldtype: "Link", required: true, read_only: false, options: "Supplier" }
+    ]
+  },
+  {
+    key: "accounting_dimensions",
+    label: "Accounting Dimensions",
+    columns: 2,
+    fields: [
+      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", required: true, read_only: false, options: "Cost Center" },
+      { fieldname: "project", label: "Project", fieldtype: "Link", required: false, read_only: false, options: "Project" }
+    ]
+  },
+  {
+    key: "currency_pricelist",
+    label: "Currency and Price List",
+    columns: 2,
+    fields: [
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
+      { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "base_currency", label: "Base Currency", fieldtype: "Data", required: false, read_only: true },
+      { fieldname: "base_amount", label: "Base Amount", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: false, read_only: false, options: "Price List" }
+    ]
+  },
+  {
+    key: "items_section",
+    label: "Items",
+    columns: 1,
+    fields: [
+      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "set_target_warehouse", label: "Set Target Warehouse", fieldtype: "Link", required: false, read_only: false, options: "Warehouse" },
+      { fieldname: "items", label: "Item Details", fieldtype: "Table", required: true, read_only: false }
+    ]
+  },
+  {
+    key: "taxes_charges",
+    label: "Taxes and Charges",
+    columns: 2,
+    fields: [
+      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "shipping_rule", label: "Shipping Rule", fieldtype: "Link", required: false, read_only: false },
+      { fieldname: "purchase_taxes_and_charges_template", label: "Purchase Taxes and Charges Template", fieldtype: "Link", required: true, read_only: false, options: "Purchase Taxes and Charges Template" },
+      { fieldname: "incoterm", label: "Incoterm", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "taxes", label: "Purchase Taxes and Charges Table", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "totals",
+    label: "Totals",
+    columns: 2,
+    fields: [
+      { fieldname: "total_quantity", label: "Total Quantity", fieldtype: "Float", required: false, read_only: true },
+      { fieldname: "total", label: "Total", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "total_taxes_and_charges", label: "Total Taxes and Charges", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency", required: true, read_only: true },
+      { fieldname: "disable_rounded_total", label: "Disable Rounded Total", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "advance_paid", label: "Advance Paid", fieldtype: "Currency", required: false, read_only: true }
+    ]
+  },
+  {
+    key: "address",
+    label: "Address",
+    columns: 1,
+    fields: [
+      { fieldname: "addresses", label: "Select Address (Billing/Shipping)", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "terms",
+    label: "Terms",
+    columns: 1,
+    fields: [
+      { fieldname: "payment_terms", label: "Payment Terms Template", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
+      { fieldname: "payment_schedule", label: "Payment Schedule Table", fieldtype: "Table", required: false, read_only: false },
+      { fieldname: "tc_name", label: "Terms and Conditions Template", fieldtype: "Link", required: false, read_only: false, options: "Terms and Conditions" }
+    ]
+  },
+  {
+    key: "more_info",
+    label: "More Info",
+    columns: 2,
+    fields: [
+      { fieldname: "status", label: "Status", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "permit_number", label: "Permit Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "reverse_charge_applicable_vat1", label: "Reverse Charge Applicable (VAT)", fieldtype: "Select", required: false, read_only: false, options: "N\nY" },
+      { fieldname: "recoverable_standard_rated_expenses", label: "Recoverable Standard Rated Expenses", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "reverse_charge_applicable_vat2", label: "Reverse Charge Applicable", fieldtype: "Select", required: false, read_only: false, options: "N\nY" },
+      { fieldname: "print_heading", label: "Print Heading", fieldtype: "Link", required: false, read_only: false },
+      { fieldname: "print_language", label: "Print Language", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "from_date", label: "From Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "to_date", label: "To Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "is_internal_supplier", label: "Is Internal Supplier", fieldtype: "Check", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_PURCHASE_ORDER_REQUIRED_FIELDS = new Set([
+  'series', 'date', 'supplier', 'cost_center', 'currency', 'items', 'purchase_taxes_and_charges_template', 'grand_total', 'status'
+]);
+
+const STANDARD_PURCHASE_INVOICE_FALLBACK_SECTIONS = [
+  {
+    key: "primary_details",
+    label: "Details",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
+      { fieldname: "supplier", label: "Supplier", fieldtype: "Link", required: true, read_only: false, options: "Supplier" },
+      { fieldname: "due_date", label: "Due Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "date", label: "Date", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "posting_time", label: "Posting Time", fieldtype: "Time", required: false, read_only: false },
+      { fieldname: "edit_posting_date_and_time", label: "Edit Posting Date and Time", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_paid", label: "Is Paid", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_return", label: "Is Return (Debit Note)", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "return_against", label: "Return Against (Purchase Invoice)", fieldtype: "Data", required: false, read_only: true },
+      { fieldname: "apply_tax_withholding_amount", label: "Apply Tax Withholding Amount", fieldtype: "Check", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "supplier_invoice",
+    label: "Supplier Invoice",
+    columns: 2,
+    fields: [
+      { fieldname: "supplier_invoice_no", label: "Supplier Invoice No", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "supplier_invoice_date", label: "Supplier Invoice Date", fieldtype: "Date", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "accounting_dimensions",
+    label: "Accounting Dimensions",
+    columns: 2,
+    fields: [
+      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", required: true, read_only: false, options: "Cost Center" },
+      { fieldname: "project", label: "Project", fieldtype: "Link", required: false, read_only: false, options: "Project" }
+    ]
+  },
+  {
+    key: "currency_and_price_list",
+    label: "Currency and Price List",
+    columns: 2,
+    fields: [
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
+      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: false, read_only: false, options: "Price List" },
+      { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "items",
+    label: "Items",
+    columns: 1,
+    fields: [
+      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "update_stock", label: "Update Stock", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_subcontracted", label: "Is Subcontracted", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "items", label: "Items Table", fieldtype: "Table", required: true, read_only: false }
+    ]
+  },
+  {
+    key: "taxes_and_charges",
+    label: "Taxes and Charges",
+    columns: 2,
+    fields: [
+      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "shipping_rule", label: "Shipping Rule", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "incoterm", label: "Incoterm", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "purchase_taxes_and_charges_template", label: "Purchase Taxes and Charges Template", fieldtype: "Link", required: false, read_only: false, options: "Purchase Taxes and Charges Template" },
+      { fieldname: "taxes", label: "Purchase Taxes and Charges Table", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "totals",
+    label: "Totals",
+    columns: 2,
+    fields: [
+      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency", required: true, read_only: true },
+      { fieldname: "use_company_default_round_off_cost_center", label: "Use Company Default Round Off Cost Center", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "total_advance", label: "Total Advance", fieldtype: "Currency", required: false, read_only: true }
+    ]
+  },
+  {
+    key: "additional_discount",
+    label: "Additional Discount",
+    columns: 2,
+    fields: [
+      { fieldname: "apply_additional_discount_on", label: "Apply Additional Discount On", fieldtype: "Select", required: false, read_only: false, options: "Grand Total\nNet Total" },
+      { fieldname: "additional_discount_percentage", label: "Additional Discount Percentage", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "additional_discount_amount", label: "Additional Discount Amount", fieldtype: "Currency", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "advance_payments",
+    label: "Advance Payments",
+    columns: 1,
+    fields: [
+      { fieldname: "set_advances_and_allocate_fifo", label: "Set Advances and Allocate (FIFO)", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "advances", label: "Advance Table", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "write_off",
+    label: "Write Off",
+    columns: 1,
+    fields: [
+      { fieldname: "write_off_amount", label: "Write Off Amount", fieldtype: "Currency", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "address_and_contact",
+    label: "Address & Contact",
+    columns: 1,
+    fields: [
+      { fieldname: "addresses", label: "Select Address (Billing/Shipping)", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "terms",
+    label: "Terms and Conditions",
+    columns: 1,
+    fields: [
+      { fieldname: "payment_terms", label: "Payment Terms Template", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
+      { fieldname: "payment_schedule", label: "Payment Schedule Table", fieldtype: "Table", required: false, read_only: false },
+      { fieldname: "tc_name", label: "Terms and Conditions Template", fieldtype: "Link", required: false, read_only: false, options: "Terms and Conditions" }
+    ]
+  },
+  {
+    key: "more_info",
+    label: "More Info",
+    columns: 2,
+    fields: [
+      { fieldname: "status", label: "Status", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "credit_to", label: "Credit To", fieldtype: "Link", required: true, read_only: false, options: "Account" },
+      { fieldname: "is_opening_entry", label: "Is Opening Entry", fieldtype: "Select", required: false, read_only: false, options: "No\nYes" },
+      { fieldname: "permit_number", label: "Permit Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "reverse_charge_applicable_vat1", label: "Reverse Charge Applicable (VAT)", fieldtype: "Select", required: false, read_only: false, options: "N\nY" },
+      { fieldname: "recoverable_standard_rated_expenses", label: "Recoverable Standard Rated Expenses", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "reverse_charge_applicable_vat2", label: "Reverse Charge Applicable", fieldtype: "Select", required: false, read_only: false, options: "N\nY" },
+      { fieldname: "print_heading", label: "Print Heading", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "print_language", label: "Print Language", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "gst_category", label: "GST Category", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "invoice_copy", label: "Invoice Copy", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "reverse_charge_applicable", label: "Reverse Charge Applicable (GST)", fieldtype: "Select", required: false, read_only: false, options: "N\nY" },
+      { fieldname: "invoice_type", label: "Invoice Type", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "ecommerce_gstin", label: "E-commerce GSTIN", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "eligibility_for_itc", label: "Eligibility For ITC", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "availed_itc_integrated_tax", label: "Availed ITC Integrated Tax", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "availed_itc_central_tax", label: "Availed ITC Central Tax", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "availed_itc_state_tax", label: "Availed ITC State/UT Tax", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "availed_itc_cess", label: "Availed ITC Cess", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "instructions", label: "Instructions", fieldtype: "Small Text", required: false, read_only: false },
+      { fieldname: "remarks", label: "Remarks", fieldtype: "Small Text", required: false, read_only: false },
+      { fieldname: "is_internal_supplier", label: "Is Internal Supplier", fieldtype: "Check", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_PURCHASE_INVOICE_REQUIRED_FIELDS = new Set([
+  'series', 'date', 'supplier', 'cost_center', 'currency', 'items', 'grand_total', 'credit_to', 'status'
+]);
+
+const STANDARD_COMPANY_FALLBACK_SECTIONS = [
+  {
+    key: "identity_and_location",
+    label: "Identity & Location",
+    columns: 2,
+    fields: [
+      { fieldname: "company_name", label: "Company Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "abbr", label: "Abbreviation", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "country", label: "Country", fieldtype: "Link", options: "Country", required: true, read_only: false },
+      { fieldname: "default_currency", label: "Default Currency", fieldtype: "Link", options: "Currency", required: true, read_only: false }
+    ]
+  },
+  {
+    key: "structure_and_tax",
+    label: "Structure & Tax",
+    columns: 2,
+    fields: [
+      { fieldname: "is_group", label: "Is Group Company", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "parent_company_id", label: "Parent Company", fieldtype: "Link", options: "Company", required: false, read_only: false },
+      { fieldname: "tax_id", label: "Tax ID / GSTIN", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "date_of_establishment", label: "Establishment Date", fieldtype: "Date", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "defaults_and_registration",
+    label: "Registration & Defaults",
+    columns: 2,
+    fields: [
+      { fieldname: "domain", label: "Domain", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "default_letter_head", label: "Default Letter Head", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "default_holiday_list", label: "Holiday List", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "registration_details", label: "Registration Details", fieldtype: "Small Text", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "settings",
+    label: "Settings",
+    columns: 2,
+    fields: [
+      { fieldname: "lead_distribution_type", label: "Lead Distribution Type", fieldtype: "Select", options: "Geographical\nRoles\nPerson\nProduct", required: false, read_only: false },
+      { fieldname: "allow_lead_distribution", label: "Allow lead distribution", fieldtype: "Check", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_COMPANY_REQUIRED_FIELDS = new Set([
+  'company_name', 'abbr', 'country', 'default_currency'
+]);
+
+const STANDARD_COST_CENTER_FALLBACK_SECTIONS = [
+  {
+    key: "cost_center_details",
+    label: "Cost Center Details",
+    columns: 2,
+    fields: [
+      { fieldname: "cost_center_name", label: "Cost Center Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "cost_center_number", label: "Cost Center Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "is_group", label: "Is Group", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "disabled", label: "Disabled", fieldtype: "Check", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "hierarchy_and_company",
+    label: "Hierarchy & Company",
+    columns: 2,
+    fields: [
+      { fieldname: "parent_cost_center_id", label: "Parent Cost Center", fieldtype: "Link", options: "Cost Center", required: false, read_only: false },
+      { fieldname: "company_id", label: "Company", fieldtype: "Link", options: "Company", required: true, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_COST_CENTER_REQUIRED_FIELDS = new Set([
+  'cost_center_name', 'company_id'
+]);
+
+const STANDARD_PAYMENT_ENTRY_FALLBACK_SECTIONS = [
+  {
+    key: "type_of_payment",
+    label: "Type of Payment",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Series", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "posting_date", label: "Posting Date", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "payment_type", label: "Payment Type", fieldtype: "Select", options: "Receive\nPay\nInternal Transfer", required: true, read_only: false },
+      { fieldname: "mode_of_payment", label: "Mode of Payment", fieldtype: "Link", options: "Mode of Payment", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "payment_from_to",
+    label: "Payment From / To",
+    columns: 2,
+    fields: [
+      { fieldname: "party_type", label: "Party Type", fieldtype: "Select", options: "Customer\nSupplier\nEmployee", required: false, read_only: false },
+      { fieldname: "company_bank_account", label: "Company Bank Account", fieldtype: "Link", options: "Bank Account", required: false, read_only: false },
+      { fieldname: "party", label: "Party", fieldtype: "Dynamic Link", required: false, read_only: false },
+      { fieldname: "party_bank_account", label: "Party Bank Account", fieldtype: "Link", options: "Bank Account", required: false, read_only: false },
+      { fieldname: "party_name", label: "Party Name", fieldtype: "Data", required: false, read_only: true },
+      { fieldname: "contact", label: "Contact", fieldtype: "Link", options: "Contact", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "accounts",
+    label: "Accounts",
+    columns: 2,
+    fields: [
+      { fieldname: "party_balance", label: "Party Balance", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "account_paid_from", label: "Account Paid From", fieldtype: "Link", options: "Account", required: true, read_only: false },
+      { fieldname: "account_currency", label: "Account Currency", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "account_balance", label: "Account Balance", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "account_paid_to", label: "Account Paid To", fieldtype: "Link", options: "Account", required: true, read_only: false },
+    ]
+  },
+  {
+    key: "taxes_and_charges",
+    label: "Taxes and Charges",
+    columns: 2,
+    fields: [
+      { fieldname: "sales_taxes_template", label: "Sales Taxes and Charges Template", fieldtype: "Link", options: "Sales Taxes and Charges Template", required: false, read_only: false },
+      { fieldname: "purchase_taxes_template", label: "Purchase Taxes and Charges Template", fieldtype: "Link", options: "Purchase Taxes and Charges Template", required: false, read_only: false },
+      { fieldname: "apply_tax_withholding", label: "Apply Tax Withholding Amount", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "advance_taxes", label: "Advance Taxes and Charges", fieldtype: "Table", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "accounting_dimensions",
+    label: "Accounting Dimensions",
+    columns: 2,
+    fields: [
+      { fieldname: "project", label: "Project", fieldtype: "Link", options: "Project", required: false, read_only: false },
+      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", options: "Cost Center", required: false, read_only: false },
+    ]
+  }
+];
+
+const STANDARD_PAYMENT_ENTRY_REQUIRED_FIELDS = new Set([
+  'series', 'posting_date', 'payment_type', 'account_paid_from', 'account_paid_to'
+]);
+
+const STANDARD_SALES_PERSON_FALLBACK_SECTIONS = [
+  {
+    key: "sales_person_details",
+    label: "Sales Person Details",
+    columns: 2,
+    fields: [
+      { fieldname: "sales_person_name", label: "Sales Person Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "employee_id", label: "Employee", fieldtype: "Link", options: "Employee", required: false, read_only: false },
+      { fieldname: "parent_sales_person_name", label: "Parent Sales Person", fieldtype: "Link", options: "Sales Person", required: false, read_only: false },
+      { fieldname: "cost_centre", label: "Cost Centre", fieldtype: "Link", options: "Cost Center", required: false, read_only: false },
+      { fieldname: "commission_rate", label: "Commission Rate (%)", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "user_id", label: "User", fieldtype: "Link", options: "User", required: false, read_only: false },
+      { fieldname: "is_group", label: "Is Group", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "enabled", label: "Enabled", fieldtype: "Check", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "sales_person_targets",
+    label: "Sales Person Targets",
+    columns: 1,
+    fields: [
+      { fieldname: "targets", label: "Targets", fieldtype: "Table", options: "Sales Person Target", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_SALES_PERSON_REQUIRED_FIELDS = new Set([
+  'sales_person_name'
+]);
+
+const STANDARD_TERRITORY_FALLBACK_SECTIONS = [
+  {
+    key: "territory_details",
+    label: "Territory Details",
+    columns: 2,
+    fields: [
+      { fieldname: "territory_name", label: "Territory Identifier", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "country", label: "Country", fieldtype: "Link", options: "Country", required: true, read_only: false },
+      { fieldname: "territory_manager", label: "Territory Manager", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "parent_territory", label: "Parent Territory", fieldtype: "Link", options: "Territory", required: false, read_only: false },
+      { fieldname: "is_group", label: "Group Territory", fieldtype: "Check", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "territory_targets",
+    label: "Territory Targets",
+    columns: 1,
+    fields: [
+      { fieldname: "targets", label: "Targets", fieldtype: "Table", options: "Territory Target", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_TERRITORY_REQUIRED_FIELDS = new Set([
+  'territory_name', 'country'
+]);
+
+const STANDARD_MATERIAL_REQUEST_FALLBACK_SECTIONS = [
+  {
+    key: "details",
+    label: "Details",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
+      { fieldname: "transaction_date", label: "Transaction Date", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "purpose", label: "Purpose", fieldtype: "Select", options: "Purchase\nMaterial Transfer\nMaterial Issue\nManufacture\nCustomer Provided", required: true, read_only: false },
+      { fieldname: "required_by", label: "Required By", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "customer", label: "Customer", fieldtype: "Link", options: "Customer", required: false, read_only: false },
+      { fieldname: "price_list", label: "Price List", fieldtype: "Link", options: "Price List", required: false, read_only: false },
+      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "set_target_warehouse", label: "Set Target Warehouse", fieldtype: "Link", options: "Warehouse", required: false, read_only: false },
+      { fieldname: "set_source_warehouse", label: "Set Source Warehouse", fieldtype: "Link", options: "Warehouse", required: false, read_only: false },
+      { fieldname: "items", label: "Items", fieldtype: "Table", options: "Material Request Item", required: true, read_only: false }
+    ]
+  },
+  {
+    key: "terms",
+    label: "Terms and Conditions",
+    columns: 1,
+    fields: [
+      { fieldname: "terms", label: "Terms Template", fieldtype: "Link", options: "Terms and Conditions", required: false, read_only: false },
+      { fieldname: "terms_and_conditions_content", label: "Terms and Conditions Content", fieldtype: "Text", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_MATERIAL_REQUEST_REQUIRED_FIELDS = new Set([
+  'series', 'transaction_date', 'purpose', 'items'
+]);
+
+const STANDARD_SUPPLIER_GROUP_FALLBACK_SECTIONS = [
+  {
+    key: "details",
+    label: "Supplier Group Details",
+    columns: 2,
+    fields: [
+      { fieldname: "supplier_group_name", label: "Supplier Group Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "parent_supplier_group", label: "Parent Supplier Group", fieldtype: "Link", options: "Supplier Group", required: false, read_only: false },
+      { fieldname: "default_payment_terms", label: "Default Payment Terms Template", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "is_group", label: "Is Group", fieldtype: "Check", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_SUPPLIER_GROUP_REQUIRED_FIELDS = new Set([
+  'supplier_group_name'
+]);
+
+const STANDARD_ITEM_GROUP_FALLBACK_SECTIONS = [
+  {
+    key: "general_settings",
+    label: "General Settings",
+    columns: 2,
+    fields: [
+      { fieldname: "name", label: "Item Group Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "parent_group_id", label: "Parent Item Group", fieldtype: "Link", options: "Item Group", required: false, read_only: false },
+      { fieldname: "is_group", label: "Group Node (Folder)", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_active", label: "Is Active", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "description", label: "Description", fieldtype: "Text", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "defaults",
+    label: "Defaults",
+    columns: 1,
+    fields: [
+      { fieldname: "defaults", label: "Defaults", fieldtype: "Table", options: "Item Group Default", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "taxes",
+    label: "Item Tax",
+    columns: 1,
+    fields: [
+      { fieldname: "taxes", label: "Item Tax", fieldtype: "Table", options: "Item Group Tax", required: false, read_only: false },
+    ]
+  }
+];
+
+const STANDARD_ITEM_GROUP_REQUIRED_FIELDS = new Set([
+  'name'
+]);
+
+const STANDARD_WAREHOUSE_FALLBACK_SECTIONS = [
+  {
+    key: "basic_info",
+    label: "Basic Information",
+    columns: 2,
+    fields: [
+      { fieldname: "warehouse_name", label: "Warehouse Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "company", label: "Company", fieldtype: "Link", options: "Company", required: true, read_only: false },
+      { fieldname: "is_group", label: "Is Group", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "disabled", label: "Disabled", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_rejected_warehouse", label: "Is Rejected Warehouse", fieldtype: "Check", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "classification",
+    label: "Classification",
+    columns: 2,
+    fields: [
+      { fieldname: "warehouse_type", label: "Warehouse Type", fieldtype: "Link", options: "Warehouse Type", required: false, read_only: false },
+      { fieldname: "parent_warehouse", label: "Parent Warehouse", fieldtype: "Link", options: "Warehouse", required: false, read_only: false },
+      { fieldname: "default_in_transit_warehouse", label: "Default In-Transit Warehouse", fieldtype: "Link", options: "Warehouse", required: false, read_only: false },
+      { fieldname: "account", label: "Account", fieldtype: "Link", options: "Account", required: false, read_only: false },
+      { fieldname: "customer", label: "Customer", fieldtype: "Link", options: "Customer", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "contact_info",
+    label: "Contact Details",
+    columns: 2,
+    fields: [
+      { fieldname: "email_id", label: "Email Address", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "phone_no", label: "Phone Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "mobile_no", label: "Mobile Number", fieldtype: "Data", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "address",
+    label: "Address & Location",
+    columns: 2,
+    fields: [
+      { fieldname: "address_line_1", label: "Address Line 1", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "address_line_2", label: "Address Line 2", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "city", label: "City", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "state", label: "State", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "pin", label: "PIN / Postal Code", fieldtype: "Data", required: false, read_only: false },
+    ]
+  }
+];
+
+const STANDARD_WAREHOUSE_REQUIRED_FIELDS = new Set([
+  'warehouse_name', 'company'
+]);
+
+const STANDARD_STOCK_ENTRY_FALLBACK_SECTIONS = [
+  {
+    key: "details",
+    label: "Stock Entry Details",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
+      { fieldname: "entry_type", label: "Stock Entry Type", fieldtype: "Link", options: "Stock Entry Type", required: true, read_only: false },
+      { fieldname: "posting_date", label: "Posting Date", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "posting_time", label: "Posting Time", fieldtype: "Time", required: false, read_only: false },
+      { fieldname: "edit_posting_date_and_time", label: "Edit Posting Date and Time", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "inspection_required", label: "Inspection Required", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "from_bom", label: "From BOM", fieldtype: "Check", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "default_warehouse",
+    label: "Default Warehouse",
+    columns: 2,
+    fields: [
+      { fieldname: "default_source_warehouse", label: "Default Source Warehouse", fieldtype: "Link", options: "Warehouse", required: false, read_only: false },
+      { fieldname: "default_target_warehouse", label: "Default Target Warehouse", fieldtype: "Link", options: "Warehouse", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "accounting_dimensions",
+    label: "Accounting Dimensions",
+    columns: 2,
+    fields: [
+      { fieldname: "project", label: "Project", fieldtype: "Link", options: "Project", required: false, read_only: false },
+      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", options: "Cost Center", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "other_info",
+    label: "Other Info",
+    columns: 2,
+    fields: [
+      { fieldname: "is_opening", label: "Is Opening", fieldtype: "Select", options: "No\nYes", required: false, read_only: false },
+      { fieldname: "remarks", label: "Remarks", fieldtype: "Small Text", required: false, read_only: false },
+    ]
+  }
+];
+
+const STANDARD_STOCK_ENTRY_REQUIRED_FIELDS = new Set([
+  'series', 'entry_type'
+]);
+
+const STANDARD_STOCK_RECONCILIATION_FALLBACK_SECTIONS = [
+  {
+    key: "details",
+    label: "Stock Reconciliation Details",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
+      { fieldname: "posting_date", label: "Posting Date", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "company", label: "Company", fieldtype: "Link", options: "Company", required: true, read_only: false },
+      { fieldname: "posting_time", label: "Posting Time", fieldtype: "Time", required: true, read_only: false },
+      { fieldname: "purpose", label: "Purpose", fieldtype: "Select", options: "Stock Reconciliation\nOpening Stock", required: true, read_only: false },
+      { fieldname: "edit_posting_date_and_time", label: "Edit Posting Date and Time", fieldtype: "Check", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "default_warehouse",
+    label: "Default Warehouse",
+    columns: 2,
+    fields: [
+      { fieldname: "default_warehouse", label: "Default Warehouse", fieldtype: "Link", options: "Warehouse", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "accounting_dimensions",
+    label: "Accounting Dimensions",
+    columns: 2,
+    fields: [
+      { fieldname: "difference_account", label: "Difference Account", fieldtype: "Link", options: "Account", required: false, read_only: false },
+      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", options: "Cost Center", required: false, read_only: false },
+      { fieldname: "project", label: "Project", fieldtype: "Link", options: "Project", required: false, read_only: false },
+    ]
+  }
+];
+
+const STANDARD_STOCK_RECONCILIATION_REQUIRED_FIELDS = new Set([
+  'series', 'company', 'posting_date', 'posting_time', 'purpose'
+]);
+
+const STANDARD_UOM_FALLBACK_SECTIONS = [
+  {
+    key: "basic_info",
+    label: "Basic Information",
+    columns: 2,
+    fields: [
+      { fieldname: "uom_name", label: "UOM Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "uom_short_name", label: "Short Name", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "uom_code", label: "UOM Code", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "uom_type", label: "UOM Type", fieldtype: "Select", options: "Count\nWeight\nVolume\nLength\nTime\nPackaging", required: false, read_only: false },
+      { fieldname: "description", label: "Description", fieldtype: "Small Text", required: false, read_only: false },
+      { fieldname: "is_active", label: "Active", fieldtype: "Check", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "roles",
+    label: "Roles & Classifications",
+    columns: 2,
+    fields: [
+      { fieldname: "is_inventory_uom", label: "Inventory UOM", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_packaging_uom", label: "Packaging UOM", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_weight_uom", label: "Weight UOM", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_volume_uom", label: "Volume UOM", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_sales_uom", label: "Sales UOM", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_purchase_uom", label: "Purchase UOM", fieldtype: "Check", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "decimal_control",
+    label: "Quantity & Hierarchy Control",
+    columns: 2,
+    fields: [
+      { fieldname: "allow_fraction", label: "Allow Fraction", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "decimal_precision", label: "Decimal Precision", fieldtype: "Int", required: false, read_only: false },
+      { fieldname: "packaging_level", label: "Packaging Level", fieldtype: "Int", required: false, read_only: false },
+    ]
+  }
+];
+
+const STANDARD_UOM_REQUIRED_FIELDS = new Set([
+  'uom_name'
+]);
+
+const STANDARD_PRICE_LIST_FALLBACK_SECTIONS = [
+  {
+    key: "details",
+    label: "Price List Details",
+    columns: 2,
+    fields: [
+      { fieldname: "price_list_name", label: "Price List Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "currency", label: "Currency", fieldtype: "Link", options: "Currency", required: true, read_only: false },
+      { fieldname: "parent_price_list_id", label: "Parent Price List", fieldtype: "Link", options: "Price List", required: false, read_only: false },
+      { fieldname: "buying", label: "Buying", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "selling", label: "Selling", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "price_not_uom_dependent", label: "Price Not UOM Dependent", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "enabled", label: "Enabled", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "description", label: "Description", fieldtype: "Small Text", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "applicable_countries",
+    label: "Applicable Countries",
+    columns: 2,
+    fields: [
+      { fieldname: "applicable_for_countries", label: "Applicable Countries", fieldtype: "Table", options: "Country", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "items",
+    label: "Price List Items",
+    columns: 2,
+    fields: [
+      { fieldname: "items", label: "Items", fieldtype: "Table", options: "Price List Item", required: false, read_only: false },
+    ]
+  }
+];
+
+const STANDARD_PRICE_LIST_REQUIRED_FIELDS = new Set([
+  'price_list_name',
+  'currency'
+]);
+
+const STANDARD_ACCOUNT_FALLBACK_SECTIONS = [
+  {
+    key: "basic_info",
+    label: "Basic Information",
+    columns: 2,
+    fields: [
+      { fieldname: "account_name", label: "Account Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "account_number", label: "Account Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "company", label: "Company", fieldtype: "Link", options: "Company", required: true, read_only: false },
+      { fieldname: "account_currency", label: "Currency", fieldtype: "Link", options: "Currency", required: false, read_only: false },
+      { fieldname: "parent_account", label: "Parent Account", fieldtype: "Link", options: "Account", required: false, read_only: false },
+      { fieldname: "is_group", label: "Is Group", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "disabled", label: "Disabled", fieldtype: "Check", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "accounting_details",
+    label: "Accounting Details",
+    columns: 2,
+    fields: [
+      { fieldname: "account_type", label: "Account Type", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "balance_must_be", label: "Balance Must Be", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "tax_rate", label: "Tax Rate", fieldtype: "Percent", required: false, read_only: false },
+      { fieldname: "freeze_account", label: "Freeze Account", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "include_in_gross", label: "Include In Gross", fieldtype: "Check", required: false, read_only: false },
+    ]
+  }
+];
+
+const STANDARD_ACCOUNT_REQUIRED_FIELDS = new Set([
+  'account_name',
+  'company'
+]);
+
+const STANDARD_JOURNAL_ENTRY_FALLBACK_SECTIONS = [
+  {
+    key: "details",
+    label: "Journal Entry Details",
+    columns: 2,
+    fields: [
+      { fieldname: "entry_type", label: "Entry Type", fieldtype: "Select", required: true, read_only: false },
+      { fieldname: "from_template", label: "From Template", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
+      { fieldname: "company_id", label: "Company", fieldtype: "Link", options: "Company", required: true, read_only: false },
+      { fieldname: "posting_date", label: "Posting Date", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "payment_type", label: "Payment Type", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "paid_from", label: "Paid From", fieldtype: "Link", options: "Account", required: false, read_only: false },
+      { fieldname: "paid_to", label: "Paid To", fieldtype: "Link", options: "Account", required: false, read_only: false },
+      { fieldname: "multi_currency", label: "Multi Currency", fieldtype: "Check", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "accounting_entries",
+    label: "Accounting Entries",
+    columns: 1,
+    fields: [
+      { fieldname: "accounts", label: "Accounting Entries", fieldtype: "Table", required: true, read_only: false },
+    ]
+  },
+  {
+    key: "reference",
+    label: "Reference Details",
+    columns: 2,
+    fields: [
+      { fieldname: "bill_no", label: "Bill No", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "bill_date", label: "Bill Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "due_date", label: "Due Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "reference_number", label: "Reference Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "reference_date", label: "Reference Date", fieldtype: "Date", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "more_info",
+    label: "More Information",
+    columns: 2,
+    fields: [
+      { fieldname: "mode_of_payment", label: "Mode of Payment", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "is_opening", label: "Is Opening", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "user_remark", label: "User Remark", fieldtype: "Small Text", required: false, read_only: false },
+    ]
+  }
+];
+
+const STANDARD_JOURNAL_ENTRY_REQUIRED_FIELDS = new Set([
+  'entry_type',
+  'series',
+  'company_id',
+  'posting_date'
+]);
+
+const STANDARD_PROJECT_FALLBACK_SECTIONS = [
+  {
+    key: "project_information",
+    label: "Project Information",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
+      { fieldname: "from_template", label: "From Template", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "project_name", label: "Project Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "expected_start_date", label: "Expected Start Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "status", label: "Status", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "expected_end_date", label: "Expected End Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "project_type", label: "Project Type", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "priority", label: "Priority", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "is_active", label: "Is Active", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "department", label: "Department", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "percent_complete_method", label: "% Complete Method", fieldtype: "Select", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "customer_details",
+    label: "Customer Details",
+    columns: 2,
+    fields: [
+      { fieldname: "customer", label: "Customer", fieldtype: "Link", options: "Customer", required: false, read_only: false },
+      { fieldname: "sales_order", label: "Sales Order", fieldtype: "Link", options: "Sales Order", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "users",
+    label: "Users",
+    columns: 1,
+    fields: [
+      { fieldname: "users", label: "Users", fieldtype: "Table", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "notes",
+    label: "Notes",
+    columns: 1,
+    fields: [
+      { fieldname: "notes", label: "Notes", fieldtype: "Text Editor", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "costing",
+    label: "Costing and Billing",
+    columns: 2,
+    fields: [
+      { fieldname: "estimated_cost", label: "Estimated Cost", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "default_cost_center", label: "Default Cost Center", fieldtype: "Link", options: "Cost Center", required: false, read_only: false },
+      { fieldname: "company", label: "Company", fieldtype: "Link", options: "Company", required: true, read_only: false },
+    ]
+  },
+  {
+    key: "monitor",
+    label: "Monitor Progress",
+    columns: 2,
+    fields: [
+      { fieldname: "collect_progress", label: "Collect Progress", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "holiday_list", label: "Holiday List", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "frequency_to_collect_progress", label: "Frequency To Collect Progress", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "from_time", label: "From Time", fieldtype: "Time", required: false, read_only: false },
+      { fieldname: "to_time", label: "To Time", fieldtype: "Time", required: false, read_only: false },
+      { fieldname: "subject", label: "Subject", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "message", label: "Message", fieldtype: "Small Text", required: false, read_only: false },
+    ]
+  }
+];
+
+const STANDARD_PROJECT_REQUIRED_FIELDS = new Set([
+  'series',
+  'project_name',
+  'company'
+]);
+
+const STANDARD_EMPLOYEE_FALLBACK_SECTIONS = [
+  {
+    key: "general_details",
+    label: "General Details",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
+      { fieldname: "first_name", label: "First Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "middle_name", label: "Middle Name", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "last_name", label: "Last Name", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "gender", label: "Gender", fieldtype: "Link", options: "Gender", required: true, read_only: false },
+      { fieldname: "date_of_birth", label: "Date of Birth", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "salutation", label: "Salutation", fieldtype: "Link", options: "Salutation", required: false, read_only: false },
+      { fieldname: "status", label: "Status", fieldtype: "Select", required: true, read_only: false },
+    ]
+  },
+  {
+    key: "user_details",
+    label: "User Details",
+    columns: 2,
+    fields: [
+      { fieldname: "user_id", label: "User ID", fieldtype: "Link", options: "User", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "company_details",
+    label: "Company Details",
+    columns: 2,
+    fields: [
+      { fieldname: "company", label: "Company", fieldtype: "Link", options: "Company", required: true, read_only: false },
+      { fieldname: "department", label: "Department", fieldtype: "Link", options: "Department", required: false, read_only: false },
+      { fieldname: "employment_type", label: "Employment Type", fieldtype: "Link", options: "Employment Type", required: false, read_only: false },
+      { fieldname: "designation", label: "Designation", fieldtype: "Link", options: "Designation", required: false, read_only: false },
+      { fieldname: "reports_to", label: "Reports To", fieldtype: "Link", options: "Employee", required: false, read_only: false },
+      { fieldname: "branch", label: "Branch", fieldtype: "Link", options: "Branch", required: false, read_only: false },
+      { fieldname: "grade", label: "Grade", fieldtype: "Link", options: "Employee Grade", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "joining_details",
+    label: "Joining Details",
+    columns: 2,
+    fields: [
+      { fieldname: "date_of_joining", label: "Date of Joining", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "confirmation_date", label: "Confirmation Date", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "notice_days", label: "Notice (days)", fieldtype: "Int", required: true, read_only: false },
+      { fieldname: "job_applicant", label: "Job Applicant", fieldtype: "Link", options: "Job Applicant", required: false, read_only: false },
+      { fieldname: "contract_end_date", label: "Contract End Date", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "date_of_retirement", label: "Date of Retirement", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "offer_date", label: "Offer Date", fieldtype: "Date", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "contact_details",
+    label: "Contact Details",
+    columns: 2,
+    fields: [
+      { fieldname: "mobile", label: "Mobile", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "personal_email", label: "Personal Email", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "prefered_contact_email", label: "Preferred Contact Email", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "personal_mobile_number", label: "Personal Mobile Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "company_email", label: "Company Email", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "unsubscribed", label: "Unsubscribed", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "reference_mobile_number", label: "Reference Mobile Number", fieldtype: "Data", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "address",
+    label: "Address",
+    columns: 2,
+    fields: [
+      { fieldname: "current_address", label: "Current Address", fieldtype: "Small Text", required: false, read_only: false },
+      { fieldname: "permanent_address", label: "Permanent Address", fieldtype: "Small Text", required: false, read_only: false },
+      { fieldname: "current_address_is", label: "Current Address Is", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "permanent_address_is", label: "Permanent Address Is", fieldtype: "Data", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "emergency_contact",
+    label: "Emergency Contact",
+    columns: 2,
+    fields: [
+      { fieldname: "emergency_contact_name", label: "Emergency Contact Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "emergency_phone", label: "Emergency Phone", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "relation", label: "Relation", fieldtype: "Data", required: true, read_only: false },
+    ]
+  },
+  {
+    key: "attendance_details",
+    label: "Attendance Details",
+    columns: 2,
+    fields: [
+      { fieldname: "attendance_device_id", label: "Attendance Device ID", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "holiday_list", label: "Holiday List", fieldtype: "Link", options: "Holiday List", required: false, read_only: false },
+      { fieldname: "default_shift", label: "Default Shift", fieldtype: "Link", options: "Shift Type", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "approvers",
+    label: "Approvers",
+    columns: 2,
+    fields: [
+      { fieldname: "expense_approver", label: "Expense Approver", fieldtype: "Link", options: "User", required: false, read_only: false },
+      { fieldname: "leave_approver", label: "Leave Approver", fieldtype: "Link", options: "User", required: false, read_only: false },
+      { fieldname: "shift_request_approver", label: "Shift Request Approver", fieldtype: "Link", options: "User", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "salary_details",
+    label: "Salary Details",
+    columns: 2,
+    fields: [
+      { fieldname: "ctc", label: "CTC", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "salary_currency", label: "Salary Currency", fieldtype: "Link", options: "Currency", required: false, read_only: false },
+      { fieldname: "salary_mode", label: "Salary Mode", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "employee_advance_account", label: "Employee Advance Account", fieldtype: "Link", options: "Account", required: false, read_only: false },
+      { fieldname: "payroll_cost_center", label: "Payroll Cost Center", fieldtype: "Link", options: "Cost Center", required: false, read_only: false },
+      { fieldname: "basic_salary", label: "Basic Salary", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "hra", label: "HRA", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "ta", label: "TA", fieldtype: "Currency", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "personal_details",
+    label: "Personal Details",
+    columns: 2,
+    fields: [
+      { fieldname: "marital_status", label: "Marital Status", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "blood_group", label: "Blood Group", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "family_background", label: "Family Background", fieldtype: "Small Text", required: false, read_only: false },
+      { fieldname: "health_details", label: "Health Details", fieldtype: "Small Text", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "health_insurance",
+    label: "Health Insurance",
+    columns: 2,
+    fields: [
+      { fieldname: "health_insurance_provider", label: "Health Insurance Provider", fieldtype: "Data", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "passport_details",
+    label: "Passport Details",
+    columns: 2,
+    fields: [
+      { fieldname: "passport_number", label: "Passport Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "passport_date_of_issue", label: "Passport Date of Issue", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "passport_valid_upto", label: "Passport Valid Upto", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "passport_place_of_issue", label: "Passport Place of Issue", fieldtype: "Data", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "visa",
+    label: "Visa",
+    columns: 2,
+    fields: [
+      { fieldname: "visa_number", label: "Visa Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "visa_start_date", label: "Visa Start Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "visa_valid_upto", label: "Visa Valid Upto", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "visa_issuing_department", label: "Visa Issuing Department", fieldtype: "Data", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "labour_card",
+    label: "Labour Card",
+    columns: 2,
+    fields: [
+      { fieldname: "labour_card_number", label: "Labour Card Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "labour_card_starting_date", label: "Labour Card Starting Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "labour_card_valid_upto", label: "Labour Card Valid Upto", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "labour_card_issuing_department", label: "Labour Card Issuing Department", fieldtype: "Data", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "driving_licence_details",
+    label: "Driving Licence Details",
+    columns: 2,
+    fields: [
+      { fieldname: "driving_licence_number", label: "Driving Licence Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "driving_licence_issue_date", label: "Driving Licence Issue Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "driving_licence_expiry_date", label: "Driving Licence Expiry Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "driving_licence_place_of_issue", label: "Driving Licence Place of Issue", fieldtype: "Data", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "emirates_id_details",
+    label: "Emirates ID Details",
+    columns: 2,
+    fields: [
+      { fieldname: "emirates_id", label: "Emirates ID", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "emirates_id_date_of_issue", label: "Emirates ID Date of Issue", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "emirates_id_valid_upto", label: "Emirates ID Valid Upto", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "emirates_id_department_of_issue", label: "Emirates ID Department of Issue", fieldtype: "Data", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "proofs",
+    label: "Proofs",
+    columns: 2,
+    fields: [
+      { fieldname: "visa_attached", label: "Visa Attached", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "emirates_id_attached", label: "Emirates ID Attached", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "labour_card_attached", label: "Labour Card Attached", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "passport_attached", label: "Passport Attached", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "driving_license_attached", label: "Driving License Attached", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "insurance_attached", label: "Insurance Attached", fieldtype: "Check", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "bio_cover_letter",
+    label: "Bio / Cover Letter",
+    columns: 1,
+    fields: [
+      { fieldname: "bio", label: "Bio", fieldtype: "Text Editor", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "educational_qualification",
+    label: "Educational Qualification",
+    columns: 1,
+    fields: [
+      { fieldname: "educational_qualifications", label: "Educational Qualifications", fieldtype: "Table", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "previous_work_experience",
+    label: "Previous Work Experience",
+    columns: 1,
+    fields: [
+      { fieldname: "previous_work_experience", label: "Previous Work Experience", fieldtype: "Table", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "history_in_company",
+    label: "History In Company",
+    columns: 1,
+    fields: [
+      { fieldname: "history_in_company", label: "History In Company", fieldtype: "Table", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "exit_details",
+    label: "Exit Details",
+    columns: 2,
+    fields: [
+      { fieldname: "resignation_letter_date", label: "Resignation Letter Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "exit_interview_held_on", label: "Exit Interview Held On", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "leave_encashed", label: "Leave Encashed", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "relieving_date", label: "Relieving Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "new_workplace", label: "New Workplace", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "reason_for_leaving", label: "Reason for Leaving", fieldtype: "Small Text", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "feedback",
+    label: "Feedback",
+    columns: 1,
+    fields: [
+      { fieldname: "feedback", label: "Feedback", fieldtype: "Small Text", required: false, read_only: false },
+    ]
+  }
+];
+
+const STANDARD_EMPLOYEE_REQUIRED_FIELDS = new Set([
+  'series',
+  'first_name',
+  'gender',
+  'date_of_birth',
+  'status',
+  'company',
+  'date_of_joining',
+  'confirmation_date',
+  'notice_days',
+  'contract_end_date',
+  'mobile',
+  'personal_email',
+  'company_email',
+  'emergency_contact_name',
+  'emergency_phone',
+  'relation'
+]);
+
+const STANDARD_ADDRESS_FALLBACK_SECTIONS = [
+  {
+    key: "basic_information",
+    label: "Basic Information",
+    columns: 2,
+    fields: [
+      { fieldname: "address_title", label: "Address Title", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "address_type", label: "Address Type", fieldtype: "Select", options: "Billing\nShipping\nOffice\nPersonal\nPlant\nPostal\nShop\nSubsidiary\nWarehouse\nCurrent\nPermanent\nOther", required: true, read_only: false },
+      { fieldname: "address_line1", label: "Address Line 1", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "address_line2", label: "Address Line 2", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "city", label: "City / Town", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "county", label: "County / District", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "state", label: "State / Province", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "emirate", label: "Emirate", fieldtype: "Select", options: "Abu Dhabi\nAjman\nDubai\nFujairah\nRas Al Khaimah\nSharjah\nUmm Al Quwain", required: false, read_only: false },
+      { fieldname: "country", label: "Country", fieldtype: "Link", options: "Country", required: true, read_only: false },
+      { fieldname: "postal_code", label: "Postal Code", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "email_id", label: "Email Address", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "phone", label: "Phone", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "fax", label: "Fax", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Link", options: "Tax Category", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "flags_status",
+    label: "Flags & Status",
+    columns: 2,
+    fields: [
+      { fieldname: "is_primary_address", label: "Preferred Billing Address", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_shipping_address", label: "Preferred Shipping Address", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_company_address", label: "Is Your Company Address", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "disabled", label: "Disabled", fieldtype: "Check", required: false, read_only: false },
+    ]
+  },
+  {
+    key: "links",
+    label: "Links",
+    columns: 1,
+    fields: [
+      { fieldname: "links", label: "Linked Entities", fieldtype: "Table", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_ADDRESS_REQUIRED_FIELDS = new Set([
+  'address_type',
+  'address_line1',
+  'city',
+  'country'
+]);
+
+const STANDARD_MODE_OF_PAYMENT_FALLBACK_SECTIONS = [
+  {
+    key: "basic_information",
+    label: "Basic Information",
+    columns: 2,
+    fields: [
+      { fieldname: "mode_name", label: "Mode of Payment", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "type", label: "Type", fieldtype: "Select", options: "Cash\nBank\nGeneral\nPhone", required: false, read_only: false },
+      { fieldname: "is_active", label: "Status", fieldtype: "Select", options: "Active\nInactive", required: false, read_only: false },
+      { fieldname: "description", label: "Description", fieldtype: "Small Text", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "account_mapping",
+    label: "Account Mapping",
+    columns: 1,
+    fields: [
+      { fieldname: "account_mappings", label: "Account Mapping Table", fieldtype: "Table", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_MODE_OF_PAYMENT_REQUIRED_FIELDS = new Set([
+  'mode_name'
+]);
+
+const STANDARD_CAMPAIGN_FALLBACK_SECTIONS = [
+  {
+    key: "basic_information",
+    label: "Basic Information",
+    columns: 2,
+    fields: [
+      { fieldname: "campaign_name", label: "Campaign Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "status", label: "Status", fieldtype: "Select", options: "Active\nInactive\nCompleted", required: false, read_only: false },
+      { fieldname: "description", label: "Description", fieldtype: "Small Text", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "campaign_schedules",
+    label: "Campaign Schedules",
+    columns: 1,
+    fields: [
+      { fieldname: "schedules", label: "Campaign Schedules", fieldtype: "Table", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_CAMPAIGN_REQUIRED_FIELDS = new Set([
+  'campaign_name'
+]);
+
+const STANDARD_USER_FALLBACK_SECTIONS = [
+  {
+    key: "basic_information",
+    label: "Basic Information",
+    columns: 3,
+    fields: [
+      { fieldname: "enabled", label: "Enabled", fieldtype: "Check", required: false, read_only: false, custom_column: "col_0" },
+      { fieldname: "email", label: "Email Address", fieldtype: "Data", required: true, read_only: false, custom_column: "col_0" },
+      { fieldname: "mobile", label: "Mobile Number", fieldtype: "Data", required: true, read_only: false, custom_column: "col_1" },
+      { fieldname: "language", label: "Language", fieldtype: "Select", required: false, read_only: false, custom_column: "col_2" },
+      { fieldname: "first_name", label: "First Name", fieldtype: "Data", required: true, read_only: false, custom_column: "col_0" },
+      { fieldname: "middle_name", label: "Middle Name", fieldtype: "Data", required: false, read_only: false, custom_column: "col_1" },
+      { fieldname: "last_name", label: "Last Name", fieldtype: "Data", required: false, read_only: false, custom_column: "col_2" },
+      { fieldname: "timezone", label: "Time Zone", fieldtype: "Select", required: false, read_only: false, custom_column: "col_0" },
+      { fieldname: "role", label: "Role", fieldtype: "Select", required: false, read_only: false, custom_column: "col_1", options: "user\nadmin\nAdministrator\nmanager" },
+      { fieldname: "employee_type", label: "Employee Type", fieldtype: "Select", required: true, read_only: false, custom_column: "col_2", options: "Full-time\nPart-time\nContract\nIntern\nFreelancer" },
+      { fieldname: "region", label: "Region", fieldtype: "Data", required: false, read_only: false, custom_column: "col_0" },
+      { fieldname: "country", label: "Country", fieldtype: "Link", options: "Country", required: false, read_only: false, custom_column: "col_1" },
+      { fieldname: "location", label: "Location", fieldtype: "Data", required: false, read_only: false, custom_column: "col_2" },
+      { fieldname: "password", label: "Password", fieldtype: "Password", required: true, read_only: false, custom_column: "col_0" },
+      { fieldname: "confirm_password", label: "Confirm Password", fieldtype: "Password", required: true, read_only: false, custom_column: "col_1" },
+      { fieldname: "designation", label: "Designation", fieldtype: "Data", required: false, read_only: false, custom_column: "col_2" },
+      { fieldname: "send_welcome_email", label: "Send Welcome Email", fieldtype: "Check", required: false, read_only: false, custom_column: "col_0" }
+    ]
+  }
+];
+
+const STANDARD_USER_REQUIRED_FIELDS = new Set([
+  'email', 'mobile', 'first_name', 'employee_type', 'password', 'confirm_password'
+]);
+
+const STANDARD_DELIVERY_NOTE_FALLBACK_SECTIONS = [
+  {
+    key: "details",
+    label: "Details",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
+      { fieldname: "date", label: "Date", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "customer", label: "Customer", fieldtype: "Link", required: true, read_only: false, options: "Customer" },
+      { fieldname: "posting_time", label: "Posting Time", fieldtype: "Time", required: true, read_only: false },
+      { fieldname: "sales_order", label: "Sales Order", fieldtype: "Link", required: false, read_only: false, options: "Sales Order" },
+      { fieldname: "is_return", label: "Is Return", fieldtype: "Check", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "accounting_dimensions",
+    label: "Accounting Dimensions",
+    columns: 2,
+    fields: [
+      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", required: true, read_only: false, options: "Cost Center" },
+      { fieldname: "project", label: "Project", fieldtype: "Link", required: false, read_only: false, options: "Project" }
+    ]
+  },
+  {
+    key: "currency_and_price_list",
+    label: "Currency and Price List",
+    columns: 2,
+    fields: [
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
+      { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "base_currency", label: "Base Currency", fieldtype: "Data", required: false, read_only: true },
+      { fieldname: "base_amount", label: "Base Amount", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: true, read_only: false, options: "Price List" }
+    ]
+  },
+  {
+    key: "items",
+    label: "Items",
+    columns: 1,
+    fields: [
+      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "set_source_warehouse", label: "Set Source Warehouse", fieldtype: "Link", required: false, read_only: false, options: "Warehouse" },
+      { fieldname: "items", label: "Items Table", fieldtype: "Table", required: true, read_only: false }
+    ]
+  },
+  {
+    key: "taxes_and_charges",
+    label: "Taxes and Charges",
+    columns: 2,
+    fields: [
+      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "sales_taxes_template", label: "Sales Taxes and Charges Template", fieldtype: "Link", required: false, read_only: false, options: "Sales Taxes Template" },
+      { fieldname: "taxes", label: "Sales Taxes and Charges Table", fieldtype: "Table", required: false, read_only: false },
+      { fieldname: "total_taxes", label: "Total Taxes and Charges", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency", required: false, read_only: true }
+    ]
+  },
+  {
+    key: "additional_discount",
+    label: "Additional Discount",
+    columns: 2,
+    fields: [
+      { fieldname: "additional_discount_on", label: "Apply Additional Discount On", fieldtype: "Select", required: false, read_only: false, options: "Net Total\nGrand Total" },
+      { fieldname: "additional_discount_percent", label: "Additional Discount Percentage", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "coupon_code", label: "Coupon Code", fieldtype: "Link", required: false, read_only: false, options: "Coupon" },
+      { fieldname: "additional_discount_amount", label: "Additional Discount Amount", fieldtype: "Currency", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "address_and_contact",
+    label: "Address & Contact",
+    columns: 1,
+    fields: [
+      { fieldname: "customer_address", label: "Customer Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
+      { fieldname: "contact_person", label: "Contact Person", fieldtype: "Link", required: false, read_only: false, options: "Contact" },
+      { fieldname: "shipping_address_name", label: "Shipping Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
+      { fieldname: "dispatch_address_name", label: "Dispatch Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
+      { fieldname: "territory", label: "Territory", fieldtype: "Link", required: false, read_only: false, options: "Territory" }
+    ]
+  },
+  {
+    key: "terms",
+    label: "Terms & Conditions",
+    columns: 1,
+    fields: [
+      { fieldname: "tc_name", label: "Terms & Conditions", fieldtype: "Link", required: false, read_only: false, options: "Terms and Conditions" }
+    ]
+  },
+  {
+    key: "sales_team",
+    label: "Sales Team",
+    columns: 1,
+    fields: [
+      { fieldname: "sales_team", label: "Sales Team Table", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "print_settings",
+    label: "Print Settings",
+    columns: 2,
+    fields: [
+      { fieldname: "letter_head", label: "Letter Head", fieldtype: "Link", required: false, read_only: false, options: "Letter Head" },
+      { fieldname: "group_same_items", label: "Group same items", fieldtype: "Check", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_DELIVERY_NOTE_REQUIRED_FIELDS = new Set([
+  'series', 'date', 'customer', 'currency', 'items'
+]);
+
+const STANDARD_PURCHASE_RECEIPT_FALLBACK_SECTIONS = [
+  {
+    key: "general_details",
+    label: "General Details",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
+      { fieldname: "supplier", label: "Supplier", fieldtype: "Link", required: true, read_only: false, options: "Supplier" },
+      { fieldname: "date", label: "Date", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "posting_time", label: "Posting Time", fieldtype: "Time", required: false, read_only: false },
+      { fieldname: "supplier_delivery_note", label: "Supplier Delivery Note", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "is_return", label: "Is Return", fieldtype: "Check", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "accounting_and_links",
+    label: "Accounting & Links",
+    columns: 2,
+    fields: [
+      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", required: true, read_only: false, options: "Cost Center" },
+      { fieldname: "project", label: "Project", fieldtype: "Link", required: false, read_only: false, options: "Project" }
+    ]
+  },
+  {
+    key: "currency_and_price_list",
+    label: "Currency and Price List",
+    columns: 2,
+    fields: [
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
+      { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "base_currency", label: "Base Currency", fieldtype: "Data", required: false, read_only: true },
+      { fieldname: "base_amount", label: "Base Amount", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: false, read_only: false, options: "Price List" }
+    ]
+  },
+  {
+    key: "items",
+    label: "Items",
+    columns: 1,
+    fields: [
+      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "set_target_warehouse", label: "Set Target Warehouse", fieldtype: "Link", required: false, read_only: false, options: "Warehouse" },
+      { fieldname: "accepted_warehouse", label: "Accepted Warehouse", fieldtype: "Link", required: false, read_only: false, options: "Warehouse" },
+      { fieldname: "rejected_warehouse", label: "Rejected Warehouse", fieldtype: "Link", required: false, read_only: false, options: "Warehouse" },
+      { fieldname: "is_subcontracted", label: "Is Subcontracted", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "items", label: "Items Table", fieldtype: "Table", required: true, read_only: false }
+    ]
+  },
+  {
+    key: "taxes_and_charges",
+    label: "Taxes and Charges",
+    columns: 2,
+    fields: [
+      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "shipping_rule", label: "Shipping Rule", fieldtype: "Link", required: false, read_only: false, options: "Shipping Rule" },
+      { fieldname: "incoterm", label: "Incoterm", fieldtype: "Link", required: false, read_only: false, options: "Incoterm" },
+      { fieldname: "purchase_taxes_and_charges_template", label: "Purchase Taxes and Charges Template", fieldtype: "Link", required: true, read_only: false, options: "Purchase Taxes Template" },
+      { fieldname: "taxes", label: "Purchase Taxes and Charges Table", fieldtype: "Table", required: false, read_only: false },
+      { fieldname: "total_taxes_and_charges", label: "Total Taxes and Charges", fieldtype: "Currency", required: false, read_only: true }
+    ]
+  },
+  {
+    key: "totals",
+    label: "Totals",
+    columns: 2,
+    fields: [
+      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "disable_rounded_total", label: "Disable Rounded Total", fieldtype: "Check", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "additional_discount",
+    label: "Additional Discount",
+    columns: 2,
+    fields: [
+      { fieldname: "apply_additional_discount_on", label: "Apply Additional Discount On", fieldtype: "Select", required: false, read_only: false, options: "Grand Total\nNet Total" },
+      { fieldname: "additional_discount_percentage", label: "Additional Discount Percentage", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "additional_discount_amount", label: "Additional Discount Amount", fieldtype: "Currency", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "address_and_contact",
+    label: "Address & Contact",
+    columns: 1,
+    fields: [
+      { fieldname: "supplier_address", label: "Supplier Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
+      { fieldname: "contact_person", label: "Contact Person", fieldtype: "Link", required: false, read_only: false, options: "Contact" },
+      { fieldname: "shipping_address", label: "Shipping Address", fieldtype: "Link", required: false, read_only: false, options: "Address" }
+    ]
+  },
+  {
+    key: "terms",
+    label: "Terms and Conditions",
+    columns: 1,
+    fields: [
+      { fieldname: "payment_terms", label: "Payment Terms Template", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
+      { fieldname: "tc_name", label: "Terms & Conditions", fieldtype: "Link", required: false, read_only: false, options: "Terms and Conditions" }
+    ]
+  },
+  {
+    key: "more_info",
+    label: "More Info",
+    columns: 2,
+    fields: [
+      { fieldname: "status", label: "Status", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "permit_number", label: "Permit Number", fieldtype: "Data", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_PURCHASE_RECEIPT_REQUIRED_FIELDS = new Set([
+  'series', 'supplier', 'date', 'cost_center', 'purchase_taxes_and_charges_template', 'items'
+]);
+
+const STANDARD_SALES_ORDER_FALLBACK_SECTIONS = [
+  {
+    key: "general_details",
+    label: "General Details",
+    columns: 2,
+    fields: [
+      { fieldname: "customer", label: "Customer", fieldtype: "Link", required: true, read_only: false, options: "Customer" },
+      { fieldname: "current_date", label: "Current Date", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "delivery_date", label: "Delivery Date", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "order_type", label: "Order Type", fieldtype: "Select", required: false, read_only: false, options: "Sales\nMaintenance\nShopping Cart" },
+      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false }
+    ]
+  },
+  {
+    key: "accounting_links",
+    label: "Accounting & Links",
+    columns: 2,
+    fields: [
+      { fieldname: "project", label: "Project", fieldtype: "Link", required: false, read_only: false, options: "Project" },
+      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", required: false, read_only: false, options: "Cost Center" },
+      { fieldname: "currency", label: "Currency", fieldtype: "Link", required: false, read_only: false, options: "Currency" },
+      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: false, read_only: false, options: "Price List" }
+    ]
+  },
+  {
+    key: "items_section",
+    label: "Items Table",
+    columns: 1,
+    fields: [
+      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "items", label: "Items Table", fieldtype: "Table", required: true, read_only: false }
+    ]
+  },
+  {
+    key: "tax_settings",
+    label: "Tax Settings",
+    columns: 2,
+    fields: [
+      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Link", required: false, read_only: false, options: "Tax Category" },
+      { fieldname: "sales_taxes_template", label: "Sales Taxes Template", fieldtype: "Link", required: false, read_only: false, options: "Sales Taxes and Charges Template" }
+    ]
+  },
+  {
+    key: "sales_taxes_charges",
+    label: "Sales Taxes and Charges",
+    columns: 2,
+    fields: [
+      { fieldname: "sales_taxes", label: "Sales Taxes and Charges Table", fieldtype: "Table", required: false, read_only: false },
+      { fieldname: "total_taxes", label: "Total Taxes and Charges", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "net_total", label: "Net Total", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "advance_paid", label: "Advance Paid", fieldtype: "Currency", required: false, read_only: true }
+    ]
+  },
+  {
+    key: "discounts_net_total",
+    label: "Discounts & Net Total",
+    columns: 2,
+    fields: [
+      { fieldname: "additional_discount_on", label: "Apply Additional Discount On", fieldtype: "Select", required: false, read_only: false, options: "Net Total\nGrand Total" },
+      { fieldname: "additional_discount_percent", label: "Additional Discount Percentage", fieldtype: "Percent", required: false, read_only: false },
+      { fieldname: "coupon_code", label: "Coupon Code", fieldtype: "Link", required: false, read_only: false, options: "Coupon Code" },
+      { fieldname: "additional_discount_amount", label: "Additional Discount Amount", fieldtype: "Currency", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "address",
+    label: "Address & Contact",
+    columns: 1,
+    fields: [
+      { fieldname: "customer_address", label: "Customer Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
+      { fieldname: "contact_person", label: "Contact Person", fieldtype: "Link", required: false, read_only: false, options: "Contact" },
+      { fieldname: "shipping_address", label: "Shipping Address", fieldtype: "Link", required: false, read_only: false, options: "Address" }
+    ]
+  },
+  {
+    key: "terms",
+    label: "Terms & Conditions",
+    columns: 1,
+    fields: [
+      { fieldname: "payment_terms", label: "Payment Terms Template", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
+      { fieldname: "payment_schedule", label: "Payment Schedule Table", fieldtype: "Table", required: false, read_only: false },
+      { fieldname: "tc_name", label: "Terms & Conditions", fieldtype: "Link", required: false, read_only: false, options: "Terms and Conditions" },
+      { fieldname: "tc_details", label: "Terms Details", fieldtype: "Text Editor", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "sales_team",
+    label: "Sales Team",
+    columns: 1,
+    fields: [
+      { fieldname: "sales_team", label: "Sales Team Table", fieldtype: "Table", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_SALES_ORDER_REQUIRED_FIELDS = new Set([
+  'customer', 'current_date', 'delivery_date', 'series', 'items'
+]);
+
+const STANDARD_SUPPLIER_QUOTATION_FALLBACK_SECTIONS = [
+  {
+    key: "details",
+    label: "Details",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
+      { fieldname: "date", label: "Date", fieldtype: "Date", required: true, read_only: false },
+      { fieldname: "supplier", label: "Supplier", fieldtype: "Link", required: true, read_only: false, options: "Supplier" },
+      { fieldname: "valid_till", label: "Valid Till", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "quotation_number", label: "Quotation Number", fieldtype: "Data", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "accounting_dimensions",
+    label: "Accounting Dimensions",
+    columns: 2,
+    fields: [
+      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", required: false, read_only: false, options: "Cost Center" },
+      { fieldname: "project", label: "Project", fieldtype: "Link", required: false, read_only: false, options: "Project" }
+    ]
+  },
+  {
+    key: "currency_and_price_list",
+    label: "Currency and Price List",
+    columns: 2,
+    fields: [
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
+      { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "base_currency", label: "Base Currency", fieldtype: "Data", required: false, read_only: true },
+      { fieldname: "base_amount", label: "Base Amount", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: false, read_only: false, options: "Price List" },
+      { fieldname: "ignore_pricing_rule", label: "Ignore Pricing Rule", fieldtype: "Check", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "items",
+    label: "Items",
+    columns: 1,
+    fields: [
+      { fieldname: "items", label: "Items Table", fieldtype: "Table", required: true, read_only: false }
+    ]
+  },
+  {
+    key: "taxes_and_charges",
+    label: "Taxes and Charges",
+    columns: 2,
+    fields: [
+      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "shipping_rule", label: "Shipping Rule", fieldtype: "Link", required: false, read_only: false, options: "Shipping Rule" },
+      { fieldname: "purchase_taxes_and_charges_template", label: "Purchase Taxes and Charges Template", fieldtype: "Link", required: false, read_only: false, options: "Purchase Taxes Template" },
+      { fieldname: "taxes", label: "Purchase Taxes and Charges Table", fieldtype: "Table", required: false, read_only: false },
+      { fieldname: "total_taxes_and_charges", label: "Total Taxes and Charges", fieldtype: "Currency", required: false, read_only: true },
+      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency", required: false, read_only: true }
+    ]
+  },
+  {
+    key: "additional_discount",
+    label: "Additional Discount",
+    columns: 2,
+    fields: [
+      { fieldname: "apply_additional_discount_on", label: "Apply Additional Discount On", fieldtype: "Select", required: false, read_only: false, options: "Net Total\nGrand Total" },
+      { fieldname: "additional_discount_percentage", label: "Additional Discount Percentage", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "additional_discount_amount", label: "Additional Discount Amount", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "coupon_code", label: "Coupon Code", fieldtype: "Link", required: false, read_only: false, options: "Coupon" }
+    ]
+  },
+  {
+    key: "address_and_contact",
+    label: "Address & Contact",
+    columns: 1,
+    fields: [
+      { fieldname: "supplier_address", label: "Supplier Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
+      { fieldname: "customer_address", label: "Customer Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
+      { fieldname: "shipping_address_name", label: "Shipping Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
+      { fieldname: "dispatch_address_name", label: "Dispatch Address", fieldtype: "Link", required: false, read_only: false, options: "Address" }
+    ]
+  },
+  {
+    key: "terms",
+    label: "Terms & Conditions",
+    columns: 1,
+    fields: [
+      { fieldname: "tc_name", label: "Terms & Conditions", fieldtype: "Link", required: false, read_only: false, options: "Terms and Conditions" },
+      { fieldname: "payment_terms", label: "Payment Terms", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
+      { fieldname: "delivery_terms", label: "Delivery Terms", fieldtype: "Data", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "print_settings",
+    label: "Print Settings",
+    columns: 2,
+    fields: [
+      { fieldname: "letter_head", label: "Letter Head", fieldtype: "Link", required: false, read_only: false, options: "Letter Head" },
+      { fieldname: "group_same_items", label: "Group same items", fieldtype: "Check", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_LEAD_FALLBACK_SECTIONS = [
+  {
+    key: "main_info",
+    label: "Main Information",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Series", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "salutation", label: "Salutation", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "first_name", label: "First Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "middle_name", label: "Middle Name", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "last_name", label: "Last Name", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "lead_owner", label: "Lead Owner", fieldtype: "Link", required: false, read_only: false, options: "User" },
+      { fieldname: "job_title", label: "Job Title", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "status", label: "Status", fieldtype: "Select", required: true, read_only: false },
+      { fieldname: "gender", label: "Gender", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "lead_category", label: "Lead Category", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "source", label: "Source", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "request_type", label: "Request Type", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "date", label: "Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "next_follow_up", label: "Next Follow-Up", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "estimated_value", label: "Estimated Value", fieldtype: "Currency", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "organization",
+    label: "Organization",
+    columns: 2,
+    fields: [
+      { fieldname: "organization_name", label: "Organization Name", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "annual_revenue", label: "Annual Revenue", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "territory", label: "Territory", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "no_of_employees", label: "No of Employees", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "industry", label: "Industry", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "market_segment", label: "Market Segment", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "address_contacts",
+    label: "Address & Contacts",
+    columns: 2,
+    fields: [
+      { fieldname: "address_line_1", label: "Address Line 1", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "address_line_2", label: "Address Line 2", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "landmark", label: "Landmark", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "city", label: "City", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "state_province", label: "State/Province", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "postal_code", label: "Postal Code", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "country", label: "Country", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "address_type", label: "Address Type", fieldtype: "Select", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "contact_info",
+    label: "Contact Information",
+    columns: 2,
+    fields: [
+      { fieldname: "email", label: "Email", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "mobile_no", label: "Mobile No", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "primary_contact_number", label: "Primary Contact Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "phone", label: "Phone", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "website", label: "Website", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "whatsapp", label: "WhatsApp", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "phone_ext", label: "Phone Ext.", fieldtype: "Data", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "additional_info",
+    label: "Additional Information",
+    columns: 2,
+    fields: [
+      { fieldname: "campaign_name", label: "Campaign Name", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "company", label: "Company", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "disabled", label: "Disabled", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "unsubscribed", label: "Unsubscribed", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "blog_subscriber", label: "Blog Subscriber", fieldtype: "Check", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_OPPORTUNITY_FALLBACK_SECTIONS = [
+  {
+    key: "main_info",
+    label: "Opportunity & Party",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Series", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "opportunity_date", label: "Opportunity Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "opportunity_from", label: "Opportunity From", fieldtype: "Select", required: true, read_only: false, options: "Lead\nCustomer" },
+      { fieldname: "lead_name", label: "Lead Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "title", label: "Opportunity Title", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "company", label: "Company / Organization", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "status", label: "Status", fieldtype: "Select", required: true, read_only: false, options: "Draft\nOpen\nReplied\nOpportunity\nQuotation\nConverted\nLost\nCancelled" },
+      { fieldname: "contact_person", label: "Contact Person", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "job_title", label: "Job Title", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "contact_email", label: "Contact Email", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "contact_phone", label: "Mobile No", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "whatsapp", label: "WhatsApp", fieldtype: "Data", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "deal_info",
+    label: "Deal & Financials",
+    columns: 2,
+    fields: [
+      { fieldname: "territory", label: "Territory", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: false, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
+      { fieldname: "stage", label: "Sales Stage", fieldtype: "Select", required: true, read_only: false },
+      { fieldname: "probability", label: "Probability (%)", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "deal_value", label: "Deal Value / Amount", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "closing_date", label: "Expected Closing Date", fieldtype: "Date", required: true, read_only: false }
+    ]
+  },
+  {
+    key: "org_info",
+    label: "Organization & Source",
+    columns: 2,
+    fields: [
+      { fieldname: "lead_source", label: "Lead Source", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "opportunity_type", label: "Opportunity Type", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "opportunity_owner", label: "Opportunity Owner", fieldtype: "Link", required: false, read_only: false, options: "User" },
+      { fieldname: "assigned_to", label: "Assigned To", fieldtype: "Link", required: false, read_only: false, options: "User" },
+      { fieldname: "industry", label: "Industry", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "market_segment", label: "Market Segment", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "no_of_employees", label: "No. of Employees", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "annual_revenue", label: "Annual Revenue", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "website", label: "Website", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "country", label: "Country", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "state_province", label: "State / Province", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "city", label: "City", fieldtype: "Data", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "items_locations",
+    label: "Locations & Items",
+    columns: 1,
+    fields: [
+      { fieldname: "addresses", label: "Office & Shipping Addresses", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "items", label: "Items & Products Specification", fieldtype: "Table", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_CUSTOMER_FALLBACK_SECTIONS = [
+  {
+    key: "sec-1",
+    label: "Organization",
+    columns: 2,
+    fields: [
+      { fieldname: "customer_name", label: "Customer Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "customer_type", label: "Customer Type", fieldtype: "Select", required: true, read_only: false, options: "Individual\nCompany\nPartnership" },
+      { fieldname: "customer_group", label: "Customer Group", fieldtype: "Link", required: true, read_only: false, options: "Customer Group" },
+      { fieldname: "territory", label: "Territory", fieldtype: "Link", required: true, read_only: false, options: "Territory" },
+      { fieldname: "customer_since", label: "Customer Since", fieldtype: "Date", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "sec-2",
+    label: "Address & Contact",
+    columns: 2,
+    fields: [
+      { fieldname: "customer_primary_address", label: "Customer Primary Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
+      { fieldname: "primary_address", label: "Primary Address Summary", fieldtype: "Data", required: false, read_only: true },
+      { fieldname: "customer_primary_contact", label: "Customer Primary Contact", fieldtype: "Link", required: false, read_only: false, options: "Contact" },
+      { fieldname: "primary_contact_number", label: "Primary Contact Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "salutation", label: "Salutation", fieldtype: "Link", required: false, read_only: false, options: "Salutation" },
+      { fieldname: "gender", label: "Gender", fieldtype: "Link", required: false, read_only: false, options: "Gender" }
+    ]
+  },
+  {
+    key: "sec-4",
+    label: "Tax & Legal",
+    columns: 2,
+    fields: [
+      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Link", required: false, read_only: false, options: "Tax Category" },
+      { fieldname: "tax_registration_no", label: "Tax Registration No / TRN", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "trade_license_no", label: "Trade License No", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "trade_license_issued", label: "Trade License Issued", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "trade_license_expiry", label: "Trade License Expiry", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "is_tax_payer", label: "Tax Registered", fieldtype: "Check", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "sec-5",
+    label: "Financial",
+    columns: 2,
+    fields: [
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
+      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: false, read_only: false, options: "Price List" },
+      { fieldname: "payment_terms", label: "Payment Terms Template", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
+      { fieldname: "credit_limit", label: "Credit Limit", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "bank_accounts", label: "Bank Accounts", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "sec-6",
+    label: "CRM & Sales",
+    columns: 2,
+    fields: [
+      { fieldname: "lead_source", label: "Lead Source", fieldtype: "Link", required: false, read_only: false, options: "Lead Source" },
+      { fieldname: "sales_stage", label: "Sales Stage", fieldtype: "Link", required: false, read_only: false, options: "Sales Stage" },
+      { fieldname: "sales_person", label: "Sales Person", fieldtype: "Link", required: false, read_only: false, options: "Sales Person" },
+      { fieldname: "account_manager", label: "Account Manager", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "campaign", label: "Campaign", fieldtype: "Link", required: false, read_only: false, options: "Campaign" },
+      { fieldname: "annual_revenue", label: "Annual Revenue", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "employee_count", label: "Employee Count", fieldtype: "Int", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "sec-7",
+    label: "Documents & KYC",
+    columns: 1,
+    fields: [
+      { fieldname: "documents", label: "Documents & KYC Verification", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "sec-8",
+    label: "Internal Controls",
+    columns: 2,
+    fields: [
+      { fieldname: "disabled", label: "Account Status", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_frozen", label: "Freeze Control", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_internal_customer", label: "Customer Classification", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "freeze_reason", label: "Freeze Reason", fieldtype: "Small Text", required: false, read_only: false },
+      { fieldname: "notes", label: "Internal Notes", fieldtype: "Small Text", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_SUPPLIER_FALLBACK_SECTIONS = [
+  {
+    key: "identity",
+    label: "Identity & Contact",
+    columns: 2,
+    fields: [
+      { fieldname: "naming_series", label: "Supplier Naming Series", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "supplier_name", label: "Supplier Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "legal_name", label: "Legal Registered Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "supplier_type", label: "Business Profile Type", fieldtype: "Select", required: true, read_only: false, options: "Company\nIndividual" },
+      { fieldname: "supplier_group", label: "Procurement Core Group", fieldtype: "Link", required: true, read_only: false, options: "Supplier Group" },
+      { fieldname: "territory", label: "Operating Territory Matrix", fieldtype: "Link", required: true, read_only: false, options: "Territory" },
+      { fieldname: "supplier_since", label: "Supplier Since", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "primary_contact", label: "Primary Contact Person Full Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "designation", label: "Agent Job Title / Designation", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "mobile_number", label: "Mobile Number (E.164 Standard)", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "alt_number", label: "Alternative Desk Phone", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "email", label: "Corporate Email Anchor", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "whatsapp", label: "WhatsApp Business String", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "website", label: "Official Website URL", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "pref_communication", label: "Preferred Communication Channel", fieldtype: "Select", required: false, read_only: false, options: "Email\nPhone\nWhatsApp" }
+    ]
+  },
+  {
+    key: "financial",
+    label: "Tax & Banking",
+    columns: 2,
+    fields: [
+      { fieldname: "trn_vat_number", label: "TRN / VAT Identification Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "trade_license_no", label: "Trade License ID Code", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "trade_license_expiry", label: "Trade License Expiry Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "company_reg_no", label: "Company Registration Index Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "tax_category", label: "Tax Category Model", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "customs_code", label: "Global Customs Handling Code", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "currency", label: "Operating Base Currency", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "payment_terms", label: "Payment Terms Template Mapping", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "credit_days", label: "Allowed Credit Days Limit", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "credit_limit", label: "Assigned Credit Value Cap Amount", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "default_payable_account", label: "System Auto Payable Account Route", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "tax_template", label: "Tax Accounting Template Map", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "status", label: "Initial Workflow State", fieldtype: "Select", required: false, read_only: false, options: "Draft\nActive\nPending\nSuspended" },
+      { fieldname: "iban", label: "IBAN String", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "swift_code", label: "SWIFT / BIC Code Routing", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "bank_details", label: "Comprehensive Bank Settlement Account Specifications", fieldtype: "Text", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "procurement",
+    label: "Procurement",
+    columns: 2,
+    fields: [
+      { fieldname: "purchase_category", label: "Material Purchase Category", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "lead_time_days", label: "Fulfillment Lead Time (Days)", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "pref_delivery_method", label: "Preferred Logistics Delivery Method", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "supplier_rating", label: "Initial Supplier Assessment Rating (0-5)", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "moq", label: "Minimum Order Quantity Threshold (MOQ)", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "incoterms", label: "Global Commerce Incoterms Selection", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "assigned_buyer", label: "Assigned Strategic Buyer Email", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "is_preferred", label: "Flag as Preferred Anchor Vendor", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "approved_by", label: "Onboarding Approving Executive", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "approval_date", label: "Formal Approval Timestamp Date", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "is_frozen", label: "Enforce Immediate Administrative Suspension", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "freeze_reason", label: "Suspension Justification Reason Narrative", fieldtype: "Text", required: false, read_only: false },
+      { fieldname: "internal_notes", label: "Internal Procurement Notes Memo", fieldtype: "Text", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "address_compliance",
+    label: "Addresses & Docs",
+    columns: 1,
+    fields: [
+      { fieldname: "addresses", label: "Dynamic Mapped Office Locations", fieldtype: "Table", required: false, read_only: false },
+      { fieldname: "documents", label: "Compliance Credentials & KYC Verification Registry", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "accounting",
+    label: "Accounting",
+    columns: 2,
+    fields: [
+      { fieldname: "payment_terms_template", label: "Default Payment Terms Template", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "accounts", label: "Default Accounts", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "settings",
+    label: "Settings",
+    columns: 2,
+    fields: [
+      { fieldname: "allow_purchase_invoice_without_po", label: "Allow Purchase Invoice Without Purchase Order", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "allow_purchase_invoice_without_pr", label: "Allow Purchase Invoice Without Purchase Receipt", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "settings_is_frozen", label: "Is Frozen", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_disabled", label: "Disabled", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "block_supplier", label: "Block Supplier", fieldtype: "Check", required: false, read_only: false }
+    ]
+  }
+];
+
+const STANDARD_ITEM_FALLBACK_SECTIONS = [
+  {
+    key: "basic",
+    label: "Basic Info",
+    columns: 2,
+    fields: [
+      { fieldname: "item_code", label: "Item Code", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "item_name", label: "Item Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "alternate_name", label: "Alternate Name", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "item_group_id", label: "Item Group", fieldtype: "Link", required: true, read_only: false, options: "Item Group" },
+      { fieldname: "brand", label: "Brand", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "model_number", label: "Model Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "hsn_sac_code", label: "HSN/SAC Code", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "barcode_type", label: "Primary Barcode Type", fieldtype: "Select", required: false, read_only: false, options: "CODE128\nEAN13\nUPCA\nEAN8\nCODE39\nISBN\nQR" },
+      { fieldname: "barcode", label: "Primary Barcode", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "qr_code", label: "QR Code", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "sku", label: "SKU", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "tags", label: "Tags", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "status", label: "Status", fieldtype: "Select", required: false, read_only: false, options: "Active\nInactive\nDiscontinued" },
+      { fieldname: "end_of_life", label: "End of Life", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "is_stock_item", label: "Maintain Stock", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_service_item", label: "Is Service Item", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_asset_item", label: "Is Fixed Asset", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_manufactured_item", label: "Is Manufactured Item", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_subcontracted_item", label: "Is Subcontracted Item", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "has_batch_no", label: "Has Batch No", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "has_serial_no", label: "Has Serial No", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "has_expiry_date", label: "Has Expiry Date", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "warranty_tracking", label: "Warranty Tracking", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "opening_stock", label: "Opening Stock", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "valuation_rate", label: "Valuation Rate", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "standard_selling_rate", label: "Standard Selling Rate", fieldtype: "Currency", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "inventory",
+    label: "Inventory",
+    columns: 2,
+    fields: [
+      { fieldname: "stock_uom_id", label: "Default Unit of Measure (UOM)", fieldtype: "Link", required: true, read_only: false, options: "UOM" },
+      { fieldname: "valuation_method", label: "Valuation Method", fieldtype: "Select", required: false, read_only: false, options: "FIFO\nMoving Average\nLIFO" },
+      { fieldname: "allow_negative_stock", label: "Allow Negative Stock", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "allow_fractional_qty", label: "Allow Fractional Quantity", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "decimal_precision", label: "Decimal Precision", fieldtype: "Int", required: false, read_only: false },
+      { fieldname: "reorder_level", label: "Reorder Level", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "reorder_qty", label: "Reorder Quantity", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "safety_stock", label: "Safety Stock", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "lead_time_days", label: "Lead Time (Days)", fieldtype: "Int", required: false, read_only: false },
+      { fieldname: "shelf_life_in_days", label: "Shelf Life (Days)", fieldtype: "Int", required: false, read_only: false },
+      { fieldname: "warranty_days", label: "Warranty (Days)", fieldtype: "Int", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "variants",
+    label: "Variants",
+    columns: 2,
+    fields: [
+      { fieldname: "variant_based_on", label: "Variant Based On", fieldtype: "Select", required: false, read_only: false, options: "Item Attribute\nManufacturer" },
+      { fieldname: "manufacturer", label: "Manufacturer", fieldtype: "Data", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "purchasing",
+    label: "Purchasing",
+    columns: 2,
+    fields: [
+      { fieldname: "purchase_uom_id", label: "Purchase UOM", fieldtype: "Link", required: false, read_only: false, options: "UOM" },
+      { fieldname: "preferred_supplier", label: "Preferred Supplier", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "min_order_qty", label: "Minimum Order Qty", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "max_order_qty", label: "Maximum Order Qty", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "purchase_lead_time", label: "Purchase Lead Time (Days)", fieldtype: "Int", required: false, read_only: false },
+      { fieldname: "last_purchase_rate", label: "Last Purchase Rate", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "allow_purchase", label: "Allow Purchase", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "country_of_origin", label: "Country of Origin", fieldtype: "Data", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "sales",
+    label: "Sales",
+    columns: 2,
+    fields: [
+      { fieldname: "sales_uom_id", label: "Sales UOM", fieldtype: "Link", required: false, read_only: false, options: "UOM" },
+      { fieldname: "selling_price", label: "Standard Selling Price", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "min_selling_price", label: "Minimum Selling Price", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "max_discount", label: "Maximum Discount (%)", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "allow_sales", label: "Allow Sales", fieldtype: "Check", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "pricing",
+    label: "Pricing",
+    columns: 2,
+    fields: [
+      { fieldname: "purchase_price", label: "Purchase Price", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "wholesale_price", label: "Wholesale Price", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "retail_price", label: "Retail Price", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "distributor_price", label: "Distributor Price", fieldtype: "Currency", required: false, read_only: false },
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: false, read_only: false, options: "USD\nEUR\nGBP\nINR\nAED\nSAR" }
+    ]
+  },
+  {
+    key: "tax",
+    label: "Tax",
+    columns: 2,
+    fields: [
+      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", required: false, read_only: false },
+      { fieldname: "gst_rate", label: "GST Rate (%)", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "cgst", label: "CGST (%)", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "sgst", label: "SGST (%)", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "igst", label: "IGST (%)", fieldtype: "Float", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "manufacturing",
+    label: "Manufacturing",
+    columns: 2,
+    fields: [
+      { fieldname: "default_bom", label: "Default BOM", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "routing", label: "Routing", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "production_uom_id", label: "Production UOM", fieldtype: "Link", required: false, read_only: false, options: "UOM" },
+      { fieldname: "scrap_percentage", label: "Scrap Percentage (%)", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "yield_percentage", label: "Yield Percentage (%)", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "make_to_stock", label: "Make to Stock", fieldtype: "Check", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "quality",
+    label: "Quality",
+    columns: 2,
+    fields: [
+      { fieldname: "quality_inspection_required", label: "Quality Inspection Required", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "incoming_inspection", label: "Incoming Inspection", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "outgoing_inspection", label: "Outgoing Inspection", fieldtype: "Check", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "accounting",
+    label: "Accounting",
+    columns: 2,
+    fields: [
+      { fieldname: "income_account", label: "Income Account", fieldtype: "Link", required: false, read_only: false, options: "Account" },
+      { fieldname: "expense_account", label: "Expense Account", fieldtype: "Link", required: false, read_only: false, options: "Account" },
+      { fieldname: "inventory_account", label: "Inventory Account", fieldtype: "Link", required: false, read_only: false, options: "Account" },
+      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "standard_cost", label: "Standard Cost", fieldtype: "Currency", required: false, read_only: false }
+    ]
+  }
+];
+
+const getStandardDocTypeFallback = (targetDocType) => {
+  const norm = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (norm === 'quotation') return STANDARD_QUOTATION_FALLBACK_SECTIONS;
+  if (norm === 'salesorder') return STANDARD_SALES_ORDER_FALLBACK_SECTIONS;
+  if (norm === 'salesinvoice') return STANDARD_SALES_INVOICE_FALLBACK_SECTIONS;
+  if (norm === 'purchaseorder') return STANDARD_PURCHASE_ORDER_FALLBACK_SECTIONS;
+  if (norm === 'purchaseinvoice') return STANDARD_PURCHASE_INVOICE_FALLBACK_SECTIONS;
+  if (norm === 'purchasereceipt') return STANDARD_PURCHASE_RECEIPT_FALLBACK_SECTIONS;
+  if (norm === 'deliverynote') return STANDARD_DELIVERY_NOTE_FALLBACK_SECTIONS;
+  if (norm === 'supplierquotation') return STANDARD_SUPPLIER_QUOTATION_FALLBACK_SECTIONS;
+  if (norm === 'lead') return STANDARD_LEAD_FALLBACK_SECTIONS;
+  if (norm === 'opportunity') return STANDARD_OPPORTUNITY_FALLBACK_SECTIONS;
+  if (norm === 'customer') return STANDARD_CUSTOMER_FALLBACK_SECTIONS;
+  if (norm === 'supplier') return STANDARD_SUPPLIER_FALLBACK_SECTIONS;
+  if (norm === 'item' || norm === 'itemmaster' || norm === 'items') return STANDARD_ITEM_FALLBACK_SECTIONS;
+  if (norm === 'user') return STANDARD_USER_FALLBACK_SECTIONS;
+  if (norm === 'company') return STANDARD_COMPANY_FALLBACK_SECTIONS;
+  if (norm === 'costcenter' || norm === 'cost_center') return STANDARD_COST_CENTER_FALLBACK_SECTIONS;
+  if (norm === 'paymententry' || norm === 'payment_entry') return STANDARD_PAYMENT_ENTRY_FALLBACK_SECTIONS;
+  if (norm === 'salesperson' || norm === 'sales_person' || norm === 'salespersons') return STANDARD_SALES_PERSON_FALLBACK_SECTIONS;
+  if (norm === 'territory' || norm === 'territories') return STANDARD_TERRITORY_FALLBACK_SECTIONS;
+  if (norm === 'materialrequest' || norm === 'material_request' || norm === 'materialrequests') return STANDARD_MATERIAL_REQUEST_FALLBACK_SECTIONS;
+  if (norm === 'suppliergroup' || norm === 'supplier_group' || norm === 'suppliergroups') return STANDARD_SUPPLIER_GROUP_FALLBACK_SECTIONS;
+  if (norm === 'itemgroup' || norm === 'item_group' || norm === 'itemgroups') return STANDARD_ITEM_GROUP_FALLBACK_SECTIONS;
+  if (norm === 'warehouse' || norm === 'warehouses') return STANDARD_WAREHOUSE_FALLBACK_SECTIONS;
+  if (norm === 'stockentry' || norm === 'stock_entry' || norm === 'stockentries' || norm === 'stock_entries') return STANDARD_STOCK_ENTRY_FALLBACK_SECTIONS;
+  if (norm === 'stockreconciliation' || norm === 'stock_reconciliation' || norm === 'stockreconciliations') return STANDARD_STOCK_RECONCILIATION_FALLBACK_SECTIONS;
+  if (norm === 'uom' || norm === 'uommaster' || norm === 'uoms') return STANDARD_UOM_FALLBACK_SECTIONS;
+  if (norm === 'pricelist' || norm === 'price_list' || norm === 'pricelists' || norm === 'price_lists') return STANDARD_PRICE_LIST_FALLBACK_SECTIONS;
+  if (norm === 'account' || norm === 'accounts') return STANDARD_ACCOUNT_FALLBACK_SECTIONS;
+  if (norm === 'journalentry' || norm === 'journal_entry' || norm === 'journalentrymaster' || norm === 'journalentries' || norm === 'journal_entries') return STANDARD_JOURNAL_ENTRY_FALLBACK_SECTIONS;
+  if (norm === 'project' || norm === 'projects') return STANDARD_PROJECT_FALLBACK_SECTIONS;
+  if (norm === 'employee' || norm === 'employees' || norm === 'employeemaster') return STANDARD_EMPLOYEE_FALLBACK_SECTIONS;
+  if (norm === 'address' || norm === 'addresses' || norm === 'addressmaster') return STANDARD_ADDRESS_FALLBACK_SECTIONS;
+  if (norm === 'modeofpayment' || norm === 'mode_of_payment' || norm === 'modesofpayment') return STANDARD_MODE_OF_PAYMENT_FALLBACK_SECTIONS;
+  if (norm === 'campaign' || norm === 'campaigns' || norm === 'campaignmaster') return STANDARD_CAMPAIGN_FALLBACK_SECTIONS;
+  if (norm.includes('item') && norm !== 'item' && norm !== 'itemmaster' && norm !== 'items') {
+    return [{
+      key: 'main',
+      label: 'Items Table',
+      columns: 2,
+      fields: [
+        { fieldname: 'item_code', label: 'Item Code', fieldtype: 'Link', required: true, read_only: false, options: 'Item' },
+        { fieldname: 'item_name', label: 'Item Name', fieldtype: 'Data', required: false, read_only: false },
+        { fieldname: 'qty', label: 'Quantity', fieldtype: 'Float', required: true, read_only: false },
+        { fieldname: 'rate', label: 'Rate', fieldtype: 'Currency', required: true, read_only: false },
+        { fieldname: 'amount', label: 'Amount', fieldtype: 'Currency', required: false, read_only: true }
+      ]
+    }];
+  }
+  if (norm.includes('tax')) {
+    return [{
+      key: 'main',
+      label: 'Taxes and Charges',
+      columns: 2,
+      fields: [
+        { fieldname: 'charge_type', label: 'Type', fieldtype: 'Select', required: true, read_only: false, options: 'On Net Total\nActual' },
+        { fieldname: 'account_head', label: 'Account Head', fieldtype: 'Link', required: true, read_only: false, options: 'Account' },
+        { fieldname: 'rate', label: 'Rate', fieldtype: 'Float', required: false, read_only: false },
+        { fieldname: 'tax_amount', label: 'Amount', fieldtype: 'Currency', required: false, read_only: false },
+        { fieldname: 'total', label: 'Total', fieldtype: 'Currency', required: false, read_only: true }
+      ]
+    }];
+  }
+  return [];
+};
+
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function CustomizeFormModal({
   isOpen,
   onClose,
-  doctype = "Lead",
+  doctype: propDocType,
+  docType,
+  doc_type,
   onSave,
-  defaultSections = null
+  onSaveSuccess,
+  defaultSections = null,
+  discoveredSections = null,
+  initialDiscoveredSections = null
 }) {
+  const doctype = docType || propDocType || doc_type || "Lead";
+  const normCurrentDoc = String(doctype || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const isEmployeeDocType = normCurrentDoc === 'employee' || normCurrentDoc === 'employees' || normCurrentDoc === 'employeemaster';
+  const isAddressDocType = normCurrentDoc === 'address' || normCurrentDoc === 'addresses' || normCurrentDoc === 'addressmaster';
+  const isModeOfPaymentDocType = normCurrentDoc === 'modeofpayment' || normCurrentDoc === 'mode_of_payment' || normCurrentDoc === 'modesofpayment';
+  const isCampaignDocType = normCurrentDoc === 'campaign' || normCurrentDoc === 'campaigns' || normCurrentDoc === 'campaignmaster';
+  const effectiveDefaultSections = isEmployeeDocType
+    ? STANDARD_EMPLOYEE_FALLBACK_SECTIONS
+    : isAddressDocType
+      ? STANDARD_ADDRESS_FALLBACK_SECTIONS
+      : isModeOfPaymentDocType
+        ? STANDARD_MODE_OF_PAYMENT_FALLBACK_SECTIONS
+        : isCampaignDocType
+          ? STANDARD_CAMPAIGN_FALLBACK_SECTIONS
+          : (defaultSections && Array.isArray(defaultSections) && defaultSections.length > 0)
+        ? defaultSections
+        : (discoveredSections && Array.isArray(discoveredSections) && discoveredSections.length > 0)
+          ? discoveredSections
+          : (initialDiscoveredSections && Array.isArray(initialDiscoveredSections) && initialDiscoveredSections.length > 0)
+            ? initialDiscoveredSections
+            : (typeof document !== 'undefined' ? discoverFormLayoutFromDOM(document.querySelector('form') || document) : []);
   // Support switching between parent form and child tables (e.g. Quotation -> Quotation Item / Sales Taxes)
   const [activeDocType, setActiveDocType] = useState(doctype);
+  const currentDocTypeRef = useRef(doctype);
 
   useEffect(() => {
     setActiveDocType(doctype);
+    currentDocTypeRef.current = doctype;
   }, [doctype]);
+
+  useEffect(() => {
+    currentDocTypeRef.current = activeDocType;
+  }, [activeDocType]);
 
   // Globally resolve child table options for ANY DocType (Quotation, Sales Order, Invoice, Delivery Note, etc.)
   const childDocTypeOptions = getChildDocTypesForParent(doctype);
 
   const [sections, setSections] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [activeSection, setActiveSection] = useState(0);
   const [selectedField, setSelectedField] = useState(null);
   const [showAddField, setShowAddField] = useState(null);
@@ -1723,12 +4343,7 @@ export default function CustomizeFormModal({
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Determine fallback sections depending on activeDocType (dynamic registry lookup)
-  const activeDefaultSections = (activeDocType === doctype && defaultSections)
-    ? defaultSections
-    : (DOCTYPE_DEFAULT_LAYOUTS[activeDocType] || null);
-
-  // Load custom fields from backend, merge with defaults
+  // Load resolved metadata directly from the central backend resolver
   useEffect(() => {
     if (!isOpen) {
       setIsExpanded(false);
@@ -1745,286 +4360,377 @@ export default function CustomizeFormModal({
     setShowFieldMenu(null);
   }, [isOpen, activeDocType]);
 
-  const loadSections = async () => {
+  const loadSections = async (isReset = false) => {
+    const targetDocType = activeDocType;
+    setLoading(true);
+    setSections([]); // Immediately clear previous sections to prevent displaying stale metadata
+
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-
-      // 1. Fetch user-created custom fields from backend
-      let customFields = [];
-      try {
-        const res = await fetch(`${API_BASE_URL}/custom-fields/${encodeURIComponent(activeDocType)}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          customFields = await res.json();
-        }
-      } catch (err) {
-        console.warn("Could not fetch custom fields:", err);
-      }
-
-      // 2. Fetch custom layout saved in database by user
-      let savedLayout = null;
-      try {
-        const flRes = await fetch(`${API_BASE_URL}/form-layouts/${encodeURIComponent(activeDocType)}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (flRes.ok) {
-          const flData = await flRes.json();
-          if (flData) {
-            savedLayout = typeof flData === "string" ? JSON.parse(flData) : flData;
-          }
-        }
-      } catch (err) {
-        console.warn("Could not fetch form-layouts:", err);
-      }
-
-      if (!savedLayout) {
-        const fieldnameKey = `${activeDocType.toLowerCase().replace(/\s+/g, "_")}_form_layout`;
-        try {
-          const layoutRes = await fetch(`${API_BASE_URL}/custom-fields/${encodeURIComponent(activeDocType)}_form_layout`, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          if (layoutRes.ok) {
-            const data = await layoutRes.json();
-            const layoutRecord = data.find(f => f.fieldname === fieldnameKey || f.fieldname === `${activeDocType.toLowerCase()}_form_layout`);
-            if (layoutRecord && layoutRecord.options) {
-              try {
-                savedLayout = JSON.parse(layoutRecord.options);
-              } catch (e) {
-                console.error("Failed to parse saved layout options JSON", e);
-              }
-            }
-          }
-        } catch (err) {
-          console.warn("Could not fetch saved form layout:", err);
-        }
-      }
-
-      // Frontend default sections blueprint is the primary source of truth
-      let frontendBlueprint = activeDefaultSections || null;
-      if (!frontendBlueprint || frontendBlueprint.length === 0 || (frontendBlueprint.length === 1 && (!frontendBlueprint[0].fields || frontendBlueprint[0].fields.length === 0))) {
-        try {
-          const schemaRes = await fetch(`${API_BASE_URL}/system/schema/${encodeURIComponent(activeDocType)}`, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          if (schemaRes.ok) {
-            const schemaData = await schemaRes.json();
-            if (schemaData && Array.isArray(schemaData.sections) && schemaData.sections.length > 0) {
-              frontendBlueprint = schemaData.sections;
-            } else if (schemaData && Array.isArray(schemaData.fields) && schemaData.fields.length > 0) {
-              frontendBlueprint = generateFallbackSections(activeDocType, schemaData.fields);
-            }
-          }
-        } catch (sErr) {
-          console.warn("Could not fetch fallback schema for", activeDocType, sErr);
-        }
-      }
-      if (!frontendBlueprint || frontendBlueprint.length === 0) {
-        frontendBlueprint = generateFallbackSections(activeDocType, []);
-      }
-
-      // If user has a customized saved layout, load it and merge with any newly created custom fields
-      if (savedLayout && Array.isArray(savedLayout) && savedLayout.length > 0) {
-        // Collect all allowed standard fieldnames from the frontend blueprint
-        const blueprintFieldMap = new Map();
-        frontendBlueprint.forEach(s => {
-          (s.fields || []).forEach(f => {
-            blueprintFieldMap.set(toSnake(f.fieldname), f);
-            blueprintFieldMap.set(f.fieldname, f);
-          });
-        });
-
-        // Set of custom field names from backend custom-fields
-        const customFieldNames = new Set((customFields || []).map(cf => toSnake(cf.fieldname)));
-
-        const represented = new Set();
-        const loadedSections = savedLayout.map((sec) => {
-          // Filter fields: keep ONLY if it is in frontend blueprint OR is a user-created custom field
-          const validFields = (sec.fields || []).filter(f => {
-            const snk = toSnake(f.fieldname);
-            const isCustom = f.is_custom === true || f.is_default === false || customFieldNames.has(snk) || customFieldNames.has(f.fieldname);
-            const isBlueprint = blueprintFieldMap.has(snk) || blueprintFieldMap.has(f.fieldname);
-            return isBlueprint || isCustom;
-          });
-
-          return {
-            key: sec.key,
-            label: sec.label,
-            columns: sec.columns || 2,
-            emptyCols: sec.emptyCols,
-            hidden: sec.hidden || false,
-            read_only: sec.read_only || false,
-            mandatory: sec.mandatory || false,
-            is_custom: !["main", "contact", "organization", "address", "qualification", "additional", "address_contacts", "contact_info", "additional_info", "details", "main_info", "opp_details", "deal_info", "org_info", "items_locations", "items_section", "customer_details", "shipping", "terms", "more_info", "currency_exchange", "taxes", "totals"].includes(sec.key),
-            fields: validFields.map((f) => {
-              const snakeFieldname = toSnake(f.fieldname);
-              represented.add(snakeFieldname);
-              represented.add(f.fieldname);
-
-              const bp = blueprintFieldMap.get(snakeFieldname) || blueprintFieldMap.get(f.fieldname);
-              const isCustom = f.is_custom === true || f.is_default === false || customFieldNames.has(snakeFieldname);
-
-              const isTermsMismatch = (snakeFieldname === "terms" && f.label === "Payment Terms Template");
-              const fieldLabel = isTermsMismatch ? (bp?.label || "Terms") : (f.label || bp?.label || f.fieldname);
-
-              return {
-                fieldname: snakeFieldname,
-                label: fieldLabel,
-                fieldtype: f.fieldtype || bp?.fieldtype || "Data",
-                is_default: !isCustom,
-                is_custom: isCustom,
-                options: f.options || bp?.options || "",
-                required: f.required !== undefined ? f.required : (bp?.required || false),
-                hidden: f.hidden || false,
-                read_only: f.read_only || false,
-                custom_column: f.custom_column
-              };
-            })
-          };
-        });
-
-        // Insert any standard blueprint sections that were missing from saved layout
-        frontendBlueprint.forEach(bpSec => {
-          const targetSec = loadedSections.find(s => s.key === bpSec.key || s.label?.toLowerCase() === bpSec.label?.toLowerCase());
-          if (!targetSec) {
-            loadedSections.push({
-              key: bpSec.key,
-              label: bpSec.label,
-              columns: bpSec.columns || 2,
-              hidden: false,
-              read_only: false,
-              mandatory: false,
-              is_custom: false,
-              fields: (bpSec.fields || []).map(f => {
-                const snk = toSnake(f.fieldname);
-                represented.add(snk);
-                represented.add(f.fieldname);
-                return {
-                  fieldname: snk,
-                  label: f.label || f.fieldname,
-                  fieldtype: f.fieldtype || "Data",
-                  is_default: true,
-                  is_custom: false,
-                  options: f.options || "",
-                  required: f.required || false,
-                  hidden: false,
-                  read_only: f.read_only || false
-                };
-              })
-            });
-          }
-        });
-
-        // Insert any standard blueprint fields that were missing from saved layout (e.g. series, salutation) at their correct blueprint position
-        frontendBlueprint.forEach(bpSec => {
-          const targetSec = loadedSections.find(s => s.key === bpSec.key || s.label?.toLowerCase() === bpSec.label?.toLowerCase());
-          if (targetSec) {
-            (bpSec.fields || []).forEach((f, bpIdx) => {
-              const snk = toSnake(f.fieldname);
-              if (!represented.has(snk) && !represented.has(f.fieldname)) {
-                const newField = {
-                  fieldname: snk,
-                  label: f.label || f.fieldname,
-                  fieldtype: f.fieldtype || "Data",
-                  is_default: true,
-                  is_custom: false,
-                  options: f.options || "",
-                  required: f.required || false,
-                  hidden: false,
-                  read_only: f.read_only || false
-                };
-                // Insert at the intended blueprint index (e.g., top for series)
-                const insertIdx = Math.min(bpIdx, targetSec.fields.length);
-                targetSec.fields.splice(insertIdx, 0, newField);
-                represented.add(snk);
-                represented.add(f.fieldname);
-              }
-            });
-          }
-        });
-
-        // Only append actual user-defined custom fields that are missing from saved layout (never backend DB columns)
-        const missingCustomFields = (customFields || []).filter(
-          cf => cf.is_custom && !represented.has(cf.fieldname) && !represented.has(toSnake(cf.fieldname))
-        );
-        if (missingCustomFields.length > 0 && loadedSections.length > 0) {
-          loadedSections[0].fields = [
-            ...loadedSections[0].fields,
-            ...missingCustomFields.map(g => ({
-              ...g,
-              fieldname: toSnake(g.fieldname),
-              is_default: false,
-              is_custom: true
-            }))
-          ];
-        }
-
-        setSections(loadedSections);
-        setActiveSection(0);
-        return;
-      }
-
-      // Standard / Default layout resolution strictly from Frontend blueprints
-      const merged = frontendBlueprint.map(sec => ({
-        ...sec,
-        is_custom: !["main", "contact", "organization", "address", "qualification", "additional", "address_contacts", "contact_info", "additional_info", "details", "main_info", "opp_details", "deal_info", "org_info", "items_locations", "items_section", "customer_details", "shipping", "terms", "more_info", "currency_exchange", "taxes", "totals"].includes(sec.key),
-        fields: (sec.fields || []).map(f => {
-          const snakeFieldname = toSnake(f.fieldname);
-          return {
-            ...f,
-            fieldname: snakeFieldname,
-            label: f.label || f.fieldname,
-            fieldtype: f.fieldtype || "Data",
-            is_default: !f.is_custom,
-            is_custom: f.is_custom || false,
-            options: f.options || "",
-            required: f.required !== undefined ? f.required : false,
-            hidden: f.hidden || false,
-            read_only: f.read_only || false,
-          };
-        })
-      }));
-
-      // Append custom fields into their respective sections
-      const customBySection = {};
-      (customFields || []).forEach((cf) => {
-        const key = cf.section || "additional";
-        if (!customBySection[key]) customBySection[key] = [];
-        customBySection[key].push({
-          ...cf,
-          fieldname: toSnake(cf.fieldname),
-          is_custom: true,
-          is_default: false
-        });
+      const res = await fetch(`${API_BASE_URL}/customisation/resolve/${encodeURIComponent(targetDocType)}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
 
-      Object.entries(customBySection).forEach(([sectionLabel, cFields]) => {
-        const secLabelNorm = (sectionLabel || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-        const secIdx = merged.findIndex(s => {
-          const sLabelNorm = (s.label || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-          const sKeyNorm = (s.key || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-          return s.label === sectionLabel || s.key === sectionLabel || sLabelNorm === secLabelNorm || sKeyNorm === secLabelNorm;
-        });
-        if (secIdx >= 0) {
-          const existingFields = new Set(merged[secIdx].fields.map(f => f.fieldname));
-          const toAdd = cFields.filter(f => !existingFields.has(f.fieldname));
-          merged[secIdx].fields.push(...toAdd);
+      // Avoid processing if user switched to another DocType while request was in-flight
+      const normDoc = (d) => String(d || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (normDoc(targetDocType) !== normDoc(currentDocTypeRef.current)) return;
+
+      if (!res.ok) {
+        throw new Error(`Failed to resolve metadata for ${targetDocType}: ${res.statusText}`);
+      }
+
+      const data = await res.json();
+      if (normDoc(targetDocType) !== normDoc(currentDocTypeRef.current)) return;
+
+      const activeDefaultSections = (activeDocType === doctype && Array.isArray(effectiveDefaultSections) && effectiveDefaultSections.length > 0)
+        ? effectiveDefaultSections
+        : null;
+
+      let rawSections;
+      const isQuotation = String(targetDocType || '').toLowerCase() === 'quotation';
+      const isSalesOrder = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'salesorder';
+      const isSalesInvoice = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'salesinvoice';
+      const isPurchaseOrder = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'purchaseorder';
+      const isPurchaseInvoice = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'purchaseinvoice';
+      const isCompany = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'company';
+      const isCostCenter = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'costcenter';
+      const isUser = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'user';
+      const isDeliveryNote = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'deliverynote';
+      const isPurchaseReceipt = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'purchasereceipt';
+      const isPaymentEntry = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'paymententry';
+      const isSalesPerson = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'salesperson' ||
+                            String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'salespersons';
+      const isTerritory = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'territory' ||
+                          String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'territories';
+      const isMaterialRequest = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'materialrequest' ||
+                                String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'materialrequests';
+      const isSupplierGroup = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'suppliergroup' ||
+                              String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'suppliergroups';
+      const isItemGroup = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'itemgroup' ||
+                          String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'itemgroups';
+      const isWarehouse = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'warehouse' ||
+                          String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'warehouses';
+      const isStockEntry = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'stockentry' ||
+                           String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'stockentries';
+      const isStockReconciliation = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'stockreconciliation' ||
+                                   String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'stockreconciliations';
+      const isUOM = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'uom' ||
+                    String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'uommaster' ||
+                    String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'uoms';
+      const isPriceList = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'pricelist' ||
+                          String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'pricelists';
+      const isAccount = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'account' ||
+                        String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'accounts';
+      const isJournalEntry = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'journalentry' ||
+                             String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'journalentries';
+      const isProject = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'project' ||
+                        String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'projects';
+      const isEmployee = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'employee' ||
+                         String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'employees' ||
+                         String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'employeemaster';
+      const isAddress = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'address' ||
+                        String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'addresses' ||
+                        String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'addressmaster';
+      const isModeOfPayment = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'modeofpayment' ||
+                              String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'mode_of_payment' ||
+                              String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'modesofpayment';
+      const isCampaign = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'campaign' ||
+                         String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'campaigns' ||
+                         String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'campaignmaster';
+      if (isReset) {
+        if (isEmployee) {
+          rawSections = STANDARD_EMPLOYEE_FALLBACK_SECTIONS.map(sec => ({
+            ...sec,
+            fields: [...(sec.fields || [])]
+          }));
+        } else if (isAddress) {
+          rawSections = STANDARD_ADDRESS_FALLBACK_SECTIONS.map(sec => ({
+            ...sec,
+            fields: [...(sec.fields || [])]
+          }));
+        } else if (isModeOfPayment) {
+          rawSections = STANDARD_MODE_OF_PAYMENT_FALLBACK_SECTIONS.map(sec => ({
+            ...sec,
+            fields: [...(sec.fields || [])]
+          }));
+        } else if (isCampaign) {
+          rawSections = STANDARD_CAMPAIGN_FALLBACK_SECTIONS.map(sec => ({
+            ...sec,
+            fields: [...(sec.fields || [])]
+          }));
+        } else if (activeDefaultSections && activeDefaultSections.length > 0) {
+          rawSections = activeDefaultSections
+            .filter(sec => !sec.is_custom)
+            .map(sec => ({
+              ...sec,
+              fields: (sec.fields || []).filter(f => !f.is_custom && !f.isCustom)
+            }));
         } else {
-          merged.push({
-            key: sectionLabel.toLowerCase().replace(/\s+/g, "_"),
-            label: sectionLabel,
-            is_custom: true,
-            fields: cFields,
+          const standardFallback = getStandardDocTypeFallback(targetDocType);
+          if (standardFallback && standardFallback.length > 0) {
+            rawSections = standardFallback.map(sec => ({
+              ...sec,
+              fields: [...(sec.fields || [])]
+            }));
+          } else {
+            rawSections = Array.isArray(data?.sections) && data.sections.length > 0 ? data.sections : [];
+          }
+        }
+      } else if (Array.isArray(data?.sections) && data.sections.length > 0) {
+        // Saved customization exists or backend provided canonical sections:
+        const isItemMaster = normDoc(targetDocType) === 'itemmaster' || normDoc(targetDocType) === 'item' || normDoc(targetDocType) === 'items';
+        let usableSections = data.sections;
+        if (isEmployee && data.sections.length < 24) {
+          usableSections = STANDARD_EMPLOYEE_FALLBACK_SECTIONS;
+        } else if (isItemMaster && (data.sections.length <= 3 && (data.sections[0]?.key === 'main' || data.sections[0]?.key === 'details' || data.sections[0]?.key === 'items'))) {
+          const standardFallback = getStandardDocTypeFallback(targetDocType);
+          usableSections = (activeDefaultSections && activeDefaultSections.length > 3)
+            ? activeDefaultSections
+            : standardFallback;
+        }
+
+        // 1. Deep copy saved sections to preserve customized field order and section assignments
+        rawSections = usableSections.map(sec => ({
+          ...sec,
+          fields: [...(sec.fields || [])]
+        }));
+
+        // 2. Discover newly added fields from activeDefaultSections (live DOM) that do not yet exist in saved layout
+        if (!isEmployee && activeDefaultSections) {
+          const savedFieldnames = new Set();
+          rawSections.forEach(sec => {
+            (sec.fields || []).forEach(f => {
+              if (f && f.fieldname) savedFieldnames.add(toSnake(f.fieldname).toLowerCase());
+            });
           });
+
+          // Match each discovered section and append newly discovered fields to their designated section
+          activeDefaultSections.forEach(dSec => {
+            const missingFields = (dSec.fields || []).filter(
+              df => df && df.fieldname && !savedFieldnames.has(toSnake(df.fieldname).toLowerCase())
+            );
+
+            if (missingFields.length > 0) {
+              let targetSec = rawSections.find(s => isMatchingSection(s, dSec.key) || isMatchingSection(s, dSec.label));
+              if (!targetSec) {
+                targetSec = {
+                  _uid: dSec._uid || `sec_${dSec.key}_${rawSections.length}`,
+                  key: dSec.key,
+                  label: dSec.label,
+                  columns: dSec.columns || 2,
+                  hidden: false,
+                  read_only: false,
+                  mandatory: false,
+                  is_custom: false,
+                  fields: []
+                };
+                rawSections.push(targetSec);
+              }
+
+              missingFields.forEach(mf => {
+                targetSec.fields.push(mf);
+                savedFieldnames.add(toSnake(mf.fieldname).toLowerCase());
+              });
+            }
+          });
+        }
+
+        // Filter out phantom backend sections (e.g. artificial "Additional Information") that do not exist in the actual living form
+        if (!isEmployee && activeDefaultSections && activeDefaultSections.some(s => Array.isArray(s.fields) && s.fields.length > 0)) {
+          const filtered = rawSections.filter((sec) => {
+            if (sec.is_custom) return true;
+            return activeDefaultSections.some(
+              (dSec) => isMatchingSection(dSec, sec.key) || isMatchingSection(dSec, sec.label)
+            );
+          });
+          // CRITICAL SAFETY GUARD: Never allow the filter to wipe out canonical form sections!
+          // If the filter would result in 0 sections or destroy multiple standard sections down to a single stub,
+          // retain rawSections to ensure all sections remain available.
+          if (filtered.length >= Math.min(rawSections.length, 3)) {
+            rawSections = filtered;
+          }
+        }
+      } else if (!isEmployee && activeDefaultSections && activeDefaultSections.some(s => Array.isArray(s.fields) && s.fields.length > 0)) {
+        rawSections = activeDefaultSections.map(sec => ({
+          ...sec,
+          fields: [...(sec.fields || [])]
+        }));
+      } else {
+        const standardFallback = getStandardDocTypeFallback(targetDocType);
+        rawSections = (standardFallback && standardFallback.length > 0)
+          ? standardFallback.map(sec => ({ ...sec, fields: [...(sec.fields || [])] }))
+          : (Array.isArray(data?.sections) && data.sections.length > 0 ? data.sections : []);
+      }
+
+      if (isEmployee && (!rawSections || rawSections.length < 24)) {
+        rawSections = STANDARD_EMPLOYEE_FALLBACK_SECTIONS.map(sec => ({
+          ...sec,
+          fields: [...(sec.fields || [])]
+        }));
+      }
+
+      if (!rawSections || rawSections.length === 0) {
+        const standardFallback = getStandardDocTypeFallback(targetDocType);
+        if (standardFallback && standardFallback.length > 0) {
+          rawSections = standardFallback.map(sec => ({
+            ...sec,
+            fields: [...(sec.fields || [])]
+          }));
+        } else if (Array.isArray(effectiveDefaultSections) && effectiveDefaultSections.length > 0) {
+          rawSections = effectiveDefaultSections.map(sec => ({
+            ...sec,
+            fields: [...(sec.fields || [])]
+          }));
+        }
+      }
+
+      const defaultLabelsMap = new Map();
+      const defaultColumnsMap = new Map();
+      const defaultRequiredMap = new Map();
+      (activeDefaultSections || []).forEach(sec => {
+        (sec.fields || []).forEach(f => {
+          if (f && f.fieldname) {
+            const snk = toSnake(f.fieldname).toLowerCase();
+            if (f.label) defaultLabelsMap.set(snk, f.label);
+            if (f.custom_column) defaultColumnsMap.set(snk, f.custom_column);
+            if (f.required !== undefined) defaultRequiredMap.set(snk, Boolean(f.required));
+          }
+        });
+      });
+
+      let loadedSections = rawSections.map((sec, secIdx) => {
+        return {
+          _uid: sec._uid || (`sec_${sec.key || 'sec'}_${secIdx}_${Math.random().toString(36).substr(2, 9)}`),
+          key: sec.key || `section_${secIdx}`,
+          label: sec.label || "Section",
+          columns: sec.columns || 2,
+          emptyCols: sec.emptyCols,
+          hidden: Boolean(sec.hidden),
+          read_only: Boolean(sec.read_only),
+          mandatory: Boolean(sec.mandatory),
+          is_custom: Boolean(sec.is_custom),
+          fields: (sec.fields || [])
+            .filter((f) => {
+              if (!f || !f.fieldname) return false;
+              const isCust = Boolean(f.is_custom || f.isCustom);
+              if (isReset && isCust) return false;
+              if (isCust) {
+                const inBackend = Array.isArray(data.custom_fields) &&
+                  data.custom_fields.some(cf => toSnake(cf.fieldname).toLowerCase() === toSnake(f.fieldname).toLowerCase());
+                if (!inBackend) return false;
+              }
+              return true;
+            })
+            .map((f) => {
+            const snakeFieldname = toSnake(f.fieldname);
+            const isCustom = Boolean(f.is_custom || f.isCustom);
+            const isStandardReq = (isQuotation && STANDARD_QUOTATION_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isSalesOrder && STANDARD_SALES_ORDER_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isSalesInvoice && STANDARD_SALES_INVOICE_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isPurchaseOrder && STANDARD_PURCHASE_ORDER_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isPurchaseInvoice && STANDARD_PURCHASE_INVOICE_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isCompany && STANDARD_COMPANY_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isCostCenter && STANDARD_COST_CENTER_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isUser && STANDARD_USER_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isDeliveryNote && STANDARD_DELIVERY_NOTE_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isPurchaseReceipt && STANDARD_PURCHASE_RECEIPT_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isPaymentEntry && STANDARD_PAYMENT_ENTRY_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isSalesPerson && STANDARD_SALES_PERSON_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isTerritory && STANDARD_TERRITORY_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isMaterialRequest && STANDARD_MATERIAL_REQUEST_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isSupplierGroup && STANDARD_SUPPLIER_GROUP_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isItemGroup && STANDARD_ITEM_GROUP_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isWarehouse && STANDARD_WAREHOUSE_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isStockEntry && STANDARD_STOCK_ENTRY_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isStockReconciliation && STANDARD_STOCK_RECONCILIATION_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isUOM && STANDARD_UOM_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isPriceList && STANDARD_PRICE_LIST_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isAccount && STANDARD_ACCOUNT_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isJournalEntry && STANDARD_JOURNAL_ENTRY_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isProject && STANDARD_PROJECT_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isEmployee && STANDARD_EMPLOYEE_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isAddress && STANDARD_ADDRESS_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                  (isModeOfPayment && STANDARD_MODE_OF_PAYMENT_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                   (isCampaign && STANDARD_CAMPAIGN_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase()));
+            const fieldReq = f.required !== undefined 
+              ? Boolean(f.required) 
+              : (defaultRequiredMap.has(snakeFieldname.toLowerCase()) 
+                  ? Boolean(defaultRequiredMap.get(snakeFieldname.toLowerCase())) 
+                  : isStandardReq);
+            return {
+              fieldname: snakeFieldname,
+              label: f.is_label_customized ? f.label : (defaultLabelsMap.get(snakeFieldname.toLowerCase()) || f.label || f.fieldname),
+              is_label_customized: Boolean(f.is_label_customized),
+              fieldtype: f.fieldtype || "Data",
+              options: f.options || "",
+              required: fieldReq,
+              hidden: Boolean(f.hidden),
+              read_only: Boolean(f.read_only),
+              is_default: !isCustom,
+              is_custom: isCustom,
+              custom_column: f.custom_column || defaultColumnsMap.get(toSnake(f.fieldname).toLowerCase()) || null,
+              id: f.id
+            };
+          })
+        };
+      });
+
+      // Deduplicate loadedSections in case previously saved layout had duplicated sections
+      let dedupedSections = [];
+      loadedSections.forEach((sec) => {
+        const existing = dedupedSections.find(ex => isMatchingSection(ex, sec.key) || isMatchingSection(ex, sec.label));
+        if (existing) {
+          const existingFns = new Set((existing.fields || []).map(f => f.fieldname));
+          (sec.fields || []).forEach(f => {
+            if (f && f.fieldname && !existingFns.has(f.fieldname)) {
+              existing.fields.push(f);
+              existingFns.add(f.fieldname);
+            }
+          });
+        } else {
+          dedupedSections.push(sec);
         }
       });
 
-      setSections(merged);
+      // Absolute safety guard: If dedupedSections is empty, fallback to standard schema
+      if (dedupedSections.length === 0) {
+        const standardFallback = getStandardDocTypeFallback(targetDocType);
+        if (standardFallback && standardFallback.length > 0) {
+          dedupedSections = standardFallback.map((s, idx) => ({
+            ...s,
+            _uid: s._uid || `sec_${s.key || 'sec'}_${idx}`,
+            fields: [...(s.fields || [])]
+          }));
+        }
+      }
+
+      setSections(dedupedSections);
       setActiveSection(0);
-    } catch (e) {
-      console.error("Failed to load fields", e);
-      const fallback = activeDefaultSections || generateFallbackSections(doctype, []);
-      setSections(fallback.map((s) => ({ ...s, fields: [...s.fields] })));
+    } catch (err) {
+      console.warn(`[CustomizeFormModal] Could not resolve metadata for ${targetDocType}:`, err);
+      // Safe fallback if resolver API is unreachable
+      const normDoc = (d) => String(d || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (normDoc(targetDocType) === normDoc(currentDocTypeRef.current)) {
+        const hasValidDiscovered = (activeDocType === doctype && Array.isArray(effectiveDefaultSections) && effectiveDefaultSections.some(s => Array.isArray(s.fields) && s.fields.length > 0));
+        const standardFallback = getStandardDocTypeFallback(targetDocType);
+        const fallback = isEmployee
+          ? STANDARD_EMPLOYEE_FALLBACK_SECTIONS
+          : (hasValidDiscovered 
+            ? effectiveDefaultSections 
+            : (standardFallback && standardFallback.length > 0 ? standardFallback : []));
+
+        setSections(fallback.map((s, idx) => ({
+          ...s,
+          _uid: s._uid || (`sec_${s.key || 'sec'}_${idx}_${Math.random().toString(36).substr(2, 9)}`),
+          fields: [...(s.fields || [])]
+        })));
+        setActiveSection(0);
+      }
+    } finally {
+      const normDoc = (d) => String(d || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (normDoc(targetDocType) === normDoc(currentDocTypeRef.current)) {
+        setLoading(false);
+      }
     }
   };
 
@@ -2119,7 +4825,12 @@ export default function CustomizeFormModal({
         };
       });
 
-      // 1. Post to ERPNext / Frappe FormLayout API
+      if (!Array.isArray(layoutToSave) || layoutToSave.length === 0) {
+        showToast("✗ Cannot save empty layout", false);
+        return;
+      }
+
+      // 1. Post to ERPNext / Frappe FormLayout API (if available)
       try {
         await fetch(`${API_BASE_URL}/form-layouts`, {
           method: "POST",
@@ -2133,7 +4844,7 @@ export default function CustomizeFormModal({
           })
         });
       } catch (err) {
-        console.warn("Could not save to /form-layouts:", err);
+        // Silently continue if dedicated endpoint not implemented yet
       }
 
       // 2. Extract and sync PropertySetters for field-level overrides (label, hidden, required, read_only, custom_column)
@@ -2142,25 +4853,33 @@ export default function CustomizeFormModal({
         sections.forEach((sec) => {
           (sec.fields || []).forEach((f) => {
             const snk = toSnake(f.fieldname);
-            if (f.label) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property_name: "label", property_value: String(f.label) });
-            if (f.hidden !== undefined) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property_name: "hidden", property_value: f.hidden ? "1" : "0" });
-            if (f.required !== undefined) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property_name: "required", property_value: f.required ? "1" : "0" });
-            if (f.read_only !== undefined) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property_name: "read_only", property_value: f.read_only ? "1" : "0" });
-            if (f.custom_column !== undefined && f.custom_column !== null) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property_name: "custom_column", property_value: String(f.custom_column) });
+            if (f.is_label_customized && f.label) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property: "label", value: String(f.label) });
+            if (f.hidden !== undefined) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property: "hidden", value: f.hidden ? "1" : "0" });
+            if (f.required !== undefined) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property: "required", value: f.required ? "1" : "0" });
+            if (f.read_only !== undefined) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property: "read_only", value: f.read_only ? "1" : "0" });
+            if (f.custom_column !== undefined && f.custom_column !== null) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property: "custom_column", value: String(f.custom_column) });
           });
         });
 
         await Promise.all(
-          propertySettersToSave.map((ps) =>
-            fetch(`${API_BASE_URL}/property-setters`, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`
-              },
-              body: JSON.stringify(ps)
-            }).catch(() => {})
-          )
+          propertySettersToSave.map(async (ps) => {
+            try {
+              const psRes = await fetch(`${API_BASE_URL}/property-setters`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify(ps)
+              });
+              if (!psRes.ok) {
+                const errData = await psRes.json().catch(() => ({}));
+                console.warn(`Failed to sync property setter for ${ps.fieldname}.${ps.property}:`, errData);
+              }
+            } catch (err) {
+              console.warn(`Network error syncing property setter for ${ps.fieldname}:`, err);
+            }
+          })
         );
       } catch (err) {
         console.warn("Could not sync property-setters:", err);
@@ -2174,7 +4893,7 @@ export default function CustomizeFormModal({
       let existingRecord = null;
       if (checkRes.ok) {
         const data = await checkRes.json();
-        existingRecord = data.find((f) => f.fieldname === fieldnameKey || f.fieldname === `${activeDocType.toLowerCase()}_form_layout`);
+        existingRecord = (Array.isArray(data) ? data : (data?.data || [])).find((f) => f.fieldname === fieldnameKey || f.fieldname === `${activeDocType.toLowerCase()}_form_layout`);
       }
 
       const payload = {
@@ -2186,8 +4905,9 @@ export default function CustomizeFormModal({
         options: JSON.stringify(layoutToSave)
       };
 
+      let saveRes;
       if (existingRecord && existingRecord.id) {
-        await fetch(`${API_BASE_URL}/custom-fields/${existingRecord.id}`, {
+        saveRes = await fetch(`${API_BASE_URL}/custom-fields/${existingRecord.id}`, {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
@@ -2196,7 +4916,7 @@ export default function CustomizeFormModal({
           body: JSON.stringify(payload)
         });
       } else {
-        await fetch(`${API_BASE_URL}/custom-fields`, {
+        saveRes = await fetch(`${API_BASE_URL}/custom-fields`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -2206,11 +4926,17 @@ export default function CustomizeFormModal({
         });
       }
 
+      if (!saveRes.ok) {
+        const errData = await saveRes.json().catch(() => ({}));
+        throw new Error(errData.detail || "Failed to save form layout to database");
+      }
+
       showToast(`✓ ${activeDocType} layout saved successfully`);
       try {
         window.dispatchEvent(new CustomEvent("crm:layout_updated", { detail: { doctype: activeDocType } }));
       } catch (err) {}
       onSave?.();
+      onSaveSuccess?.();
     } catch (e) {
       console.error("Save failed", e);
       showToast("✗ Save failed", false);
@@ -2220,12 +4946,12 @@ export default function CustomizeFormModal({
   };
 
   const handleRestoreDefaults = async () => {
-    if (!window.confirm(`Are you sure you want to restore the default layout for ${doctype}? This will wipe your custom layout configurations (but keep your custom fields).`)) return;
+    const targetDoc = activeDocType || doctype;
+    if (!window.confirm(`Are you sure you want to restore the default layout and standard fields for ${targetDoc}? This will restore standard defaults and remove custom fields.`)) return;
 
     setSaving(true);
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-      const targetDoc = activeDocType || doctype;
       const variants = [
         `${targetDoc}_form_layout`,
         `${targetDoc.toLowerCase()}_form_layout`,
@@ -2264,6 +4990,31 @@ export default function CustomizeFormModal({
         console.warn("Could not clear property setters:", e);
       }
 
+      // 3. Clear all custom fields for this doctype (including Instagram, etc.)
+      try {
+        const cfRes = await fetch(`${API_BASE_URL}/custom-fields/${encodeURIComponent(targetDoc)}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (cfRes.ok) {
+          const cfData = await cfRes.json();
+          const customFieldList = Array.isArray(cfData) ? cfData : (cfData?.data || []);
+          await Promise.all(
+            customFieldList.map(cf => {
+              if (cf && cf.id) {
+                return fetch(`${API_BASE_URL}/custom-fields/${cf.id}`, {
+                  method: "DELETE",
+                  headers: { Authorization: `Bearer ${token}` }
+                }).catch(() => {});
+              }
+              return Promise.resolve();
+            })
+          );
+        }
+      } catch (e) {
+        console.warn("Could not clear custom fields:", e);
+      }
+
+      // 4. Delete legacy form layout custom field records
       for (const variant of variants) {
         try {
           const checkRes = await fetch(`${API_BASE_URL}/custom-fields/${encodeURIComponent(variant)}`, {
@@ -2273,11 +5024,11 @@ export default function CustomizeFormModal({
             const data = await checkRes.json();
             const records = Array.isArray(data) ? data : (data?.data || []);
             for (const r of records) {
-              if (r && r.id && (r.fieldname?.includes("form_layout") || r.doctype?.includes("form_layout"))) {
+              if (r && r.id) {
                 await fetch(`${API_BASE_URL}/custom-fields/${r.id}`, {
                   method: "DELETE",
                   headers: { Authorization: `Bearer ${token}` }
-                });
+                }).catch(() => {});
               }
             }
           }
@@ -2285,8 +5036,12 @@ export default function CustomizeFormModal({
           console.warn("Could not delete variant", variant, e);
         }
       }
-      showToast("✓ Default layout restored");
-      loadSections();
+
+      showToast("✓ Default layout and fields restored");
+      try {
+        window.dispatchEvent(new CustomEvent("crm:layout_updated", { detail: { doctype: targetDoc } }));
+      } catch (err) {}
+      await loadSections(true);
       if (onSave) onSave();
     } catch (e) {
       console.error("Restore failed", e);
@@ -2374,7 +5129,11 @@ export default function CustomizeFormModal({
       const next = [...prev];
       const sec = { ...next[secIdx] };
       const fields = [...sec.fields];
-      const targetField = { ...fields[fieldIdx], [prop]: value };
+      const targetField = {
+        ...fields[fieldIdx],
+        [prop]: value,
+        ...(prop === "label" ? { is_label_customized: true } : {})
+      };
 
       // If updating label on a custom field, also synchronize its fieldname if unique
       if (prop === "label" && targetField.is_custom) {
@@ -2414,11 +5173,7 @@ export default function CustomizeFormModal({
     setSections((prev) =>
       prev.map((s, i) => {
         if (i !== secIdx) return s;
-        const updated = { ...s, label: newLabel };
-        if (s.is_custom && newLabel.trim()) {
-          updated.key = newLabel.toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^_+|_+$/g, '') || s.key;
-        }
-        return updated;
+        return { ...s, label: newLabel };
       })
     );
   };
@@ -2439,11 +5194,18 @@ export default function CustomizeFormModal({
 
   const handleAddSection = () => {
     if (!newSectionLabel.trim()) return;
-    const cleanKey = newSectionLabel.toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^_+|_+$/g, '') || `custom_${Date.now()}`;
+    const baseKey = newSectionLabel.toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^_+|_+$/g, '') || `section_${Date.now()}`;
+    const cleanKey = baseKey.startsWith('custom_') ? baseKey : `custom_${baseKey}`;
     const newSec = {
+      _uid: `sec_${cleanKey}_${Date.now()}`,
       key: cleanKey,
       label: newSectionLabel.trim(),
       fields: [],
+      columns: 2,
+      emptyCols: 0,
+      hidden: false,
+      read_only: false,
+      mandatory: false,
       is_custom: true,
     };
     setSections((prev) => [...prev, newSec]);
@@ -2455,9 +5217,15 @@ export default function CustomizeFormModal({
 
   const handleAddSectionBelow = (secIdx) => {
     const newSec = {
+      _uid: `sec_custom_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       key: `custom_section_${Date.now()}`,
       label: "New Section",
       fields: [],
+      columns: 2,
+      emptyCols: 0,
+      hidden: false,
+      read_only: false,
+      mandatory: false,
       is_custom: true,
     };
     setSections((prev) => {
@@ -2523,11 +5291,7 @@ export default function CustomizeFormModal({
     setSections((prev) =>
       prev.map((s, i) => {
         if (i !== activeSection) return s;
-        const updated = { ...s, [prop]: value };
-        if (prop === 'label' && s.is_custom && typeof value === 'string' && value.trim()) {
-          updated.key = value.toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^_+|_+$/g, '') || s.key;
-        }
-        return updated;
+        return { ...s, [prop]: value };
       })
     );
   };
@@ -2657,7 +5421,7 @@ export default function CustomizeFormModal({
     ? { ...sections[selectedField.secIdx].fields[selectedField.fieldIdx], secIdx: selectedField.secIdx, fieldIdx: selectedField.fieldIdx }
     : null;
 
-  return (
+  const modalContent = (
     <>
       <style>{css}</style>
 
@@ -2867,7 +5631,7 @@ export default function CustomizeFormModal({
 
                     return (
                       <div
-                        key={sec.key || i}
+                        key={sec._uid || sec.key || i}
                         className={`cfm-section-nav-card ${i === activeSection ? "active" : ""} ${isSecDragging ? "is-dragging" : ""} ${isSecOver ? "is-drag-over" : ""}`}
                         draggable={true}
                         onDragStart={(e) => handleSectionDragStart(i, e)}
@@ -3036,7 +5800,18 @@ export default function CustomizeFormModal({
 
             {/* ── 3. Center Main Form Field Builder ── */}
             <div className="cfm-main-builder">
-              {sections.map((sec, secIdx) => {
+              {loading ? (
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "350px", color: "var(--cfm-text-muted)", gap: "10px" }}>
+                  <Loader2 size={24} style={{ animation: "cfm-spin 1s linear infinite" }} />
+                  <span style={{ fontSize: "13px" }}>Loading {activeDocType} fields…</span>
+                </div>
+              ) : sections.length === 0 ? (
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "350px", color: "var(--cfm-text-muted)", gap: "10px" }}>
+                  <FileText size={28} />
+                  <span style={{ fontSize: "13px" }}>No fields available for {activeDocType}.</span>
+                </div>
+              ) : (
+                sections.map((sec, secIdx) => {
                 const normalFields = [];
                 const customColumns = {};
                 (sec.fields || []).forEach((f, flatIdx) => {
@@ -3055,7 +5830,7 @@ export default function CustomizeFormModal({
 
                 return (
                   <div
-                    key={sec.key || secIdx}
+                    key={sec._uid || sec.key || secIdx}
                     id={`section-${secIdx}`}
                     className={`cfm-section-wrapper ${isSecActive ? "active-section-box" : ""} ${isSecDragging ? "is-dragging" : ""} ${isSecOver ? "is-drag-over" : ""}`}
                     onClick={() => {
@@ -3178,6 +5953,23 @@ export default function CustomizeFormModal({
                               <Columns size={13} /> Remove column
                             </button>
 
+                            <button
+                              type="button"
+                              className="cfm-menu-action-item"
+                              disabled={secIdx === 0}
+                              onClick={() => { setShowSectionMenu(null); handleMoveSection(secIdx, -1); }}
+                            >
+                              <ArrowUp size={13} /> Move Up
+                            </button>
+                            <button
+                              type="button"
+                              className="cfm-menu-action-item"
+                              disabled={secIdx === sections.length - 1}
+                              onClick={() => { setShowSectionMenu(null); handleMoveSection(secIdx, 1); }}
+                            >
+                              <ArrowDown size={13} /> Move Down
+                            </button>
+
                             <div className="cfm-menu-group-label" style={{ marginTop: 4 }}>PROPERTIES</div>
                             <button
                               type="button"
@@ -3232,7 +6024,7 @@ export default function CustomizeFormModal({
                         }
                         if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
                           // Standard/unassigned field: keep preserved in original 2-column distribution
-                          cIdx = flatIdx % Math.min(2, numCols);
+                          cIdx = flatIdx % numCols;
                         }
                         columnBuckets[cIdx].push({ field, flatIdx });
                       });
@@ -3543,7 +6335,7 @@ export default function CustomizeFormModal({
                     )}
                   </div>
                 );
-              })}
+              }))}
             </div>
 
             {/* ── 4. Right Properties Inspector (~320px) ── */}
@@ -3857,4 +6649,9 @@ export default function CustomizeFormModal({
       )}
     </>
   );
+
+  if (typeof document !== "undefined") {
+    return createPortal(modalContent, document.body);
+  }
+  return modalContent;
 }

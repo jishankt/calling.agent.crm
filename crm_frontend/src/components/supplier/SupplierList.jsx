@@ -8,7 +8,6 @@ import {
 } from 'lucide-react';
 import "./SupplierList.css";
 import CustomizeFormModal from '../CustomizeFormModal';
-import { SUPPLIER_DEFAULT_SECTIONS } from './SupplierDefaults';
 
 /**
  * FilterDropdown component matching the exact Pick List pattern
@@ -726,7 +725,7 @@ export default function SupplierList() {
           isOpen={showCustomizeModal}
           onClose={() => setShowCustomizeModal(false)}
           doctype="Supplier"
-          defaultSections={SUPPLIER_DEFAULT_SECTIONS}
+          defaultSections={null}
           onSave={() => {}}
         />
 

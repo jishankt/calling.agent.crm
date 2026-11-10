@@ -1,6 +1,6 @@
-﻿import "../../styles/clp-theme.css";
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
@@ -9,18 +9,145 @@ import {
   Plus,
   Trash2,
   Calendar,
+  MoreVertical,
+  Settings
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 export default function CampaignModal({ isOpen = true, onClose, close, onSubmit, onSuccess }) {
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [status, setStatus] = useState("Active");
   const [description, setDescription] = useState("");
+  const [customFields, setCustomFields] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [schedules, setSchedules] = useState([]);
+
+  // Customization
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState(null);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef(null);
+
+  const campaignCustom = useDocTypeCustomization("Campaign", {
+    entityType: "Campaign",
+    form: {
+      campaign_name: name,
+      status: status,
+      description: description,
+      custom_fields: customFields
+    },
+    setForm: (updater) => {
+      if (typeof updater === 'function') {
+        const next = updater({
+          campaign_name: name,
+          status: status,
+          description: description,
+          custom_fields: customFields
+        });
+        if (next.campaign_name !== undefined) setName(next.campaign_name);
+        if (next.status !== undefined) setStatus(next.status);
+        if (next.description !== undefined) setDescription(next.description);
+        if (next.custom_fields !== undefined) setCustomFields(next.custom_fields);
+      }
+    },
+    custom_fields: customFields,
+    onCustomFieldsChange: (nextCustom) => {
+      setCustomFields(prev => typeof nextCustom === 'function' ? nextCustom(prev || {}) : nextCustom);
+    }
+  });
+
+  useEffect(() => {
+    const handleMenuClickOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleMenuClickOutside);
+    return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+  }, []);
+
+  const handleOpenCustomize = () => {
+    try {
+      const formEl = document.querySelector(".clp-form-column") || document.querySelector(".clp-page") || document.querySelector("form");
+      if (formEl) {
+        const layout = discoverFormLayoutFromDOM(formEl, "Campaign");
+        const sections = Array.isArray(layout) ? layout : (layout?.sections || []);
+        if (sections.length) {
+          setDiscoveredSections(sections);
+        }
+      }
+    } catch (e) {
+      console.warn("DOM layout discovery failed:", e);
+    }
+    setShowCustomizeModal(true);
+  };
+
+  const handleCustomFieldChange = (fieldname, value) => {
+    setCustomFields(prev => ({
+      ...(prev || {}),
+      [fieldname]: value
+    }));
+  };
+
+  const renderCustomFieldsForSection = (sectionKey) => {
+    const fields = campaignCustom?.getSectionCustomFields?.(sectionKey) || [];
+    if (!fields.length) return null;
+    return fields.map(cf => (
+      <div key={cf.fieldname} className="clp-form-group" data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
+        <label className={`clp-label ${cf.required ? 'clp-label-required' : ''}`}>
+          {cf.label || cf.fieldname} {cf.required && <span className="clp-required-star">*</span>}
+        </label>
+        <DynamicCustomField
+          field={cf}
+          value={customFields?.[cf.fieldname]}
+          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+          disabled={Boolean(cf.read_only)}
+        />
+      </div>
+    ));
+  };
+
+  const renderCustomSection = (sec) => {
+    if (!sec || sec.hidden) return null;
+    const customFieldsList = (sec.fields || []).filter(f => f.is_custom || f.isCustom);
+    if (customFieldsList.length === 0) return null;
+
+    return (
+      <div key={sec.key || sec._uid} className="clp-section-card" data-section={sec.key || sec._uid} data-custom-section="true">
+        <div className="clp-section-header">
+          <div className="clp-section-header-left">
+            <div className="clp-section-title-wrap">
+              <h3 className="clp-section-title">{sec.label || 'Custom Section'}</h3>
+            </div>
+          </div>
+        </div>
+        <div className="clp-section-body">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px", width: "100%" }}>
+            {customFieldsList.map((cf) => (
+              <div key={cf.fieldname} className="clp-form-group" data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
+                <label className={`clp-label ${cf.required ? 'clp-label-required' : ''}`}>
+                  {cf.label || cf.fieldname} {cf.required && <span className="clp-required-star">*</span>}
+                </label>
+                <DynamicCustomField
+                  field={cf}
+                  value={customFields?.[cf.fieldname]}
+                  onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                  disabled={Boolean(cf.read_only)}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const handleClose = () => {
     if (onClose) {
@@ -57,8 +184,14 @@ export default function CampaignModal({ isOpen = true, onClose, close, onSubmit,
 
   const handleSave = async (e) => {
     if (e) e.preventDefault();
-    if (!name.trim()) {
-      setError("Campaign name is required.");
+    if (campaignCustom?.isFieldRequired?.("campaign_name", true) && !name.trim()) {
+      setError(`${campaignCustom?.getFieldLabel?.("campaign_name", "Campaign Name")} is required.`);
+      return;
+    }
+
+    const missingCustom = campaignCustom?.validateRequiredCustomFields?.(customFields);
+    if (missingCustom && missingCustom.length > 0) {
+      setError(`Please fill in required fields: ${missingCustom.join(", ")}`);
       return;
     }
 
@@ -72,6 +205,7 @@ export default function CampaignModal({ isOpen = true, onClose, close, onSubmit,
         campaign_name: name.trim(),
         description: description.trim(),
         status: status,
+        custom_fields: customFields || {},
         schedules: schedules.map((s) => ({
           email_template: s.email_template,
           send_after_days: Number(s.send_after_days) || 0,
@@ -496,7 +630,60 @@ export default function CampaignModal({ isOpen = true, onClose, close, onSubmit,
               </div>
             </div>
 
-            <div className="clp-header-actions">
+            <div className="clp-header-actions" style={{ position: "relative" }} ref={moreMenuRef}>
+              <button
+                type="button"
+                className="clp-btn clp-btn-ghost"
+                style={{ padding: "8px", display: "flex", alignItems: "center", justifyContent: "center" }}
+                onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                title="More Options"
+              >
+                <MoreVertical size={16} />
+              </button>
+              {isMoreMenuOpen && (
+                <div
+                  style={{
+                    position: "absolute",
+                    right: 0,
+                    top: "100%",
+                    marginTop: "4px",
+                    background: "var(--clp-card-bg, #151d27)",
+                    border: "1px solid var(--clp-border, #293646)",
+                    borderRadius: "8px",
+                    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.25)",
+                    zIndex: 100,
+                    minWidth: "160px",
+                    padding: "4px"
+                  }}
+                >
+                  <button
+                    type="button"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "none",
+                      background: "none",
+                      color: "var(--clp-text-primary, #f1f5f9)",
+                      fontSize: "13px",
+                      borderRadius: "6px",
+                      cursor: "pointer",
+                      textAlign: "left"
+                    }}
+                    onClick={() => {
+                      setIsMoreMenuOpen(false);
+                      handleOpenCustomize();
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = "var(--clp-card-hover, #1e293b)"}
+                    onMouseLeave={e => e.currentTarget.style.background = "none"}
+                  >
+                    <Settings size={14} />
+                    <span>Customize Form</span>
+                  </button>
+                </div>
+              )}
               <button
                 type="button"
                 className="clp-btn clp-btn-ghost"
@@ -561,163 +748,204 @@ export default function CampaignModal({ isOpen = true, onClose, close, onSubmit,
                   )}
 
                   {/* Section 01: Basic Information */}
-                  <div className="clp-section-card">
-                    <div className="clp-section-header">
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">01</div>
-                        <div className="clp-section-title-wrap">
-                          <h3 className="clp-section-title">
-                            Basic Information
-                          </h3>
-                          <p className="clp-section-desc">
-                            Campaign title, operational status, and descriptive notes
-                          </p>
+                  {!campaignCustom?.isSectionHidden?.("basic_information") && (
+                    <div className="clp-section-card" data-section="basic_information">
+                      <div className="clp-section-header">
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">01</div>
+                          <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">
+                              {campaignCustom?.getSectionLabel?.("basic_information", "Basic Information")}
+                            </h3>
+                            <p className="clp-section-desc">
+                              Campaign title, operational status, and descriptive notes
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="clp-section-body">
+                        <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "16px" }}>
+                          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px", width: "100%" }}>
+                            {!campaignCustom?.isFieldHidden?.("campaign_name") && (
+                              <div className="clp-form-group" data-fieldname="campaign_name" data-original-label="Campaign Name">
+                                <label className="clp-label">
+                                  {campaignCustom?.getFieldLabel?.("campaign_name", "Campaign Name")} {campaignCustom?.isFieldRequired?.("campaign_name", true) && <span className="clp-required-star">*</span>}
+                                </label>
+                                <input
+                                  type="text"
+                                  className="clp-input"
+                                  value={name}
+                                  onChange={(e) => setName(e.target.value)}
+                                  placeholder="e.g., Summer Outreach 2026, Q3 Product Launch"
+                                  autoFocus
+                                  disabled={campaignCustom?.isFieldReadOnly?.("campaign_name", false)}
+                                  required={campaignCustom?.isFieldRequired?.("campaign_name", true)}
+                                />
+                                <span className="camp-hint-subtle">
+                                  Official title used for lead attribution and campaign tracking.
+                                </span>
+                              </div>
+                            )}
+
+                            {!campaignCustom?.isFieldHidden?.("status") && (
+                              <div className="clp-form-group" data-fieldname="status" data-original-label="Status">
+                                <label className="clp-label">
+                                  {campaignCustom?.getFieldLabel?.("status", "Status")} {campaignCustom?.isFieldRequired?.("status", false) && <span className="clp-required-star">*</span>}
+                                </label>
+                                <select
+                                  className="clp-input"
+                                  value={status}
+                                  onChange={(e) => setStatus(e.target.value)}
+                                  disabled={campaignCustom?.isFieldReadOnly?.("status", false)}
+                                >
+                                  <option value="Active">Active</option>
+                                  <option value="Inactive">Inactive</option>
+                                  <option value="Completed">Completed</option>
+                                </select>
+                                <span className="camp-hint-subtle">
+                                  Current operational lifecycle state of the campaign.
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          {!campaignCustom?.isFieldHidden?.("description") && (
+                            <div className="clp-form-group" data-fieldname="description" data-original-label="Description">
+                              <label className="clp-label">
+                                {campaignCustom?.getFieldLabel?.("description", "Description")} {campaignCustom?.isFieldRequired?.("description", false) ? <span className="clp-required-star">*</span> : <span style={{ color: "#64748b", fontWeight: 400, textTransform: "none" }}>(Optional)</span>}
+                              </label>
+                              <textarea
+                                className="clp-input"
+                                style={{ minHeight: "80px", padding: "10px 12px", resize: "vertical", height: "auto" }}
+                                value={description}
+                                onChange={(e) => setDescription(e.target.value)}
+                                placeholder="Add strategic notes, campaign objectives, or target audience details..."
+                                rows={3}
+                                disabled={campaignCustom?.isFieldReadOnly?.("description", false)}
+                              />
+                            </div>
+                          )}
+
+                          {/* Custom fields in Basic Information */}
+                          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px", width: "100%" }}>
+                            {renderCustomFieldsForSection("basic_information")}
+                          </div>
                         </div>
                       </div>
                     </div>
-
-                    <div className="clp-section-body">
-                      <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "16px" }}>
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px", width: "100%" }}>
-                          <div className="clp-form-group">
-                            <label className="clp-label">
-                              Campaign Name <span className="clp-required-star">*</span>
-                            </label>
-                            <input
-                              type="text"
-                              className="clp-input"
-                              value={name}
-                              onChange={(e) => setName(e.target.value)}
-                              placeholder="e.g., Summer Outreach 2026, Q3 Product Launch"
-                              autoFocus
-                              required
-                            />
-                            <span className="camp-hint-subtle">
-                              Official title used for lead attribution and campaign tracking.
-                            </span>
-                          </div>
-
-                          <div className="clp-form-group">
-                            <label className="clp-label">Status</label>
-                            <select
-                              className="clp-input"
-                              value={status}
-                              onChange={(e) => setStatus(e.target.value)}
-                            >
-                              <option value="Active">Active</option>
-                              <option value="Inactive">Inactive</option>
-                              <option value="Completed">Completed</option>
-                            </select>
-                            <span className="camp-hint-subtle">
-                              Current operational lifecycle state of the campaign.
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="clp-form-group">
-                          <label className="clp-label">
-                            Description <span style={{ color: "#64748b", fontWeight: 400, textTransform: "none" }}>(Optional)</span>
-                          </label>
-                          <textarea
-                            className="clp-input"
-                            style={{ minHeight: "80px", padding: "10px 12px", resize: "vertical", height: "auto" }}
-                            value={description}
-                            onChange={(e) => setDescription(e.target.value)}
-                            placeholder="Add strategic notes, campaign objectives, or target audience details..."
-                            rows={3}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                  )}
 
                   {/* Section 02: Campaign Schedules */}
-                  <div className="clp-section-card">
-                    <div className="clp-section-header">
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">02</div>
-                        <div className="clp-section-title-wrap">
-                          <h3 className="clp-section-title">
-                            Campaign Schedules
-                          </h3>
-                          <p className="clp-section-desc">
-                            Automated outreach stages, email templates, and delay intervals
-                          </p>
+                  {!campaignCustom?.isSectionHidden?.("campaign_schedules") && (
+                    <div className="clp-section-card" data-section="campaign_schedules">
+                      <div className="clp-section-header">
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">02</div>
+                          <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">
+                              {campaignCustom?.getSectionLabel?.("campaign_schedules", "Campaign Schedules")}
+                            </h3>
+                            <p className="clp-section-desc">
+                              Automated outreach stages, email templates, and delay intervals
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="clp-section-body">
+                        <div style={{ width: "100%", overflowX: "auto" }}>
+                          <table className="camp-stages-table">
+                            <thead>
+                              <tr>
+                                <th style={{ width: "50px" }}>No.</th>
+                                <th>Email Template</th>
+                                <th style={{ width: "180px" }}>Wait (Days)</th>
+                                <th style={{ width: "50px", textAlign: "center" }}>Action</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {schedules.length === 0 ? (
+                                <tr>
+                                  <td colSpan={4} className="camp-empty-state">
+                                    No outreach stages added yet. Click below to add the first sequence stage.
+                                  </td>
+                                </tr>
+                              ) : (
+                                schedules.map((row, idx) => (
+                                  <tr key={row.id}>
+                                    <td style={{ fontWeight: "700", color: "#64748b" }}>#{idx + 1}</td>
+                                    <td>
+                                      <input
+                                        type="text"
+                                        className="clp-input"
+                                        placeholder="Template name or ID (e.g., Intro Sequence, Followup 1)..."
+                                        value={row.email_template}
+                                        onChange={(e) => updateRow(row.id, "email_template", e.target.value)}
+                                      />
+                                    </td>
+                                    <td>
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        className="clp-input"
+                                        placeholder="Days (e.g., 3)"
+                                        value={row.send_after_days}
+                                        onChange={(e) => updateRow(row.id, "send_after_days", e.target.value)}
+                                      />
+                                    </td>
+                                    <td style={{ textAlign: "center" }}>
+                                      <button
+                                        type="button"
+                                        className="camp-del-btn"
+                                        onClick={() => deleteRow(row.id)}
+                                        title="Remove Stage"
+                                      >
+                                        <Trash2 size={15} />
+                                      </button>
+                                    </td>
+                                  </tr>
+                                ))
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+
+                        <button
+                          type="button"
+                          className="camp-add-stage-btn"
+                          onClick={addRow}
+                        >
+                          <Plus size={14} /> Add Stage
+                        </button>
+
+                        {/* Custom fields in Campaign Schedules */}
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px", width: "100%", marginTop: "16px" }}>
+                          {renderCustomFieldsForSection("campaign_schedules")}
                         </div>
                       </div>
                     </div>
+                  )}
 
-                    <div className="clp-section-body">
-                      <div style={{ width: "100%", overflowX: "auto" }}>
-                        <table className="camp-stages-table">
-                          <thead>
-                            <tr>
-                              <th style={{ width: "50px" }}>No.</th>
-                              <th>Email Template</th>
-                              <th style={{ width: "180px" }}>Wait (Days)</th>
-                              <th style={{ width: "50px", textAlign: "center" }}>Action</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {schedules.length === 0 ? (
-                              <tr>
-                                <td colSpan={4} className="camp-empty-state">
-                                  No outreach stages added yet. Click below to add the first sequence stage.
-                                </td>
-                              </tr>
-                            ) : (
-                              schedules.map((row, idx) => (
-                                <tr key={row.id}>
-                                  <td style={{ fontWeight: "700", color: "#64748b" }}>#{idx + 1}</td>
-                                  <td>
-                                    <input
-                                      type="text"
-                                      className="clp-input"
-                                      placeholder="Template name or ID (e.g., Intro Sequence, Followup 1)..."
-                                      value={row.email_template}
-                                      onChange={(e) => updateRow(row.id, "email_template", e.target.value)}
-                                    />
-                                  </td>
-                                  <td>
-                                    <input
-                                      type="number"
-                                      min="0"
-                                      className="clp-input"
-                                      placeholder="Days (e.g., 3)"
-                                      value={row.send_after_days}
-                                      onChange={(e) => updateRow(row.id, "send_after_days", e.target.value)}
-                                    />
-                                  </td>
-                                  <td style={{ textAlign: "center" }}>
-                                    <button
-                                      type="button"
-                                      className="camp-del-btn"
-                                      onClick={() => deleteRow(row.id)}
-                                      title="Remove Stage"
-                                    >
-                                      <Trash2 size={15} />
-                                    </button>
-                                  </td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      <button
-                        type="button"
-                        className="camp-add-stage-btn"
-                        onClick={addRow}
-                      >
-                        <Plus size={14} /> Add Stage
-                      </button>
-                    </div>
-                  </div>
+                  {/* Custom Sections */}
+                  {campaignCustom?.customSections?.map((sec) => renderCustomSection(sec))}
                 </div>
               </div>
             </div>
           </div>
+
+          {/* Customize Form Modal */}
+          {showCustomizeModal && (
+            <CustomizeFormModal
+              isOpen={showCustomizeModal}
+              onClose={() => setShowCustomizeModal(false)}
+              doctype="Campaign"
+              defaultSections={discoveredSections}
+              onSaveSuccess={() => {
+                campaignCustom?.refetchCustomizations?.();
+              }}
+            />
+          )}
         </div>
       </div>
     </>,

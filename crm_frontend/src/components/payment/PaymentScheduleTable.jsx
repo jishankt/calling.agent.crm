@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useCustomFormLayout } from '../../hooks/useCustomFormLayout';
+import { useDocTypeCustomization } from '../../hooks/useDocTypeCustomization';
 
 export default function PaymentScheduleTable({
   payment_schedule,
@@ -10,7 +10,7 @@ export default function PaymentScheduleTable({
   isHidden = false
 }) {
   const navigate = useNavigate();
-  const { getFieldProperty } = useCustomFormLayout("Payment Schedule");
+  const { getFieldProperty } = useDocTypeCustomization("Payment Schedule");
 
   if (isHidden) {
     return null;

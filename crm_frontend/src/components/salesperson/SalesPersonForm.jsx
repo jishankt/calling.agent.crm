@@ -6,12 +6,18 @@ import axios from "axios";
 import { API_BASE_URL } from "../../config";
 import ItemGroupCreate from "../item/ItemGroupCreate";
 import SearchableSelect from "../common/SearchableSelect";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import {
     CheckCircle2,
     AlertCircle,
     Plus,
     Trash2,
-    Layers
+    Layers,
+    Settings,
+    MoreVertical
 } from "lucide-react";
 
 let pageLoadDetected = false;
@@ -47,8 +53,52 @@ const SalesPersonForm = () => {
             targets: [],
             monthly_targets: [],
             quarterly_targets: [],
+            custom_fields: {},
         };
     });
+
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState(null);
+    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+
+    const salesPersonCustom = useDocTypeCustomization("Sales Person", {
+        form: formData,
+        setForm: setFormData,
+        custom_fields: formData.custom_fields,
+    });
+
+    const handleOpenCustomize = () => {
+        const formEl = document.getElementById("sales-person-form");
+        if (formEl) {
+            const discovered = discoverFormLayoutFromDOM(formEl);
+            setDiscoveredSections(discovered);
+        }
+        setShowCustomizeModal(true);
+    };
+
+    const handleCustomFieldChange = (fieldname, value) => {
+        setFormData(prev => ({
+            ...prev,
+            custom_fields: {
+                ...(prev.custom_fields || {}),
+                [fieldname]: value
+            }
+        }));
+    };
+
+    const renderCustomFieldsForSection = (sectionKey) => {
+        const fields = salesPersonCustom?.getSectionCustomFields(sectionKey) || [];
+        return fields.map((cf) => (
+            <div key={cf.fieldname} className="clp-form-group" data-fieldname={cf.fieldname}>
+                <DynamicCustomField
+                    field={cf}
+                    value={formData.custom_fields?.[cf.fieldname]}
+                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                    disabled={cf.read_only}
+                />
+            </div>
+        ));
+    };
 
     useEffect(() => {
         sessionStorage.setItem("salesPersonCreateFormState", JSON.stringify(formData));
@@ -356,6 +406,53 @@ const SalesPersonForm = () => {
                             Cancel
                         </button>
 
+                        <div style={{ position: "relative" }}>
+                            <button
+                                type="button"
+                                className="clp-btn clp-btn-ghost"
+                                style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "6px 8px" }}
+                                onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
+                                title="More Actions"
+                            >
+                                <MoreVertical size={16} />
+                            </button>
+                            {isMoreMenuOpen && (
+                                <div
+                                    style={{
+                                        position: "absolute",
+                                        top: "100%",
+                                        right: 0,
+                                        marginTop: "4px",
+                                        background: "#ffffff",
+                                        border: "1px solid #e2e8f0",
+                                        borderRadius: "8px",
+                                        boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+                                        zIndex: 50,
+                                        minWidth: "160px",
+                                        padding: "4px"
+                                    }}
+                                >
+                                    <div
+                                        onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
+                                        style={{
+                                            padding: "8px 12px",
+                                            fontSize: "13px",
+                                            cursor: "pointer",
+                                            borderRadius: "6px",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "8px",
+                                            color: "#1e293b"
+                                        }}
+                                        onMouseEnter={e => e.currentTarget.style.background = "#f8fafc"}
+                                        onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                                    >
+                                        <Settings size={14} /> Customize Form
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
                         <button
                             type="button"
                             className="primary-btn-3d clp-save-btn-compact"
@@ -456,6 +553,7 @@ const SalesPersonForm = () => {
                                 )}
 
                                 <form
+                                    id="sales-person-form"
                                     className="clp-form-cards-wrapper"
                                     onSubmit={handleSubmit}
                                     style={{
@@ -466,213 +564,262 @@ const SalesPersonForm = () => {
                                     }}
                                 >
                                     {/* ── SECTION 01: NAME & EMPLOYEE DETAILS ── */}
-                                    <div className="clp-section-card">
-                                        <div className="clp-section-header">
-                                            <div className="clp-section-header-left">
-                                                <div className="clp-section-number-badge">01</div>
-                                                <div className="clp-section-title-wrap">
-                                                    <h3 className="clp-section-title">
-                                                        {getDoctypeAlias("Sales Person")} Details
-                                                    </h3>
-                                                    <p className="clp-section-desc">
-                                                        Define sales person identification, associated employee, organizational hierarchy, and cost centre
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="clp-section-body">
-                                            <div className="clp-grid-2">
-                                                {/* Sales Person Name */}
-                                                <div className="clp-form-group">
-                                                    <label className="clp-label">
-                                                        Sales Person Name <span className="clp-required-star">*</span>
-                                                    </label>
-                                                    <input
-                                                        type="text"
-                                                        className="clp-input"
-                                                        name="sales_person_name"
-                                                        value={formData.sales_person_name}
-                                                        onChange={handleChange}
-                                                        placeholder="e.g. John Doe, East Coast Lead"
-                                                        required
-                                                    />
-                                                </div>
-
-                                                {/* Employee */}
-                                                <div className="clp-form-group">
-                                                    <label className="clp-label">Employee</label>
-                                                    <SearchableSelect
-                                                        className="clp-input"
-                                                        value={formData.employee_id || ""}
-                                                        onChange={(val) =>
-                                                            handleChange({
-                                                                target: { name: "employee_id", value: val },
-                                                            })
-                                                        }
-                                                        options={employees.map((e) => ({
-                                                            value: e.id || e.employee_id,
-                                                            label:
-                                                                e.employee_name ||
-                                                                (e.first_name
-                                                                    ? `${e.first_name || ""} ${e.last_name || ""}`.trim()
-                                                                    : e.name || e.id || e.employee_id),
-                                                        }))}
-                                                        placeholder="Select Employee"
-                                                        onCreateNew={() =>
-                                                            navigate("/employee-create", {
-                                                                state: { returnUrl: location.pathname },
-                                                            })
-                                                        }
-                                                        createNewText={`+ Create New ${getDoctypeAlias("Employee")}`}
-                                                    />
-                                                </div>
-
-                                                {/* Parent Sales Person */}
-                                                <div className="clp-form-group">
-                                                    <label className="clp-label">Parent Sales Person</label>
-                                                    <SearchableSelect
-                                                        className="clp-input"
-                                                        value={formData.parent_sales_person_name || ""}
-                                                        onChange={(val) =>
-                                                            handleChange({
-                                                                target: { name: "parent_sales_person_name", value: val },
-                                                            })
-                                                        }
-                                                        options={salesPersons
-                                                            .filter((sp) => sp.is_group)
-                                                            .map((sp) => ({
-                                                                value: sp.sales_person_name,
-                                                                label: sp.sales_person_name,
-                                                            }))}
-                                                        placeholder="Select Parent Sales Person"
-                                                        onCreateNew={() =>
-                                                            navigate("/salesperson/new", {
-                                                                state: { returnUrl: location.pathname },
-                                                            })
-                                                        }
-                                                        createNewText={`+ Create New ${getDoctypeAlias("Sales Person")}`}
-                                                    />
-                                                </div>
-
-                                                {/* Cost Centre */}
-                                                <div className="clp-form-group">
-                                                    <label className="clp-label">Cost Centre</label>
-                                                    <SearchableSelect
-                                                        className="clp-input"
-                                                        value={formData.cost_centre || ""}
-                                                        onChange={(val) =>
-                                                            handleChange({
-                                                                target: { name: "cost_centre", value: val },
-                                                            })
-                                                        }
-                                                        options={costCenters.map((cc) => ({
-                                                            value: cc.cost_center_name,
-                                                            label: cc.cost_center_name,
-                                                        }))}
-                                                        placeholder="Select Cost Centre"
-                                                        onCreateNew={() =>
-                                                            navigate("/cost-centers/new", {
-                                                                state: { returnUrl: location.pathname },
-                                                            })
-                                                        }
-                                                        createNewText={`+ Create New ${getDoctypeAlias("Cost Center")}`}
-                                                    />
-                                                </div>
-
-                                                {/* Commission Rate */}
-                                                <div className="clp-form-group">
-                                                    <label className="clp-label">Commission Rate (%)</label>
-                                                    <input
-                                                        type="number"
-                                                        step="any"
-                                                        className="clp-input"
-                                                        name="commission_rate"
-                                                        value={formData.commission_rate}
-                                                        onChange={handleChange}
-                                                        placeholder="0"
-                                                    />
-                                                </div>
-
-                                                {/* User */}
-                                                <div className="clp-form-group">
-                                                    <label className="clp-label">User</label>
-                                                    <SearchableSelect
-                                                        className="clp-input"
-                                                        value={formData.user_id || ""}
-                                                        onChange={(val) =>
-                                                            handleChange({
-                                                                target: { name: "user_id", value: val },
-                                                            })
-                                                        }
-                                                        options={users.map((u) => ({
-                                                            value: u.id || u.user_id,
-                                                            label:
-                                                                u.full_name ||
-                                                                u.first_name ||
-                                                                u.username ||
-                                                                u.name ||
-                                                                u.email ||
-                                                                u.id ||
-                                                                u.user_id,
-                                                        }))}
-                                                        placeholder="Select User"
-                                                        onCreateNew={() =>
-                                                            navigate("/users/create", {
-                                                                state: { returnUrl: location.pathname },
-                                                            })
-                                                        }
-                                                        createNewText={`+ Create New ${getDoctypeAlias("User")}`}
-                                                    />
-                                                </div>
-
-                                                {/* Settings Checkboxes */}
-                                                <div className="clp-form-group" style={{ gridColumn: "1 / -1" }}>
-                                                    <label className="clp-label">Settings & Flags</label>
-                                                    <div className="clp-checkbox-group">
-                                                        <label className="clp-checkbox-label" htmlFor="isGroupCheck">
-                                                            <input
-                                                                type="checkbox"
-                                                                className="clp-checkbox"
-                                                                id="isGroupCheck"
-                                                                name="is_group"
-                                                                checked={formData.is_group}
-                                                                onChange={handleChange}
-                                                            />
-                                                            <span>Is Group</span>
-                                                        </label>
-
-                                                        <label className="clp-checkbox-label" htmlFor="enabledCheck">
-                                                            <input
-                                                                type="checkbox"
-                                                                className="clp-checkbox"
-                                                                id="enabledCheck"
-                                                                name="enabled"
-                                                                checked={formData.enabled}
-                                                                onChange={handleChange}
-                                                            />
-                                                            <span>Enabled</span>
-                                                        </label>
+                                    {!salesPersonCustom?.isSectionHidden('sales_person_details') && (
+                                        <div className="clp-section-card" data-section="sales_person_details">
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">01</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">
+                                                            {salesPersonCustom?.getSectionProperty('sales_person_details', { label: `${getDoctypeAlias("Sales Person")} Details` })?.label || `${getDoctypeAlias("Sales Person")} Details`}
+                                                        </h3>
+                                                        <p className="clp-section-desc">
+                                                            Define sales person identification, associated employee, organizational hierarchy, and cost centre
+                                                        </p>
                                                     </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    </div>
 
-                                    {/* ── SECTION 02: SALES PERSON TARGETS ── */}
-                                    <div className="clp-section-card">
-                                        <div className="clp-section-header">
-                                            <div className="clp-section-header-left">
-                                                <div className="clp-section-number-badge">02</div>
-                                                <div className="clp-section-title-wrap">
-                                                    <h3 className="clp-section-title">
-                                                        {getDoctypeAlias("Sales Person")} Targets
-                                                    </h3>
-                                                    <p className="clp-section-desc">
-                                                        Set item group quantity and amount quotas distributed across periods
-                                                    </p>
+                                            <div className="clp-section-body">
+                                                <div className="clp-grid-2">
+                                                    {/* Sales Person Name */}
+                                                    {!salesPersonCustom?.isFieldHidden('sales_person_name') && (
+                                                        <div className="clp-form-group" data-fieldname="sales_person_name" data-fieldtype="Data" data-original-label="Sales Person Name" data-required="true">
+                                                            <label className="clp-label">
+                                                                {salesPersonCustom?.getFieldProperty('sales_person_name', { label: 'Sales Person Name' })?.label || 'Sales Person Name'}
+                                                                {salesPersonCustom?.isFieldRequired('sales_person_name', true) && <span className="clp-required-star">*</span>}
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                className="clp-input"
+                                                                name="sales_person_name"
+                                                                value={formData.sales_person_name}
+                                                                onChange={handleChange}
+                                                                placeholder={salesPersonCustom?.getFieldProperty('sales_person_name', { placeholder: 'e.g. John Doe, East Coast Lead' })?.placeholder || 'e.g. John Doe, East Coast Lead'}
+                                                                required={salesPersonCustom?.isFieldRequired('sales_person_name', true)}
+                                                                disabled={salesPersonCustom?.isFieldReadOnly('sales_person_name')}
+                                                            />
+                                                        </div>
+                                                    )}
+
+                                                    {/* Employee */}
+                                                    {!salesPersonCustom?.isFieldHidden('employee_id') && (
+                                                        <div className="clp-form-group" data-fieldname="employee_id" data-fieldtype="Link" data-original-label="Employee">
+                                                            <label className="clp-label">
+                                                                {salesPersonCustom?.getFieldProperty('employee_id', { label: 'Employee' })?.label || 'Employee'}
+                                                                {salesPersonCustom?.isFieldRequired('employee_id', false) && <span className="clp-required-star">*</span>}
+                                                            </label>
+                                                            <SearchableSelect
+                                                                className="clp-input"
+                                                                value={formData.employee_id || ""}
+                                                                onChange={(val) =>
+                                                                    handleChange({
+                                                                        target: { name: "employee_id", value: val },
+                                                                    })
+                                                                }
+                                                                options={employees.map((e) => ({
+                                                                    value: e.id || e.employee_id,
+                                                                    label:
+                                                                        e.employee_name ||
+                                                                        (e.first_name
+                                                                            ? `${e.first_name || ""} ${e.last_name || ""}`.trim()
+                                                                            : e.name || e.id || e.employee_id),
+                                                                }))}
+                                                                placeholder={salesPersonCustom?.getFieldProperty('employee_id', { placeholder: 'Select Employee' })?.placeholder || 'Select Employee'}
+                                                                onCreateNew={() =>
+                                                                    navigate("/employee-create", {
+                                                                        state: { returnUrl: location.pathname },
+                                                                    })
+                                                                }
+                                                                createNewText={`+ Create New ${getDoctypeAlias("Employee")}`}
+                                                                disabled={salesPersonCustom?.isFieldReadOnly('employee_id')}
+                                                            />
+                                                        </div>
+                                                    )}
+
+                                                    {/* Parent Sales Person */}
+                                                    {!salesPersonCustom?.isFieldHidden('parent_sales_person_name') && (
+                                                        <div className="clp-form-group" data-fieldname="parent_sales_person_name" data-fieldtype="Link" data-original-label="Parent Sales Person">
+                                                            <label className="clp-label">
+                                                                {salesPersonCustom?.getFieldProperty('parent_sales_person_name', { label: 'Parent Sales Person' })?.label || 'Parent Sales Person'}
+                                                                {salesPersonCustom?.isFieldRequired('parent_sales_person_name', false) && <span className="clp-required-star">*</span>}
+                                                            </label>
+                                                            <SearchableSelect
+                                                                className="clp-input"
+                                                                value={formData.parent_sales_person_name || ""}
+                                                                onChange={(val) =>
+                                                                    handleChange({
+                                                                        target: { name: "parent_sales_person_name", value: val },
+                                                                    })
+                                                                }
+                                                                options={salesPersons
+                                                                    .filter((sp) => sp.is_group)
+                                                                    .map((sp) => ({
+                                                                        value: sp.sales_person_name,
+                                                                        label: sp.sales_person_name,
+                                                                    }))}
+                                                                placeholder={salesPersonCustom?.getFieldProperty('parent_sales_person_name', { placeholder: 'Select Parent Sales Person' })?.placeholder || 'Select Parent Sales Person'}
+                                                                onCreateNew={() =>
+                                                                    navigate("/salesperson/new", {
+                                                                        state: { returnUrl: location.pathname },
+                                                                    })
+                                                                }
+                                                                createNewText={`+ Create New ${getDoctypeAlias("Sales Person")}`}
+                                                                disabled={salesPersonCustom?.isFieldReadOnly('parent_sales_person_name')}
+                                                            />
+                                                        </div>
+                                                    )}
+
+                                                    {/* Cost Centre */}
+                                                    {!salesPersonCustom?.isFieldHidden('cost_centre') && (
+                                                        <div className="clp-form-group" data-fieldname="cost_centre" data-fieldtype="Link" data-original-label="Cost Centre">
+                                                            <label className="clp-label">
+                                                                {salesPersonCustom?.getFieldProperty('cost_centre', { label: 'Cost Centre' })?.label || 'Cost Centre'}
+                                                                {salesPersonCustom?.isFieldRequired('cost_centre', false) && <span className="clp-required-star">*</span>}
+                                                            </label>
+                                                            <SearchableSelect
+                                                                className="clp-input"
+                                                                value={formData.cost_centre || ""}
+                                                                onChange={(val) =>
+                                                                    handleChange({
+                                                                        target: { name: "cost_centre", value: val },
+                                                                    })
+                                                                }
+                                                                options={costCenters.map((cc) => ({
+                                                                    value: cc.cost_center_name,
+                                                                    label: cc.cost_center_name,
+                                                                }))}
+                                                                placeholder={salesPersonCustom?.getFieldProperty('cost_centre', { placeholder: 'Select Cost Centre' })?.placeholder || 'Select Cost Centre'}
+                                                                onCreateNew={() =>
+                                                                    navigate("/cost-centers/new", {
+                                                                        state: { returnUrl: location.pathname },
+                                                                    })
+                                                                }
+                                                                createNewText={`+ Create New ${getDoctypeAlias("Cost Center")}`}
+                                                                disabled={salesPersonCustom?.isFieldReadOnly('cost_centre')}
+                                                            />
+                                                        </div>
+                                                    )}
+
+                                                    {/* Commission Rate */}
+                                                    {!salesPersonCustom?.isFieldHidden('commission_rate') && (
+                                                        <div className="clp-form-group" data-fieldname="commission_rate" data-fieldtype="Float" data-original-label="Commission Rate (%)">
+                                                            <label className="clp-label">
+                                                                {salesPersonCustom?.getFieldProperty('commission_rate', { label: 'Commission Rate (%)' })?.label || 'Commission Rate (%)'}
+                                                                {salesPersonCustom?.isFieldRequired('commission_rate', false) && <span className="clp-required-star">*</span>}
+                                                            </label>
+                                                            <input
+                                                                type="number"
+                                                                step="any"
+                                                                className="clp-input"
+                                                                name="commission_rate"
+                                                                value={formData.commission_rate}
+                                                                onChange={handleChange}
+                                                                placeholder={salesPersonCustom?.getFieldProperty('commission_rate', { placeholder: '0' })?.placeholder || '0'}
+                                                                required={salesPersonCustom?.isFieldRequired('commission_rate', false)}
+                                                                disabled={salesPersonCustom?.isFieldReadOnly('commission_rate')}
+                                                            />
+                                                        </div>
+                                                    )}
+
+                                                    {/* User */}
+                                                    {!salesPersonCustom?.isFieldHidden('user_id') && (
+                                                        <div className="clp-form-group" data-fieldname="user_id" data-fieldtype="Link" data-original-label="User">
+                                                            <label className="clp-label">
+                                                                {salesPersonCustom?.getFieldProperty('user_id', { label: 'User' })?.label || 'User'}
+                                                                {salesPersonCustom?.isFieldRequired('user_id', false) && <span className="clp-required-star">*</span>}
+                                                            </label>
+                                                            <SearchableSelect
+                                                                className="clp-input"
+                                                                value={formData.user_id || ""}
+                                                                onChange={(val) =>
+                                                                    handleChange({
+                                                                        target: { name: "user_id", value: val },
+                                                                    })
+                                                                }
+                                                                options={users.map((u) => ({
+                                                                    value: u.id || u.user_id,
+                                                                    label:
+                                                                        u.full_name ||
+                                                                        u.first_name ||
+                                                                        u.username ||
+                                                                        u.name ||
+                                                                        u.email ||
+                                                                        u.id ||
+                                                                        u.user_id,
+                                                                }))}
+                                                                placeholder={salesPersonCustom?.getFieldProperty('user_id', { placeholder: 'Select User' })?.placeholder || 'Select User'}
+                                                                onCreateNew={() =>
+                                                                    navigate("/users/create", {
+                                                                        state: { returnUrl: location.pathname },
+                                                                    })
+                                                                }
+                                                                createNewText={`+ Create New ${getDoctypeAlias("User")}`}
+                                                                disabled={salesPersonCustom?.isFieldReadOnly('user_id')}
+                                                            />
+                                                        </div>
+                                                    )}
+
+                                                    {/* Dynamic custom fields for section 01 */}
+                                                    {renderCustomFieldsForSection('sales_person_details')}
+
+                                                    {/* Settings Checkboxes */}
+                                                    {(!salesPersonCustom?.isFieldHidden('is_group') || !salesPersonCustom?.isFieldHidden('enabled')) && (
+                                                        <div className="clp-form-group" style={{ gridColumn: "1 / -1" }}>
+                                                            <label className="clp-label">Settings & Flags</label>
+                                                            <div className="clp-checkbox-group">
+                                                                {!salesPersonCustom?.isFieldHidden('is_group') && (
+                                                                    <label className="clp-checkbox-label" htmlFor="isGroupCheck" data-fieldname="is_group" data-fieldtype="Check" data-original-label="Is Group">
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            className="clp-checkbox"
+                                                                            id="isGroupCheck"
+                                                                            name="is_group"
+                                                                            checked={formData.is_group}
+                                                                            onChange={handleChange}
+                                                                            disabled={salesPersonCustom?.isFieldReadOnly('is_group')}
+                                                                        />
+                                                                        <span>{salesPersonCustom?.getFieldProperty('is_group', { label: 'Is Group' })?.label || 'Is Group'}</span>
+                                                                    </label>
+                                                                )}
+
+                                                                {!salesPersonCustom?.isFieldHidden('enabled') && (
+                                                                    <label className="clp-checkbox-label" htmlFor="enabledCheck" data-fieldname="enabled" data-fieldtype="Check" data-original-label="Enabled">
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            className="clp-checkbox"
+                                                                            id="enabledCheck"
+                                                                            name="enabled"
+                                                                            checked={formData.enabled}
+                                                                            onChange={handleChange}
+                                                                            disabled={salesPersonCustom?.isFieldReadOnly('enabled')}
+                                                                        />
+                                                                        <span>{salesPersonCustom?.getFieldProperty('enabled', { label: 'Enabled' })?.label || 'Enabled'}</span>
+                                                                    </label>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </div>
+                                        </div>
+                                    )}
+
+                                    {/* ── SECTION 02: SALES PERSON TARGETS ── */}
+                                    {!salesPersonCustom?.isSectionHidden('sales_person_targets') && (
+                                        <div className="clp-section-card" data-section="sales_person_targets" data-fieldname="targets">
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">02</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">
+                                                            {salesPersonCustom?.getSectionProperty('sales_person_targets', { label: `${getDoctypeAlias("Sales Person")} Targets` })?.label || `${getDoctypeAlias("Sales Person")} Targets`}
+                                                        </h3>
+                                                        <p className="clp-section-desc">
+                                                            Set item group quantity and amount quotas distributed across periods
+                                                        </p>
+                                                    </div>
+                                                </div>
 
                                             <button
                                                 type="button"
@@ -1058,9 +1205,51 @@ const SalesPersonForm = () => {
                                                     </div>
                                                 </div>
                                             )}
+
+                                            {/* Dynamic custom fields for section 02 */}
+                                            {renderCustomFieldsForSection('sales_person_targets').length > 0 && (
+                                                <div style={{ padding: "16px 20px" }}>
+                                                    <div className="clp-grid-2">
+                                                        {renderCustomFieldsForSection('sales_person_targets')}
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
-                                </form>
+                                )}
+
+                                {/* Dynamic Custom Sections */}
+                                {salesPersonCustom?.getCustomSections()?.map((sec, sIdx) => {
+                                    if (salesPersonCustom.isSectionHidden(sec.key)) return null;
+                                    const secCustomFields = salesPersonCustom.getSectionCustomFields(sec.key) || [];
+                                    return (
+                                        <div key={sec.key} className="clp-section-card" data-section={sec.key}>
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">{String(3 + sIdx).padStart(2, '0')}</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">{sec.label}</h3>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="clp-section-body">
+                                                <div className="clp-grid-2">
+                                                    {secCustomFields.map((cf) => (
+                                                        <div key={cf.fieldname} className="clp-form-group" data-fieldname={cf.fieldname}>
+                                                            <DynamicCustomField
+                                                                field={cf}
+                                                                value={formData.custom_fields?.[cf.fieldname]}
+                                                                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                                disabled={cf.read_only}
+                                                            />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </form>
                             </div>
                         </div>
                     </div>
@@ -1088,6 +1277,21 @@ const SalesPersonForm = () => {
                         }
                     }}
                     navigate={navigate}
+                />
+            )}
+
+            {/* Customization Modal */}
+            {showCustomizeModal && (
+                <CustomizeFormModal
+                    isOpen={showCustomizeModal}
+                    onClose={() => setShowCustomizeModal(false)}
+                    doctype="Sales Person"
+                    discoveredSections={discoveredSections}
+                    onSave={() => {
+                        if (salesPersonCustom && typeof salesPersonCustom.refresh === 'function') {
+                            salesPersonCustom.refresh();
+                        }
+                    }}
                 />
             )}
         </>
