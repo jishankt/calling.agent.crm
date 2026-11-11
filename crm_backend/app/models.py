@@ -1,3 +1,4 @@
+import builtins
 import enum
 from datetime import datetime, date, timezone
 from decimal import Decimal
@@ -457,9 +458,17 @@ class PropertySetter(Base):
     id = Column(Integer, primary_key=True, index=True)
     doctype = Column(String, index=True) # e.g., "Opportunity"
     fieldname = Column(String, index=True) # e.g., "website"
-    property_name = Column(String, nullable=False) # "hidden", "mandatory", "read_only", "label"
-    property_value = Column(String, nullable=False) # "1", "0", "Custom Label"
+    property = Column(String, nullable=False) # "hidden", "mandatory", "read_only", "label"
+    value = Column(String, nullable=False) # "1", "0", "Custom Label"
     company_id = Column(Integer, nullable=True, index=True)
+
+    @builtins.property
+    def property_name(self):
+        return self.property
+
+    @builtins.property
+    def property_value(self):
+        return self.value
 
 class FormLayout(Base):
     __tablename__ = "form_layouts"

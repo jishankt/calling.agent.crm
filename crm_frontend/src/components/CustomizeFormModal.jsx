@@ -4275,6 +4275,8 @@ export default function CustomizeFormModal({
   doc_type,
   onSave,
   onSaveSuccess,
+  onLayoutSaved,
+  onSaveCustomization,
   defaultSections = null,
   discoveredSections = null,
   initialDiscoveredSections = null
@@ -4808,7 +4810,7 @@ export default function CustomizeFormModal({
           read_only: sec.read_only,
           mandatory: sec.mandatory,
           is_custom: Boolean(sec.is_custom),
-          fields: (sec.fields || []).map((f) => {
+          fields: (sec.fields || []).map((f, fIdx) => {
             const isCustom = !f.is_default || f.is_custom;
             return {
               fieldname: toSnake(f.fieldname),
@@ -4819,7 +4821,8 @@ export default function CustomizeFormModal({
               required: f.required,
               hidden: f.hidden,
               read_only: f.read_only,
-              custom_column: f.custom_column
+              custom_column: f.custom_column,
+              order: fIdx + 1
             };
           })
         };
@@ -4937,6 +4940,8 @@ export default function CustomizeFormModal({
       } catch (err) {}
       onSave?.();
       onSaveSuccess?.();
+      onLayoutSaved?.();
+      onSaveCustomization?.();
     } catch (e) {
       console.error("Save failed", e);
       showToast("✗ Save failed", false);
@@ -5039,10 +5044,13 @@ export default function CustomizeFormModal({
 
       showToast("✓ Default layout and fields restored");
       try {
-        window.dispatchEvent(new CustomEvent("crm:layout_updated", { detail: { doctype: targetDoc } }));
+        window.dispatchEvent(new CustomEvent("crm:layout_updated", { detail: { doctype: targetDoc, restored: true } }));
       } catch (err) {}
       await loadSections(true);
-      if (onSave) onSave();
+      onSave?.();
+      onSaveSuccess?.();
+      onLayoutSaved?.();
+      onSaveCustomization?.();
     } catch (e) {
       console.error("Restore failed", e);
       showToast("✗ Restore failed", false);
@@ -5372,20 +5380,43 @@ export default function CustomizeFormModal({
 
     const { secIdx: fromSec, fieldIdx: fromField } = dragState.dragging;
 
+    moveDraggedField(fromSec, fromField, targetSecIdx, targetFieldIdx, targetColKey);
+  };
+
+  const moveDraggedField = (fromSec, fromField, targetSecIdx, targetFieldIdx, targetColKey = null) => {
     setSections((prev) => {
       const next = prev.map((s) => ({ ...s, fields: [...s.fields] }));
+      const pinColumns = (section) => {
+        const cols = Math.min(4, Math.max(1, parseInt(section?.columns, 10) || 2));
+        section.fields = (section.fields || []).map((item, idx) =>
+          item?.custom_column ? item : { ...item, custom_column: `col_${idx % cols}` }
+        );
+      };
+      pinColumns(next[fromSec]);
+      if (targetSecIdx !== fromSec) {
+        pinColumns(next[targetSecIdx]);
+      }
+
       const field = next[fromSec].fields[fromField];
       if (!field) return prev;
 
+      const targetFieldCol = targetFieldIdx !== undefined
+        ? next[targetSecIdx].fields[targetFieldIdx]?.custom_column
+        : undefined;
       next[fromSec].fields.splice(fromField, 1);
 
-      const fieldToInsert = targetColKey ? { ...field, custom_column: targetColKey } : field;
+      const resolvedColKey = targetColKey || targetFieldCol;
+      const fieldToInsert = resolvedColKey ? { ...field, custom_column: resolvedColKey } : field;
 
-      let insertIdx = targetFieldIdx !== undefined ? targetFieldIdx : next[targetSecIdx].fields.length;
-      if (fromSec === targetSecIdx && fromField < insertIdx) {
-        insertIdx = Math.max(0, insertIdx - 1);
+      if (targetFieldIdx !== undefined) {
+        let insertIdx = targetFieldIdx;
+        if (fromSec === targetSecIdx && fromField < insertIdx) {
+          insertIdx = Math.max(0, insertIdx - 1);
+        }
+        next[targetSecIdx].fields.splice(insertIdx, 0, fieldToInsert);
+      } else {
+        next[targetSecIdx].fields.push(fieldToInsert);
       }
-      next[targetSecIdx].fields.splice(insertIdx, 0, fieldToInsert);
 
       return next;
     });
@@ -5397,19 +5428,7 @@ export default function CustomizeFormModal({
     e.preventDefault();
     if (!dragState.dragging || dragState.type !== "field") return;
     const { secIdx: fromSec, fieldIdx: fromField } = dragState.dragging;
-
-    setSections((prev) => {
-      const next = prev.map((s) => ({ ...s, fields: [...s.fields] }));
-      const field = next[fromSec].fields[fromField];
-      if (!field) return prev;
-
-      next[fromSec].fields.splice(fromField, 1);
-      const fieldToInsert = targetColKey ? { ...field, custom_column: targetColKey } : field;
-      next[targetSecIdx].fields.push(fieldToInsert);
-      return next;
-    });
-
-    setDragState({ type: null, dragging: null, over: null });
+    moveDraggedField(fromSec, fromField, targetSecIdx, undefined, targetColKey);
   };
 
   const handleDragEnd = () => setDragState({ type: null, dragging: null, over: null });

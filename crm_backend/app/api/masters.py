@@ -858,9 +858,26 @@ async def delete_market_segment(
 
 
 
+def _doctype_match_filter(column, doctype: str):
+    clean = doctype.lower().replace(" ", "").replace("_", "")
+    normalized = func.lower(func.replace(func.replace(column, " ", ""), "_", ""))
+    candidates = {clean}
+    if clean.endswith("ies") and len(clean) > 3:
+        candidates.add(clean[:-3] + "y")
+    elif clean.endswith("s") and len(clean) > 3:
+        candidates.add(clean[:-1])
+    elif clean:
+        candidates.add(f"{clean}s")
+    if clean in ("address", "addresses"):
+        candidates.update({"address", "addresses"})
+    if clean in ("item", "itemmaster", "items"):
+        candidates.update({"item", "itemmaster", "items"})
+    return normalized.in_(list(candidates))
+
+
 @router.get("/api/custom-fields/{doctype}")
 def get_custom_fields(doctype: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    fields = db.query(CustomField).filter(CustomField.doctype == doctype).order_by(CustomField.idx.asc(), CustomField.id.asc()).all()
+    fields = db.query(CustomField).filter(_doctype_match_filter(CustomField.doctype, doctype)).order_by(CustomField.idx.asc(), CustomField.id.asc()).all()
     return fields
 
 
@@ -1007,9 +1024,10 @@ def save_form_layout(data: FormLayoutCreate, db: Session = Depends(get_db), curr
 
 @router.delete("/api/form-layouts/{doctype}")
 def reset_form_layout(doctype: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    fl = db.query(FormLayout).filter(FormLayout.doctype == doctype).first()
-    if fl:
-        db.delete(fl)
+    records = db.query(FormLayout).filter(_doctype_match_filter(FormLayout.doctype, doctype)).all()
+    if records:
+        for fl in records:
+            db.delete(fl)
         db.commit()
     return {"status": "success"}
 
@@ -2145,7 +2163,7 @@ def validate_portion(
 
 @router.get("/api/property-setters/{doctype}")
 def get_property_setters(doctype: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    return db.query(PropertySetter).filter(PropertySetter.doctype == doctype).all()
+    return db.query(PropertySetter).filter(_doctype_match_filter(PropertySetter.doctype, doctype)).all()
 
 @router.post("/api/property-setters")
 def create_property_setter(setter: PropertySetterCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
@@ -2156,13 +2174,16 @@ def create_property_setter(setter: PropertySetterCreate, db: Session = Depends(g
         PropertySetter.property == setter.property
     ).first()
 
+    safe_value = setter.value if setter.value is not None else ""
     if existing:
-        existing.value = setter.value
+        existing.value = safe_value
         db.commit()
         db.refresh(existing)
         return existing
     else:
-        new_setter = PropertySetter(**setter.model_dump(exclude={'company_id'}))
+        payload = setter.model_dump(exclude={'company_id'})
+        payload["value"] = safe_value
+        new_setter = PropertySetter(**payload)
         db.add(new_setter)
         db.commit()
         db.refresh(new_setter)

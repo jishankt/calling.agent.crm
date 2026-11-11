@@ -197,6 +197,8 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
 
 
+  const [layoutRestored, setLayoutRestored] = useState(false);
+
   useEffect(() => {
 
     fetchMetadata();
@@ -208,6 +210,12 @@ export function useDocTypeCustomization(doctype, options = {}) {
       const cleanTarget = String(targetDt || '').toLowerCase().replace(/[\s_]+/g, '');
       const cleanCurrent = String(doctype || '').toLowerCase().replace(/[\s_]+/g, '');
       if (!targetDt || !cleanTarget || cleanTarget === cleanCurrent) {
+        if (e.detail?.restored) {
+          setLayoutRestored(true);
+          setSavedLayout(null);
+        } else {
+          setLayoutRestored(false);
+        }
         fetchMetadata();
       }
     };
@@ -335,6 +343,13 @@ export function useDocTypeCustomization(doctype, options = {}) {
     return deduped;
 
   }, [rawSections]);
+
+  const hasSavedLayout = Boolean(
+    !layoutRestored && (
+      metadata?.has_saved_layout ||
+      (hasSnapshot && docLayoutSnapshot && (Array.isArray(docLayoutSnapshot) ? docLayoutSnapshot.length > 0 : true))
+    )
+  );
 
   const propertyOverrides = useMemo(() => metadata?.property_overrides || {}, [metadata]);
 
@@ -887,7 +902,7 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
   const getFieldOrder = useCallback((fieldname, defaultOrder = 0) => {
 
-    if (!sections || !Array.isArray(sections)) return defaultOrder;
+    if (!hasSavedLayout || !sections || !Array.isArray(sections)) return defaultOrder;
 
     for (const sec of sections) {
 
@@ -903,7 +918,7 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
     return defaultOrder;
 
-  }, [sections]);
+  }, [hasSavedLayout, sections]);
 
 
 
@@ -1354,7 +1369,7 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
     const customFieldsForSec = getSectionCustomFields(sectionKeyOrLabel);
 
-    const configuredFields = getSectionFields(sectionKeyOrLabel);
+    const configuredFields = hasSavedLayout ? getSectionFields(sectionKeyOrLabel) : null;
 
 
 
@@ -1453,7 +1468,7 @@ export function useDocTypeCustomization(doctype, options = {}) {
       if (!addedKeys.has(snk) && !addedKeys.has(fn)) {
 
         // If field has been moved to another section in savedLayout, do not render it here
-        const targetSec = getFieldSection(fn);
+        const targetSec = hasSavedLayout ? getFieldSection(fn) : null;
         if (targetSec && !isMatchingSection(targetSec, sectionKeyOrLabel)) {
           return;
         }
@@ -1568,13 +1583,13 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
     };
 
-  }, [getSectionProperty, getSectionCustomFields, getSectionFields, getFieldProperty, getFieldOrder]);
+  }, [hasSavedLayout, getSectionProperty, getSectionCustomFields, getSectionFields, getFieldProperty, getFieldOrder]);
 
 
 
   const getSectionOrder = useCallback((sectionKeyOrLabel, defaultOrder = 0) => {
 
-    if (!sections || !Array.isArray(sections)) return defaultOrder;
+    if (!hasSavedLayout || !sections || !Array.isArray(sections)) return defaultOrder;
 
     const rawTarget = String(sectionKeyOrLabel || '');
 
@@ -1592,7 +1607,7 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
     return idx !== -1 ? idx + 1 : defaultOrder;
 
-  }, [sections]);
+  }, [hasSavedLayout, sections]);
 
 
 
@@ -1778,12 +1793,6 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
   }, [sections, isSectionHidden, getCustomSections]);
 
-
-
-  const hasSavedLayout = Boolean(
-    metadata?.has_saved_layout || (hasSnapshot && docLayoutSnapshot && (Array.isArray(docLayoutSnapshot) ? docLayoutSnapshot.length > 0 : true))
-  );
-
   // ─── Universal Automated DOM Layout Engine ────────────────────────────────
   // Automatically enforces:
   // 1. Rearranging field between sections (teleportation into target section slots)
@@ -1827,10 +1836,15 @@ export function useDocTypeCustomization(doctype, options = {}) {
         document.querySelectorAll('.clp-step-item, .nav-tab, button[role="tab"], .so-step-btn').forEach(btn => {
           btn.style.removeProperty('order');
         });
+        document.querySelectorAll('[data-custom-flex-parent="true"]').forEach(parent => {
+          parent.style.removeProperty('display');
+          parent.style.removeProperty('flex-direction');
+          parent.removeAttribute('data-custom-flex-parent');
+        });
         document.querySelectorAll('[data-section], [data-section-key], [data-section-label], [id^="sec-"]').forEach(el => {
           el.style.removeProperty('order');
         });
-        document.querySelectorAll('[data-fieldname], [name]').forEach(el => {
+        document.querySelectorAll('.clp-form-group, .emp-fg, .form-group, [data-fieldname], [name]').forEach(el => {
           el.style.removeProperty('order');
         });
         return;
