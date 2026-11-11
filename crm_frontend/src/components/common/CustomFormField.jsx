@@ -171,7 +171,7 @@ export default function CustomFormField({
 
   const mergedStyle = {
     ...style,
-    ...(order !== undefined && order !== null && order !== 0 ? { order } : {})
+    ...(shouldApplyOrder && order !== undefined && order !== null && order !== 0 ? { order } : {})
   };
 
   // 7. Cross-section movement resolution
@@ -297,6 +297,7 @@ export default function CustomFormField({
       data-custom={isCustomField ? 'true' : undefined}
       data-custom-column={prop.custom_column || column || undefined}
       data-column={prop.custom_column || column || undefined}
+      data-original-column={column || undefined}
     >
       {shouldRenderLabel && displayLabel && (
         <label className={labelClassName}>

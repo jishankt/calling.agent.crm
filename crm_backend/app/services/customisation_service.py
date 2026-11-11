@@ -3685,6 +3685,7 @@ def apply_precedence_and_resolve(
         resolved = dict(field_dict)
         if "label" in overrides:
             resolved["label"] = overrides["label"]
+            resolved["is_label_customized"] = True
         if "hidden" in overrides:
             resolved["hidden"] = bool(overrides["hidden"])
         if "required" in overrides:
@@ -3790,6 +3791,7 @@ def apply_precedence_and_resolve(
                 "key": sec.get("key") or "section",
                 "label": sec.get("label") or "Section",
                 "columns": sec.get("columns", 2),
+                "emptyCols": sec.get("emptyCols"),
                 "hidden": bool(sec.get("hidden", False)),
                 "read_only": bool(sec.get("read_only", False)),
                 "mandatory": bool(sec.get("mandatory", False)),
@@ -3820,9 +3822,15 @@ def apply_precedence_and_resolve(
                     }
 
                 merged_field = dict(base_def)
-                # Apply layout-level settings
+                # Apply layout-level settings (preserve saved fieldtype/options instead of overwriting from raw SQLAlchemy types)
                 if "label" in layout_field and layout_field["label"]:
                     merged_field["label"] = layout_field["label"]
+                if layout_field.get("is_label_customized"):
+                    merged_field["is_label_customized"] = True
+                if "fieldtype" in layout_field and layout_field["fieldtype"]:
+                    merged_field["fieldtype"] = layout_field["fieldtype"]
+                if "options" in layout_field and layout_field["options"]:
+                    merged_field["options"] = layout_field["options"]
                 if "hidden" in layout_field:
                     merged_field["hidden"] = bool(layout_field["hidden"])
                 if "required" in layout_field:
@@ -3855,43 +3863,8 @@ def apply_precedence_and_resolve(
                 resolved_sections.append(sec_copy)
 
 
-        # 1. Identify and append missing standard database fields (Model is source of truth for standard fields)
-        missing_standard = [
-            sf for sf in standard_fields
-            if sf["fieldname"].lower() not in seen_fieldnames
-            and sf["fieldname"].lower().replace("_", "") not in seen_normalized
-        ]
-        if missing_standard:
-            fallback_sec = next(
-                (s for s in resolved_sections if is_matching_section_backend(s, "additional_info") or is_matching_section_backend(s, "additional") or is_matching_section_backend(s, "more_info")),
-                None
-            )
-            # If no additional_info section exists, append missing standard fields to the last existing section.
-            # Do NOT invent an artificial "Additional Information" section that does not exist in the UI!
-            if fallback_sec is None and resolved_sections:
-                fallback_sec = resolved_sections[-1]
-
-            if fallback_sec is not None:
-                fallback_sec.setdefault("fields", [])
-                sec_is_ro = bool(fallback_sec.get("read_only", False))
-                existing_sec_fns = {(f.get("fieldname") or "").lower() for f in fallback_sec["fields"]}
-                existing_sec_norms = {(f.get("fieldname") or "").lower().replace("_", "") for f in fallback_sec["fields"]}
-
-                for sf in missing_standard:
-                    sf_fn = sf["fieldname"].lower()
-                    sf_norm = sf_fn.replace("_", "")
-                    if sf_fn not in existing_sec_fns and sf_norm not in existing_sec_norms:
-                        fully_resolved_sf = apply_overrides_to_field(dict(sf))
-                        if sec_is_ro:
-                            fully_resolved_sf["read_only"] = True
-                        fully_resolved_sf["is_custom"] = False
-                        fallback_sec["fields"].append(fully_resolved_sf)
-                        existing_sec_fns.add(sf_fn)
-                        existing_sec_norms.add(sf_norm)
-                        seen_fieldnames.add(sf_fn)
-                        seen_normalized.add(sf_norm)
-
-        # 2. Append any custom fields not placed in the saved layout into their designated section
+        # Preserve the user-saved layout sections and fields faithfully without dumping unmapped DB columns into the last section.
+        # 1. Append any custom fields not placed in the saved layout into their designated section
         unplaced_custom = [
             cf for cf in custom_fields
             if cf["fieldname"].lower() not in seen_fieldnames

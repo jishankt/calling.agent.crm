@@ -555,6 +555,18 @@ const modalCss = `
     box-sizing: border-box;
   }
 
+  @media (min-width: 769px) {
+    .has-saved-layout .two-col-grid {
+      grid-auto-flow: dense;
+    }
+    .has-saved-layout .two-col-grid > [data-custom-column="col_0"] {
+      grid-column: 1;
+    }
+    .has-saved-layout .two-col-grid > [data-custom-column="col_1"] {
+      grid-column: 2;
+    }
+  }
+
   .three-col-grid {
     display: grid !important;
     grid-template-columns: 1fr 1fr 1fr !important;
@@ -2823,6 +2835,15 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const [showCustomizeModal, setShowCustomizeModal] = useState(false);
     const [discoveredSections, setDiscoveredSections] = useState(null);
 
+    useEffect(() => {
+        if (showCustomizeModal && !itemCustom?.hasSavedLayout) {
+            const formEl = document.getElementById("item-modal-form") || document.querySelector(".modal-content-area") || document.querySelector(".modal-body-wrapper");
+            if (formEl) {
+                setDiscoveredSections(discoverFormLayoutFromDOM(formEl));
+            }
+        }
+    }, [showCustomizeModal, itemCustom?.hasSavedLayout]);
+
     const handleOpenCustomize = () => {
         const formEl = document.getElementById("item-modal-form") || document.querySelector(".modal-content-area") || document.querySelector(".modal-body-wrapper");
         if (formEl) {
@@ -4938,7 +4959,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     <div className="modal-body-wrapper">
                         {/* CONTENT area */}
                         <div className="modal-content-area" style={{ width: "100%", padding: "20px 24px 40px" }}>
-                            <form id="item-modal-form" onSubmit={handleSubmit}>
+                            <form id="item-modal-form" className={itemCustom?.hasSavedLayout ? "has-saved-layout" : undefined} onSubmit={handleSubmit}>
                                 {error && (
                                     <div style={{
                                         background: "rgba(239, 68, 68, 0.12)", color: "#ef4444", border: "1px solid rgba(239, 68, 68, 0.3)",
@@ -4973,7 +4994,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                             <div className="two-col-grid">
                                                 <div id="slot-section-basic" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 {!isFieldHidden("item_code") && (
-                                                <CustomFormField fieldname="item_code" section="basic" customization={itemCustom} label="Item Code" showLabel={false}>
+                                                <CustomFormField fieldname="item_code" section="basic" customization={itemCustom} label="Item Code" showLabel={false} defaultOrder={1}>
                                                 <div className="form-group" data-fieldname="item_code" data-original-label="Item Code" style={{ order: getFieldOrder("item_code", 1) }}>
                                                     <label>{getFieldProperty("item_code", { label: "Item Code" }).label || "Item Code"} {(isFieldRequired("item_code") || true) && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.item_code || ''}
@@ -4983,7 +5004,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </CustomFormField>
                                                 )}
                                                 {!isFieldHidden("item_name") && (
-                                                <CustomFormField fieldname="item_name" section="basic" customization={itemCustom} label="Item Name" showLabel={false}>
+                                                <CustomFormField fieldname="item_name" section="basic" customization={itemCustom} label="Item Name" showLabel={false} defaultOrder={2}>
                                                 <div className="form-group" data-fieldname="item_name" data-original-label="Item Name" style={{ order: getFieldOrder("item_name", 2) }}>
                                                     <label>{getFieldProperty("item_name", { label: "Item Name" }).label || "Item Name"} {(isFieldRequired("item_name") || true) && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.item_name || ''}
@@ -4993,7 +5014,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </CustomFormField>
                                                 )}
                                                 {!isFieldHidden("alternate_name") && (
-                                                <CustomFormField fieldname="alternate_name" section="basic" customization={itemCustom} label="Alternate Name" showLabel={false}>
+                                                <CustomFormField fieldname="alternate_name" section="basic" customization={itemCustom} label="Alternate Name" showLabel={false} defaultOrder={3}>
                                                 <div className="form-group" data-fieldname="alternate_name" data-original-label="Alternate Name" style={{ order: getFieldOrder("alternate_name", 3) }}>
                                                     <label>{getFieldProperty("alternate_name", { label: "Alternate Name" }).label || "Alternate Name"}{isFieldRequired("alternate_name") && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.alternate_name || ''}
@@ -5003,7 +5024,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </CustomFormField>
                                                 )}
                                                 {!isFieldHidden("item_group") && !isFieldHidden("item_group_id") && (
-                                                <CustomFormField fieldname="item_group_id" section="basic" customization={itemCustom} label="Item Group" showLabel={false}>
+                                                <CustomFormField fieldname="item_group_id" section="basic" customization={itemCustom} label="Item Group" showLabel={false} defaultOrder={4}>
                                                 <div className="form-group" data-fieldname="item_group_id" data-original-label="Item Group" style={{ order: getFieldOrder("item_group_id", 4) }}>
                                                     <label>{getFieldProperty("item_group", { label: "Item Group" }).label || getFieldProperty("item_group_id", { label: "Item Group" }).label || "Item Group"} <span className="required-star">*</span></label>
                                                     <SearchableSelect
@@ -5022,7 +5043,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </CustomFormField>
                                                 )}
                                                 {!isFieldHidden("brand") && (
-                                                <CustomFormField fieldname="brand" section="basic" customization={itemCustom} label="Brand" showLabel={false}>
+                                                <CustomFormField fieldname="brand" section="basic" customization={itemCustom} label="Brand" showLabel={false} defaultOrder={5}>
                                                 <div className="form-group" data-fieldname="brand" data-original-label="Brand" style={{ order: getFieldOrder("brand", 5) }}>
                                                     <label>{getFieldProperty("brand", { label: "Brand" }).label || "Brand"}{isFieldRequired("brand") && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.brand || ''}
@@ -5033,7 +5054,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </CustomFormField>
                                                 )}
                                                 {!isFieldHidden("model_number") && (
-                                                <CustomFormField fieldname="model_number" section="basic" customization={itemCustom} label="Model Number" showLabel={false}>
+                                                <CustomFormField fieldname="model_number" section="basic" customization={itemCustom} label="Model Number" showLabel={false} defaultOrder={6}>
                                                 <div className="form-group" data-fieldname="model_number" data-original-label="Model Number" style={{ order: getFieldOrder("model_number", 6) }}>
                                                     <label>{getFieldProperty("model_number", { label: "Model Number" }).label || "Model Number"}{isFieldRequired("model_number") && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.model_number || ''}
@@ -5044,7 +5065,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </CustomFormField>
                                                 )}
                                                 {!isFieldHidden("hsn_sac_code") && (
-                                                <CustomFormField fieldname="hsn_sac_code" section="basic" customization={itemCustom} label="HSN/SAC Code" showLabel={false}>
+                                                <CustomFormField fieldname="hsn_sac_code" section="basic" customization={itemCustom} label="HSN/SAC Code" showLabel={false} defaultOrder={7}>
                                                 <div className="form-group" data-fieldname="hsn_sac_code" data-original-label="HSN/SAC Code" style={{ order: getFieldOrder("hsn_sac_code", 7) }}>
                                                     <label>{getFieldProperty("hsn_sac_code", { label: "HSN/SAC Code" }).label || "HSN/SAC Code"}{isFieldRequired("hsn_sac_code") && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.hsn_sac_code || ''}
@@ -5055,7 +5076,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </CustomFormField>
                                                 )}
                                                 {!isFieldHidden("barcode_type") && (
-                                                <CustomFormField fieldname="barcode_type" section="basic" customization={itemCustom} label="Primary Barcode Type" showLabel={false}>
+                                                <CustomFormField fieldname="barcode_type" section="basic" customization={itemCustom} label="Primary Barcode Type" showLabel={false} defaultOrder={8}>
                                                 <div className="form-group" data-fieldname="barcode_type" data-original-label="Primary Barcode Type" style={{ order: getFieldOrder("barcode_type", 8) }}>
                                                     <label>{getFieldProperty("barcode_type", { label: "Primary Barcode Type" }).label || "Primary Barcode Type"}{isFieldRequired("barcode_type") && <span className="required-star">*</span>}</label>
                                                     <select
@@ -5074,7 +5095,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </CustomFormField>
                                                 )}
                                                 {!isFieldHidden("barcode") && (
-                                                <CustomFormField fieldname="barcode" section="basic" customization={itemCustom} label="Primary Barcode" showLabel={false}>
+                                                <CustomFormField fieldname="barcode" section="basic" customization={itemCustom} label="Primary Barcode" showLabel={false} defaultOrder={9}>
                                                 <div className="form-group" data-fieldname="barcode" data-original-label="Primary Barcode" style={{ order: getFieldOrder("barcode", 9) }}>
                                                     <label>{getFieldProperty("barcode", { label: "Primary Barcode" }).label || "Primary Barcode"}{isFieldRequired("barcode") && <span className="required-star">*</span>}</label>
                                                     <div style={{ display: "flex", gap: "8px", alignItems: "stretch", width: "100%" }}>
@@ -5134,7 +5155,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </CustomFormField>
                                                 )}
                                                 {!isFieldHidden("qr_code") && (
-                                                <CustomFormField fieldname="qr_code" section="basic" customization={itemCustom} showLabel={false}>
+                                                <CustomFormField fieldname="qr_code" section="basic" customization={itemCustom} showLabel={false} defaultOrder={10}>
                                                 <div className="form-group" data-fieldname="qr_code" style={{ order: getFieldOrder("qr_code", 10) }}>
                                                     <label>{getFieldProperty("qr_code").label || "QR Code"}{isFieldRequired("qr_code") && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.qr_code || ''}
@@ -5145,7 +5166,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </CustomFormField>
                                                 )}
                                                 {!isFieldHidden("sku") && (
-                                                <CustomFormField fieldname="sku" section="basic" customization={itemCustom} showLabel={false}>
+                                                <CustomFormField fieldname="sku" section="basic" customization={itemCustom} showLabel={false} defaultOrder={11}>
                                                 <div className="form-group" data-fieldname="sku" style={{ order: getFieldOrder("sku", 11) }}>
                                                     <label>{getFieldProperty("sku").label || "SKU"}{isFieldRequired("sku") && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.sku || ''}
@@ -5156,7 +5177,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </CustomFormField>
                                                 )}
                                                 {!isFieldHidden("tags") && (
-                                                <CustomFormField fieldname="tags" section="basic" customization={itemCustom} showLabel={false}>
+                                                <CustomFormField fieldname="tags" section="basic" customization={itemCustom} showLabel={false} defaultOrder={12}>
                                                 <div className="form-group" data-fieldname="tags" style={{ order: getFieldOrder("tags", 12) }}>
                                                     <label>{getFieldProperty("tags").label || "Tags / Keywords"}{isFieldRequired("tags") && <span className="required-star">*</span>}</label>
                                                     <input type="text" value={formData.tags || ''}
@@ -5167,7 +5188,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </CustomFormField>
                                                 )}
                                                 {!isFieldHidden("status") && (
-                                                <CustomFormField fieldname="status" section="basic" customization={itemCustom} showLabel={false}>
+                                                <CustomFormField fieldname="status" section="basic" customization={itemCustom} showLabel={false} defaultOrder={13}>
                                                 <div className="form-group" data-fieldname="status" style={{ order: getFieldOrder("status", 13) }}>
                                                     <label>{getFieldProperty("status").label || "Status"}{isFieldRequired("status") && <span className="required-star">*</span>}</label>
                                                     <select className="searchable-input" value={formData.status || "Active"} onChange={e => handleChange("status", e.target.value)} disabled={isFieldReadOnly("status")}>
@@ -5180,7 +5201,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </CustomFormField>
                                                 )}
                                                 {!isFieldHidden("end_of_life") && (
-                                                <CustomFormField fieldname="end_of_life" section="basic" customization={itemCustom} showLabel={false}>
+                                                <CustomFormField fieldname="end_of_life" section="basic" customization={itemCustom} showLabel={false} defaultOrder={14}>
                                                 <div className="form-group" data-fieldname="end_of_life" style={{ order: getFieldOrder("end_of_life", 14) }}>
                                                     <label>{getFieldProperty("end_of_life").label || "End of Life"}{isFieldRequired("end_of_life") && <span className="required-star">*</span>}</label>
                                                     <DateInput
@@ -5361,7 +5382,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </div>
                                             </div>
                                             <div className="two-col-grid">
-                                                <CustomFormField fieldname="opening_stock" section="basic" customization={itemCustom} showLabel={false}>
+                                                <CustomFormField fieldname="opening_stock" section="basic" customization={itemCustom} showLabel={false} defaultOrder={24}>
                                                 <div className="form-group" data-fieldname="opening_stock">
                                                     <label>Opening Stock</label>
                                                     <input type="number" className="searchable-input"
@@ -5371,7 +5392,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         placeholder="0" step="any" />
                                                 </div>
                                                 </CustomFormField>
-                                                <CustomFormField fieldname="valuation_rate" section="basic" customization={itemCustom} showLabel={false}>
+                                                <CustomFormField fieldname="valuation_rate" section="basic" customization={itemCustom} showLabel={false} defaultOrder={25}>
                                                 <div className="form-group" data-fieldname="valuation_rate">
                                                     <label>Valuation Rate</label>
                                                     <input type="number" className="searchable-input"
@@ -5381,7 +5402,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         placeholder="0.00" step="any" />
                                                 </div>
                                                 </CustomFormField>
-                                                <CustomFormField fieldname="standard_selling_rate" section="basic" customization={itemCustom} showLabel={false}>
+                                                <CustomFormField fieldname="standard_selling_rate" section="basic" customization={itemCustom} showLabel={false} style={{ gridColumn: 'span 2' }} defaultOrder={26}>
                                                 <div className="form-group" data-fieldname="standard_selling_rate" style={{ gridColumn: 'span 2' }}>
                                                     <label>Standard Selling Rate</label>
                                                     <input type="number" className="searchable-input"

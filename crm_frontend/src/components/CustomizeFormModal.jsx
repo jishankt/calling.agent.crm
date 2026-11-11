@@ -4313,6 +4313,7 @@ export default function CustomizeFormModal({
   // Support switching between parent form and child tables (e.g. Quotation -> Quotation Item / Sales Taxes)
   const [activeDocType, setActiveDocType] = useState(doctype);
   const currentDocTypeRef = useRef(doctype);
+  const justRestoredRef = useRef(false);
 
   useEffect(() => {
     setActiveDocType(doctype);
@@ -4356,6 +4357,7 @@ export default function CustomizeFormModal({
   // Load resolved metadata directly from the central backend resolver
   useEffect(() => {
     if (!isOpen) {
+      justRestoredRef.current = false;
       setIsExpanded(false);
       setShowMobileProps(false);
       return;
@@ -4370,7 +4372,15 @@ export default function CustomizeFormModal({
     setShowFieldMenu(null);
   }, [isOpen, activeDocType]);
 
-  const loadSections = async (isReset = false) => {
+  useEffect(() => {
+    if (isOpen && justRestoredRef.current && Array.isArray(defaultSections) && defaultSections.length > 0) {
+      justRestoredRef.current = false;
+      loadSections(true);
+    }
+  }, [isOpen, defaultSections]);
+
+  const loadSections = async (resetFlag = false) => {
+    const isReset = resetFlag === true;
     const targetDocType = activeDocType;
     setLoading(true);
     setSections([]); // Immediately clear previous sections to prevent displaying stale metadata
@@ -4449,6 +4459,10 @@ export default function CustomizeFormModal({
                          String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'campaignmaster';
       const isLead = normDoc(targetDocType) === 'lead' || normDoc(targetDocType) === 'leads';
       const isItem = normDoc(targetDocType) === 'itemmaster' || normDoc(targetDocType) === 'item' || normDoc(targetDocType) === 'items';
+      const hasSavedLayout = Boolean(data?.has_saved_layout) && Array.isArray(data?.sections) && data.sections.length > 0;
+      const hasValidActiveDefaults = !isEmployee && Array.isArray(activeDefaultSections) && activeDefaultSections.some(s => Array.isArray(s.fields) && s.fields.length > 0);
+      const preferActiveDefaults = !hasSavedLayout && hasValidActiveDefaults && (!Array.isArray(data?.sections) || activeDefaultSections.length >= data.sections.length);
+
       if (isReset) {
         if (isEmployee) {
           rawSections = STANDARD_EMPLOYEE_FALLBACK_SECTIONS.map(sec => ({
@@ -4487,6 +4501,28 @@ export default function CustomizeFormModal({
           } else {
             rawSections = Array.isArray(data?.sections) && data.sections.length > 0 ? data.sections : [];
           }
+        }
+      } else if (preferActiveDefaults) {
+        // When no saved layout exists yet, start from the exact live form sections (matching Restore Defaults)
+        rawSections = activeDefaultSections.map(sec => ({
+          ...sec,
+          fields: [...(sec.fields || [])]
+        }));
+        if (Array.isArray(data?.custom_fields) && data.custom_fields.length > 0) {
+          const existingFns = new Set();
+          rawSections.forEach(s => (s.fields || []).forEach(f => {
+            if (f?.fieldname) existingFns.add(toSnake(f.fieldname).toLowerCase());
+          }));
+          data.custom_fields.forEach(cf => {
+            if (!cf?.fieldname) return;
+            const snk = toSnake(cf.fieldname).toLowerCase();
+            if (existingFns.has(snk)) return;
+            const targetSec = rawSections.find(s => isMatchingSection(s, cf.section)) || rawSections[0];
+            if (targetSec) {
+              targetSec.fields.push({ ...cf, is_custom: true });
+              existingFns.add(snk);
+            }
+          });
         }
       } else if (Array.isArray(data?.sections) && data.sections.length > 0) {
         // Saved customization exists or backend provided canonical sections:
@@ -4680,10 +4716,15 @@ export default function CustomizeFormModal({
               : (!hasSaved && !hasExplicitReqOverride)
                 ? (Boolean(f.required) || defaultOrStdReq)
                 : (f.required !== undefined ? Boolean(f.required) : defaultOrStdReq);
+            const labelCustomized = Boolean(
+              f.is_label_customized ||
+              data?.property_overrides?.[snkLower]?.label !== undefined ||
+              data?.property_overrides?.[snkCompact]?.label !== undefined
+            );
             return {
               fieldname: snakeFieldname,
-              label: f.is_label_customized ? f.label : (defaultLabelsMap.get(snkLower) || f.label || f.fieldname),
-              is_label_customized: Boolean(f.is_label_customized),
+              label: labelCustomized ? f.label : (defaultLabelsMap.get(snkLower) || f.label || f.fieldname),
+              is_label_customized: labelCustomized,
               fieldtype: f.fieldtype || "Data",
               options: f.options || "",
               required: fieldReq,
@@ -4833,16 +4874,26 @@ export default function CustomizeFormModal({
           is_custom: Boolean(sec.is_custom),
           fields: (sec.fields || []).map((f, fIdx) => {
             const isCustom = !f.is_default || f.is_custom;
+            const numCols = Math.min(4, Math.max(1, parseInt(sec.columns, 10) || 2));
+            let cIdx = -1;
+            if (f.custom_column && String(f.custom_column).startsWith("col_")) {
+              cIdx = parseInt(String(f.custom_column).replace("col_", ""), 10);
+            }
+            if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
+              cIdx = fIdx % numCols;
+            }
+            const effectiveCol = `col_${cIdx}`;
             return {
               fieldname: toSnake(f.fieldname),
               label: f.label,
+              is_label_customized: Boolean(f.is_label_customized),
               is_custom: isCustom,
               fieldtype: f.fieldtype,
               options: f.options || "",
               required: f.required,
               hidden: f.hidden,
               read_only: f.read_only,
-              custom_column: f.custom_column,
+              custom_column: effectiveCol,
               order: fIdx + 1
             };
           })
@@ -5064,6 +5115,7 @@ export default function CustomizeFormModal({
       }
 
       showToast("✓ Default layout and fields restored");
+      justRestoredRef.current = true;
       try {
         window.dispatchEvent(new CustomEvent("crm:layout_updated", { detail: { doctype: targetDoc, restored: true } }));
       } catch (err) {}
@@ -6653,7 +6705,7 @@ export default function CustomizeFormModal({
               <button
                 type="button"
                 className="cfm-btn cfm-btn-ghost"
-                onClick={loadSections}
+                onClick={() => loadSections(false)}
               >
                 ↺ Reset
               </button>

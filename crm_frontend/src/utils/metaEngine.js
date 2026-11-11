@@ -437,6 +437,20 @@ export const matchesFieldname = (name1 = "", name2 = "") => {
     if ((s1 === "customer" && s2 === "customer_name") || (s1 === "customer_name" && s2 === "customer")) return true;
     if ((s1 === "supplier" && s2 === "supplier_name") || (s1 === "supplier_name" && s2 === "supplier")) return true;
     if ((s1 === "lead_source" && s2 === "source") || (s1 === "source" && s2 === "lead_source")) return true;
+    if ((s1 === "barcode" && s2 === "primary_barcode") || (s1 === "primary_barcode" && s2 === "barcode")) return true;
+    if ((s1 === "barcode_type" && s2 === "primary_barcode_type") || (s1 === "primary_barcode_type" && s2 === "barcode_type")) return true;
+    if ((s1 === "is_stock_item" && s2 === "stock_item") || (s1 === "stock_item" && s2 === "is_stock_item")) return true;
+    if ((s1 === "is_service_item" && s2 === "service_item") || (s1 === "service_item" && s2 === "is_service_item")) return true;
+    if ((s1 === "is_asset_item" && s2 === "asset_item") || (s1 === "asset_item" && s2 === "is_asset_item")) return true;
+    if ((s1 === "is_manufactured_item" && s2 === "manufactured_item") || (s1 === "manufactured_item" && s2 === "is_manufactured_item")) return true;
+    if ((s1 === "is_subcontracted_item" && s2 === "subcontracted_item") || (s1 === "subcontracted_item" && s2 === "is_subcontracted_item")) return true;
+    if ((s1 === "has_batch_no" && s2 === "has_batch_number") || (s1 === "has_batch_number" && s2 === "has_batch_no")) return true;
+    if ((s1 === "has_serial_no" && s2 === "has_serial_number") || (s1 === "has_serial_number" && s2 === "has_serial_no")) return true;
+    if ((s1 === "warranty_tracking" && s2 === "enable_warranty_tracking") || (s1 === "enable_warranty_tracking" && s2 === "warranty_tracking")) return true;
+    if ((s1 === "enable_deferred_expense" && s2 === "deferred_expense") || (s1 === "deferred_expense" && s2 === "enable_deferred_expense")) return true;
+    if ((s1 === "enable_deferred_revenue" && s2 === "deferred_revenue") || (s1 === "deferred_revenue" && s2 === "enable_deferred_revenue")) return true;
+    if ((s1 === "warranty_days" && s2 === "warranty_period_days") || (s1 === "warranty_period_days" && s2 === "warranty_days")) return true;
+    if ((s1 === "tags" && s2 === "tags_keywords") || (s1 === "tags_keywords" && s2 === "tags")) return true;
     return false;
 };
 

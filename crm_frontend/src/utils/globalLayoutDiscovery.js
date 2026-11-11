@@ -339,8 +339,8 @@ function isInternalFieldName(fn) {
 function inferFieldColumn(el, container) {
   if (!el) return null;
 
-  // 1. Explicit data attributes
-  const explicitCol = el.getAttribute('data-custom-column') || el.getAttribute('data-column');
+  // 1. Explicit original column attributes (never read saved data-custom-column overrides during default DOM discovery)
+  const explicitCol = el.getAttribute('data-original-column');
   if (explicitCol && explicitCol.startsWith('col_')) return explicitCol;
 
   // 2. Walk up to locate the immediate grid container within the section container
@@ -403,7 +403,7 @@ function inferFieldColumn(el, container) {
     numCols = 2;
   }
 
-  // Trace child items flow in the grid to find curr's column (respecting explicit CSS order if present)
+  // Trace child items flow in the original DOM order (ignore runtime saved CSS order so defaults stay clean)
   const directItem = curr; // The element that is a direct child of gridParent
   const orderedChildren = Array.from(gridParent.children)
     .filter((child) => {
@@ -418,19 +418,7 @@ function inferFieldColumn(el, container) {
       }
       return true;
     })
-    .map((child, idx) => {
-      let cssOrder = 0;
-      const inlineOrder = child.style?.order;
-      if (inlineOrder !== undefined && inlineOrder !== '') {
-        cssOrder = parseInt(inlineOrder, 10) || 0;
-      } else if (typeof window !== 'undefined' && window.getComputedStyle) {
-        try {
-          cssOrder = parseInt(window.getComputedStyle(child).order, 10) || 0;
-        } catch (_) {}
-      }
-      return { child, cssOrder, idx };
-    })
-    .sort((a, b) => (a.cssOrder - b.cssOrder) || (a.idx - b.idx));
+    .map((child, idx) => ({ child, idx }));
 
   let currentCol = 0;
 
