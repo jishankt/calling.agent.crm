@@ -1,5 +1,5 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
@@ -27,12 +27,15 @@ import PriceListModal from "../priceList/PriceListModal";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
+import CustomFormField from "../common/CustomFormField";
+import { isMatchingSection, toSnake } from "../../utils/metaEngine";
 import TaxCategoryModal from "../tax/TaxCategoryModal";
 import CustomerModal from "../customer/CustomerModal";
 import CustomerGroupModal from "../customer/CustomerGroupModal";
 import ItemAttributeModal from "../item/ItemAttributeModal";
 import BarcodePreview from "./BarcodePreview";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import RecordSidebar from "../common/RecordSidebar";
 
 const DEFAULT_BARCODE_TYPES = [
     { type: "CODE128", name: "Code 128", can_generate: true, is_numeric_only: false, description: "Standard high-density alphanumeric symbology for internal inventory tracking (Default)" },
@@ -45,7 +48,51 @@ const DEFAULT_BARCODE_TYPES = [
 ];
 
 const modalCss = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+
+  :root {
+    --pl-shell-bg: #f8fafc;
+    --pl-header-bg: #ffffff;
+    --pl-header-border: #e2e8f0;
+    --pl-card-bg: #ffffff;
+    --pl-card-border: #e2e8f0;
+    --pl-card-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02);
+    --pl-card-title-color: #0f172a;
+    --pl-field-label: #334155;
+    --pl-field-desc: #64748b;
+    --pl-input-bg: #ffffff;
+    --pl-input-border: #cbd5e1;
+    --pl-input-text: #0f172a;
+    --pl-btn-secondary-bg: #ffffff;
+    --pl-btn-secondary-border: #cbd5e1;
+    --pl-btn-secondary-text: #334155;
+    --pl-btn-secondary-hover-bg: #f8fafc;
+    --pl-scrollbar-thumb: #cbd5e1;
+    --pl-checkbox-desc: #64748b;
+  }
+
+  html[data-theme="dark"],
+  [data-theme="dark"],
+  :root:not([data-theme="light"]) {
+    --pl-shell-bg: #0b131e;
+    --pl-header-bg: #111A24;
+    --pl-header-border: #263445;
+    --pl-card-bg: #111A24;
+    --pl-card-border: #263445;
+    --pl-card-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    --pl-card-title-color: #ffffff;
+    --pl-field-label: #CBD5E1;
+    --pl-field-desc: #94A3B8;
+    --pl-input-bg: #1B2430;
+    --pl-input-border: #263445;
+    --pl-input-text: #ffffff;
+    --pl-btn-secondary-bg: #1B2430;
+    --pl-btn-secondary-border: #263445;
+    --pl-btn-secondary-text: #CBD5E1;
+    --pl-btn-secondary-hover-bg: #222d3d;
+    --pl-scrollbar-thumb: #263445;
+    --pl-checkbox-desc: #94A3B8;
+  }
 
   *, *::before, *::after { 
     box-sizing: border-box; 
@@ -53,255 +100,20 @@ const modalCss = `
     padding: 0; 
   }
 
-  .item-detail-page {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    display: flex;
-    height: 100vh;
-    background: #f8fafc;
-    overflow: hidden;
-  }
-
-  /* -- Sidebar (Tabs) -- */
-.sidebar {
-  width: 280px;
-  min-width: 280px;
-  background: #ffffff;
-  border-right: 1px solid #e2e8f0;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  flex-shrink: 0;
-  padding: 20px 16px;
-}
-
-.sidebar::-webkit-scrollbar {
-  width: 4px;
-}
-.sidebar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.sidebar::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 10px;
-}
-.sidebar-header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #f1f5f9;
-  margin-bottom: 16px;
-}
-  .item-image-container {
-  width: 120px;
-  height: 120px;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #f1f5f9;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
-  position: relative;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-  .item-image-container:hover {
-  transform: scale(1.02);
-  box-shadow: 0 6px 20px rgba(0,0,0,0.1);
-}
-
-.item-image-container:hover .image-overlay {
-  opacity: 1;
-}
-
-.image-overlay {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: rgba(0,0,0,0.7);
-  color: white;
-  padding: 6px;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 600;
-  border-bottom-left-radius: 12px;
-  border-bottom-right-radius: 12px;
-  opacity: 0;
-  transition: opacity 0.2s;
-  pointer-events: none;
-}
-
-.item-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.item-name-display {
-  font-size: 16px;
-  font-weight: 600;
-  color: #1e293b;
-  text-align: center;
-  word-break: break-word;
-}
-
-.item-code-display {
-  font-size: 13px;
-  color: #64748b;
-  text-align: center;
-  font-weight: 500;
-}
-
-.sidebar-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #f1f5f9;
-  margin-bottom: 16px;
-}
-
-.sidebar-action-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 4px;
-  border-bottom: 1px solid #f1f5f9;
-  font-size: 14px;
-  color: #475569;
-  cursor: pointer;
-  transition: color 0.2s;
-}
-.sidebar-action-item:last-child { border-bottom: none; }
-.sidebar-action-item:hover { color: #099268; }
-
-.sidebar-action-item-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.sidebar-action-add {
-  background: #f1f5f9;
-  border: none;
-  cursor: pointer;
-  color: #64748b;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  transition: all 0.2s;
-}
-.sidebar-action-add:hover { background: #099268; color: white; }
-
-.sidebar-footer {
-  padding: 16px 0 0 0;
-  border-top: 1px solid #f1f5f9;
-  margin-top: auto;
-}
-
-.follow-btn {
-  width: 100%;
-  padding: 10px;
-  margin-top: 12px;
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #1e293b;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.follow-btn:hover { border-color: #099268; color: #099268; }
-
-  .sidebar-section {
-    margin-bottom: 20px;
-  }
-
-  .sidebar-section-title {
-    font-size: 12px;
-    font-weight: 600;
-    color: #94a3b8;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    padding: 0 12px 8px 12px;
-  }
-
-  .sidebar-tab-btn {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
-    border: none;
-    background: transparent;
-    border-radius: 8px;
-    color: #64748b;
-    font-weight: 500;
-    font-size: 14px;
-    font-family: 'Inter', sans-serif;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    width: 100%;
-    text-align: left;
-  }
-
-  .sidebar-tab-btn:hover {
-    background: #f1f5f9;
-    color: #1e293b;
-  }
-
-  .sidebar-tab-btn.active {
-    background: #ebfbee;
-    color: #099268;
-    font-weight: 600;
-  }
-
-  .sidebar-tab-btn .tab-icon {
-    font-size: 16px;
-    width: 20px;
-    text-align: center;
-    flex-shrink: 0;
-    color: currentColor;
-  }
-
-  .tab-badge {
-    margin-left: auto;
-    background: #e2e8f0;
-    color: #64748b;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 11px;
-    font-weight: 600;
-  }
-
-  .sidebar-tab-btn.active .tab-badge {
-    background: #099268;
-    color: white;
-  }
-
-  /* -- Main Content -- */
-  .main-content {
-    flex: 1;
+  .pl-form-shell {
     display: flex;
     flex-direction: column;
+    height: 100vh;
     overflow: hidden;
-    background: #f8fafc;
+    background: var(--pl-shell-bg);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 13.5px;
   }
 
-  /* -- Topbar -- */
-  .topbar {
-    height: 64px;
+  /* Sticky Top Header */
+  .clp-header, .pl-header {
+    height: 48px;
+    min-height: 48px;
     background: #ffffff;
     border-bottom: 1px solid #e2e8f0;
     display: flex;
@@ -309,433 +121,930 @@ const modalCss = `
     justify-content: space-between;
     padding: 0 24px;
     flex-shrink: 0;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+  }
+  html[data-theme="dark"] .clp-header,
+  [data-theme="dark"] .clp-header,
+  html[data-theme="dark"] .pl-header,
+  [data-theme="dark"] .pl-header {
+    background: #0D141D;
+    border-color: #263445;
   }
 
-  .topbar-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+  .clp-header-left, .pl-header-left {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    min-width: 0 !important;
+    flex: 0 1 auto !important;
+    width: auto !important;
   }
 
-  .topbar-back-btn {
-    background: #f1f5f9;
-    border: none;
-    cursor: pointer;
-    color: #64748b;
-    width: 36px;
-    height: 36px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 8px;
-    transition: all 0.2s;
-  }
-  .topbar-back-btn:hover { background: #e2e8f0; color: #1e293b; }
-
-  .topbar-title {
-    font-size: 24px;
-    font-weight: 700;
-    color: #0f172a;
-    letter-spacing: -0.01em;
-  }
-
-  .status-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 14px;
-    border-radius: 12px;
-    font-size: 13px;
-    font-weight: 600;
-  }
-
-  .status-badge.active { background: #f0fdf4; color: #16a34a; }
-  .status-badge.inactive { background: #fef2f2; color: #dc2626; }
-
-  .dirty-badge {
-    font-size: 12px;
-    color: #d97706;
-    background: #fffbeb;
-    border: 1px solid #fef3c7;
-    border-radius: 12px;
-    padding: 4px 12px;
-    font-weight: 600;
-  }
-
-  .topbar-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .topbar-btn.save-btn {
-    padding: 10px 24px;
-    background: #099268;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    transition: all 0.2s;
-  }
-  .topbar-btn.save-btn:hover { background: #087f5b; }
-  .topbar-btn.save-btn:disabled { background: #94a3b8; cursor: not-allowed; }
-
-  .topbar-icon-btn {
-    width: 36px;
-    height: 36px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    background: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: #64748b;
-    transition: all 0.2s;
-  }
-  .topbar-icon-btn:hover { border-color: #099268; color: #099268; }
-
-  /* -- Content area -- */
-  .scroll-area {
-    flex: 1;
-    overflow-y: auto;
-    padding: 24px;
-    background: #f8fafc;
-  }
-
-  .scroll-area::-webkit-scrollbar {
-    width: 6px;
-  }
-  .scroll-area::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .scroll-area::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 10px;
-  }
-  .scroll-area::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
-  }
-
-  /* -- Form Cards -- */
-  .form-section-card {
+  /* Back Button (Exact Match DetailsEmployee) */
+  .uiverse-back-btn {
+    position: relative;
+    height: 28px;
+    width: 98px;
     background: #ffffff;
     border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 24px 28px;
-    margin-bottom: 24px;
-    box-shadow: 0 1px 3px rgba(15, 14, 30, 0.04);
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 10px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+    box-sizing: border-box;
   }
-
-  .section-title-wrapper {
+  .uiverse-back-btn:hover {
+    border-color: #2563eb;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+  }
+  .uiverse-back-btn .green-box,
+  .uiverse-back-btn .back-arrow-box {
+    position: absolute;
+    left: 2.5px;
+    top: 2.5px;
+    height: 21px;
+    width: 21px;
+    background: #2563eb;
+    border-radius: 5px;
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 20px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid #f1f5f9;
+    justify-content: flex-start;
+    padding-left: 4.5px;
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 10;
+    box-sizing: border-box;
   }
-
-  .section-title-wrapper h3 {
-    font-family: 'Inter', sans-serif;
-    font-size: 18px;
+  .uiverse-back-btn:hover .green-box,
+  .uiverse-back-btn:hover .back-arrow-box {
+    width: calc(100% - 5px);
+    background: #2563eb;
+  }
+  .uiverse-back-btn .back-arrow-icon {
+    width: 11px;
+    height: 11px;
+    fill: #ffffff;
+    stroke: none;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn .btn-label {
+    font-size: 11px;
     font-weight: 600;
-    color: #0f172a;
-    margin: 0;
-    letter-spacing: -0.01em;
+    color: #1e293b;
+    z-index: 11;
+    transition: color 0.3s ease;
+    user-select: none;
+    position: relative;
+    pointer-events: none;
+    padding-left: 20px;
+    font-family: 'DM Sans', sans-serif;
   }
-
-  .section-number {
-    background: #099268;
+  .uiverse-back-btn:hover .btn-label {
     color: #ffffff;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    font-size: 13px;
-    font-weight: 600;
+  }
+  html[data-theme="dark"] .uiverse-back-btn,
+  [data-theme="dark"] .uiverse-back-btn {
+    background: #111A24;
+    border-color: #263445;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover,
+  [data-theme="dark"] .uiverse-back-btn:hover {
+    border-color: #00A878;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25);
+  }
+  html[data-theme="dark"] .uiverse-back-btn .green-box,
+  [data-theme="dark"] .uiverse-back-btn .green-box,
+  html[data-theme="dark"] .uiverse-back-btn .back-arrow-box,
+  [data-theme="dark"] .uiverse-back-btn .back-arrow-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  html[data-theme="dark"] .uiverse-back-btn:hover .back-arrow-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .back-arrow-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn .btn-label,
+  [data-theme="dark"] .uiverse-back-btn .btn-label {
+    color: #CBD5E1;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .btn-label,
+  [data-theme="dark"] .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+
+  .clp-title-row, .pl-title-row {
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .clp-title, .pl-title {
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: 'DM Sans', sans-serif !important;
+  }
+  html[data-theme="dark"] .clp-title,
+  [data-theme="dark"] .clp-title,
+  html[data-theme="dark"] .pl-title,
+  [data-theme="dark"] .pl-title {
+    color: #ffffff !important;
+  }
+
+  .clp-status-pill, .pl-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 9.5px;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .clp-status-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #f59e0b;
+    flex-shrink: 0;
+  }
+  .clp-status-pill.status-submitted {
+    background: #ecfdf5;
+    color: #065f46;
+    border-color: #a7f3d0;
+  }
+  .clp-status-dot.status-submitted {
+    background: #10b981;
+  }
+  .clp-status-pill.status-cancelled {
+    background: #fef2f2;
+    color: #991b1b;
+    border-color: #fecaca;
+  }
+  .clp-status-dot.status-cancelled {
+    background: #ef4444;
+  }
+
+  html[data-theme="dark"] .clp-status-pill,
+  [data-theme="dark"] .clp-status-pill,
+  html[data-theme="dark"] .pl-status-pill,
+  [data-theme="dark"] .pl-status-pill {
+    background: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
+  }
+  html[data-theme="dark"] .clp-status-pill.status-submitted {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border-color: rgba(16, 185, 129, 0.3);
+  }
+  html[data-theme="dark"] .clp-status-pill.status-cancelled {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+    border-color: rgba(239, 68, 68, 0.3);
+  }
+
+  .clp-header-actions, .pl-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     flex-shrink: 0;
   }
 
-  /* -- Form Grids -- */
-  .two-col-grid {
+  .pl-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid var(--pl-btn-secondary-border, #cbd5e1);
+    background: var(--pl-btn-secondary-bg, #ffffff);
+    color: var(--pl-btn-secondary-text, #334155);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    text-decoration: none;
+    font-family: inherit;
+    outline: none;
+  }
+  .pl-btn-secondary:hover:not(:disabled) {
+    background: var(--pl-btn-secondary-hover-bg, #f8fafc);
+    border-color: #94a3b8;
+  }
+  html[data-theme="dark"] .pl-btn-secondary {
+    background: #111A24;
+    border-color: #263445;
+    color: #CBD5E1;
+  }
+  html[data-theme="dark"] .pl-btn-secondary:hover:not(:disabled) {
+    background: #1B2430;
+    border-color: #3b82f6;
+    color: #ffffff;
+  }
+
+  /* 3D Primary Button (Matching DetailsDeliveryTrip) */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    position: relative;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.35);
+    box-shadow: -0.06em -0.06em 0.06em -0.03em rgba(5, 5, 5, 0.12), 0.025em 0.025em 0.05em 0 rgba(5, 5, 5, 0.06);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%);
+    filter: blur(0.0125em);
+    opacity: 0.15;
+    mix-blend-mode: multiply;
+  }
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+    box-shadow: 0 0.03em 0.03em -0.01em rgba(5, 5, 5, 0.45), 0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.25), 0.06em 0.12em 0.06em -0.01em rgba(5, 5, 5, 0.12);
+  }
+  .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25);
+  }
+  .primary-btn-3d .button-inner {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 11px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    background-image: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 6px);
+  }
+  .primary-btn-3d:hover .button-inner {
+    clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 6px);
+  }
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+    font-size: 11px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap !important;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
+  }
+  .primary-btn-3d:hover .button-inner span {
+    transform: scale(0.975);
+  }
+  .primary-btn-3d:active .button-inner {
+    transform: scale(0.975);
+  }
+
+  .clp-save-btn-compact .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+  }
+  .clp-save-btn-compact .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    font-weight: 600 !important;
+  }
+
+  /* Blue 3D in Light Mode */
+  html[data-theme="light"] .clp-save-btn-compact,
+  [data-theme="light"] .clp-save-btn-compact,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact {
+    background-color: rgba(37, 99, 235, 0.15) !important;
+    box-shadow: -0.06em -0.06em 0.06em -0.03em rgba(37, 99, 235, 0.18), 0.025em 0.025em 0.04em 0 rgba(15, 23, 42, 0.1) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-outer,
+  [data-theme="light"] .clp-save-btn-compact .button-outer,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-outer {
+    box-shadow: 0 0.025em 0.025em -0.01em rgba(30, 58, 138, 0.28), 0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.18), 0.05em 0.1em 0.06em -0.01em rgba(37, 99, 235, 0.12) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact:hover .button-outer,
+  [data-theme="light"] .clp-save-btn-compact:hover .button-outer,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.6), 0 0 0 0 rgba(30, 58, 138, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner,
+  [data-theme="light"] .clp-save-btn-compact .button-inner,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.4), inset 0 -1px 1px rgba(15, 23, 42, 0.12) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner span,
+  [data-theme="light"] .clp-save-btn-compact .button-inner span,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important;
+    font-weight: 600 !important;
+  }
+
+  /* Stepper Bar / Horizontal Tabs */
+  .clp-stepper-bar {
+    width: 100%;
+    background: transparent;
+    padding: 4px 0 16px 0 !important;
+    border-bottom: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    position: relative;
+    box-sizing: border-box;
+    overflow-x: auto;
+    flex-shrink: 0;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .clp-stepper-bar::-webkit-scrollbar { height: 4px; }
+  .clp-stepper-bar::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 4px; }
+
+  .clp-step-item {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 12px;
+    border-radius: 9px;
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-sizing: border-box !important;
+    transform: none !important;
+    transition: all 0.15s ease;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .clp-step-item:not(.active):hover {
+    background: var(--pl-shell-bg) !important;
+    border-color: #cbd5e1 !important;
+  }
+  .clp-step-item.active {
+    background: #eff6ff !important;
+    border: 1px solid #93c5fd !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15) !important;
+  }
+  .clp-step-badge {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 10.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Sans', sans-serif;
+    flex-shrink: 0;
+  }
+  .clp-step-item.active .clp-step-badge {
+    background: #2563eb !important;
+    color: #ffffff !important;
+  }
+  .clp-step-info {
+    min-width: 0;
+    overflow: hidden;
+    display: flex !important;
+    flex-direction: column;
+  }
+  .clp-step-title {
+    display: inline-block !important;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--pl-card-title-color);
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .clp-step-item.active .clp-step-title {
+    color: #1d4ed8 !important;
+    font-weight: 700;
+  }
+
+  html[data-theme="dark"] .clp-step-item,
+  [data-theme="dark"] .clp-step-item,
+  body[data-theme="dark"] .clp-step-item,
+  .dark .clp-step-item {
+    background: #111A24 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="dark"] .clp-step-item:not(.active):hover,
+  [data-theme="dark"] .clp-step-item:not(.active):hover,
+  body[data-theme="dark"] .clp-step-item:not(.active):hover,
+  .dark .clp-step-item:not(.active):hover {
+    background: #16202e !important;
+    border: none !important;
+  }
+  html[data-theme="dark"] .clp-step-title,
+  [data-theme="dark"] .clp-step-title,
+  body[data-theme="dark"] .clp-step-title,
+  .dark .clp-step-title,
+  html[data-theme="dark"] .clp-step-item .clp-step-title,
+  [data-theme="dark"] .clp-step-item .clp-step-title,
+  body[data-theme="dark"] .clp-step-item .clp-step-title,
+  .dark .clp-step-item .clp-step-title {
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] .clp-step-badge,
+  [data-theme="dark"] .clp-step-badge,
+  body[data-theme="dark"] .clp-step-badge,
+  .dark .clp-step-badge,
+  html[data-theme="dark"] .clp-step-item .clp-step-badge,
+  [data-theme="dark"] .clp-step-item .clp-step-badge,
+  body[data-theme="dark"] .clp-step-item .clp-step-badge,
+  .dark .clp-step-item .clp-step-badge {
+    background: #1e293b !important;
+    color: #ffffff !important;
+    border: none !important;
+  }
+  html[data-theme="dark"] .clp-step-item.active,
+  [data-theme="dark"] .clp-step-item.active,
+  body[data-theme="dark"] .clp-step-item.active,
+  .dark .clp-step-item.active {
+    background: rgba(0, 168, 120, 0.15) !important;
+    border: 1px solid #00A878 !important;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25) !important;
+  }
+  html[data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  [data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  body[data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  .dark .clp-step-item.active .clp-step-badge {
+    background: #00A878 !important;
+    color: #ffffff !important;
+    border: none !important;
+  }
+  html[data-theme="dark"] .clp-step-item.active .clp-step-title,
+  [data-theme="dark"] .clp-step-item.active .clp-step-title,
+  body[data-theme="dark"] .clp-step-item.active .clp-step-title,
+  .dark .clp-step-item.active .clp-step-title {
+    color: #34d399 !important;
+    font-weight: 700 !important;
+  }
+
+  /* Form Body & 2-Column Workspace Layout */
+  .pl-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+  }
+  .pl-body::-webkit-scrollbar { width: 6px; }
+  .pl-body::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
+
+  .pl-layout {
+    display: flex;
+    gap: 24px;
+    width: 100%;
+    align-items: flex-start;
+    box-sizing: border-box;
+  }
+  .pl-main-column {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .pl-summary-column {
+    flex: 0 0 310px;
+    min-width: 290px;
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  @media (max-width: 1080px) {
+    .pl-layout {
+      flex-direction: column;
+      gap: 20px;
+    }
+    .pl-summary-column {
+      flex: 1 1 auto;
+      width: 100%;
+      min-width: 0;
+      position: static;
+    }
+    .ls-panel {
+      max-height: none !important;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .clp-stepper-bar {
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .clp-step-item {
+      min-width: calc(33.333% - 6px);
+      flex: 1 1 calc(33.333% - 6px);
+      padding: 0 8px;
+      height: 34px !important;
+    }
+    .clp-step-title { font-size: 11.5px; }
+  }
+
+  .pl-form-container {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    box-shadow: var(--pl-card-shadow);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* Form Section Cards - Unified inside single pl-form-container */
+  .form-section-card {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    margin-bottom: 0 !important;
+  }
+  .form-section-card + .form-section-card {
+    margin-top: 22px !important;
+    padding-top: 22px !important;
+    border-top: 1px solid var(--pl-card-border) !important;
+  }
+
+  .section-title-wrapper {
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .section-number,
+  .clp-section-number-badge {
+    width: 22px;
+    height: 22px;
+    min-width: 24px;
+    padding: 0 4px;
+    border-radius: 5px;
+    background: #eff6ff !important;
+    color: #2563eb !important;
+    font-size: 10.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(37, 99, 235, 0.25) !important;
+    flex-shrink: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  [data-theme="dark"] .section-number,
+  html[data-theme="dark"] .section-number,
+  [data-theme="dark"] .clp-section-number-badge,
+  html[data-theme="dark"] .clp-section-number-badge {
+    background: rgba(0, 168, 120, 0.15) !important;
+    color: #34d399 !important;
+    border: 1px solid rgba(0, 168, 120, 0.3) !important;
+  }
+
+  .section-title-wrapper h3,
+  .pl-section-title {
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    color: var(--pl-card-title-color) !important;
+    margin: 0 !important;
+    font-family: 'DM Sans', sans-serif !important;
+  }
+
+  .pl-section-divider {
+    border-top: 1px solid var(--pl-card-border);
+    margin: 22px 0;
+  }
+
+  /* Grid Layouts (Exact BOM Detail spacing: 36px column gap, 16px row gap) */
+  .two-col-grid,
+  .pl-grid-2 {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 20px 28px;
+    column-gap: 36px;
+    row-gap: 16px;
   }
 
   .three-col-grid {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
-    gap: 20px 28px;
+    column-gap: 28px;
+    row-gap: 16px;
   }
 
   .checkbox-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px 28px;
+    column-gap: 36px;
+    row-gap: 12px;
   }
 
-  /* -- Form Fields -- */
-  .form-group {
+  @media (max-width: 768px) {
+    .two-col-grid, .three-col-grid, .checkbox-grid, .pl-grid-2 {
+      grid-template-columns: 1fr !important;
+      column-gap: 0 !important;
+    }
+    .pl-body { padding: 12px !important; }
+    .pl-form-container { padding: 16px 12px !important; border-radius: 10px !important; }
+    .form-section-card { padding: 0 !important; }
+    .clp-header, .pl-header { padding: 0 14px !important; }
+  }
+
+  .pl-col {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 16px;
   }
 
-  .form-group label {
-    font-size: 14px;
-    font-weight: 500;
-    color: #334155;
+  .form-group,
+  .pl-field-group {
     display: flex;
-    align-items: center;
-    gap: 4px;
+    flex-direction: column;
+    gap: 5px;
   }
 
-  .required-star {
-    color: #ef4444;
-    font-size: 16px;
-    font-weight: 700;
+  .form-group label:not(.checkbox-wrapper):not(.pl-checkbox-label),
+  .pl-field-label {
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    color: var(--pl-field-label) !important;
+    font-family: inherit !important;
+    margin-bottom: 1px !important;
+  }
+  .required-star,
+  .pl-field-label .req {
+    color: #ef4444 !important;
+    margin-left: 2px !important;
+    font-weight: 700 !important;
+    font-size: 12px !important;
   }
 
-  .form-group input,
+  .helper-text,
+  .pl-field-help {
+    font-size: 11px !important;
+    color: var(--pl-checkbox-desc);
+    line-height: 1.35;
+    margin-top: 2px;
+    font-family: inherit !important;
+  }
+
+  /* Input & Select Styling (Exact BOM / Employee Detail 32px height) */
+  .form-group input:not([type="checkbox"]):not([type="radio"]),
   .form-group select,
-  .form-group .searchable-input {
-    height: 42px;
-    padding: 0 14px;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 8px;
-    font-size: 14px;
-    font-family: 'Inter', sans-serif;
-    color: #1e293b;
-    background: #ffffff;
-    transition: all 0.2s ease;
-    outline: none;
-    width: 100%;
-    font-variant-numeric: tabular-nums;
+  .form-group .searchable-input,
+  .searchable-input,
+  .pl-input,
+  .pl-select {
+    height: 32px !important;
+    background: var(--pl-input-bg) !important;
+    border: 1px solid var(--pl-input-border) !important;
+    border-radius: 7px !important;
+    padding: 0 10px !important;
+    color: var(--pl-input-text) !important;
+    font-size: 12px !important;
+    outline: none !important;
+    transition: border-color 0.2s, box-shadow 0.2s !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    font-family: inherit !important;
   }
-
-  .form-group input:focus,
+  .form-group input:not([type="checkbox"]):not([type="radio"]):focus,
   .form-group select:focus,
-  .form-group .searchable-input:focus {
-    border-color: #099268;
-    box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.12);
-    background: #ffffff;
+  .form-group .searchable-input:focus,
+  .searchable-input:focus,
+  .pl-input:focus,
+  .pl-select:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+  }
+  .form-group input:disabled,
+  .form-group input[readonly],
+  .pl-input:disabled,
+  .pl-input[readonly] {
+    background: #f8fafc !important;
+    color: #475569 !important;
+    cursor: default !important;
+    border-color: #e2e8f0 !important;
+  }
+  html[data-theme="dark"] .form-group input:disabled,
+  html[data-theme="dark"] .form-group input[readonly],
+  [data-theme="dark"] .form-group input:disabled,
+  [data-theme="dark"] .form-group input[readonly] {
+    background: #0b0e17 !important;
+    color: #cbd5e1 !important;
+    border-color: #1e293b !important;
   }
 
-  .form-group input::placeholder {
-    color: #94a3b8;
+  /* Checkbox Row Styling (Exact Employee Detail Replica - 15px box, clean text) */
+  .checkbox-wrapper,
+  .pl-checkbox-label {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    cursor: pointer !important;
+    user-select: none !important;
+    font-size: 12.5px !important;
+    color: var(--pl-checkbox-title, var(--pl-field-label)) !important;
+    font-weight: 500 !important;
+    font-family: inherit !important;
+    padding: 4px 0 !important;
+    margin: 0 !important;
+    width: fit-content !important;
+  }
+  .checkbox-wrapper input[type="checkbox"],
+  .pl-checkbox,
+  .pl-form-shell input[type="checkbox"] {
+    width: 15px !important;
+    height: 15px !important;
+    min-width: 15px !important;
+    min-height: 15px !important;
+    max-width: 15px !important;
+    max-height: 15px !important;
+    border-radius: 4px !important;
+    accent-color: #2563eb !important;
+    cursor: pointer !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    flex-shrink: 0 !important;
+    border: 1px solid var(--pl-input-border) !important;
+    background: var(--pl-input-bg) !important;
+    box-shadow: none !important;
+    display: inline-block !important;
+  }
+  html[data-theme="dark"] .checkbox-wrapper input[type="checkbox"],
+  [data-theme="dark"] .checkbox-wrapper input[type="checkbox"],
+  html[data-theme="dark"] .pl-checkbox,
+  [data-theme="dark"] .pl-checkbox {
+    accent-color: #00A878 !important;
+  }
+  .checkbox-wrapper span,
+  .pl-checkbox-label span {
+    white-space: nowrap !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
+    color: var(--pl-checkbox-title, #0f172a) !important;
+    font-family: inherit !important;
+    line-height: 1.2 !important;
+  }
+  html[data-theme="dark"] .checkbox-wrapper span,
+  [data-theme="dark"] .checkbox-wrapper span {
+    color: #e2e8f0 !important;
   }
 
-  .searchable-wrapper {
-    position: relative;
-  }
-
-  .dropdown-list {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    right: 0;
-    background: #ffffff;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 8px;
-    box-shadow: 0 10px 25px rgba(15, 14, 30, 0.08);
-    z-index: 100;
-    overflow-y: auto;
-    max-height: 250px;
-    animation: dropdownFade 0.2s ease;
-  }
-
-  @keyframes dropdownFade {
-    from { opacity: 0; transform: translateY(-8px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .dropdown-item {
-    padding: 10px 14px;
-    cursor: pointer;
-    font-size: 14px;
-    font-family: 'Inter', sans-serif;
-    color: #1e293b;
-    transition: background 0.15s;
-    border-bottom: 1px solid #f1f5f9;
-  }
-
-  .dropdown-item:hover {
-    background: #f8fafc;
-    color: #099268;
-  }
-
-  /* -- Checkboxes -- */
-  .checkbox-wrapper {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    cursor: pointer;
-    padding: 2px 0;
-    font-weight: 500;
-    font-size: 14px;
-    color: #1e293b;
-    font-family: 'Inter', sans-serif;
-  }
-
-  .checkbox-wrapper input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
-    accent-color: #099268;
-    cursor: pointer;
-    margin: 0;
-    flex-shrink: 0;
-  }
-
-  /* -- Helper Text -- */
-  .helper-text {
-    font-size: 12px;
-    color: #94a3b8;
-    margin-top: 4px;
-    font-weight: 400;
-  }
-
-  /* -- Rich Text Editor -- */
-  .rich-editor-container {
-    border: 1.5px solid #e2e8f0;
-    border-radius: 8px;
-    overflow: hidden;
-  }
-
-  .rich-editor-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    padding: 8px 12px;
-    background: #f8fafc;
-    border-bottom: 1px solid #e2e8f0;
-  }
-
-  .rich-editor-toolbar button {
-    padding: 4px 8px;
-    border: 1px solid #e2e8f0;
-    background: white;
-    border-radius: 6px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 12px;
-    transition: all 0.15s;
-    color: #475569;
-  }
-
-  .rich-editor-toolbar button:hover {
-    background: #f1f5f9;
-    border-color: #099268;
-    color: #099268;
-  }
-
-  .rich-editor-content {
-    min-height: 120px;
-    padding: 12px;
-    outline: none;
-    font-size: 14px;
-    line-height: 1.6;
-    font-family: 'Inter', sans-serif;
-  }
-
-  .rich-editor-content:empty::before {
-    content: attr(data-placeholder);
-    color: #94a3b8;
-    pointer-events: none;
-  }
-
-  /* -- Data Tables -- */
+  /* Child Data Table Styling (Exact Employee Detail Replica) */
   .child-table-container {
-    border: 1.5px solid #e2e8f0;
+    border: 1px solid var(--pl-card-border);
     border-radius: 8px;
-    overflow: hidden;
+    overflow-x: auto;
+    background: var(--pl-card-bg);
     margin-top: 8px;
   }
-
   .child-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
-    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-family: inherit;
   }
-
   .child-table th {
-    background: #f8fafc;
-    padding: 10px 14px;
+    background: var(--pl-shell-bg);
+    color: var(--pl-field-label);
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    padding: 8px 12px;
     text-align: left;
-    font-size: 14px;
-    font-weight: 600;
-    color: #475569;
-    border-bottom: 1.5px solid #e2e8f0;
-    font-variant-numeric: tabular-nums;
+    border-bottom: 1px solid var(--pl-card-border);
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
   }
-
   .child-table td {
-    padding: 8px 14px;
-    border-bottom: 1px solid #f1f5f9;
-    font-size: 13px;
-    font-weight: 400;
-    color: #1e293b;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--pl-card-border);
+    color: var(--pl-input-text);
+    vertical-align: middle;
+    font-size: 12px !important;
   }
-
   .child-table tr:last-child td {
     border-bottom: none;
   }
-
   .child-table td input,
   .child-table td select {
-    width: 100%;
-    height: 38px;
-    padding: 0 10px;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 400;
-    font-family: 'Inter', sans-serif;
-    color: #1e293b;
-    background: #ffffff;
-    outline: none;
-    transition: all 0.2s ease;
+    height: 28px !important;
+    font-size: 11.5px !important;
+    padding: 0 8px !important;
+    border-radius: 6px !important;
+    font-family: inherit !important;
   }
-
-  .child-table td input:focus,
-  .child-table td select:focus {
-    border-color: #099268;
-    box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
-  }
-
   .add-row-btn {
-    margin-top: 12px;
-    padding: 8px 16px;
-    background: white;
-    border: 1.5px dashed #099268;
-    border-radius: 8px;
-    color: #099268;
-    font-size: 14px;
-    font-weight: 500;
-    font-family: 'Inter', sans-serif;
+    margin-top: 10px;
+    height: 28px;
+    padding: 0 12px;
+    background: var(--pl-card-bg);
+    border: 1px dashed #2563eb;
+    border-radius: 6px;
+    color: #2563eb;
+    font-size: 11.5px;
+    font-weight: 600;
+    font-family: inherit;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    transition: all 0.2s;
+    gap: 5px;
+    transition: all 0.15s ease;
   }
-
   .add-row-btn:hover {
-    background: #ecfdf5;
-    border-color: #087f5b;
-    color: #087f5b;
+    background: #eff6ff;
+    border-color: #1d4ed8;
+    color: #1d4ed8;
   }
-
+  html[data-theme="dark"] .add-row-btn,
+  [data-theme="dark"] .add-row-btn {
+    border-color: #00A878;
+    color: #34d399;
+    background: #111A24;
+  }
+  html[data-theme="dark"] .add-row-btn:hover,
+  [data-theme="dark"] .add-row-btn:hover {
+    background: rgba(0, 168, 120, 0.15);
+    color: #34d399;
+  }
   .delete-row-btn {
     padding: 4px;
     background: none;
@@ -743,69 +1052,346 @@ const modalCss = `
     cursor: pointer;
     color: #ef4444;
     border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
   }
-
   .delete-row-btn:hover {
-    background: #fef2f2;
+    background: rgba(239, 68, 68, 0.1);
   }
-
   .child-table-empty {
-    padding: 40px 20px;
+    padding: 24px 16px;
     text-align: center;
-    color: #94a3b8;
-    font-size: 14px;
+    color: var(--pl-field-desc);
+    font-size: 12px;
   }
 
-  /* -- Date Input -- */
-  .date-input-wrapper {
-    position: relative;
-    width: 100%;
+  /* Rich Text Editor Styling */
+  .rich-editor-container {
+    border: 1px solid var(--pl-card-border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--pl-card-bg);
   }
-
-  .date-input-wrapper input[type="date"] {
-    width: 100%;
+  .rich-editor-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px;
+    background: var(--pl-shell-bg);
+    border-bottom: 1px solid var(--pl-card-border);
+  }
+  .rich-editor-toolbar button {
+    padding: 4px 8px;
+    height: 26px;
+    border: 1px solid var(--pl-card-border);
+    background: var(--pl-card-bg);
+    border-radius: 5px;
     cursor: pointer;
-    padding-right: 40px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--pl-field-label);
+    transition: all 0.15s;
+  }
+  .rich-editor-toolbar button:hover {
+    background: var(--pl-shell-bg);
+    color: #2563eb;
+    border-color: #2563eb;
+  }
+  .toolbar-divider {
+    width: 1px;
+    height: 16px;
+    background: var(--pl-card-border);
+    margin: 0 4px;
+  }
+  .rich-editor-content {
+    min-height: 120px;
+    padding: 12px;
+    outline: none;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--pl-input-text);
+    background: var(--pl-card-bg);
+    font-family: 'Inter', sans-serif;
+  }
+  .rich-editor-content:empty::before {
+    content: attr(data-placeholder);
+    color: var(--pl-field-desc);
+    pointer-events: none;
   }
 
-  .date-input-wrapper input[type="date"]::-webkit-calendar-picker-indicator {
-    opacity: 0;
-    width: 100%;
-    height: 100%;
-    position: absolute;
-    left: 0;
-    top: 0;
+  /* Live Summary Accordion Panel (Matching DetailsDeliveryTrip) */
+  .ls-panel {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    overflow-y: auto;
+    max-height: calc(100vh - 120px);
+    box-shadow: var(--pl-card-shadow);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .ls-panel::-webkit-scrollbar { display: none; }
+  .ls-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px 11px;
+    border-bottom: 1px solid var(--pl-card-border);
+  }
+  .ls-panel-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .ls-panel-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    flex-shrink: 0;
+    background: #eff6ff;
+    color: #2563eb;
+  }
+  .ls-panel-heading {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--pl-card-title-color);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .ls-panel-id {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--pl-field-desc);
+    letter-spacing: 0.02em;
+    font-family: monospace;
+  }
+
+  .ls-section {
+    border-bottom: 1px solid var(--pl-card-border);
+  }
+  .ls-section:last-of-type,
+  .ls-section:last-child {
+    border-bottom: none;
+  }
+  .ls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
     cursor: pointer;
+    transition: background 0.15s ease;
+    gap: 8px;
+    user-select: none;
+  }
+  .ls-row:hover {
+    background: var(--pl-shell-bg);
+  }
+  .ls-row-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .ls-row-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #eff6ff;
+    color: #2563eb;
+  }
+  .ls-row-label {
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    color: var(--pl-btn-secondary-text) !important;
+    font-family: 'DM Sans', sans-serif !important;
+    white-space: nowrap;
+  }
+  .ls-row-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .ls-row-preview {
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    color: var(--pl-field-desc) !important;
+    white-space: nowrap;
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ls-chevron {
+    width: 14px;
+    height: 14px;
+    color: var(--pl-field-desc);
+    flex-shrink: 0;
+    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .ls-chevron.open {
+    transform: rotate(90deg);
   }
 
-  /* -- Image Upload -- */
+  .ls-body {
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .ls-body.open {
+    max-height: 600px;
+  }
+  .ls-body-inner {
+    padding: 4px 16px 12px;
+    border-top: none;
+  }
+  .ls-kv {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 5px 0;
+    border-bottom: none !important;
+    gap: 8px;
+  }
+  .ls-kv:last-child {
+    border-bottom: none !important;
+  }
+  .ls-k {
+    font-size: 11px !important;
+    color: var(--pl-field-desc);
+    font-weight: 500 !important;
+    white-space: nowrap;
+  }
+  .ls-v {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: var(--pl-card-title-color);
+    text-align: right;
+    word-break: break-word;
+    max-width: 160px;
+  }
+
+  /* Record Actions in sidebar - Single Unified Layer */
+  .ls-record-wrap {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    margin-top: 0;
+    border-top: 1px solid var(--pl-card-border);
+  }
+  .ls-record-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 16px 8px;
+    border-bottom: none;
+  }
+  .ls-record-heading {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--pl-card-title-color);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .ls-record-body {
+    padding: 0;
+  }
+  .ls-record-body .record-sidebar-root {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 16px 8px 16px !important;
+  }
+  .ls-record-body .record-sidebar-row {
+    padding: 9px 0 !important;
+    border-bottom: 1px solid var(--pl-card-border) !important;
+  }
+  .ls-record-body .record-sidebar-row:last-child {
+    border-bottom: none !important;
+  }
+
+  html[data-theme="dark"] .ls-record-wrap, [data-theme="dark"] .ls-record-wrap { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-record-heading, [data-theme="dark"] .ls-record-heading { color: #F1F5F9; }
+  html[data-theme="dark"] .ls-record-body .record-sidebar-root, [data-theme="dark"] .ls-record-body .record-sidebar-root { background: transparent !important; border: none !important; }
+  html[data-theme="dark"] .ls-record-body .record-sidebar-row, [data-theme="dark"] .ls-record-body .record-sidebar-row { border-color: #1E293B !important; }
+
+  html[data-theme="dark"] .ls-panel-icon,
+  html[data-theme="dark"] .ls-row-icon,
+  [data-theme="dark"] .ls-panel-icon,
+  [data-theme="dark"] .ls-row-icon {
+    background: rgba(0, 168, 120, 0.18) !important;
+    color: #00A878 !important;
+  }
+
+  /* Dropdown styling */
+  .dropdown-item {
+    padding: 8px 12px !important;
+    cursor: pointer;
+    font-size: 12.5px !important;
+    line-height: 1.4 !important;
+    min-height: 34px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    font-family: inherit !important;
+    color: var(--pl-input-text);
+    transition: background 0.15s, color 0.15s;
+    border-bottom: 1px solid var(--pl-card-border);
+  }
+  .dropdown-item:last-child {
+    border-bottom: none;
+  }
+  .dropdown-item:hover {
+    background: var(--pl-shell-bg);
+    color: #2563eb;
+  }
+  html[data-theme="dark"] .dropdown-item:hover,
+  [data-theme="dark"] .dropdown-item:hover {
+    color: #38bdf8;
+  }
+
+  /* Image Upload Box in Form */
   .image-upload-container {
-    border: 2px dashed #e2e8f0;
+    border: 2px dashed var(--pl-input-border);
     border-radius: 10px;
-    padding: 32px;
+    padding: 28px;
     text-align: center;
     cursor: pointer;
     transition: all 0.2s ease;
+    background: var(--pl-card-bg);
   }
-
   .image-upload-container:hover {
-    border-color: #099268;
-    background: #f8fafc;
+    border-color: #2563eb;
+    background: var(--pl-shell-bg);
   }
-
   .image-preview {
-    max-width: 200px;
-    max-height: 200px;
+    max-width: 180px;
+    max-height: 180px;
     object-fit: contain;
     border-radius: 8px;
-    margin: 0 auto;
+    border: 1px solid var(--pl-card-border);
   }
 
-  /* -- Modals -- */
+  /* Submodal overlay */
   .sub-modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(15, 14, 30, 0.5);
+    background: rgba(15, 23, 42, 0.55);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -813,57 +1399,12 @@ const modalCss = `
     backdrop-filter: blur(4px);
   }
 
-  /* -- Loading -- */
-  .loading-screen {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
+  @keyframes spin {
+    to { transform: rotate(360deg); }
   }
-
-  .spinner {
-    width: 36px;
-    height: 36px;
-    border: 3px solid #f1f5f9;
-    border-top-color: #099268;
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
-  }
-
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* -- Responsive -- */
-  @media (max-width: 1024px) {
-    .two-col-grid, .three-col-grid { grid-template-columns: 1fr; }
-    .checkbox-grid { grid-template-columns: 1fr; }
-    .sidebar {
-      width: 64px;
-      min-width: 64px;
-      padding: 12px 8px;
-    }
-    .sidebar-tab-btn {
-      padding: 12px 8px;
-      justify-content: center;
-      font-size: 0;
-    }
-    .sidebar-tab-btn .tab-icon {
-      font-size: 18px;
-      margin: 0;
-    }
-    .sidebar-tab-btn .tab-label {
-      display: none;
-    }
-    .sidebar-section-title {
-      display: none;
-    }
-  }
-
-  @media (max-width: 768px) {
-    .sidebar { display: none; }
-    .two-col-grid, .three-col-grid { grid-template-columns: 1fr; }
-    .checkbox-grid { grid-template-columns: 1fr; }
-    .topbar, .tabs-bar, .scroll-area { padding-left: 16px; padding-right: 16px; }
-    .topbar-title { font-size: 20px; }
+  @keyframes dropdownFade {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 `;
 
@@ -978,10 +1519,10 @@ function SearchableSelect({
                                 left: dropdownPosition.left + 'px',
                                 width: dropdownPosition.width + 'px',
                                 zIndex: 999999,
-                                background: '#ffffff',
-                                border: '1.5px solid #e2e8f0',
+                                background: 'var(--pl-card-bg, #ffffff)',
+                                border: '1px solid var(--pl-card-border, #e2e8f0)',
                                 borderRadius: '8px',
-                                boxShadow: '0 10px 25px rgba(15, 14, 30, 0.08)',
+                                boxShadow: 'var(--pl-card-shadow, 0 10px 25px rgba(15, 14, 30, 0.08))',
                                 overflow: 'hidden',
                                 display: 'flex',
                                 flexDirection: 'column',
@@ -1008,16 +1549,16 @@ function SearchableSelect({
                                         </div>
                                     ))
                                 ) : (
-                                    <div className="dropdown-item" style={{ color: "#94a3b8", fontStyle: "italic" }}>
+                                    <div className="dropdown-item" style={{ color: "var(--pl-field-desc, #94a3b8)", fontStyle: "italic" }}>
                                         {searchTerm.trim() ? "No results found" : "Type to search..."}
                                     </div>
                                 )}
                             </div>
-                            <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
+                            <div style={{ borderTop: '1px solid var(--pl-card-border, #e2e8f0)', margin: '2px 0' }} />
                             {onCreateNew && (
                                 <div
                                     className="dropdown-item"
-                                    style={{ color: "#099268", fontWeight: 600 }}
+                                    style={{ color: "#2563eb", fontWeight: 600 }}
                                     onMouseDown={(e) => {
                                         e.preventDefault();
                                         onCreateNew();
@@ -1030,7 +1571,7 @@ function SearchableSelect({
                             {onAdvancedSearch && (
                                 <div
                                     className="dropdown-item"
-                                    style={{ color: "#099268", fontWeight: 600 }}
+                                    style={{ color: "#2563eb", fontWeight: 600 }}
                                     onMouseDown={(e) => {
                                         e.preventDefault();
                                         onAdvancedSearch();
@@ -1182,7 +1723,7 @@ function DataTable({ columns, rows, onAdd, onDelete, onRowChange, emptyMessage =
                                                     onNavigateToDetail={col.onNavigateToDetail ? () => col.onNavigateToDetail(row) : undefined}
                                                 />
                                             ) : col.type === 'checkbox' ? (
-                                                <input type="checkbox" checked={row[col.field] || false} onChange={(e) => onRowChange(index, col.field, e.target.checked)} style={{ accentColor: '#099268', width: '16px', height: '16px' }} />
+                                                <input type="checkbox" checked={row[col.field] || false} onChange={(e) => onRowChange(index, col.field, e.target.checked)} style={{ width: '15px', height: '15px' }} />
                                             ) : col.type === 'number' ? (
                                                 <input type="number" className="searchable-input" value={row[col.field] || ""} onChange={(e) => onRowChange(index, col.field, e.target.value)} placeholder={col.placeholder || ""} step={col.step || "any"} />
                                             ) : col.type === 'date' ? (
@@ -1275,7 +1816,7 @@ function ActivityHeatmap({ activities = [] }) {
     };
 
     return (
-        <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '20px', marginBottom: '24px' }}>
+        <div style={{ background: 'white', borderRadius: '6px', border: '1px solid #e2e8f0', padding: '20px', marginBottom: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                 <div style={{ fontSize: '16px', fontWeight: '600', color: '#1e293b' }}>Activity</div>
             </div>
@@ -1441,11 +1982,12 @@ export default function ItemDetail() {
     const [isDirty, setIsDirty] = useState(false);
     const [activeTab, setActiveTab] = useState("basic");
     const [showCustomizeModal, setShowCustomizeModal] = useState(false);
-
     const [discoveredSections, setDiscoveredSections] = useState(null);
+    const [actionMenuOpen, setActionMenuOpen] = useState(false);
+    const actionMenuRef = useRef(null);
 
     const handleOpenCustomize = () => {
-        const formEl = document.getElementById("item-detail-form") || document.querySelector(".scroll-area") || document.querySelector(".item-detail-page");
+        const formEl = document.getElementById("item-detail-form") || document.querySelector(".pl-form-container") || document.querySelector(".pl-form-shell");
         if (formEl) {
             setDiscoveredSections(discoverFormLayoutFromDOM(formEl));
         }
@@ -1464,9 +2006,39 @@ export default function ItemDetail() {
         prepareCustomFieldsForSave,
         getSectionCustomFields,
         getCustomSections,
+        getSectionOrder,
+        getFieldOrder,
+        isSectionHidden,
         capabilities,
         customFields
     } = itemCustom;
+
+    const renderCustomFieldsForSection = (secKeyOrLabel) => {
+        let fields = [];
+        if (itemCustom && typeof itemCustom.getSectionCustomFields === 'function') {
+            fields = itemCustom.getSectionCustomFields(secKeyOrLabel);
+        }
+        if ((!fields || fields.length === 0) && itemCustom?.customFields && itemCustom.customFields.length > 0) {
+            fields = itemCustom.customFields.filter(f => {
+                return isMatchingSection({ key: secKeyOrLabel, label: secKeyOrLabel }, f.section);
+            });
+        }
+        if (!fields || fields.length === 0) return null;
+        return fields.map((cf, idx) => {
+            const order = itemCustom && typeof itemCustom.getFieldOrder === 'function'
+                ? itemCustom.getFieldOrder(cf.fieldname, cf.order || cf.section_order || (100 + idx))
+                : (cf.order || cf.section_order || (100 + idx));
+            return (
+                <DynamicCustomField
+                    key={cf.fieldname}
+                    field={{ ...cf, order }}
+                    value={getFieldValue(cf.fieldname)}
+                    onChange={(val) => setFieldValue(cf.fieldname, val)}
+                    disabled={isFieldReadOnly(cf.fieldname)}
+                />
+            );
+        });
+    };
     const [imagePreview, setImagePreview] = useState(null);
     const fileInputRef = useRef(null);
 
@@ -1543,6 +2115,39 @@ export default function ItemDetail() {
     const [attributeOptions, setAttributeOptions] = useState({});
     const [variantCreating, setVariantCreating] = useState(false);
     const [showPriceListModal, setShowPriceListModal] = useState(false);
+
+    // Live Summary Accordion State
+    const [openSections, setOpenSections] = useState({
+        overview: true,
+        pricing: false,
+        inventory: false,
+    });
+
+    const toggleSidebarSection = (sectionKey) => {
+        setOpenSections(prev => ({
+            ...prev,
+            [sectionKey]: !prev[sectionKey]
+        }));
+    };
+
+    // Record Actions State (Matching BOMDetail Exactly)
+    const [assignedTo, setAssignedTo] = useState("");
+    const [ownerOptions, setOwnerOptions] = useState([]);
+    const [tags, setTags] = useState([]);
+
+    useEffect(() => {
+        const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+        fetch(`${API_BASE_URL}/api/users`, {
+            headers: token ? { Authorization: `Bearer ${token}` } : {}
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (Array.isArray(data)) setOwnerOptions(data);
+                else if (data && Array.isArray(data.data)) setOwnerOptions(data.data);
+                else if (data && Array.isArray(data.users)) setOwnerOptions(data.users);
+            })
+            .catch(() => { });
+    }, []);
 
 
 
@@ -1677,6 +2282,10 @@ export default function ItemDetail() {
                     uom: b.uom || b.uom_name || ""
                 }));
                 setForm({ ...INITIAL_FORM, ...data, barcodes: enrichedBarcodes });
+                if (data?.assigned_to) setAssignedTo(data.assigned_to);
+                if (data?.tags) {
+                    setTags(Array.isArray(data.tags) ? data.tags : data.tags.split(',').map(t => t.trim()).filter(Boolean));
+                }
                 setImagePreview(data.image);
                 await fetchReferenceData();
             } else if (res.status === 404) {
@@ -1880,6 +2489,9 @@ export default function ItemDetail() {
             }
             if (viewDropdownRef.current && !viewDropdownRef.current.contains(e.target)) {
                 setShowViewDropdown(false);
+            }
+            if (actionMenuRef.current && !actionMenuRef.current.contains(e.target)) {
+                setActionMenuOpen(false);
             }
         };
         document.addEventListener('mousedown', handleClickOutside);
@@ -2557,7 +3169,7 @@ export default function ItemDetail() {
         navigate(path, { replace: false });
     };
 
-    // Tabs configuration
+    // Tabs configuration (dynamically ordered/filtered by DocType customization)
     const tabs = [
         { id: "basic", label: "Basic Info", icon: <Package size={16} /> },
         { id: "inventory", label: "Inventory", icon: <Box size={16} /> },
@@ -2572,1160 +3184,1411 @@ export default function ItemDetail() {
         { id: "activity", label: "Activity", icon: <Calendar size={16} /> },
     ];
 
-    if (loading) return (
-        <div className="loading-screen">
-            <div className="spinner"></div>
-        </div>
-    );
+    const visibleTabs = useMemo(() => {
+        const baseTabs = [...tabs];
+        if (itemCustom && typeof itemCustom.getDynamicStepConfig === 'function') {
+            const dynamic = itemCustom.getDynamicStepConfig(baseTabs, { includeReview: false });
+            if (dynamic && dynamic.length > 0) {
+                const filtered = !form.has_variants
+                    ? dynamic.filter(s => (s.id || s.key) !== 'variants' && (s.label || s.title) !== 'Variants')
+                    : dynamic;
+                return filtered.map((s) => ({
+                    id: s.id || s.key,
+                    key: s.key || s.id,
+                    label: s.label || s.title,
+                    icon: s.icon || <Layers size={16} />,
+                    is_custom: s.is_custom || false
+                }));
+            }
+        }
+        return baseTabs
+            .filter(t => !itemCustom?.isSectionHidden(t.id) && !itemCustom?.isSectionHidden(t.label))
+            .sort((a, b) => {
+                const ordA = itemCustom?.getSectionOrder(a.id, 99) ?? 99;
+                const ordB = itemCustom?.getSectionOrder(b.id, 99) ?? 99;
+                return ordA - ordB;
+            });
+    }, [form.has_variants, itemCustom]);
+
+    useEffect(() => {
+        if (visibleTabs.length > 0 && !visibleTabs.some(t => t.id === activeTab)) {
+            setActiveTab(visibleTabs[0].id);
+        }
+    }, [visibleTabs, activeTab]);
+
+    if (loading) {
+        return (
+            <>
+                <style dangerouslySetInnerHTML={{ __html: modalCss }} />
+                <div className="pl-form-shell" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--pl-field-label)' }}>
+                        <div style={{ width: '20px', height: '20px', border: '2px solid rgba(37,99,235,0.2)', borderTopColor: '#2563eb', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+                        <span style={{ fontSize: '13px', fontWeight: 600 }}>Loading Item Details...</span>
+                    </div>
+                </div>
+            </>
+        );
+    }
 
     if (!originalItem) return null;
 
     return (
         <>
-            <style>{modalCss}</style>
-            <div className="item-detail-page">
-                {/* -- Left Sidebar -- */}
-                <div className="sidebar">
-                    {/* -- Sidebar Header: Image & Item Info -- */}
-                    <div className="sidebar-header">
-                        <div className="item-image-container" onClick={() => fileInputRef.current?.click()}>
-                            {imagePreview ? (
-                                <img src={imagePreview} alt={form.item_name} className="item-image"
-                                    onError={(e) => { e.target.style.display = 'none'; setImagePreview(null); }} />
-                            ) : (
-                                <Package size={48} color="#94a3b8" />
-                            )}
-                            <div className="image-overlay">Change</div>
-                        </div>
-                        <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageUpload} />
+            <style dangerouslySetInnerHTML={{ __html: modalCss }} />
+            <div className="pl-form-shell">
+                {/* Header - Matching BOMDetail.jsx exact layout */}
+                <div className="clp-header pl-header">
+                    <div className="clp-header-left pl-header-left">
+                        <button
+                            type="button"
+                            className="uiverse-back-btn"
+                            onClick={() => navigate('/items')}
+                            title="Go Back"
+                        >
+                            <div className="green-box">
+                                <svg className="back-arrow-icon" viewBox="0 0 1024 1024">
+                                    <path d="M872 474H286.9l255.1-255c16.6-16.6 16.6-43.7 0-60.3-16.6-16.6-43.7-16.6-60.3 0L123.3 481.1c-8.3 8.3-12.5 19.2-12.5 30.1s4.2 21.8 12.5 30.1l358.4 358.4c16.6 16.6 43.7 16.6 60.3 0 16.6-16.6 16.6-43.7 0-60.3L286.9 550H872c23.2 0 42-18.8 42-42s-18.8-34-42-34z" />
+                                </svg>
+                            </div>
+                            <span className="btn-label">Go Back</span>
+                        </button>
 
-                        <div className="item-name-display">{form.item_name || 'Untitled Item'}</div>
-                        <div className="item-code-display">Code: {form.item_code || 'N/A'}</div>
-
-                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '4px' }}>
-                            <span className={`status-badge ${!form.disabled ? 'active' : 'inactive'}`} style={{ fontSize: '12px', padding: '4px 12px' }}>
+                        <div className="clp-title pl-title" style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 1, minWidth: 0 }}>
+                            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                {form.item_name || form.item_code || getDoctypeAlias('Item')}
+                            </span>
+                            <span className={`pl-status-pill ${!form.disabled ? 'status-submitted' : 'status-cancelled'}`} style={{ flexShrink: 0 }}>
+                                <span className="pl-status-dot" />
                                 {!form.disabled ? 'Active' : 'Disabled'}
                             </span>
                             {isDirty && (
-                                <span className="dirty-badge" style={{ fontSize: '11px', padding: '3px 10px' }}>
+                                <span className="pl-status-pill" style={{ flexShrink: 0, borderColor: 'rgba(245,158,11,0.4)', color: '#d97706', background: 'rgba(245,158,11,0.1)' }}>
+                                    <span className="pl-status-dot" style={{ background: '#f59e0b' }} />
                                     Unsaved
                                 </span>
                             )}
                         </div>
                     </div>
 
-                    {/* -- Sidebar Navigation (Tabs) - FIRST -- */}
-                    <div className="sidebar-section" style={{ paddingBottom: '16px', borderBottom: '1px solid #f1f5f9', marginBottom: '16px' }}>
-                        <div className="sidebar-section-title" style={{
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            color: '#94a3b8',
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.5px',
-                            padding: '0 12px 8px 12px'
-                        }}>
-                            Navigation
-                        </div>
-                        {tabs.map(tab => (
+                    <div className="clp-header-actions pl-header-actions">
+                        {/* VIEW BUTTON DROPDOWN */}
+                        <div ref={viewDropdownRef} style={{ position: 'relative' }}>
                             <button
-                                key={tab.id}
                                 type="button"
-                                className={`sidebar-tab-btn ${activeTab === tab.id ? 'active' : ''}`}
-                                onClick={() => setActiveTab(tab.id)}
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '12px',
-                                    padding: '10px 14px',
-                                    border: 'none',
-                                    background: activeTab === tab.id ? '#ebfbee' : 'transparent',
-                                    borderRadius: '8px',
-                                    color: activeTab === tab.id ? '#099268' : '#64748b',
-                                    fontWeight: activeTab === tab.id ? 600 : 500,
-                                    fontSize: '14px',
-                                    fontFamily: 'Inter, sans-serif',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.2s ease',
-                                    width: '100%',
-                                    textAlign: 'left'
-                                }}
-                                onMouseEnter={(e) => {
-                                    if (activeTab !== tab.id) {
-                                        e.currentTarget.style.background = '#f1f5f9';
-                                        e.currentTarget.style.color = '#1e293b';
-                                    }
-                                }}
-                                onMouseLeave={(e) => {
-                                    if (activeTab !== tab.id) {
-                                        e.currentTarget.style.background = 'transparent';
-                                        e.currentTarget.style.color = '#64748b';
-                                    }
-                                }}
+                                className="pl-btn-secondary"
+                                onClick={() => setShowViewDropdown(prev => !prev)}
                             >
-                                <span className="tab-icon" style={{ fontSize: '16px', width: '20px', textAlign: 'center', flexShrink: 0 }}>
-                                    {tab.icon}
-                                </span>
-                                <span className="tab-label">{tab.label}</span>
+                                View
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                    <polyline points="6 9 12 15 18 9" />
+                                </svg>
                             </button>
-                        ))}
-                    </div>
-
-
-
-                    {/* -- Sidebar Footer -- */}
-                    <div className="sidebar-footer" style={{
-                        marginTop: 'auto',
-                        padding: '16px 0 0 0',
-                        borderTop: '1px solid #f1f5f9'
-                    }}>
-                        {(form.updated_at || form.created_at) && (
-                            <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '8px',
-                                padding: '4px 0',
-                                fontSize: '13px',
-                                color: '#64748b'
-                            }}>
-                                <Clock size={14} />
-                                <span>last edited {timeAgo(form.updated_at || form.created_at)}</span>
-                            </div>
-                        )}
-                        {form.created_by && (
-                            <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '8px',
-                                padding: '4px 0',
-                                fontSize: '13px',
-                                color: '#64748b'
-                            }}>
-                                <User size={14} />
-                                <span>created by {form.created_by === currentUserEmail ? 'you' : form.created_by}</span>
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                {/* Main Content */}
-                <div className="main-content">
-                    {/* Topbar */}
-                    <div className="topbar">
-                        <div className="topbar-left">
-                            <button className="topbar-back-btn" onClick={() => navigate(-1)}>
-                                <ChevronLeft size={18} />
-                            </button>
-                            <span className="topbar-title"></span>
-                        </div>
-                        <div className="topbar-right">
-                            {/* VIEW BUTTON DROPDOWN */}
-                            <div ref={viewDropdownRef} style={{ position: 'relative' }}>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowViewDropdown(prev => !prev)}
-                                    style={{
-                                        height: '38px', padding: '0 16px', borderRadius: '8px',
-                                        border: '1.5px solid #e2e8f0', background: '#ffffff',
-                                        cursor: 'pointer', fontSize: '14px', fontWeight: 600,
-                                        fontFamily: 'Inter, sans-serif', color: '#1e293b',
-                                        display: 'flex', alignItems: 'center', gap: '6px',
-                                        transition: 'all 0.2s'
-                                    }}
-                                    onMouseEnter={e => { e.currentTarget.style.borderColor = '#099268'; e.currentTarget.style.color = '#099268'; }}
-                                    onMouseLeave={e => { e.currentTarget.style.borderColor = '#e2e8f0'; e.currentTarget.style.color = '#1e293b'; }}
-                                >
-                                    View
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                        <polyline points="6 9 12 15 18 9" />
-                                    </svg>
-                                </button>
-                                {showViewDropdown && (
-                                    <div style={{
-                                        position: 'absolute', top: 'calc(100% + 6px)', right: 0,
-                                        background: '#ffffff', border: '1.5px solid #e2e8f0',
-                                        borderRadius: '12px', boxShadow: '0 12px 32px rgba(15,14,30,0.14)',
-                                        zIndex: 9999, minWidth: '180px', overflow: 'hidden',
-                                        padding: '8px 0'
-                                    }}>
-                                        <div
-                                            onClick={() => { setShowViewDropdown(false); navigate(`/reports/view/Stock Balance?item=${form.item_code}`); }}
-                                            style={{ padding: '10px 16px', cursor: 'pointer', fontSize: '14px', color: '#1e293b', transition: 'background 0.15s' }}
-                                            onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                                            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                                        >
-                                            Stock Balance
-                                        </div>
-                                        <div
-                                            onClick={() => { setShowViewDropdown(false); navigate(`/reports/view/Stock Ledger?item_code=${form.item_code}`); }}
-                                            style={{ padding: '10px 16px', cursor: 'pointer', fontSize: '14px', color: '#1e293b', transition: 'background 0.15s' }}
-                                            onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                                            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                                        >
-                                            Stock Ledger
-                                        </div>
-                                        {form.has_variants && (
-                                            <div
-                                                onClick={() => { setShowViewDropdown(false); navigate(`/items?variant_of=${form.item_code}`); }}
-                                                style={{ padding: '10px 16px', cursor: 'pointer', fontSize: '14px', color: '#1e293b', transition: 'background 0.15s' }}
-                                                onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                                                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                                            >
-                                                Show Variants
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* CREATE VARIANTS BUTTON */}
-                            {form.has_variants && (form.variant_attributes || []).filter(a => a.attribute).length > 0 && (
-                                <div ref={createDropdownRef} style={{ position: 'relative' }}>
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowCreateDropdown(prev => !prev)}
-                                        style={{
-                                            height: '38px', padding: '0 16px', borderRadius: '8px',
-                                            border: '1.5px solid #e2e8f0', background: '#ffffff',
-                                            cursor: 'pointer', fontSize: '14px', fontWeight: 600,
-                                            fontFamily: 'Inter, sans-serif', color: '#1e293b',
-                                            display: 'flex', alignItems: 'center', gap: '6px',
-                                            transition: 'all 0.2s'
-                                        }}
-                                        onMouseEnter={e => { e.currentTarget.style.borderColor = '#099268'; e.currentTarget.style.color = '#099268'; }}
-                                        onMouseLeave={e => { e.currentTarget.style.borderColor = '#e2e8f0'; e.currentTarget.style.color = '#1e293b'; }}
+                            {showViewDropdown && (
+                                <div style={{
+                                    position: 'absolute', top: 'calc(100% + 6px)', right: 0,
+                                    background: 'var(--pl-card-bg, #ffffff)', border: '1px solid var(--pl-card-border, #e2e8f0)',
+                                    borderRadius: '8px', boxShadow: 'var(--pl-card-shadow, 0 12px 32px rgba(15,14,30,0.14))',
+                                    zIndex: 9999, minWidth: '180px', overflow: 'hidden',
+                                    padding: '4px 0'
+                                }}>
+                                    <div
+                                        className="dropdown-item"
+                                        onClick={() => { setShowViewDropdown(false); navigate(`/reports/view/Stock Balance?item=${form.item_code}`); }}
                                     >
-                                        Create
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                            <polyline points="6 9 12 15 18 9" />
-                                        </svg>
-                                    </button>
-                                    {showCreateDropdown && (
-                                        <div style={{
-                                            position: 'absolute', top: 'calc(100% + 6px)', right: 0,
-                                            background: '#ffffff', border: '1.5px solid #e2e8f0',
-                                            borderRadius: '12px', boxShadow: '0 12px 32px rgba(15,14,30,0.14)',
-                                            zIndex: 9999, minWidth: '210px', overflow: 'hidden',
-                                        }}>
-                                            <div
-                                                onClick={openSingleVariant}
-                                                style={{
-                                                    padding: '12px 16px', cursor: 'pointer',
-                                                    display: 'flex', alignItems: 'center', gap: '12px',
-                                                    borderBottom: '1px solid #f1f5f9', transition: 'background 0.15s'
-                                                }}
-                                                onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                                                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                                            >
-                                                <div style={{
-                                                    width: '32px', height: '32px', borderRadius: '8px',
-                                                    background: '#f0fdf4', display: 'flex', alignItems: 'center',
-                                                    justifyContent: 'center', flexShrink: 0
-                                                }}>
-                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#099268" strokeWidth="2">
-                                                        <rect x="3" y="3" width="8" height="8" rx="1" />
-                                                        <rect x="13" y="3" width="8" height="8" rx="1" />
-                                                        <rect x="3" y="13" width="8" height="8" rx="1" />
-                                                        <rect x="13" y="13" width="8" height="8" rx="1" opacity="0.4" />
-                                                    </svg>
-                                                </div>
-                                                <div>
-                                                    <div style={{ fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>Single Variant</div>
-                                                    <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '1px' }}>One specific combination</div>
-                                                </div>
-                                            </div>
-                                            <div
-                                                onClick={openMultiVariant}
-                                                style={{
-                                                    padding: '12px 16px', cursor: 'pointer',
-                                                    display: 'flex', alignItems: 'center', gap: '12px',
-                                                    transition: 'background 0.15s'
-                                                }}
-                                                onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                                                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                                            >
-                                                <div style={{
-                                                    width: '32px', height: '32px', borderRadius: '8px',
-                                                    background: '#eff6ff', display: 'flex', alignItems: 'center',
-                                                    justifyContent: 'center', flexShrink: 0
-                                                }}>
-                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2">
-                                                        <rect x="3" y="3" width="8" height="8" rx="1" />
-                                                        <rect x="13" y="3" width="8" height="8" rx="1" />
-                                                        <rect x="3" y="13" width="8" height="8" rx="1" />
-                                                        <rect x="13" y="13" width="8" height="8" rx="1" />
-                                                    </svg>
-                                                </div>
-                                                <div>
-                                                    <div style={{ fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>Multiple Variants</div>
-                                                    <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '1px' }}>Generate all combinations</div>
-                                                </div>
-                                            </div>
+                                        Stock Balance
+                                    </div>
+                                    <div
+                                        className="dropdown-item"
+                                        onClick={() => { setShowViewDropdown(false); navigate(`/reports/view/Stock Ledger?item_code=${form.item_code}`); }}
+                                    >
+                                        Stock Ledger
+                                    </div>
+                                    {form.has_variants && (
+                                        <div
+                                            className="dropdown-item"
+                                            onClick={() => { setShowViewDropdown(false); navigate(`/items?variant_of=${form.item_code}`); }}
+                                        >
+                                            Show Variants
                                         </div>
                                     )}
                                 </div>
                             )}
-                            <button
-                                className="topbar-btn"
-                                onClick={handleOpenCustomize}
-                                title="Customize Item Form"
-                                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-                            >
-                                <Settings size={16} /> Customize
-                            </button>
-                            <button className="topbar-btn save-btn" onClick={handleSave} disabled={saving}>
-                                <Save size={16} /> {saving ? 'Saving...' : 'Save'}
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Content area */}
-                    <div id="item-detail-form" className="scroll-area">
-                        {/* BASIC INFO TAB */}
-                        <div data-section="basic" data-section-label="Basic Info" data-section-columns="2" style={{ display: activeTab === "basic" ? "block" : "none" }}>
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">1</div>
-                                        <h3>Basic Information</h3>
-                                    </div>
-                                    <div className="two-col-grid">
-                                        {!isFieldHidden("item_code") && (
-                                        <div className="form-group">
-                                            <label>{getFieldProperty("item_code").label || "Item Code"} <span className="required-star">*</span></label>
-                                            <input type="text" value={form.item_code || ''} onChange={e => handleChange("item_code", e.target.value)} placeholder={getFieldProperty("item_code").placeholder || "e.g., ITEM-001"} disabled={true} />
-                                        </div>
-                                        )}
-                                        {!isFieldHidden("item_name") && (
-                                        <div className="form-group">
-                                            <label>{getFieldProperty("item_name").label || "Item Name"} <span className="required-star">*</span></label>
-                                            <input type="text" value={form.item_name || ''} onChange={e => handleChange("item_name", e.target.value)} placeholder={getFieldProperty("item_name").placeholder || "Product name"} disabled={isFieldReadOnly("item_name")} />
-                                        </div>
-                                        )}
-                                        {!isFieldHidden("alternate_name") && (
-                                        <div className="form-group">
-                                            <label>{getFieldProperty("alternate_name").label || "Alternate Name"}</label>
-                                            <input type="text" value={form.alternate_name || ''} onChange={e => handleChange("alternate_name", e.target.value)} placeholder={getFieldProperty("alternate_name").placeholder || "Alternative name or alias"} disabled={isFieldReadOnly("alternate_name")} />
-                                        </div>
-                                        )}
-                                        {form.variant_of && (
-                                            <div className="form-group">
-                                                <label>Variant Of (Template)</label>
-                                                <input type="text" value={form.variant_of} disabled={true} style={{ backgroundColor: '#f8fafc' }} />
-                                            </div>
-                                        )}
-                                        {!isFieldHidden("item_group") && (
-                                        <div className="form-group">
-                                            <label>{getFieldProperty("item_group").label || "Item Group"} <span className="required-star">*</span></label>
-                                            <SearchableSelect
-                                                options={itemGroups}
-                                                value={getGroupName(form.item_group_id)}
-                                                onChange={(val) => handleChange("item_group_id", getGroupId(val))}
-                                                placeholder={getFieldProperty("item_group").placeholder || "Select item group..."}
-                                                entityName="Item Group"
-                                                onCreateNew={() => openSubModal('new-item-group')}
-                                                canNavigate={true}
-                                                onNavigateToDetail={() => { if (form.item_group_id) { saveModalState(); navigate(`/items/groups/${form.item_group_id}`); } }}
-                                                required={true}
-                                                disabled={isFieldReadOnly("item_group")}
-                                            />
-                                        </div>
-                                        )}
-                                        <div className="form-group">
-                                            <label>{getFieldProperty("brand").label || "Brand"}</label>
-                                            <input type="text" value={form.brand || ''} onChange={e => handleChange("brand", e.target.value)} placeholder="Brand name" />
-                                        </div>
-                                        {/* Custom Fields for ItemMaster */}
-                                        {customFields.map(cf => (
-                                            <DynamicCustomField
-                                                key={cf.fieldname}
-                                                field={cf}
-                                                value={getFieldValue(cf.fieldname)}
-                                                onChange={(val) => setFieldValue(cf.fieldname, val)}
-                                                disabled={isFieldReadOnly(cf.fieldname)}
-                                            />
-                                        ))}
-                                        <div className="form-group">
-                                            <label>Model Number</label>
-                                            <input type="text" value={form.model_number || ''} onChange={e => handleChange("model_number", e.target.value)} placeholder="Model number" />
-                                        </div>
-                                        <div className="form-group">
-                                            <label>HSN/SAC Code</label>
-                                            <input type="text" value={form.hsn_sac_code || ''} onChange={e => handleChange("hsn_sac_code", e.target.value)} placeholder="e.g., 84713000" />
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Primary Barcode Type</label>
-                                            <select
-                                                className="searchable-input"
-                                                value={form.barcode_type || "CODE128"}
-                                                onChange={e => handleChange("barcode_type", e.target.value)}
-                                            >
-                                                {barcodeTypes.map(t => (
-                                                    <option key={t.type} value={t.type}>
-                                                        {t.name} {t.can_generate ? "(Auto-Generatable)" : "(Manual Entry)"}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Primary Barcode</label>
-                                            <div style={{ display: "flex", gap: "8px", alignItems: "stretch", width: "100%" }}>
-                                                <input
-                                                    type="text"
-                                                    value={form.barcode || ''}
-                                                    onChange={e => handleChange("barcode", e.target.value)}
-                                                    onKeyDown={e => {
-                                                        if (e.key === 'Enter') {
-                                                            e.preventDefault();
-                                                            e.target.blur();
-                                                        }
-                                                    }}
-                                                    placeholder="Primary barcode (scan, enter, or generate)"
-                                                    style={{ flex: 1, minWidth: 0, margin: 0 }}
-                                                />
-                                                <button
-                                                    type="button"
-                                                    onClick={handleGenerateBarcode}
-                                                    disabled={isGeneratingBarcode || !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate)}
-                                                    title={
-                                                        !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate)
-                                                            ? "Generation is only supported for Code 128 symbology"
-                                                            : "Generate next sequential Code 128 barcode"
-                                                    }
-                                                    style={{
-                                                        display: "inline-flex",
-                                                        alignItems: "center",
-                                                        justifyContent: "center",
-                                                        gap: "6px",
-                                                        padding: "0 14px",
-                                                        fontSize: "13px",
-                                                        fontWeight: 600,
-                                                        borderRadius: "6px",
-                                                        border: "1px solid #10b981",
-                                                        backgroundColor: isGeneratingBarcode ? "#f3f4f6" : "#ecfdf5",
-                                                        color: isGeneratingBarcode ? "#9ca3af" : "#059669",
-                                                        cursor: (isGeneratingBarcode || !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate)) ? "not-allowed" : "pointer",
-                                                        opacity: !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate) ? 0.6 : 1,
-                                                        whiteSpace: "nowrap",
-                                                        flexShrink: 0,
-                                                        transition: "all 0.15s ease",
-                                                    }}
-                                                >
-                                                    <Barcode size={15} />
-                                                    <span>{isGeneratingBarcode ? "Generating..." : "Generate Barcode"}</span>
-                                                </button>
-                                            </div>
-                                            <BarcodePreview
-                                                barcode={form.barcode}
-                                                barcodeType={form.barcode_type || "CODE128"}
-                                                itemName={form.item_name}
-                                                itemCode={form.item_code}
-                                            />
-                                        </div>
-                                        <div className="form-group">
-                                            <label>QR Code</label>
-                                            <input type="text" value={form.qr_code || ''} onChange={e => handleChange("qr_code", e.target.value)} placeholder="QR Code value" />
-                                        </div>
-                                        <div className="form-group">
-                                            <label>SKU</label>
-                                            <input type="text" value={form.sku || ''} onChange={e => handleChange("sku", e.target.value)} placeholder="Stock Keeping Unit" />
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Tags / Keywords</label>
-                                            <input type="text" value={form.tags || ''} onChange={e => handleChange("tags", e.target.value)} placeholder="Comma separated tags" />
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Status</label>
-                                            <select className="searchable-input" value={form.status || "Active"} onChange={e => handleChange("status", e.target.value)}>
-                                                <option value="Active">Active</option>
-                                                <option value="Inactive">Inactive</option>
-                                                <option value="Discontinued">Discontinued</option>
-                                                <option value="Under Review">Under Review</option>
-                                            </select>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>End of Life</label>
-                                            <DateInput value={form.end_of_life || ''} onChange={(val) => handleChange("end_of_life", val)} placeholder="Select end of life date" />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">2</div>
-                                        <h3>Item Type Settings</h3>
-                                    </div>
-                                    <div className="two-col-grid">
-                                        <div className="form-group">
-                                            <label className="checkbox-wrapper">
-                                                <input type="checkbox" checked={form.is_stock_item} onChange={e => handleChange("is_stock_item", e.target.checked)} />
-                                                <span>Stock Item</span>
-                                            </label>
-                                        </div>
-                                        <div className="form-group">
-                                            <label className="checkbox-wrapper">
-                                                <input type="checkbox" checked={form.is_service_item} onChange={e => handleChange("is_service_item", e.target.checked)} />
-                                                <span>Service Item</span>
-                                            </label>
-                                        </div>
-                                        <div className="form-group">
-                                            <label className="checkbox-wrapper">
-                                                <input type="checkbox" checked={form.is_asset_item} onChange={e => handleChange("is_asset_item", e.target.checked)} />
-                                                <span>Asset Item</span>
-                                            </label>
-                                        </div>
-                                        <div className="form-group">
-                                            <label className="checkbox-wrapper">
-                                                <input type="checkbox" checked={form.is_manufactured_item} onChange={e => handleChange("is_manufactured_item", e.target.checked)} />
-                                                <span>Manufactured Item</span>
-                                            </label>
-                                        </div>
-                                        <div className="form-group">
-                                            <label className="checkbox-wrapper">
-                                                <input type="checkbox" checked={form.is_subcontracted_item} onChange={e => handleChange("is_subcontracted_item", e.target.checked)} />
-                                                <span>Subcontracted Item</span>
-                                            </label>
-                                        </div>
-                                        <div className="form-group">
-                                            <label className="checkbox-wrapper">
-                                                <input type="checkbox" checked={form.has_variants} onChange={e => handleChange("has_variants", e.target.checked)} />
-                                                <span>Has Variants (Template)</span>
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">3</div>
-                                        <h3>Tracking & Lifespan</h3>
-                                    </div>
-                                    <div className="two-col-grid">
-                                        <div className="form-group">
-                                            <label className="checkbox-wrapper">
-                                                <input type="checkbox" checked={form.has_batch_no} onChange={e => handleChange("has_batch_no", e.target.checked)} />
-                                                <span>Has Batch Number</span>
-                                            </label>
-                                        </div>
-                                        <div className="form-group">
-                                            <label className="checkbox-wrapper">
-                                                <input type="checkbox" checked={form.has_serial_no} onChange={e => handleChange("has_serial_no", e.target.checked)} />
-                                                <span>Has Serial Number</span>
-                                            </label>
-                                        </div>
-                                        <div className="form-group">
-                                            <label className="checkbox-wrapper">
-                                                <input type="checkbox" checked={form.has_expiry_date} onChange={e => handleChange("has_expiry_date", e.target.checked)} />
-                                                <span>Has Expiry Date</span>
-                                            </label>
-                                        </div>
-                                        <div className="form-group">
-                                            <label className="checkbox-wrapper">
-                                                <input type="checkbox" checked={form.warranty_tracking} onChange={e => handleChange("warranty_tracking", e.target.checked)} />
-                                                <span>Enable Warranty Tracking</span>
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">4</div>
-                                        <h3>Item Options</h3>
-                                    </div>
-                                    <div className="checkbox-grid">
-                                        <label className="checkbox-wrapper">
-                                            <input type="checkbox" checked={form.disabled || false} onChange={e => handleChange("disabled", e.target.checked)} />
-                                            <span>Disabled</span>
-                                        </label>
-                                        <label className="checkbox-wrapper">
-                                            <input type="checkbox" checked={form.maintain_stock} onChange={e => handleChange("maintain_stock", e.target.checked)} />
-                                            <span>Maintain Stock</span>
-                                        </label>
-                                        <label className="checkbox-wrapper">
-                                            <input type="checkbox" checked={form.has_variants || false} onChange={e => handleChange("has_variants", e.target.checked)} />
-                                            <span>Has Variants</span>
-                                        </label>
-                                        <label className="checkbox-wrapper">
-                                            <input type="checkbox" checked={form.allow_alternative_item || false} onChange={e => handleChange("allow_alternative_item", e.target.checked)} />
-                                            <span>Allow Alternative Item</span>
-                                        </label>
-                                        <label className="checkbox-wrapper">
-                                            <input type="checkbox" checked={form.is_zero_rated || false} onChange={e => handleChange("is_zero_rated", e.target.checked)} />
-                                            <span>Zero Rated</span>
-                                        </label>
-                                        <label className="checkbox-wrapper">
-                                            <input type="checkbox" checked={form.is_exempt || false} onChange={e => handleChange("is_exempt", e.target.checked)} />
-                                            <span>Exempt</span>
-                                        </label>
-                                        <label className="checkbox-wrapper">
-                                            <input type="checkbox" checked={form.is_fixed_asset || false} onChange={e => handleChange("is_fixed_asset", e.target.checked)} />
-                                            <span>Fixed Asset</span>
-                                        </label>
-                                    </div>
-                                </div>
-
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">5</div>
-                                        <h3>Initial Values</h3>
-                                    </div>
-                                    <div className="two-col-grid">
-                                        <div className="form-group">
-                                            <label>Opening Stock</label>
-                                            <input type="number" className="searchable-input" value={form.opening_stock === 0 ? "" : form.opening_stock} onChange={(e) => handleChange("opening_stock", e.target.value)} onBlur={() => handleNumberBlur("opening_stock")} placeholder="0" step="any" />
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Valuation Rate</label>
-                                            <input type="number" className="searchable-input" value={form.valuation_rate === 0 ? "" : form.valuation_rate} onChange={(e) => handleChange("valuation_rate", e.target.value)} onBlur={() => handleNumberBlur("valuation_rate")} placeholder="0.00" step="any" />
-                                        </div>
-                                        <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                                            <label>Standard Selling Rate</label>
-                                            <input type="number" className="searchable-input" value={form.standard_selling_rate === 0 ? "" : form.standard_selling_rate} onChange={(e) => handleChange("standard_selling_rate", e.target.value)} onBlur={() => handleNumberBlur("standard_selling_rate")} placeholder="0.00" step="any" />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">6</div>
-                                        <h3>Description</h3>
-                                    </div>
-                                    <RichTextEditor value={form.description} onChange={(val) => handleChange("description", val)} placeholder="Write a detailed description of the item..." />
-                                </div>
-
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">7</div>
-                                        <h3>Image</h3>
-                                    </div>
-                                    <div className="form-group">
-                                        {imagePreview ? (
-                                            <div style={{ position: 'relative', display: 'inline-block' }}>
-                                                <img src={imagePreview} alt="Preview" className="image-preview" />
-                                                <button type="button" onClick={() => { setImagePreview(null); handleChange("image", ""); if (fileInputRef.current) fileInputRef.current.value = ''; }} style={{ position: 'absolute', top: '-10px', right: '-10px', width: '28px', height: '28px', borderRadius: '50%', background: '#ef4444', color: 'white', border: 'none', cursor: 'pointer', fontSize: '16px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>—</button>
-                                            </div>
-                                        ) : (
-                                            <div className="image-upload-container" onClick={() => fileInputRef.current?.click()} style={{ padding: '40px' }}>
-                                                <Upload size={32} color="#9ca3af" style={{ margin: '0 auto' }} />
-                                                <div style={{ fontSize: '14px', color: '#9ca3af', marginTop: '12px' }}>Click to upload image</div>
-                                                <div style={{ fontSize: '13px', color: '#cbd5e1', marginTop: '4px' }}>JPG, PNG, GIF (Max 5MB)</div>
-                                            </div>
-                                        )}
-                                        <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageUpload} />
-                                    </div>
-                                </div>
                         </div>
 
-                        {/* INVENTORY TAB */}
-                        <div data-section="inventory" data-section-label="Inventory" data-section-columns="2" style={{ display: activeTab === "inventory" ? "block" : "none" }}>
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">1</div>
-                                        <h3>Stock Control</h3>
-                                    </div>
-                                    <div className="two-col-grid">
-                                        <div className="form-group">
-                                            <label>Stock UOM <span className="required-star">*</span></label>
-                                            <SearchableSelect
-                                                options={uoms}
-                                                value={getUomName(form.stock_uom_id)}
-                                                onChange={(val) => handleChange("stock_uom_id", getUomId(val))}
-                                                placeholder="Select stock UOM..."
-                                                entityName="UOM"
-                                                onCreateNew={() => { setPendingUomField('stock_uom'); openSubModal('new-uom'); }}
-                                                canNavigate={true}
-                                                onNavigateToDetail={() => { if (form.stock_uom_id) { saveModalState(); navigate(`/uom/${form.stock_uom_id}`); } }}
-                                                required={true}
-                                            />
-                                            <div className="helper-text">Base unit for inventory valuation and stock management</div>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Valuation Method</label>
-                                            <select className="searchable-input" value={form.valuation_method || "FIFO"} onChange={e => handleChange("valuation_method", e.target.value)}>
-                                                <option value="FIFO">FIFO (First In, First Out)</option>
-                                                <option value="Moving Average">Moving Average</option>
-                                                <option value="LIFO">LIFO (Last In, First Out)</option>
-                                            </select>
-                                        </div>
-                                        <div className="form-group">
-                                            <label className="checkbox-wrapper">
-                                                <input type="checkbox" checked={form.allow_negative_stock || false} onChange={e => handleChange("allow_negative_stock", e.target.checked)} />
-                                                <span>Allow Negative Stock</span>
-                                            </label>
-                                        </div>
-                                        <div className="form-group">
-                                            <label className="checkbox-wrapper">
-                                                <input type="checkbox" checked={form.allow_fractional_qty} onChange={e => handleChange("allow_fractional_qty", e.target.checked)} />
-                                                <span>Allow Fractional Quantity</span>
-                                            </label>
-                                            <div className="helper-text">Enable decimal quantities for this item</div>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Decimal Precision</label>
-                                            <input type="number" className="searchable-input" value={form.decimal_precision || 2} onChange={(e) => handleChange("decimal_precision", parseInt(e.target.value) || 2)} min="0" max="6" />
-                                            <div className="helper-text">Number of decimal places for quantity</div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">2</div>
-                                        <h3>Reordering & Safety</h3>
-                                    </div>
-                                    <div className="two-col-grid">
-                                        <div className="form-group">
-                                            <label>Reorder Level</label>
-                                            <input type="number" className="searchable-input" value={form.reorder_level === 0 ? "" : form.reorder_level} onChange={e => handleChange("reorder_level", e.target.value)} onBlur={() => handleNumberBlur("reorder_level")} placeholder="0" step="any" />
-                                            <div className="helper-text">Trigger reorder when stock falls below this level</div>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Reorder Quantity</label>
-                                            <input type="number" className="searchable-input" value={form.reorder_qty === 0 ? "" : form.reorder_qty} onChange={e => handleChange("reorder_qty", e.target.value)} onBlur={() => handleNumberBlur("reorder_qty")} placeholder="0" step="any" />
-                                            <div className="helper-text">Quantity to reorder when triggered</div>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Safety Stock</label>
-                                            <input type="number" className="searchable-input" value={form.safety_stock === 0 ? "" : form.safety_stock} onChange={e => handleChange("safety_stock", e.target.value)} onBlur={() => handleNumberBlur("safety_stock")} placeholder="0" step="any" />
-                                            <div className="helper-text">Minimum buffer stock to maintain</div>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Lead Time (Days)</label>
-                                            <input type="number" className="searchable-input" value={form.lead_time_days === 0 ? "" : form.lead_time_days} onChange={e => handleChange("lead_time_days", e.target.value)} onBlur={() => handleNumberBlur("lead_time_days")} placeholder="0" />
-                                            <div className="helper-text">Average time to replenish stock</div>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Shelf Life (Days)</label>
-                                            <input type="number" className="searchable-input" value={form.shelf_life || ''} onChange={e => handleChange("shelf_life", e.target.value)} placeholder="Days" />
-                                            <div className="helper-text">Number of days item remains usable</div>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Warranty Days</label>
-                                            <input type="number" className="searchable-input" value={form.warranty_days || ''} onChange={e => handleChange("warranty_days", e.target.value)} placeholder="Days" />
-                                            <div className="helper-text">Default warranty period in days</div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">3</div>
-                                        <h3>UOM Conversions</h3>
-                                        <span style={{ fontSize: '13px', color: '#64748b', fontWeight: '400', marginLeft: 'auto' }}>All conversions are relative to Stock UOM</span>
-                                    </div>
-                                    <DataTable
-                                        columns={[
-                                            {
-                                                label: "UOM",
-                                                field: "uom_id",
-                                                type: "select",
-                                                width: "30%",
-                                                required: true,
-                                                options: uoms,
-                                                entityName: "UOM",
-                                                getDisplayName: getUomName,
-                                                getValueFromDisplay: getUomId,
-                                                onCreateNew: () => { setPendingUomField('uom_conv'); openSubModal('new-uom'); },
-                                                canNavigate: true,
-                                                onNavigateToDetail: (row) => { if (row.uom_id) { saveModalState(); navigate(`/uom/${row.uom_id}`); } }
-                                            },
-                                            { label: "Conversion Factor", field: "conversion_factor", type: "number", width: "25%", required: true, placeholder: "1", step: "any" },
-                                            { label: "Default Purchase", field: "is_default_purchase", type: "checkbox", width: "15%" },
-                                            { label: "Default Sales", field: "is_default_sales", type: "checkbox", width: "15%" },
-                                        ]}
-                                        rows={form.uom_conversions}
-                                        onAdd={addUomConversionRow}
-                                        onDelete={removeUomConversionRow}
-                                        onRowChange={handleUomConversionChange}
-                                        emptyMessage="No UOM conversions added yet. Add conversions for purchase and sales UOMs."
-                                    />
-                                    <div className="helper-text" style={{ marginTop: '12px' }}>Example: If Stock UOM = PCS, then 1 BOX = 12 PCS, 1 CARTON = 144 PCS</div>
-                                </div>
-
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">4</div>
-                                        <h3>Warehouse Defaults</h3>
-                                    </div>
-                                    <div className="two-col-grid">
-                                        <SearchableSelect options={warehouses} value={getWarehouseName(form.default_warehouse)} onChange={(val) => handleChange("default_warehouse", getWarehouseId(val))} placeholder="Select default warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('default_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_warehouse}`); } }} label="Default Warehouse" />
-                                        <SearchableSelect options={warehouses} value={getWarehouseName(form.default_purchase_warehouse)} onChange={(val) => handleChange("default_purchase_warehouse", getWarehouseId(val))} placeholder="Select purchase warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('purchase_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_purchase_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_purchase_warehouse}`); } }} label="Default Purchase Warehouse" />
-                                        <SearchableSelect options={warehouses} value={getWarehouseName(form.default_sales_warehouse)} onChange={(val) => handleChange("default_sales_warehouse", getWarehouseId(val))} placeholder="Select sales warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('sales_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_sales_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_sales_warehouse}`); } }} label="Default Sales Warehouse" />
-                                        <SearchableSelect options={warehouses} value={getWarehouseName(form.transit_warehouse)} onChange={(val) => handleChange("transit_warehouse", getWarehouseId(val))} placeholder="Select transit warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('transit_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.transit_warehouse) { saveModalState(); navigate(`/warehouses/${form.transit_warehouse}`); } }} label="Transit Warehouse" />
-                                    </div>
-                                </div>
-
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">5</div>
-                                        <h3>Barcodes</h3>
-                                    </div>
-                                    <DataTable columns={[
-                                        { label: "Barcode", field: "barcode", width: "35%", required: true, placeholder: "Enter barcode" },
-                                        { label: "Barcode Type", field: "barcode_type", width: "30%", type: "select", options: barcodeTypes.map(t => t.type), placeholder: "Select type..." },
-                                        { label: "UOM", field: "uom", width: "25%", type: "select", options: uoms, entityName: "UOM", placeholder: "Search UOM..." },
-                                    ]} rows={form.barcodes} onAdd={addBarcodeRow} onDelete={removeBarcodeRow} onRowChange={handleBarcodeChange} emptyMessage="No barcodes added yet." />
-                                </div>
-
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">6</div>
-                                        <h3>Auto Reorder</h3>
-                                    </div>
-                                    <DataTable columns={[
-                                        { label: "Warehouse", field: "warehouse", type: "select", width: "20%", required: true, options: warehouses, entityName: "Warehouse", onCreateNew: () => { setPendingWarehouseField('auto_reorder'); openSubModal('new-warehouse'); }, canNavigate: true, onNavigateToDetail: (row) => { if (row.warehouse) { saveModalState(); navigate(`/warehouses/${row.warehouse}`); } } },
-                                        { label: "Request For", field: "request_for", type: "select", width: "20%", options: warehouses, entityName: "Warehouse", onCreateNew: () => { setPendingWarehouseField('auto_reorder'); openSubModal('new-warehouse'); }, canNavigate: true, onNavigateToDetail: (row) => { if (row.request_for) { saveModalState(); navigate(`/warehouses/${row.request_for}`); } } },
-                                        { label: "Reorder Level", field: "reorder_level", type: "number", width: "15%", placeholder: "0" },
-                                        { label: "Reorder Qty", field: "reorder_qty", type: "number", width: "15%", placeholder: "0" },
-                                        { label: "Material Request Type", field: "material_request_type", type: "select", width: "20%", options: ["Purchase", "Transfer", "Manufacture"], placeholder: "Select type..." },
-                                    ]} rows={form.auto_reorder} onAdd={addAutoReorderRow} onDelete={removeAutoReorderRow} onRowChange={handleAutoReorderChange} emptyMessage="No auto reorder rules added yet." />
-                                </div>
-                        </div>
-
-                        {/* VARIANTS TAB */}
-                        <div data-section="variants" data-section-label="Variants" data-section-columns="2" style={{ display: activeTab === "variants" ? "block" : "none" }}>
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">1</div>
-                                        <h3>Variant Settings</h3>
-                                    </div>
-                                    <div className="two-col-grid">
-                                        <div className="form-group">
-                                            <label>Variant Based On</label>
-                                            <select className="searchable-input" value={form.variant_based_on || getDoctypeAlias('Item Attribute')} onChange={e => handleChange("variant_based_on", e.target.value)}>
-                                                <option value="Item Attribute">Item Attribute</option>
-                                                <option value="Manufacturer">Manufacturer</option>
-                                            </select>
-                                        </div>
-                                        {form.variant_based_on === "Manufacturer" && (
-                                            <div className="form-group">
-                                                <label>Manufacturer</label>
-                                                <input type="text" className="searchable-input" value={form.manufacturer || ''} onChange={e => handleChange("manufacturer", e.target.value)} placeholder="Enter manufacturer name" />
-                                                <div className="helper-text">Variants will be generated based on this manufacturer.</div>
+                        {/* CREATE VARIANTS BUTTON */}
+                        {form.has_variants && (form.variant_attributes || []).filter(a => a.attribute).length > 0 && (
+                            <div ref={createDropdownRef} style={{ position: 'relative' }}>
+                                <button
+                                    type="button"
+                                    className="pl-btn-secondary"
+                                    onClick={() => setShowCreateDropdown(prev => !prev)}
+                                >
+                                    Create Variants
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                        <polyline points="6 9 12 15 18 9" />
+                                    </svg>
+                                </button>
+                                {showCreateDropdown && (
+                                    <div style={{
+                                        position: 'absolute', top: 'calc(100% + 6px)', right: 0,
+                                        background: 'var(--pl-card-bg, #ffffff)', border: '1px solid var(--pl-card-border, #e2e8f0)',
+                                        borderRadius: '8px', boxShadow: 'var(--pl-card-shadow, 0 12px 32px rgba(15,14,30,0.14))',
+                                        zIndex: 9999, minWidth: '220px', overflow: 'hidden',
+                                    }}>
+                                        <div
+                                            onClick={openSingleVariant}
+                                            style={{
+                                                padding: '10px 14px', cursor: 'pointer',
+                                                display: 'flex', alignItems: 'center', gap: '10px',
+                                                borderBottom: '1px solid var(--pl-card-border, #f1f5f9)', transition: 'background 0.15s'
+                                            }}
+                                            className="dropdown-item"
+                                        >
+                                            <div style={{
+                                                width: '28px', height: '28px', borderRadius: '6px',
+                                                background: 'rgba(37, 99, 235, 0.1)', display: 'flex', alignItems: 'center',
+                                                justifyContent: 'center', flexShrink: 0
+                                            }}>
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2">
+                                                    <rect x="3" y="3" width="8" height="8" rx="1" />
+                                                    <rect x="13" y="3" width="8" height="8" rx="1" />
+                                                    <rect x="3" y="13" width="8" height="8" rx="1" />
+                                                    <rect x="13" y="13" width="8" height="8" rx="1" opacity="0.4" />
+                                                </svg>
                                             </div>
-                                        )}
-                                    </div>
-                                </div>
-                                {form.variant_based_on === "Item Attribute" && (
-                                    <div className="form-section-card">
-                                        <div className="section-title-wrapper">
-                                            <div className="section-number">2</div>
-                                            <h3>Variant Attributes</h3>
+                                            <div>
+                                                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--pl-card-title-color, #0f172a)' }}>Single Variant</div>
+                                                <div style={{ fontSize: '11px', color: 'var(--pl-field-desc, #94a3b8)' }}>One specific combination</div>
+                                            </div>
                                         </div>
-                                        <DataTable columns={[
-                                            { label: "No.", field: "no", width: "8%", type: "text", placeholder: "1" },
-                                            { label: "Attribute", field: "attribute", type: "select", width: "40%", required: true, options: itemAttributes, entityName: "Item Attribute", onCreateNew: () => openSubModal('new-item-attribute') },
-                                            { label: "Attribute Value", field: "value", width: "40%", placeholder: "Value" },
-                                        ]} rows={form.variant_attributes} onAdd={addVariantAttributeRow} onDelete={removeVariantAttributeRow} onRowChange={handleVariantAttributeChange} emptyMessage="No variant attributes added yet. Add attributes to generate variants." />
-                                        <div className="helper-text" style={{ marginTop: '12px' }}>Select an attribute (e.g. Color, Size) to automatically generate variants.</div>
+                                        <div
+                                            onClick={openMultiVariant}
+                                            style={{
+                                                padding: '10px 14px', cursor: 'pointer',
+                                                display: 'flex', alignItems: 'center', gap: '10px',
+                                                transition: 'background 0.15s'
+                                            }}
+                                            className="dropdown-item"
+                                        >
+                                            <div style={{
+                                                width: '28px', height: '28px', borderRadius: '6px',
+                                                background: 'rgba(16, 185, 129, 0.1)', display: 'flex', alignItems: 'center',
+                                                justifyContent: 'center', flexShrink: 0
+                                            }}>
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2">
+                                                    <rect x="3" y="3" width="8" height="8" rx="1" />
+                                                    <rect x="13" y="3" width="8" height="8" rx="1" />
+                                                    <rect x="3" y="13" width="8" height="8" rx="1" />
+                                                    <rect x="13" y="13" width="8" height="8" rx="1" />
+                                                </svg>
+                                            </div>
+                                            <div>
+                                                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--pl-card-title-color, #0f172a)' }}>Multiple Variants</div>
+                                                <div style={{ fontSize: '11px', color: 'var(--pl-field-desc, #94a3b8)' }}>Generate all combinations</div>
+                                            </div>
+                                        </div>
                                     </div>
                                 )}
+                            </div>
+                        )}
+
+                        {/* MORE ACTIONS (CUSTOMIZE FORM) */}
+                        <div ref={actionMenuRef} style={{ position: "relative" }}>
+                            <button
+                                type="button"
+                                className="pl-btn-secondary"
+                                onClick={() => setActionMenuOpen(prev => !prev)}
+                                title="More Actions"
+                                style={{ padding: "0 8px" }}
+                            >
+                                <MoreVertical size={14} />
+                            </button>
+                            {actionMenuOpen && (
+                                <div
+                                    style={{
+                                        position: "absolute",
+                                        top: "calc(100% + 6px)",
+                                        right: 0,
+                                        backgroundColor: "var(--pl-card-bg, #ffffff)",
+                                        border: "1px solid var(--pl-card-border, #e2e8f0)",
+                                        borderRadius: "8px",
+                                        boxShadow: "var(--pl-card-shadow, 0 12px 32px rgba(15,14,30,0.14))",
+                                        zIndex: 9999,
+                                        minWidth: "180px",
+                                        padding: "4px"
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setActionMenuOpen(false);
+                                            handleOpenCustomize();
+                                        }}
+                                        style={{
+                                            width: "100%",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "8px",
+                                            padding: "8px 12px",
+                                            border: "none",
+                                            background: "none",
+                                            color: "var(--pl-card-title-color, #0f172a)",
+                                            fontSize: "12.5px",
+                                            fontWeight: 500,
+                                            borderRadius: "6px",
+                                            cursor: "pointer",
+                                            textAlign: "left"
+                                        }}
+                                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "var(--pl-btn-secondary-hover-bg, #f1f5f9)"}
+                                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
+                                    >
+                                        <Settings size={14} color="#00A878" />
+                                        <span>Customize Form</span>
+                                    </button>
+                                </div>
+                            )}
                         </div>
 
-                        {/* PURCHASING TAB */}
-                        <div data-section="purchasing" data-section-label="Purchasing" data-section-columns="2" style={{ display: activeTab === "purchasing" ? "block" : "none" }}>
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">1</div>
-                                        <h3>Purchasing Settings</h3>
+                        {/* 3D PRIMARY SAVE BUTTON */}
+                        <button
+                            type="button"
+                            className="primary-btn-3d clp-save-btn-compact"
+                            onClick={handleSave}
+                            disabled={saving}
+                        >
+                            <div className="button-outer">
+                                <div className="button-inner">
+                                    <span>
+                                        <Save size={12} />
+                                        {saving ? 'Saving...' : 'Save'}
+                                    </span>
+                                </div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                {/* Form Body with Stepper Bar & 2-Column Workspace Layout */}
+                <div className="pl-body">
+                    {/* Stepper Tabs Bar */}
+                    <div className="clp-stepper-bar">
+                        {visibleTabs.map((tab, idx) => (
+                            <div
+                                key={tab.id}
+                                className={`clp-step-item ${activeTab === tab.id ? "active" : ""}`}
+                                onClick={() => setActiveTab(tab.id)}
+                                role="tab"
+                                aria-selected={activeTab === tab.id}
+                            >
+                                <div className="clp-step-badge">{String(idx + 1).padStart(2, "0")}</div>
+                                <div className="clp-step-info">
+                                    <span className="clp-step-title">{tab.label}</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* 2-Column Workspace Layout */}
+                    <div className="pl-layout">
+                        {/* Left Column: Form Details */}
+                        <div className="pl-main-column">
+                            <div id="item-detail-form" className="pl-form-container">
+                                {/* BASIC INFO TAB */}
+                                <div data-section="basic" data-section-label="Basic Info" data-section-columns="2" style={{ display: activeTab === "basic" && (!itemCustom || !itemCustom.isSectionHidden("basic")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("basic", 1) : 1 }}>
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">01</div>
+                                                <h3>Basic Information</h3>
+                                            </div>
+                                            <div className="two-col-grid">
+                                                <div id="slot-section-basic" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                <CustomFormField fieldname="item_code" section="basic" customization={itemCustom} label="Item Code" required={true} showLabel={false} defaultOrder={1}>
+                                                <div className="form-group" data-fieldname="item_code" data-original-label="Item Code" data-original-required="true">
+                                                    <label>{getFieldProperty("item_code").label || "Item Code"}{(isFieldRequired("item_code") !== false) && <span className="required-star">*</span>}</label>
+                                                    <input type="text" value={form.item_code || ''} onChange={e => handleChange("item_code", e.target.value)} placeholder={getFieldProperty("item_code").placeholder || "e.g., ITEM-001"} disabled={true} />
+                                                </div>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="item_name" section="basic" customization={itemCustom} label="Item Name" required={true} showLabel={false} defaultOrder={2}>
+                                                <div className="form-group" data-fieldname="item_name" data-original-label="Item Name" data-original-required="true">
+                                                    <label>{getFieldProperty("item_name").label || "Item Name"}{(isFieldRequired("item_name") !== false) && <span className="required-star">*</span>}</label>
+                                                    <input type="text" value={form.item_name || ''} onChange={e => handleChange("item_name", e.target.value)} placeholder={getFieldProperty("item_name").placeholder || "Product name"} disabled={isFieldReadOnly("item_name")} />
+                                                </div>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="alternate_name" section="basic" customization={itemCustom} label="Alternate Name" showLabel={false} defaultOrder={3}>
+                                                <div className="form-group" data-fieldname="alternate_name" data-original-label="Alternate Name">
+                                                    <label>{getFieldProperty("alternate_name").label || "Alternate Name"}</label>
+                                                    <input type="text" value={form.alternate_name || ''} onChange={e => handleChange("alternate_name", e.target.value)} placeholder={getFieldProperty("alternate_name").placeholder || "Alternative name or alias"} disabled={isFieldReadOnly("alternate_name")} />
+                                                </div>
+                                                </CustomFormField>
+                                                {form.variant_of && (
+                                                    <div className="form-group">
+                                                        <label>Variant Of (Template)</label>
+                                                        <input type="text" value={form.variant_of} disabled={true} style={{ backgroundColor: '#f8fafc' }} />
+                                                    </div>
+                                                )}
+                                                <CustomFormField fieldname="item_group_id" section="basic" customization={itemCustom} label="Item Group" required={true} showLabel={false} defaultOrder={4}>
+                                                <div className="form-group" data-fieldname="item_group_id" data-original-label="Item Group" data-original-required="true">
+                                                    <label>{getFieldProperty("item_group_id").label || getFieldProperty("item_group").label || "Item Group"} <span className="required-star">*</span></label>
+                                                    <SearchableSelect
+                                                        options={itemGroups}
+                                                        value={getGroupName(form.item_group_id)}
+                                                        onChange={(val) => handleChange("item_group_id", getGroupId(val))}
+                                                        placeholder={getFieldProperty("item_group_id").placeholder || getFieldProperty("item_group").placeholder || "Select item group..."}
+                                                        entityName="Item Group"
+                                                        onCreateNew={() => openSubModal('new-item-group')}
+                                                        canNavigate={true}
+                                                        onNavigateToDetail={() => { if (form.item_group_id) { saveModalState(); navigate(`/items/groups/${form.item_group_id}`); } }}
+                                                        required={true}
+                                                        disabled={isFieldReadOnly("item_group_id") || isFieldReadOnly("item_group")}
+                                                    />
+                                                </div>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="brand" section="basic" customization={itemCustom} label="Brand" showLabel={false} defaultOrder={5}>
+                                                <div className="form-group" data-fieldname="brand" data-original-label="Brand">
+                                                    <label>{getFieldProperty("brand").label || "Brand"}</label>
+                                                    <input type="text" value={form.brand || ''} onChange={e => handleChange("brand", e.target.value)} placeholder="Brand name" disabled={isFieldReadOnly("brand")} />
+                                                </div>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="model_number" section="basic" customization={itemCustom} label="Model Number" showLabel={false} defaultOrder={6}>
+                                                <div className="form-group" data-fieldname="model_number" data-original-label="Model Number">
+                                                    <label>Model Number</label>
+                                                    <input type="text" value={form.model_number || ''} onChange={e => handleChange("model_number", e.target.value)} placeholder="Model number" />
+                                                </div>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="hsn_sac_code" section="basic" customization={itemCustom} label="HSN/SAC Code" showLabel={false} defaultOrder={7}>
+                                                <div className="form-group" data-fieldname="hsn_sac_code" data-original-label="HSN/SAC Code">
+                                                    <label>HSN/SAC Code</label>
+                                                    <input type="text" value={form.hsn_sac_code || ''} onChange={e => handleChange("hsn_sac_code", e.target.value)} placeholder="e.g., 84713000" />
+                                                </div>
+                                                </CustomFormField>
+                                                <div className="form-group">
+                                                    <label>Primary Barcode Type</label>
+                                                    <select
+                                                        className="searchable-input"
+                                                        value={form.barcode_type || "CODE128"}
+                                                        onChange={e => handleChange("barcode_type", e.target.value)}
+                                                    >
+                                                        {barcodeTypes.map(t => (
+                                                            <option key={t.type} value={t.type}>
+                                                                {t.name} {t.can_generate ? "(Auto-Generatable)" : "(Manual Entry)"}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Primary Barcode</label>
+                                                    <div style={{ display: "flex", gap: "8px", alignItems: "stretch", width: "100%" }}>
+                                                        <input
+                                                            type="text"
+                                                            value={form.barcode || ''}
+                                                            onChange={e => handleChange("barcode", e.target.value)}
+                                                            onKeyDown={e => {
+                                                                if (e.key === 'Enter') {
+                                                                    e.preventDefault();
+                                                                    e.target.blur();
+                                                                }
+                                                            }}
+                                                            placeholder="Primary barcode (scan, enter, or generate)"
+                                                            style={{ flex: 1, minWidth: 0, margin: 0 }}
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={handleGenerateBarcode}
+                                                            disabled={isGeneratingBarcode || !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate)}
+                                                            title={
+                                                                !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate)
+                                                                    ? "Generation is only supported for Code 128 symbology"
+                                                                    : "Generate next sequential Code 128 barcode"
+                                                            }
+                                                            style={{
+                                                                display: "inline-flex",
+                                                                alignItems: "center",
+                                                                justifyContent: "center",
+                                                                gap: "6px",
+                                                                padding: "0 14px",
+                                                                fontSize: "13px",
+                                                                fontWeight: 600,
+                                                                borderRadius: "6px",
+                                                                border: "1px solid #10b981",
+                                                                backgroundColor: isGeneratingBarcode ? "#f3f4f6" : "#ecfdf5",
+                                                                color: isGeneratingBarcode ? "#9ca3af" : "#059669",
+                                                                cursor: (isGeneratingBarcode || !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate)) ? "not-allowed" : "pointer",
+                                                                opacity: !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate) ? 0.6 : 1,
+                                                                whiteSpace: "nowrap",
+                                                                flexShrink: 0,
+                                                                transition: "all 0.15s ease",
+                                                            }}
+                                                        >
+                                                            <Barcode size={15} />
+                                                            <span>{isGeneratingBarcode ? "Generating..." : "Generate Barcode"}</span>
+                                                        </button>
+                                                    </div>
+                                                    <BarcodePreview
+                                                        barcode={form.barcode}
+                                                        barcodeType={form.barcode_type || "CODE128"}
+                                                        itemName={form.item_name}
+                                                        itemCode={form.item_code}
+                                                    />
+                                                </div>
+                                                <CustomFormField fieldname="qr_code" section="basic" customization={itemCustom} label="QR Code" showLabel={false} defaultOrder={10}>
+                                                <div className="form-group" data-fieldname="qr_code" data-original-label="QR Code">
+                                                    <label>QR Code</label>
+                                                    <input type="text" value={form.qr_code || ''} onChange={e => handleChange("qr_code", e.target.value)} placeholder="QR Code value" />
+                                                </div>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="sku" section="basic" customization={itemCustom} label="SKU" showLabel={false} defaultOrder={11}>
+                                                <div className="form-group" data-fieldname="sku" data-original-label="SKU">
+                                                    <label>SKU</label>
+                                                    <input type="text" value={form.sku || ''} onChange={e => handleChange("sku", e.target.value)} placeholder="Stock Keeping Unit" />
+                                                </div>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="tags" section="basic" customization={itemCustom} label="Tags / Keywords" showLabel={false} defaultOrder={12}>
+                                                <div className="form-group" data-fieldname="tags" data-original-label="Tags / Keywords">
+                                                    <label>Tags / Keywords</label>
+                                                    <input type="text" value={form.tags || ''} onChange={e => handleChange("tags", e.target.value)} placeholder="Comma separated tags" />
+                                                </div>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="status" section="basic" customization={itemCustom} label="Status" showLabel={false} defaultOrder={13}>
+                                                <div className="form-group" data-fieldname="status" data-original-label="Status">
+                                                    <label>Status</label>
+                                                    <select className="searchable-input" value={form.status || "Active"} onChange={e => handleChange("status", e.target.value)}>
+                                                        <option value="Active">Active</option>
+                                                        <option value="Inactive">Inactive</option>
+                                                        <option value="Discontinued">Discontinued</option>
+                                                        <option value="Under Review">Under Review</option>
+                                                    </select>
+                                                </div>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="end_of_life" section="basic" customization={itemCustom} label="End of Life" showLabel={false} defaultOrder={14}>
+                                                <div className="form-group" data-fieldname="end_of_life" data-original-label="End of Life">
+                                                    <label>End of Life</label>
+                                                    <DateInput value={form.end_of_life || ''} onChange={(val) => handleChange("end_of_life", val)} placeholder="Select end of life date" />
+                                                </div>
+                                                </CustomFormField>
+                                            </div>
+                                        </div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">02</div>
+                                                <h3>Item Type Settings</h3>
+                                            </div>
+                                            <div className="checkbox-grid">
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.is_stock_item} onChange={e => handleChange("is_stock_item", e.target.checked)} />
+                                                    <span>Stock Item</span>
+                                                </label>
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.is_service_item} onChange={e => handleChange("is_service_item", e.target.checked)} />
+                                                    <span>Service Item</span>
+                                                </label>
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.is_asset_item} onChange={e => handleChange("is_asset_item", e.target.checked)} />
+                                                    <span>Asset Item</span>
+                                                </label>
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.is_manufactured_item} onChange={e => handleChange("is_manufactured_item", e.target.checked)} />
+                                                    <span>Manufactured Item</span>
+                                                </label>
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.is_subcontracted_item} onChange={e => handleChange("is_subcontracted_item", e.target.checked)} />
+                                                    <span>Subcontracted Item</span>
+                                                </label>
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.has_variants} onChange={e => handleChange("has_variants", e.target.checked)} />
+                                                    <span>Has Variants (Template)</span>
+                                                </label>
+                                            </div>
+                                        </div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">03</div>
+                                                <h3>Tracking & Lifespan</h3>
+                                            </div>
+                                            <div className="checkbox-grid">
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.has_batch_no} onChange={e => handleChange("has_batch_no", e.target.checked)} />
+                                                    <span>Has Batch Number</span>
+                                                </label>
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.has_serial_no} onChange={e => handleChange("has_serial_no", e.target.checked)} />
+                                                    <span>Has Serial Number</span>
+                                                </label>
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.has_expiry_date} onChange={e => handleChange("has_expiry_date", e.target.checked)} />
+                                                    <span>Has Expiry Date</span>
+                                                </label>
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.warranty_tracking} onChange={e => handleChange("warranty_tracking", e.target.checked)} />
+                                                    <span>Enable Warranty Tracking</span>
+                                                </label>
+                                            </div>
+                                        </div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">04</div>
+                                                <h3>Item Options</h3>
+                                            </div>
+                                            <div className="checkbox-grid">
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.disabled || false} onChange={e => handleChange("disabled", e.target.checked)} />
+                                                    <span>Disabled</span>
+                                                </label>
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.maintain_stock} onChange={e => handleChange("maintain_stock", e.target.checked)} />
+                                                    <span>Maintain Stock</span>
+                                                </label>
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.has_variants || false} onChange={e => handleChange("has_variants", e.target.checked)} />
+                                                    <span>Has Variants</span>
+                                                </label>
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.allow_alternative_item || false} onChange={e => handleChange("allow_alternative_item", e.target.checked)} />
+                                                    <span>Allow Alternative Item</span>
+                                                </label>
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.is_zero_rated || false} onChange={e => handleChange("is_zero_rated", e.target.checked)} />
+                                                    <span>Zero Rated</span>
+                                                </label>
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.is_exempt || false} onChange={e => handleChange("is_exempt", e.target.checked)} />
+                                                    <span>Exempt</span>
+                                                </label>
+                                                <label className="checkbox-wrapper">
+                                                    <input type="checkbox" checked={form.is_fixed_asset || false} onChange={e => handleChange("is_fixed_asset", e.target.checked)} />
+                                                    <span>Fixed Asset</span>
+                                                </label>
+                                            </div>
+                                        </div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">05</div>
+                                                <h3>Initial Values</h3>
+                                            </div>
+                                            <div className="two-col-grid">
+                                                <div className="form-group">
+                                                    <label>Opening Stock</label>
+                                                    <input type="number" className="searchable-input" value={form.opening_stock === 0 ? "" : form.opening_stock} onChange={(e) => handleChange("opening_stock", e.target.value)} onBlur={() => handleNumberBlur("opening_stock")} placeholder="0" step="any" />
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Valuation Rate</label>
+                                                    <input type="number" className="searchable-input" value={form.valuation_rate === 0 ? "" : form.valuation_rate} onChange={(e) => handleChange("valuation_rate", e.target.value)} onBlur={() => handleNumberBlur("valuation_rate")} placeholder="0.00" step="any" />
+                                                </div>
+                                                <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                                                    <label>Standard Selling Rate</label>
+                                                    <input type="number" className="searchable-input" value={form.standard_selling_rate === 0 ? "" : form.standard_selling_rate} onChange={(e) => handleChange("standard_selling_rate", e.target.value)} onBlur={() => handleNumberBlur("standard_selling_rate")} placeholder="0.00" step="any" />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">06</div>
+                                                <h3>Description</h3>
+                                            </div>
+                                            <RichTextEditor value={form.description} onChange={(val) => handleChange("description", val)} placeholder="Write a detailed description of the item..." />
+                                        </div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">07</div>
+                                                <h3>Image</h3>
+                                            </div>
+                                            <div className="form-group">
+                                                {imagePreview ? (
+                                                    <div style={{ position: 'relative', display: 'inline-block' }}>
+                                                        <img src={imagePreview} alt="Preview" className="image-preview" />
+                                                        <button type="button" onClick={() => { setImagePreview(null); handleChange("image", ""); if (fileInputRef.current) fileInputRef.current.value = ''; }} style={{ position: 'absolute', top: '-10px', right: '-10px', width: '28px', height: '28px', borderRadius: '50%', background: '#ef4444', color: 'white', border: 'none', cursor: 'pointer', fontSize: '16px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>—</button>
+                                                    </div>
+                                                ) : (
+                                                    <div className="image-upload-container" onClick={() => fileInputRef.current?.click()} style={{ padding: '40px' }}>
+                                                        <Upload size={32} color="#9ca3af" style={{ margin: '0 auto' }} />
+                                                        <div style={{ fontSize: '14px', color: '#9ca3af', marginTop: '12px' }}>Click to upload image</div>
+                                                        <div style={{ fontSize: '13px', color: '#cbd5e1', marginTop: '4px' }}>JPG, PNG, GIF (Max 5MB)</div>
+                                                    </div>
+                                                )}
+                                                <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageUpload} />
+                                            </div>
+                                        </div>
+                                    {renderCustomFieldsForSection("basic")}
+                                </div>
+
+                                {/* INVENTORY TAB */}
+                                <div data-section="inventory" data-section-label="Inventory" data-section-columns="2" style={{ display: activeTab === "inventory" && (!itemCustom || !itemCustom.isSectionHidden("inventory")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("inventory", 2) : 2 }}>
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">01</div>
+                                                <h3>Stock Control</h3>
+                                            </div>
+                                            <div className="two-col-grid">
+                                                <div id="slot-section-inventory" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                <CustomFormField fieldname="stock_uom_id" section="inventory" customization={itemCustom} label="Default Unit of Measure (UOM)" required={true} showLabel={false} defaultOrder={1}>
+                                                <div className="form-group" data-fieldname="stock_uom_id" data-original-label="Default Unit of Measure (UOM)" data-original-required="true">
+                                                    <label>{getFieldProperty("stock_uom_id").label || "Stock UOM"}{(isFieldRequired("stock_uom_id") !== false) && <span className="required-star">*</span>}</label>
+                                                    <SearchableSelect
+                                                        options={uoms}
+                                                        value={getUomName(form.stock_uom_id)}
+                                                        onChange={(val) => handleChange("stock_uom_id", getUomId(val))}
+                                                        placeholder={getFieldProperty("stock_uom_id").placeholder || "Select stock UOM..."}
+                                                        entityName="UOM"
+                                                        onCreateNew={() => { setPendingUomField('stock_uom'); openSubModal('new-uom'); }}
+                                                        canNavigate={true}
+                                                        onNavigateToDetail={() => { if (form.stock_uom_id) { saveModalState(); navigate(`/uom/${form.stock_uom_id}`); } }}
+                                                        required={true}
+                                                        disabled={isFieldReadOnly("stock_uom_id")}
+                                                    />
+                                                    <div className="helper-text">Base unit for inventory valuation and stock management</div>
+                                                </div>
+                                                </CustomFormField>
+                                                <div className="form-group">
+                                                    <label>Valuation Method</label>
+                                                    <select className="searchable-input" value={form.valuation_method || "FIFO"} onChange={e => handleChange("valuation_method", e.target.value)}>
+                                                        <option value="FIFO">FIFO (First In, First Out)</option>
+                                                        <option value="Moving Average">Moving Average</option>
+                                                        <option value="LIFO">LIFO (Last In, First Out)</option>
+                                                    </select>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label className="checkbox-wrapper">
+                                                        <input type="checkbox" checked={form.allow_negative_stock || false} onChange={e => handleChange("allow_negative_stock", e.target.checked)} />
+                                                        <span>Allow Negative Stock</span>
+                                                    </label>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label className="checkbox-wrapper">
+                                                        <input type="checkbox" checked={form.allow_fractional_qty} onChange={e => handleChange("allow_fractional_qty", e.target.checked)} />
+                                                        <span>Allow Fractional Quantity</span>
+                                                    </label>
+                                                    <div className="helper-text">Enable decimal quantities for this item</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Decimal Precision</label>
+                                                    <input type="number" className="searchable-input" value={form.decimal_precision || 2} onChange={(e) => handleChange("decimal_precision", parseInt(e.target.value) || 2)} min="0" max="6" />
+                                                    <div className="helper-text">Number of decimal places for quantity</div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">02</div>
+                                                <h3>Reordering & Safety</h3>
+                                            </div>
+                                            <div className="two-col-grid">
+                                                <div className="form-group">
+                                                    <label>Reorder Level</label>
+                                                    <input type="number" className="searchable-input" value={form.reorder_level === 0 ? "" : form.reorder_level} onChange={e => handleChange("reorder_level", e.target.value)} onBlur={() => handleNumberBlur("reorder_level")} placeholder="0" step="any" />
+                                                    <div className="helper-text">Trigger reorder when stock falls below this level</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Reorder Quantity</label>
+                                                    <input type="number" className="searchable-input" value={form.reorder_qty === 0 ? "" : form.reorder_qty} onChange={e => handleChange("reorder_qty", e.target.value)} onBlur={() => handleNumberBlur("reorder_qty")} placeholder="0" step="any" />
+                                                    <div className="helper-text">Quantity to reorder when triggered</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Safety Stock</label>
+                                                    <input type="number" className="searchable-input" value={form.safety_stock === 0 ? "" : form.safety_stock} onChange={e => handleChange("safety_stock", e.target.value)} onBlur={() => handleNumberBlur("safety_stock")} placeholder="0" step="any" />
+                                                    <div className="helper-text">Minimum buffer stock to maintain</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Lead Time (Days)</label>
+                                                    <input type="number" className="searchable-input" value={form.lead_time_days === 0 ? "" : form.lead_time_days} onChange={e => handleChange("lead_time_days", e.target.value)} onBlur={() => handleNumberBlur("lead_time_days")} placeholder="0" />
+                                                    <div className="helper-text">Average time to replenish stock</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Shelf Life (Days)</label>
+                                                    <input type="number" className="searchable-input" value={form.shelf_life || ''} onChange={e => handleChange("shelf_life", e.target.value)} placeholder="Days" />
+                                                    <div className="helper-text">Number of days item remains usable</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Warranty Days</label>
+                                                    <input type="number" className="searchable-input" value={form.warranty_days || ''} onChange={e => handleChange("warranty_days", e.target.value)} placeholder="Days" />
+                                                    <div className="helper-text">Default warranty period in days</div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">03</div>
+                                                <h3>UOM Conversions</h3>
+                                                <span style={{ fontSize: '13px', color: '#64748b', fontWeight: '400', marginLeft: 'auto' }}>All conversions are relative to Stock UOM</span>
+                                            </div>
+                                            <DataTable
+                                                columns={[
+                                                    {
+                                                        label: "UOM",
+                                                        field: "uom_id",
+                                                        type: "select",
+                                                        width: "30%",
+                                                        required: true,
+                                                        options: uoms,
+                                                        entityName: "UOM",
+                                                        getDisplayName: getUomName,
+                                                        getValueFromDisplay: getUomId,
+                                                        onCreateNew: () => { setPendingUomField('uom_conv'); openSubModal('new-uom'); },
+                                                        canNavigate: true,
+                                                        onNavigateToDetail: (row) => { if (row.uom_id) { saveModalState(); navigate(`/uom/${row.uom_id}`); } }
+                                                    },
+                                                    { label: "Conversion Factor", field: "conversion_factor", type: "number", width: "25%", required: true, placeholder: "1", step: "any" },
+                                                    { label: "Default Purchase", field: "is_default_purchase", type: "checkbox", width: "15%" },
+                                                    { label: "Default Sales", field: "is_default_sales", type: "checkbox", width: "15%" },
+                                                ]}
+                                                rows={form.uom_conversions}
+                                                onAdd={addUomConversionRow}
+                                                onDelete={removeUomConversionRow}
+                                                onRowChange={handleUomConversionChange}
+                                                emptyMessage="No UOM conversions added yet. Add conversions for purchase and sales UOMs."
+                                            />
+                                            <div className="helper-text" style={{ marginTop: '12px' }}>Example: If Stock UOM = PCS, then 1 BOX = 12 PCS, 1 CARTON = 144 PCS</div>
+                                        </div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">04</div>
+                                                <h3>Warehouse Defaults</h3>
+                                            </div>
+                                            <div className="two-col-grid">
+                                                <SearchableSelect options={warehouses} value={getWarehouseName(form.default_warehouse)} onChange={(val) => handleChange("default_warehouse", getWarehouseId(val))} placeholder="Select default warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('default_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_warehouse}`); } }} label="Default Warehouse" />
+                                                <SearchableSelect options={warehouses} value={getWarehouseName(form.default_purchase_warehouse)} onChange={(val) => handleChange("default_purchase_warehouse", getWarehouseId(val))} placeholder="Select purchase warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('purchase_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_purchase_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_purchase_warehouse}`); } }} label="Default Purchase Warehouse" />
+                                                <SearchableSelect options={warehouses} value={getWarehouseName(form.default_sales_warehouse)} onChange={(val) => handleChange("default_sales_warehouse", getWarehouseId(val))} placeholder="Select sales warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('sales_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_sales_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_sales_warehouse}`); } }} label="Default Sales Warehouse" />
+                                                <SearchableSelect options={warehouses} value={getWarehouseName(form.transit_warehouse)} onChange={(val) => handleChange("transit_warehouse", getWarehouseId(val))} placeholder="Select transit warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('transit_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.transit_warehouse) { saveModalState(); navigate(`/warehouses/${form.transit_warehouse}`); } }} label="Transit Warehouse" />
+                                            </div>
+                                        </div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">05</div>
+                                                <h3>Barcodes</h3>
+                                            </div>
+                                            <DataTable columns={[
+                                                { label: "Barcode", field: "barcode", width: "35%", required: true, placeholder: "Enter barcode" },
+                                                { label: "Barcode Type", field: "barcode_type", width: "30%", type: "select", options: barcodeTypes.map(t => t.type), placeholder: "Select type..." },
+                                                { label: "UOM", field: "uom", width: "25%", type: "select", options: uoms, entityName: "UOM", placeholder: "Search UOM..." },
+                                            ]} rows={form.barcodes} onAdd={addBarcodeRow} onDelete={removeBarcodeRow} onRowChange={handleBarcodeChange} emptyMessage="No barcodes added yet." />
+                                        </div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">06</div>
+                                                <h3>Auto Reorder</h3>
+                                            </div>
+                                            <DataTable columns={[
+                                                { label: "Warehouse", field: "warehouse", type: "select", width: "20%", required: true, options: warehouses, entityName: "Warehouse", onCreateNew: () => { setPendingWarehouseField('auto_reorder'); openSubModal('new-warehouse'); }, canNavigate: true, onNavigateToDetail: (row) => { if (row.warehouse) { saveModalState(); navigate(`/warehouses/${row.warehouse}`); } } },
+                                                { label: "Request For", field: "request_for", type: "select", width: "20%", options: warehouses, entityName: "Warehouse", onCreateNew: () => { setPendingWarehouseField('auto_reorder'); openSubModal('new-warehouse'); }, canNavigate: true, onNavigateToDetail: (row) => { if (row.request_for) { saveModalState(); navigate(`/warehouses/${row.request_for}`); } } },
+                                                { label: "Reorder Level", field: "reorder_level", type: "number", width: "15%", placeholder: "0" },
+                                                { label: "Reorder Qty", field: "reorder_qty", type: "number", width: "15%", placeholder: "0" },
+                                                { label: "Material Request Type", field: "material_request_type", type: "select", width: "20%", options: ["Purchase", "Transfer", "Manufacture"], placeholder: "Select type..." },
+                                            ]} rows={form.auto_reorder} onAdd={addAutoReorderRow} onDelete={removeAutoReorderRow} onRowChange={handleAutoReorderChange} emptyMessage="No auto reorder rules added yet." />
+                                        </div>
+                                    {renderCustomFieldsForSection("inventory")}
+                                </div>
+
+                                {/* VARIANTS TAB */}
+                                <div data-section="variants" data-section-label="Variants" data-section-columns="2" style={{ display: activeTab === "variants" && (!itemCustom || !itemCustom.isSectionHidden("variants")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("variants", 3) : 3 }}>
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">01</div>
+                                                <h3>Variant Settings</h3>
+                                            </div>
+                                            <div className="two-col-grid">
+                                                <div id="slot-section-variants" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                <div className="form-group">
+                                                    <label>Variant Based On</label>
+                                                    <select className="searchable-input" value={form.variant_based_on || getDoctypeAlias('Item Attribute')} onChange={e => handleChange("variant_based_on", e.target.value)}>
+                                                        <option value="Item Attribute">Item Attribute</option>
+                                                        <option value="Manufacturer">Manufacturer</option>
+                                                    </select>
+                                                </div>
+                                                {form.variant_based_on === "Manufacturer" && (
+                                                    <div className="form-group">
+                                                        <label>Manufacturer</label>
+                                                        <input type="text" className="searchable-input" value={form.manufacturer || ''} onChange={e => handleChange("manufacturer", e.target.value)} placeholder="Enter manufacturer name" />
+                                                        <div className="helper-text">Variants will be generated based on this manufacturer.</div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                        {form.variant_based_on === "Item Attribute" && (
+                                            <div className="form-section-card">
+                                                <div className="section-title-wrapper">
+                                                    <div className="section-number">02</div>
+                                                    <h3>Variant Attributes</h3>
+                                                </div>
+                                                <DataTable columns={[
+                                                    { label: "No.", field: "no", width: "8%", type: "text", placeholder: "1" },
+                                                    { label: "Attribute", field: "attribute", type: "select", width: "40%", required: true, options: itemAttributes, entityName: "Item Attribute", onCreateNew: () => openSubModal('new-item-attribute') },
+                                                    { label: "Attribute Value", field: "value", width: "40%", placeholder: "Value" },
+                                                ]} rows={form.variant_attributes} onAdd={addVariantAttributeRow} onDelete={removeVariantAttributeRow} onRowChange={handleVariantAttributeChange} emptyMessage="No variant attributes added yet. Add attributes to generate variants." />
+                                                <div className="helper-text" style={{ marginTop: '12px' }}>Select an attribute (e.g. Color, Size) to automatically generate variants.</div>
+                                            </div>
+                                        )}
+                                    {renderCustomFieldsForSection("variants")}
+                                </div>
+
+                                {/* PURCHASING TAB */}
+                                <div data-section="purchasing" data-section-label="Purchasing" data-section-columns="2" style={{ display: activeTab === "purchasing" && (!itemCustom || !itemCustom.isSectionHidden("purchasing")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("purchasing", 4) : 4 }}>
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">01</div>
+                                                <h3>Purchasing Settings</h3>
+                                            </div>
+                                            <div className="two-col-grid">
+                                                <div id="slot-section-purchasing" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                <div className="form-group">
+                                                    <label>Purchase UOM</label>
+                                                    <SearchableSelect options={uoms} value={getUomName(form.purchase_uom_id)} onChange={(val) => handleChange("purchase_uom_id", getUomId(val))} placeholder="Select purchase UOM..." entityName="UOM" onCreateNew={() => { setPendingUomField('purchase_uom'); openSubModal('new-uom'); }} canNavigate={true} onNavigateToDetail={() => { if (form.purchase_uom_id) { saveModalState(); navigate(`/uom/${form.purchase_uom_id}`); } }} />
+                                                    <div className="helper-text">Default UOM for purchasing this item</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Preferred Supplier</label>
+                                                    <SearchableSelect options={suppliers} value={form.preferred_supplier || ""} onChange={(val) => handleChange("preferred_supplier", val)} placeholder="Select preferred supplier..." entityName="Supplier" onCreateNew={handleNavigateToCreateSupplier} canNavigate={true} onNavigateToDetail={() => { const found = suppliersData.find(s => s.supplier_name === form.preferred_supplier); if (found?.id) navigateAway(`/suppliers/${found.id}`); }} />
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Minimum Order Qty</label>
+                                                    <input type="number" className="searchable-input" value={form.min_order_qty === 0 ? "" : form.min_order_qty} onChange={e => handleChange("min_order_qty", e.target.value)} onBlur={() => handleNumberBlur("min_order_qty")} placeholder="0" step="any" />
+                                                    <div className="helper-text">Minimum quantity that can be ordered</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Maximum Order Qty</label>
+                                                    <input type="number" className="searchable-input" value={form.max_order_qty === 0 ? "" : form.max_order_qty} onChange={e => handleChange("max_order_qty", e.target.value)} onBlur={() => handleNumberBlur("max_order_qty")} placeholder="0" step="any" />
+                                                    <div className="helper-text">Maximum quantity that can be ordered</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Purchase Lead Time (Days)</label>
+                                                    <input type="number" className="searchable-input" value={form.purchase_lead_time === 0 ? "" : form.purchase_lead_time} onChange={e => handleChange("purchase_lead_time", e.target.value)} onBlur={() => handleNumberBlur("purchase_lead_time")} placeholder="0" />
+                                                    <div className="helper-text">Average time to receive purchase orders</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Last Purchase Rate</label>
+                                                    <input type="number" className="searchable-input" value={form.last_purchase_rate === 0 ? "" : form.last_purchase_rate} onChange={e => handleChange("last_purchase_rate", e.target.value)} onBlur={() => handleNumberBlur("last_purchase_rate")} placeholder="0.00" step="any" />
+                                                    <div className="helper-text">Most recent purchase price</div>
+                                                </div>
+                                                <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                                                    <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
+                                                        <label className="checkbox-wrapper"><input type="checkbox" checked={form.allow_purchase !== false} onChange={e => handleChange("allow_purchase", e.target.checked)} /><span>Allow Purchase</span></label>
+                                                        <label className="checkbox-wrapper"><input type="checkbox" checked={form.is_customer_provided_item || false} onChange={e => handleChange("is_customer_provided_item", e.target.checked)} /><span>Customer Provided Item</span></label>
+                                                        <label className="checkbox-wrapper"><input type="checkbox" checked={form.delivered_by_supplier || false} onChange={e => handleChange("delivered_by_supplier", e.target.checked)} /><span>Delivered by Supplier</span></label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">02</div>
+                                                <h3> {getDoctypeAlias('Supplier')} Details </h3>
+                                            </div>
+                                            <DataTable columns={[
+                                                { label: "Supplier", field: "supplier", type: "select", width: "25%", required: true, options: suppliers, entityName: "Supplier", onCreateNew: handleNavigateToCreateSupplier, canNavigate: true, onNavigateToDetail: (row) => { const found = suppliersData.find(s => s.supplier_name === row.supplier); if (found?.id) navigateAway(`/suppliers/${found.id}`); } },
+                                                { label: "Supplier Item Code", field: "supplier_item_code", width: "20%", placeholder: "Part #" },
+                                                { label: "Lead Time", field: "lead_time", type: "number", width: "15%", placeholder: "Days" },
+                                                { label: "Purchase UOM", field: "purchase_uom", type: "select", width: "20%", options: uoms, entityName: "UOM" },
+                                                { label: "Rate", field: "rate", type: "number", width: "20%", placeholder: "0.00", step: "any" },
+                                            ]} rows={form.supplier_items} onAdd={addSupplierItemRow} onDelete={removeSupplierItemRow} onRowChange={handleSupplierItemChange} emptyMessage="No supplier details added yet." />
+                                        </div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">03</div>
+                                                <h3>Foreign Trade</h3>
+                                            </div>
+                                            <div className="two-col-grid">
+                                                <div className="form-group">
+                                                    <label>Country of Origin</label>
+                                                    <SearchableSelect options={countries} value={form.country_of_origin || ''} onChange={(val) => handleChange("country_of_origin", val)} placeholder="Search country..." entityName="Country" />
+                                                    <div className="helper-text">Country where the item is manufactured</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {renderCustomFieldsForSection("purchasing")}
+                                </div>
+
+                                {/* SALES TAB */}
+                                <div data-section="sales" data-section-label="Sales" data-section-columns="2" style={{ display: activeTab === "sales" && (!itemCustom || !itemCustom.isSectionHidden("sales")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("sales", 5) : 5 }}>
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">01</div>
+                                                <h3>Sales Settings</h3>
+                                            </div>
+                                            <div className="two-col-grid">
+                                                <div id="slot-section-sales" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                <div className="form-group">
+                                                    <label>Sales UOM</label>
+                                                    <SearchableSelect options={uoms} value={getUomName(form.sales_uom_id)} onChange={(val) => handleChange("sales_uom_id", getUomId(val))} placeholder="Select sales UOM..." entityName="UOM" onCreateNew={() => { setPendingUomField('sales_uom'); openSubModal('new-uom'); }} canNavigate={true} onNavigateToDetail={() => { if (form.sales_uom_id) { saveModalState(); navigate(`/uom/${form.sales_uom_id}`); } }} />
+                                                    <div className="helper-text">Default UOM for selling this item</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Selling Price</label>
+                                                    <input type="number" className="searchable-input" value={form.selling_price === 0 ? "" : form.selling_price} onChange={e => handleChange("selling_price", e.target.value)} onBlur={() => handleNumberBlur("selling_price")} placeholder="0.00" step="any" />
+                                                    <div className="helper-text">Default selling price</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Minimum Selling Price</label>
+                                                    <input type="number" className="searchable-input" value={form.min_selling_price === 0 ? "" : form.min_selling_price} onChange={e => handleChange("min_selling_price", e.target.value)} onBlur={() => handleNumberBlur("min_selling_price")} placeholder="0.00" step="any" />
+                                                    <div className="helper-text">Minimum allowed selling price</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Maximum Discount (%)</label>
+                                                    <input type="number" className="searchable-input" value={form.max_discount === 0 ? "" : form.max_discount} onChange={e => handleChange("max_discount", e.target.value)} onBlur={() => handleNumberBlur("max_discount")} placeholder="0" step="any" />
+                                                    <div className="helper-text">Maximum discount percentage allowed</div>
+                                                </div>
+                                                <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                                                    <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
+                                                        <label className="checkbox-wrapper"><input type="checkbox" checked={form.allow_sales !== false} onChange={e => handleChange("allow_sales", e.target.checked)} /><span>Allow Sales</span></label>
+                                                        <label className="checkbox-wrapper"><input type="checkbox" checked={form.grant_commission || false} onChange={e => handleChange("grant_commission", e.target.checked)} /><span>Grant Commission</span></label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">02</div>
+                                                <h3>Customer Items</h3>
+                                            </div>
+                                            <DataTable columns={[
+                                                { label: "Customer", field: "customer", type: "select", width: "30%", options: customerNames, entityName: "Customer", onCreateNew: () => setShowCreateCustomerModal(true), canNavigate: true, onNavigateToDetail: (row) => { const found = customerNamesData.find(c => c.customer_name === row.customer); if (found?.id) navigateAway(`/customers/${found.id}`); } },
+                                                { label: "Customer Group", field: "customer_group", type: "select", width: "25%", options: customerItemGroups, entityName: "Customer Group", onCreateNew: () => setShowCreateCustomerGroupModal(true), canNavigate: true, onNavigateToDetail: (row) => { const found = customerItemGroupsData.find(g => g.group_name === row.customer_group); if (found?.id) navigateAway(`/customer-groups/${found.id}`); } },
+                                                { label: "Reference Code", field: "ref_code", width: "25%", required: true, placeholder: "Ref code" },
+                                            ]} rows={form.customer_items} onAdd={addCustomerItemRow} onDelete={removeCustomerItemRow} onRowChange={handleCustomerItemChange} emptyMessage="No customer items added yet." />
+                                        </div>
+                                    {renderCustomFieldsForSection("sales")}
+                                </div>
+
+                                {/* PRICING TAB */}
+                                <div data-section="pricing" data-section-label="Pricing" data-section-columns="2" style={{ display: activeTab === "pricing" && (!itemCustom || !itemCustom.isSectionHidden("pricing")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("pricing", 6) : 6 }}>
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">01</div>
+                                                <h3>Price Management</h3>
+                                            </div>
+                                            <div className="two-col-grid">
+                                                <div id="slot-section-pricing" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                <div className="form-group">
+                                                    <label>Purchase Price</label>
+                                                    <input type="number" className="searchable-input" value={form.purchase_price === 0 ? "" : form.purchase_price} onChange={e => handleChange("purchase_price", e.target.value)} onBlur={() => handleNumberBlur("purchase_price")} placeholder="0.00" step="any" />
+                                                    <div className="helper-text">Cost price for purchases</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Wholesale Price</label>
+                                                    <input type="number" className="searchable-input" value={form.wholesale_price === 0 ? "" : form.wholesale_price} onChange={e => handleChange("wholesale_price", e.target.value)} onBlur={() => handleNumberBlur("wholesale_price")} placeholder="0.00" step="any" />
+                                                    <div className="helper-text">Price for wholesale customers</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Retail Price</label>
+                                                    <input type="number" className="searchable-input" value={form.retail_price === 0 ? "" : form.retail_price} onChange={e => handleChange("retail_price", e.target.value)} onBlur={() => handleNumberBlur("retail_price")} placeholder="0.00" step="any" />
+                                                    <div className="helper-text">Recommended retail price</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Distributor Price</label>
+                                                    <input type="number" className="searchable-input" value={form.distributor_price === 0 ? "" : form.distributor_price} onChange={e => handleChange("distributor_price", e.target.value)} onBlur={() => handleNumberBlur("distributor_price")} placeholder="0.00" step="any" />
+                                                    <div className="helper-text">Price for distributors</div>
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Currency</label>
+                                                    <SearchableSelect options={masterCurrencies} value={form.currency || companyCurrency || "INR"} onChange={(val) => handleChange("currency", val)} placeholder="Search currencies..." entityName="Currency" required={false} />
+                                                    <div className="helper-text">Default currency for pricing</div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">02</div>
+                                                <h3>Price Lists</h3>
+                                            </div>
+                                            <DataTable columns={[
+                                                { label: "Price List", field: "price_list", type: "select", width: "25%", required: true, options: priceLists, entityName: "Price List", onCreateNew: () => setShowPriceListModal(true) },
+                                                { label: "Currency", field: "currency", type: "select", width: "15%", options: masterCurrencies, entityName: "Currency" },
+                                                { label: "Rate", field: "rate", type: "number", width: "20%", placeholder: "0.00", step: "any" },
+                                                { label: "Valid From", field: "valid_from", type: "date", width: "15%", placeholder: "From" },
+                                                { label: "Valid To", field: "valid_to", type: "date", width: "15%", placeholder: "To" },
+                                            ]} rows={form.price_list_items} onAdd={addPriceListItemRow} onDelete={removePriceListItemRow} onRowChange={handlePriceListItemChange} emptyMessage="No price lists added yet." />
+                                        </div>
+                                    {renderCustomFieldsForSection("pricing")}
+                                </div>
+
+                                {/* TAX TAB */}
+                                <div data-section="tax" data-section-label="Tax" data-section-columns="2" style={{ display: activeTab === "tax" && (!itemCustom || !itemCustom.isSectionHidden("tax")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("tax", 7) : 7 }}>
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">01</div>
+                                                <h3>Tax Configuration</h3>
+                                            </div>
+                                            <div className="two-col-grid">
+                                                <div id="slot-section-tax" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                <SearchableSelect options={taxCategories} value={getTaxCategoryName(form.tax_category)} onChange={(val) => handleChange("tax_category", getTaxCategoryId(val))} placeholder="Select tax category..." entityName="Tax Category" onCreateNew={() => { setPendingTaxCategoryField('tax_category'); openSubModal('new-tax-category'); }} canNavigate={true} onNavigateToDetail={() => { if (form.tax_category) { saveModalState(); navigate(`/tax-categories/${form.tax_category}`); } }} label="Tax Category" />
+                                                <div className="form-group"><label>GST Rate (%)</label><input type="number" className="searchable-input" value={form.gst_rate === 0 ? "" : form.gst_rate} onChange={e => handleChange("gst_rate", e.target.value)} onBlur={() => handleNumberBlur("gst_rate")} placeholder="0" step="any" /></div>
+                                                <div className="form-group"><label>CGST (%)</label><input type="number" className="searchable-input" value={form.cgst === 0 ? "" : form.cgst} onChange={e => handleChange("cgst", e.target.value)} onBlur={() => handleNumberBlur("cgst")} placeholder="0" step="any" /></div>
+                                                <div className="form-group"><label>SGST (%)</label><input type="number" className="searchable-input" value={form.sgst === 0 ? "" : form.sgst} onChange={e => handleChange("sgst", e.target.value)} onBlur={() => handleNumberBlur("sgst")} placeholder="0" step="any" /></div>
+                                                <div className="form-group"><label>IGST (%)</label><input type="number" className="searchable-input" value={form.igst === 0 ? "" : form.igst} onChange={e => handleChange("igst", e.target.value)} onBlur={() => handleNumberBlur("igst")} placeholder="0" step="any" /></div>
+                                            </div>
+                                        </div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">02</div>
+                                                <h3>Tax Mappings</h3>
+                                            </div>
+                                            <DataTable columns={[
+                                                { label: "Tax Category", field: "tax_category", type: "select", width: "18%", options: taxCategories, entityName: "Tax Category", onCreateNew: () => openSubModal('new-tax-category'), canNavigate: true, onNavigateToDetail: (row) => { if (row.tax_category) { saveModalState(); navigate(`/tax-categories/${row.tax_category}`); } } },
+                                                { label: "Valid From", field: "valid_from", type: "date", width: "15%", placeholder: "From" },
+                                                { label: "Valid To", field: "valid_to", type: "date", width: "15%", placeholder: "To" },
+                                                { label: "Min Net Rate", field: "min_net_rate", type: "number", width: "12%", placeholder: "0", step: "any" },
+                                                { label: "Max Net Rate", field: "max_net_rate", type: "number", width: "12%", placeholder: "0", step: "any" },
+                                            ]} rows={form.tax_mappings} onAdd={addTaxMappingRow} onDelete={removeTaxMappingRow} onRowChange={handleTaxMappingChange} emptyMessage="No tax mappings added yet." />
+                                        </div>
+                                    {renderCustomFieldsForSection("tax")}
+                                </div>
+
+                                {/* MANUFACTURING TAB */}
+                                <div data-section="manufacturing" data-section-label="Manufacturing" data-section-columns="2" style={{ display: activeTab === "manufacturing" && (!itemCustom || !itemCustom.isSectionHidden("manufacturing")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("manufacturing", 8) : 8 }}>
+                                    <div className="form-section-card">
+                                        <div className="section-title-wrapper">
+                                            <div className="section-number">01</div>
+                                            <h3>Manufacturing Settings</h3>
+                                        </div>
+                                        <div className="two-col-grid">
+                                            <div id="slot-section-manufacturing" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                            <div className="form-group"><label>Default BOM</label><input type="text" className="searchable-input" value={form.default_bom || ''} onChange={e => handleChange("default_bom", e.target.value)} placeholder="Select Bill of Materials" /><div className="helper-text">Default Bill of Materials for manufacturing</div></div>
+                                            <div className="form-group"><label>Routing</label><input type="text" className="searchable-input" value={form.routing || ''} onChange={e => handleChange("routing", e.target.value)} placeholder="Production Routing" /><div className="helper-text">Production routing/process flow</div></div>
+                                            <div className="form-group"><label>Production UOM</label><SearchableSelect options={uoms} value={getUomName(form.production_uom_id)} onChange={(val) => handleChange("production_uom_id", getUomId(val))} placeholder="Select production UOM..." entityName="UOM" onCreateNew={() => { setPendingUomField('production_uom'); openSubModal('new-uom'); }} canNavigate={true} onNavigateToDetail={() => { if (form.production_uom_id) { saveModalState(); navigate(`/uom/${form.production_uom_id}`); } }} /><div className="helper-text">UOM used in manufacturing processes</div></div>
+                                            <div className="form-group"><label>Scrap Percentage (%)</label><input type="number" className="searchable-input" value={form.scrap_percentage === 0 ? "" : form.scrap_percentage} onChange={e => handleChange("scrap_percentage", e.target.value)} onBlur={() => handleNumberBlur("scrap_percentage")} placeholder="0" step="any" /><div className="helper-text">Expected scrap/waste during manufacturing</div></div>
+                                            <div className="form-group"><label>Yield Percentage (%)</label><input type="number" className="searchable-input" value={form.yield_percentage === 0 ? "" : form.yield_percentage} onChange={e => handleChange("yield_percentage", e.target.value)} onBlur={() => handleNumberBlur("yield_percentage")} placeholder="0" step="any" /><div className="helper-text">Expected yield from manufacturing process</div></div>
+                                            <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                                                <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
+                                                    <label className="checkbox-wrapper"><input type="checkbox" checked={form.make_to_stock} onChange={e => handleChange("make_to_stock", e.target.checked)} /><span>Make to Stock</span></label>
+                                                    <label className="checkbox-wrapper"><input type="checkbox" checked={form.make_to_order} onChange={e => handleChange("make_to_order", e.target.checked)} /><span>Make to Order</span></label>
+                                                    <label className="checkbox-wrapper"><input type="checkbox" checked={form.include_item_in_manufacturing !== false} onChange={e => handleChange("include_item_in_manufacturing", e.target.checked)} /><span>Include Item In Manufacturing</span></label>
+                                                    <label className="checkbox-wrapper"><input type="checkbox" checked={form.supply_raw_materials_for_purchase || false} onChange={e => handleChange("supply_raw_materials_for_purchase", e.target.checked)} /><span>Supply Raw Materials for Purchase</span></label>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div className="two-col-grid">
-                                        <div className="form-group">
-                                            <label>Purchase UOM</label>
-                                            <SearchableSelect options={uoms} value={getUomName(form.purchase_uom_id)} onChange={(val) => handleChange("purchase_uom_id", getUomId(val))} placeholder="Select purchase UOM..." entityName="UOM" onCreateNew={() => { setPendingUomField('purchase_uom'); openSubModal('new-uom'); }} canNavigate={true} onNavigateToDetail={() => { if (form.purchase_uom_id) { saveModalState(); navigate(`/uom/${form.purchase_uom_id}`); } }} />
-                                            <div className="helper-text">Default UOM for purchasing this item</div>
+                                    {renderCustomFieldsForSection("manufacturing")}
+                                </div>
+
+                                {/* QUALITY TAB */}
+                                <div data-section="quality" data-section-label="Quality" data-section-columns="2" style={{ display: activeTab === "quality" && (!itemCustom || !itemCustom.isSectionHidden("quality")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("quality", 9) : 9 }}>
+                                    <div className="form-section-card">
+                                        <div className="section-title-wrapper">
+                                            <div className="section-number">01</div>
+                                            <h3>Quality Settings</h3>
                                         </div>
-                                        <div className="form-group">
-                                            <label>Preferred Supplier</label>
-                                            <SearchableSelect options={suppliers} value={form.preferred_supplier || ""} onChange={(val) => handleChange("preferred_supplier", val)} placeholder="Select preferred supplier..." entityName="Supplier" onCreateNew={handleNavigateToCreateSupplier} canNavigate={true} onNavigateToDetail={() => { const found = suppliersData.find(s => s.supplier_name === form.preferred_supplier); if (found?.id) navigateAway(`/suppliers/${found.id}`); }} />
+                                        <div className="two-col-grid">
+                                            <div id="slot-section-quality" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                            <div className="form-group"><label className="checkbox-wrapper"><input type="checkbox" checked={form.quality_inspection_required || false} onChange={e => handleChange("quality_inspection_required", e.target.checked)} /><span>Quality Inspection Required</span></label><div className="helper-text">Enable quality inspection for this item</div></div>
+                                            <div className="form-group"><label className="checkbox-wrapper"><input type="checkbox" checked={form.incoming_inspection || false} onChange={e => handleChange("incoming_inspection", e.target.checked)} /><span>Incoming Inspection</span></label><div className="helper-text">Inspect items when received</div></div>
+                                            <div className="form-group"><label className="checkbox-wrapper"><input type="checkbox" checked={form.outgoing_inspection || false} onChange={e => handleChange("outgoing_inspection", e.target.checked)} /><span>Outgoing Inspection</span></label><div className="helper-text">Inspect items before dispatch</div></div>
                                         </div>
-                                        <div className="form-group">
-                                            <label>Minimum Order Qty</label>
-                                            <input type="number" className="searchable-input" value={form.min_order_qty === 0 ? "" : form.min_order_qty} onChange={e => handleChange("min_order_qty", e.target.value)} onBlur={() => handleNumberBlur("min_order_qty")} placeholder="0" step="any" />
-                                            <div className="helper-text">Minimum quantity that can be ordered</div>
+                                    </div>
+                                    {renderCustomFieldsForSection("quality")}
+                                </div>
+
+                                {/* ACCOUNTING TAB */}
+                                <div data-section="accounting" data-section-label="Accounting" data-section-columns="2" style={{ display: activeTab === "accounting" && (!itemCustom || !itemCustom.isSectionHidden("accounting")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("accounting", 10) : 10 }}>
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">01</div>
+                                                <h3>Deferred Accounting</h3>
+                                            </div>
+                                            <div className="checkbox-grid">
+                                                <label className="checkbox-wrapper"><input type="checkbox" checked={form.enable_deferred_expense || false} onChange={e => handleChange("enable_deferred_expense", e.target.checked)} /><span>Deferred Expense</span></label>
+                                                <label className="checkbox-wrapper"><input type="checkbox" checked={form.enable_deferred_revenue || false} onChange={e => handleChange("enable_deferred_revenue", e.target.checked)} /><span>Deferred Revenue</span></label>
+                                            </div>
                                         </div>
-                                        <div className="form-group">
-                                            <label>Maximum Order Qty</label>
-                                            <input type="number" className="searchable-input" value={form.max_order_qty === 0 ? "" : form.max_order_qty} onChange={e => handleChange("max_order_qty", e.target.value)} onBlur={() => handleNumberBlur("max_order_qty")} placeholder="0" step="any" />
-                                            <div className="helper-text">Maximum quantity that can be ordered</div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">02</div>
+                                                <h3>Default Accounts</h3>
+                                            </div>
+                                            <div className="two-col-grid">
+                                                <div id="slot-section-accounting" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                <SearchableSelect options={accounts} value={form.income_account || ""} onChange={(val) => handleChange("income_account", val)} placeholder="Select income account..." entityName="Account" onCreateNew={() => { setPendingAccountField('income_account'); openSubModal('new-account'); }} label="Income Account" />
+                                                <SearchableSelect options={accounts} value={form.expense_account || ""} onChange={(val) => handleChange("expense_account", val)} placeholder="Select expense account..." entityName="Account" onCreateNew={() => { setPendingAccountField('expense_account'); openSubModal('new-account'); }} label="Expense Account" />
+                                                <SearchableSelect options={accounts} value={form.inventory_account || ""} onChange={(val) => handleChange("inventory_account", val)} placeholder="Select inventory account..." entityName="Account" onCreateNew={() => { setPendingAccountField('inventory_account'); openSubModal('new-account'); }} label="Inventory Account" />
+                                                <SearchableSelect options={costCenters} value={form.cost_center || ''} onChange={(val) => handleChange("cost_center", val)} placeholder="Select cost center..." entityName="Cost Center" onCreateNew={() => { saveModalState(); navigate('/cost-centers/new'); }} label="Cost Center" />
+                                                <div className="form-group"><label>Standard Cost</label><input type="number" className="searchable-input" value={form.standard_cost === 0 ? "" : form.standard_cost} onChange={e => handleChange("standard_cost", e.target.value)} onBlur={() => handleNumberBlur("standard_cost")} placeholder="0.00" step="any" /><div className="helper-text">Standard cost for inventory valuation</div></div>
+                                            </div>
                                         </div>
-                                        <div className="form-group">
-                                            <label>Purchase Lead Time (Days)</label>
-                                            <input type="number" className="searchable-input" value={form.purchase_lead_time === 0 ? "" : form.purchase_lead_time} onChange={e => handleChange("purchase_lead_time", e.target.value)} onBlur={() => handleNumberBlur("purchase_lead_time")} placeholder="0" />
-                                            <div className="helper-text">Average time to receive purchase orders</div>
+
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">03</div>
+                                                <h3>Company Defaults</h3>
+                                            </div>
+                                            <DataTable columns={[
+                                                { label: "Company", field: "company", type: "select", width: "18%", required: true, options: companies, entityName: "Company", onCreateNew: () => openSubModal('new-company'), canNavigate: true, onNavigateToDetail: (row) => { if (row.company) { const found = companiesData.find(c => c.company_name === row.company); if (found?.id) navigateAway(`/companies/${found.id}`); } } },
+                                                { label: "Default Warehouse", field: "default_warehouse", type: "select", width: "18%", options: warehouses, entityName: "Warehouse", onCreateNew: () => { setPendingWarehouseField('company_default'); openSubModal('new-warehouse'); }, canNavigate: true, onNavigateToDetail: (row) => { if (row.default_warehouse) { saveModalState(); navigate(`/warehouses/${row.default_warehouse}`); } } },
+                                                { label: "Default Price List", field: "default_price_list", type: "select", width: "18%", options: priceLists, entityName: "Price List", onCreateNew: () => setShowPriceListModal(true) },
+                                                { label: "Income Account", field: "income_account", type: "select", width: "18%", options: accounts, entityName: "Account", onCreateNew: () => openSubModal('new-account') },
+                                                { label: "Expense Account", field: "expense_account", type: "select", width: "18%", options: accounts, entityName: "Account", onCreateNew: () => openSubModal('new-account') },
+                                            ]} rows={form.company_defaults} onAdd={addCompanyDefaultRow} onDelete={removeCompanyDefaultRow} onRowChange={handleCompanyDefaultChange} emptyMessage="No company defaults added yet." />
                                         </div>
-                                        <div className="form-group">
-                                            <label>Last Purchase Rate</label>
-                                            <input type="number" className="searchable-input" value={form.last_purchase_rate === 0 ? "" : form.last_purchase_rate} onChange={e => handleChange("last_purchase_rate", e.target.value)} onBlur={() => handleNumberBlur("last_purchase_rate")} placeholder="0.00" step="any" />
-                                            <div className="helper-text">Most recent purchase price</div>
+                                    {renderCustomFieldsForSection("accounting")}
+                                </div>
+
+                                {/* ACTIVITY TAB */}
+                                <div style={{ display: activeTab === "activity" ? "block" : "none" }}>
+                                    <div className="form-section-card">
+                                        <div className="section-title-wrapper">
+                                            <div className="section-number">01</div>
+                                            <h3>Activity</h3>
                                         </div>
-                                        <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                                            <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
-                                                <label className="checkbox-wrapper"><input type="checkbox" checked={form.allow_purchase !== false} onChange={e => handleChange("allow_purchase", e.target.checked)} /><span>Allow Purchase</span></label>
-                                                <label className="checkbox-wrapper"><input type="checkbox" checked={form.is_customer_provided_item || false} onChange={e => handleChange("is_customer_provided_item", e.target.checked)} /><span>Customer Provided Item</span></label>
-                                                <label className="checkbox-wrapper"><input type="checkbox" checked={form.delivered_by_supplier || false} onChange={e => handleChange("delivered_by_supplier", e.target.checked)} /><span>Delivered by Supplier</span></label>
+                                        <div className="section-body" style={{ padding: '0' }}>
+                                            <ActivityHeatmap activities={activities || []} />
+                                            <div style={{ marginTop: '24px' }}>
+                                                <ActivityFeed activities={activities || []} currentUserEmail={currentUserEmail} />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {/* USER-DEFINED CUSTOM SECTIONS */}
+                                {(itemCustom?.getCustomSections ? itemCustom.getCustomSections() : [])
+                                    .filter(sec => !tabs.some(t => t.id === sec.key || t.label === sec.label) && sec.key !== 'variants')
+                                    .map((sec, sIdx) => {
+                                    const isActive = activeTab === sec.key || activeTab === `custom-sec-${sec.key}` || activeTab === sec.id;
+                                    const isHidden = itemCustom.isSectionHidden(sec.key) || itemCustom.isSectionHidden(sec.label) || sec.hidden;
+                                    const secCustomFields = Array.from(new Set([
+                                        ...(itemCustom.getSectionCustomFields(sec.key) || []),
+                                        ...(sec.label ? (itemCustom.getSectionCustomFields(sec.label) || []) : [])
+                                    ].map(f => f.fieldname))).map(fn => {
+                                        return (itemCustom.getSectionCustomFields(sec.key).find(f => f.fieldname === fn) ||
+                                                itemCustom.getSectionCustomFields(sec.label).find(f => f.fieldname === fn));
+                                    }).filter(Boolean);
+
+                                    return (
+                                        <div
+                                            key={sec.key || `custom-sec-${sIdx}`}
+                                            data-section={sec.key}
+                                            data-section-label={sec.label || sec.title || `Custom Section ${sIdx + 1}`}
+                                            data-section-columns={sec.columns || 2}
+                                            style={{
+                                                display: isActive && !isHidden ? 'block' : 'none',
+                                                order: itemCustom && typeof itemCustom.getSectionOrder === 'function' ? itemCustom.getSectionOrder(sec.key, 11 + sIdx) : (11 + sIdx)
+                                            }}
+                                        >
+                                            <div className="form-section-card">
+                                                <div className="section-title-wrapper">
+                                                    <div className="section-number">{(11 + sIdx).toString().padStart(2, '0')}</div>
+                                                    <h3>{sec.label || `Custom Section ${sIdx + 1}`}</h3>
+                                                </div>
+                                                <div className="two-col-grid">
+                                                    <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                    <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                    {sec.label && <div id={`slot-section-${toSnake(sec.label)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>}
+                                                    <div id={`slot-section-custom-sec-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                    {secCustomFields.map(cf => (
+                                                        <div key={cf.fieldname} className="form-group" data-fieldname={cf.fieldname}>
+                                                            <DynamicCustomField
+                                                                field={cf}
+                                                                value={getFieldValue(cf.fieldname)}
+                                                                onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                                                disabled={isFieldReadOnly(cf.fieldname)}
+                                                            />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {/* Right Column: Live Summary Sidebar (Exact BOM Detail Replica) */}
+                        <aside className="pl-summary-column">
+                            <div className="ls-panel">
+                                <div className="ls-panel-head">
+                                    <div className="ls-panel-title-wrap">
+                                        <div className="ls-panel-icon">
+                                            <Package size={13} strokeWidth={2.5} />
+                                        </div>
+                                        <span className="ls-panel-heading">Live Summary</span>
+                                    </div>
+                                    <span className="ls-panel-id">{form.item_code}</span>
+                                </div>
+
+                                {/* Accordion Section 1: Item Overview */}
+                                <div className="ls-section">
+                                    <div className="ls-row" onClick={() => toggleSidebarSection('overview')}>
+                                        <div className="ls-row-left">
+                                            <div className="ls-row-icon">
+                                                <Box size={12} strokeWidth={2.2} />
+                                            </div>
+                                            <span className="ls-row-label">Item Overview</span>
+                                        </div>
+                                        <div className="ls-row-right">
+                                            <span className={`pl-status-pill ${!form.disabled ? 'status-submitted' : 'status-cancelled'}`} style={{ fontSize: '8.5px', padding: '1px 6px' }}>
+                                                {!form.disabled ? 'Active' : 'Disabled'}
+                                            </span>
+                                            <svg className={`ls-chevron${openSections.overview ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                                <polyline points="9 18 15 12 9 6" />
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    <div className={`ls-body${openSections.overview ? ' open' : ''}`}>
+                                        <div className="ls-body-inner">
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Status</span>
+                                                <span className={`pl-status-pill ${!form.disabled ? 'status-submitted' : 'status-cancelled'}`} style={{ fontSize: '8.5px', padding: '1px 6px' }}>
+                                                    {!form.disabled ? 'Active' : 'Disabled'}
+                                                </span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Item Name</span>
+                                                <span className="ls-v">{form.item_name || '—'}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Item Group</span>
+                                                <span className="ls-v">{getGroupName(form.item_group_id) || '—'}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Stock UOM</span>
+                                                <span className="ls-v">{getUomName(form.stock_uom_id) || '—'}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Brand</span>
+                                                <span className="ls-v">{form.brand || '—'}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Default Warehouse</span>
+                                                <span className="ls-v">{getWarehouseName(form.default_warehouse) || '—'}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Maintain Stock</span>
+                                                <span className="ls-v">{form.maintain_stock ? 'Yes' : 'No'}</span>
+                                            </div>
+                                            {form.has_variants && (
+                                                <div className="ls-kv">
+                                                    <span className="ls-k">Has Variants</span>
+                                                    <span className="ls-v">Yes ({form.variant_attributes?.length || 0} attrs)</span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Accordion Section 2: Valuation & Pricing */}
+                                <div className="ls-section">
+                                    <div className="ls-row" onClick={() => toggleSidebarSection('pricing')}>
+                                        <div className="ls-row-left">
+                                            <div className="ls-row-icon">
+                                                <DollarSign size={12} strokeWidth={2.2} />
+                                            </div>
+                                            <span className="ls-row-label">Valuation & Pricing</span>
+                                        </div>
+                                        <div className="ls-row-right">
+                                            <span className="ls-row-preview">{form.currency || companyCurrency || 'INR'} {form.standard_selling_rate || form.selling_price || 0}</span>
+                                            <svg className={`ls-chevron${openSections.pricing ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                                <polyline points="9 18 15 12 9 6" />
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    <div className={`ls-body${openSections.pricing ? ' open' : ''}`}>
+                                        <div className="ls-body-inner">
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Standard Selling Rate</span>
+                                                <span className="ls-v">{form.currency || companyCurrency || 'INR'} {form.standard_selling_rate || 0}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Valuation Rate</span>
+                                                <span className="ls-v">{form.currency || companyCurrency || 'INR'} {form.valuation_rate || 0}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Last Purchase Rate</span>
+                                                <span className="ls-v">{form.currency || companyCurrency || 'INR'} {form.last_purchase_rate || 0}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Selling Price</span>
+                                                <span className="ls-v">{form.currency || companyCurrency || 'INR'} {form.selling_price || 0}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Valuation Method</span>
+                                                <span className="ls-v">{form.valuation_method || 'FIFO'}</span>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">2</div>
-                                        <h3> {getDoctypeAlias('Supplier')} Details </h3>
-                                    </div>
-                                    <DataTable columns={[
-                                        { label: "Supplier", field: "supplier", type: "select", width: "25%", required: true, options: suppliers, entityName: "Supplier", onCreateNew: handleNavigateToCreateSupplier, canNavigate: true, onNavigateToDetail: (row) => { const found = suppliersData.find(s => s.supplier_name === row.supplier); if (found?.id) navigateAway(`/suppliers/${found.id}`); } },
-                                        { label: "Supplier Item Code", field: "supplier_item_code", width: "20%", placeholder: "Part #" },
-                                        { label: "Lead Time", field: "lead_time", type: "number", width: "15%", placeholder: "Days" },
-                                        { label: "Purchase UOM", field: "purchase_uom", type: "select", width: "20%", options: uoms, entityName: "UOM" },
-                                        { label: "Rate", field: "rate", type: "number", width: "20%", placeholder: "0.00", step: "any" },
-                                    ]} rows={form.supplier_items} onAdd={addSupplierItemRow} onDelete={removeSupplierItemRow} onRowChange={handleSupplierItemChange} emptyMessage="No supplier details added yet." />
-                                </div>
-
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">3</div>
-                                        <h3>Foreign Trade</h3>
-                                    </div>
-                                    <div className="two-col-grid">
-                                        <div className="form-group">
-                                            <label>Country of Origin</label>
-                                            <SearchableSelect options={countries} value={form.country_of_origin || ''} onChange={(val) => handleChange("country_of_origin", val)} placeholder="Search country..." entityName="Country" />
-                                            <div className="helper-text">Country where the item is manufactured</div>
+                                {/* Accordion Section 3: Inventory Levels */}
+                                <div className="ls-section">
+                                    <div className="ls-row" onClick={() => toggleSidebarSection('inventory')}>
+                                        <div className="ls-row-left">
+                                            <div className="ls-row-icon">
+                                                <Layers size={12} strokeWidth={2.2} />
+                                            </div>
+                                            <span className="ls-row-label">Inventory Levels</span>
+                                        </div>
+                                        <div className="ls-row-right">
+                                            <span className="ls-row-preview">{form.opening_stock || 0} {getUomName(form.stock_uom_id)}</span>
+                                            <svg className={`ls-chevron${openSections.inventory ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                                <polyline points="9 18 15 12 9 6" />
+                                            </svg>
                                         </div>
                                     </div>
-                                </div>
-                        </div>
-
-                        {/* SALES TAB */}
-                        <div data-section="sales" data-section-label="Sales" data-section-columns="2" style={{ display: activeTab === "sales" ? "block" : "none" }}>
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">1</div>
-                                        <h3>Sales Settings</h3>
-                                    </div>
-                                    <div className="two-col-grid">
-                                        <div className="form-group">
-                                            <label>Sales UOM</label>
-                                            <SearchableSelect options={uoms} value={getUomName(form.sales_uom_id)} onChange={(val) => handleChange("sales_uom_id", getUomId(val))} placeholder="Select sales UOM..." entityName="UOM" onCreateNew={() => { setPendingUomField('sales_uom'); openSubModal('new-uom'); }} canNavigate={true} onNavigateToDetail={() => { if (form.sales_uom_id) { saveModalState(); navigate(`/uom/${form.sales_uom_id}`); } }} />
-                                            <div className="helper-text">Default UOM for selling this item</div>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Selling Price</label>
-                                            <input type="number" className="searchable-input" value={form.selling_price === 0 ? "" : form.selling_price} onChange={e => handleChange("selling_price", e.target.value)} onBlur={() => handleNumberBlur("selling_price")} placeholder="0.00" step="any" />
-                                            <div className="helper-text">Default selling price</div>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Minimum Selling Price</label>
-                                            <input type="number" className="searchable-input" value={form.min_selling_price === 0 ? "" : form.min_selling_price} onChange={e => handleChange("min_selling_price", e.target.value)} onBlur={() => handleNumberBlur("min_selling_price")} placeholder="0.00" step="any" />
-                                            <div className="helper-text">Minimum allowed selling price</div>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Maximum Discount (%)</label>
-                                            <input type="number" className="searchable-input" value={form.max_discount === 0 ? "" : form.max_discount} onChange={e => handleChange("max_discount", e.target.value)} onBlur={() => handleNumberBlur("max_discount")} placeholder="0" step="any" />
-                                            <div className="helper-text">Maximum discount percentage allowed</div>
-                                        </div>
-                                        <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                                            <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
-                                                <label className="checkbox-wrapper"><input type="checkbox" checked={form.allow_sales !== false} onChange={e => handleChange("allow_sales", e.target.checked)} /><span>Allow Sales</span></label>
-                                                <label className="checkbox-wrapper"><input type="checkbox" checked={form.grant_commission || false} onChange={e => handleChange("grant_commission", e.target.checked)} /><span>Grant Commission</span></label>
+                                    <div className={`ls-body${openSections.inventory ? ' open' : ''}`}>
+                                        <div className="ls-body-inner">
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Opening Stock</span>
+                                                <span className="ls-v">{form.opening_stock || 0} {getUomName(form.stock_uom_id)}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Reorder Level</span>
+                                                <span className="ls-v">{form.reorder_level || 0}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Reorder Qty</span>
+                                                <span className="ls-v">{form.reorder_qty || 0}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Safety Stock</span>
+                                                <span className="ls-v">{form.safety_stock || 0}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Lead Time</span>
+                                                <span className="ls-v">{form.lead_time_days ? `${form.lead_time_days} days` : '—'}</span>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">2</div>
-                                        <h3>Customer Items</h3>
+                                {/* Record Actions (Matching BOMDetail Exactly) */}
+                                <div className="ls-record-wrap">
+                                    <div className="ls-record-head">
+                                        <div className="ls-panel-icon">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
+                                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                                <circle cx="9" cy="7" r="4" />
+                                                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                                                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                            </svg>
+                                        </div>
+                                        <span className="ls-record-heading">Record Actions</span>
                                     </div>
-                                    <DataTable columns={[
-                                        { label: "Customer", field: "customer", type: "select", width: "30%", options: customerNames, entityName: "Customer", onCreateNew: () => setShowCreateCustomerModal(true), canNavigate: true, onNavigateToDetail: (row) => { const found = customerNamesData.find(c => c.customer_name === row.customer); if (found?.id) navigateAway(`/customers/${found.id}`); } },
-                                        { label: "Customer Group", field: "customer_group", type: "select", width: "25%", options: customerItemGroups, entityName: "Customer Group", onCreateNew: () => setShowCreateCustomerGroupModal(true), canNavigate: true, onNavigateToDetail: (row) => { const found = customerItemGroupsData.find(g => g.group_name === row.customer_group); if (found?.id) navigateAway(`/customer-groups/${found.id}`); } },
-                                        { label: "Reference Code", field: "ref_code", width: "25%", required: true, placeholder: "Ref code" },
-                                    ]} rows={form.customer_items} onAdd={addCustomerItemRow} onDelete={removeCustomerItemRow} onRowChange={handleCustomerItemChange} emptyMessage="No customer items added yet." />
-                                </div>
-                        </div>
-
-                        {/* PRICING TAB */}
-                        <div data-section="pricing" data-section-label="Pricing" data-section-columns="2" style={{ display: activeTab === "pricing" ? "block" : "none" }}>
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">1</div>
-                                        <h3>Price Management</h3>
-                                    </div>
-                                    <div className="two-col-grid">
-                                        <div className="form-group">
-                                            <label>Purchase Price</label>
-                                            <input type="number" className="searchable-input" value={form.purchase_price === 0 ? "" : form.purchase_price} onChange={e => handleChange("purchase_price", e.target.value)} onBlur={() => handleNumberBlur("purchase_price")} placeholder="0.00" step="any" />
-                                            <div className="helper-text">Cost price for purchases</div>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Wholesale Price</label>
-                                            <input type="number" className="searchable-input" value={form.wholesale_price === 0 ? "" : form.wholesale_price} onChange={e => handleChange("wholesale_price", e.target.value)} onBlur={() => handleNumberBlur("wholesale_price")} placeholder="0.00" step="any" />
-                                            <div className="helper-text">Price for wholesale customers</div>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Retail Price</label>
-                                            <input type="number" className="searchable-input" value={form.retail_price === 0 ? "" : form.retail_price} onChange={e => handleChange("retail_price", e.target.value)} onBlur={() => handleNumberBlur("retail_price")} placeholder="0.00" step="any" />
-                                            <div className="helper-text">Recommended retail price</div>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Distributor Price</label>
-                                            <input type="number" className="searchable-input" value={form.distributor_price === 0 ? "" : form.distributor_price} onChange={e => handleChange("distributor_price", e.target.value)} onBlur={() => handleNumberBlur("distributor_price")} placeholder="0.00" step="any" />
-                                            <div className="helper-text">Price for distributors</div>
-                                        </div>
-                                        <div className="form-group">
-                                            <label>Currency</label>
-                                            <SearchableSelect options={masterCurrencies} value={form.currency || companyCurrency || "INR"} onChange={(val) => handleChange("currency", val)} placeholder="Search currencies..." entityName="Currency" required={false} />
-                                            <div className="helper-text">Default currency for pricing</div>
-                                        </div>
+                                    <div className="ls-record-body">
+                                        <RecordSidebar
+                                            doctype="item"
+                                            docId={form.item_code}
+                                            assignedTo={assignedTo || ""}
+                                            onAssignedTo={(email) => setAssignedTo(email)}
+                                            ownerOptions={ownerOptions}
+                                            tags={Array.isArray(tags) ? tags.join(", ") : (tags || form.tags || "")}
+                                            onTagsChange={(newTags) => {
+                                                setTags(typeof newTags === 'string' ? newTags.split(",").map(t => t.trim()).filter(Boolean) : newTags);
+                                                handleChange("tags", Array.isArray(newTags) ? newTags.join(", ") : newTags);
+                                            }}
+                                        />
                                     </div>
                                 </div>
 
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">2</div>
-                                        <h3>Price Lists</h3>
-                                    </div>
-                                    <DataTable columns={[
-                                        { label: "Price List", field: "price_list", type: "select", width: "25%", required: true, options: priceLists, entityName: "Price List", onCreateNew: () => setShowPriceListModal(true) },
-                                        { label: "Currency", field: "currency", type: "select", width: "15%", options: masterCurrencies, entityName: "Currency" },
-                                        { label: "Rate", field: "rate", type: "number", width: "20%", placeholder: "0.00", step: "any" },
-                                        { label: "Valid From", field: "valid_from", type: "date", width: "15%", placeholder: "From" },
-                                        { label: "Valid To", field: "valid_to", type: "date", width: "15%", placeholder: "To" },
-                                    ]} rows={form.price_list_items} onAdd={addPriceListItemRow} onDelete={removePriceListItemRow} onRowChange={handlePriceListItemChange} emptyMessage="No price lists added yet." />
-                                </div>
-                        </div>
-
-                        {/* TAX TAB */}
-                        <div data-section="tax" data-section-label="Tax" data-section-columns="2" style={{ display: activeTab === "tax" ? "block" : "none" }}>
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">1</div>
-                                        <h3>Tax Configuration</h3>
-                                    </div>
-                                    <div className="two-col-grid">
-                                        <SearchableSelect options={taxCategories} value={getTaxCategoryName(form.tax_category)} onChange={(val) => handleChange("tax_category", getTaxCategoryId(val))} placeholder="Select tax category..." entityName="Tax Category" onCreateNew={() => { setPendingTaxCategoryField('tax_category'); openSubModal('new-tax-category'); }} canNavigate={true} onNavigateToDetail={() => { if (form.tax_category) { saveModalState(); navigate(`/tax-categories/${form.tax_category}`); } }} label="Tax Category" />
-                                        <div className="form-group"><label>GST Rate (%)</label><input type="number" className="searchable-input" value={form.gst_rate === 0 ? "" : form.gst_rate} onChange={e => handleChange("gst_rate", e.target.value)} onBlur={() => handleNumberBlur("gst_rate")} placeholder="0" step="any" /></div>
-                                        <div className="form-group"><label>CGST (%)</label><input type="number" className="searchable-input" value={form.cgst === 0 ? "" : form.cgst} onChange={e => handleChange("cgst", e.target.value)} onBlur={() => handleNumberBlur("cgst")} placeholder="0" step="any" /></div>
-                                        <div className="form-group"><label>SGST (%)</label><input type="number" className="searchable-input" value={form.sgst === 0 ? "" : form.sgst} onChange={e => handleChange("sgst", e.target.value)} onBlur={() => handleNumberBlur("sgst")} placeholder="0" step="any" /></div>
-                                        <div className="form-group"><label>IGST (%)</label><input type="number" className="searchable-input" value={form.igst === 0 ? "" : form.igst} onChange={e => handleChange("igst", e.target.value)} onBlur={() => handleNumberBlur("igst")} placeholder="0" step="any" /></div>
-                                    </div>
-                                </div>
-
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">2</div>
-                                        <h3>Tax Mappings</h3>
-                                    </div>
-                                    <DataTable columns={[
-                                        { label: "Tax Category", field: "tax_category", type: "select", width: "18%", options: taxCategories, entityName: "Tax Category", onCreateNew: () => openSubModal('new-tax-category'), canNavigate: true, onNavigateToDetail: (row) => { if (row.tax_category) { saveModalState(); navigate(`/tax-categories/${row.tax_category}`); } } },
-                                        { label: "Valid From", field: "valid_from", type: "date", width: "15%", placeholder: "From" },
-                                        { label: "Valid To", field: "valid_to", type: "date", width: "15%", placeholder: "To" },
-                                        { label: "Min Net Rate", field: "min_net_rate", type: "number", width: "12%", placeholder: "0", step: "any" },
-                                        { label: "Max Net Rate", field: "max_net_rate", type: "number", width: "12%", placeholder: "0", step: "any" },
-                                    ]} rows={form.tax_mappings} onAdd={addTaxMappingRow} onDelete={removeTaxMappingRow} onRowChange={handleTaxMappingChange} emptyMessage="No tax mappings added yet." />
-                                </div>
-                        </div>
-
-                        {/* MANUFACTURING TAB */}
-                        <div data-section="manufacturing" data-section-label="Manufacturing" data-section-columns="2" style={{ display: activeTab === "manufacturing" ? "block" : "none" }}>
-                            <div className="form-section-card">
-                                <div className="section-title-wrapper">
-                                    <div className="section-number">1</div>
-                                    <h3>Manufacturing Settings</h3>
-                                </div>
-                                <div className="two-col-grid">
-                                    <div className="form-group"><label>Default BOM</label><input type="text" className="searchable-input" value={form.default_bom || ''} onChange={e => handleChange("default_bom", e.target.value)} placeholder="Select Bill of Materials" /><div className="helper-text">Default Bill of Materials for manufacturing</div></div>
-                                    <div className="form-group"><label>Routing</label><input type="text" className="searchable-input" value={form.routing || ''} onChange={e => handleChange("routing", e.target.value)} placeholder="Production Routing" /><div className="helper-text">Production routing/process flow</div></div>
-                                    <div className="form-group"><label>Production UOM</label><SearchableSelect options={uoms} value={getUomName(form.production_uom_id)} onChange={(val) => handleChange("production_uom_id", getUomId(val))} placeholder="Select production UOM..." entityName="UOM" onCreateNew={() => { setPendingUomField('production_uom'); openSubModal('new-uom'); }} canNavigate={true} onNavigateToDetail={() => { if (form.production_uom_id) { saveModalState(); navigate(`/uom/${form.production_uom_id}`); } }} /><div className="helper-text">UOM used in manufacturing processes</div></div>
-                                    <div className="form-group"><label>Scrap Percentage (%)</label><input type="number" className="searchable-input" value={form.scrap_percentage === 0 ? "" : form.scrap_percentage} onChange={e => handleChange("scrap_percentage", e.target.value)} onBlur={() => handleNumberBlur("scrap_percentage")} placeholder="0" step="any" /><div className="helper-text">Expected scrap/waste during manufacturing</div></div>
-                                    <div className="form-group"><label>Yield Percentage (%)</label><input type="number" className="searchable-input" value={form.yield_percentage === 0 ? "" : form.yield_percentage} onChange={e => handleChange("yield_percentage", e.target.value)} onBlur={() => handleNumberBlur("yield_percentage")} placeholder="0" step="any" /><div className="helper-text">Expected yield from manufacturing process</div></div>
-                                    <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                                        <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
-                                            <label className="checkbox-wrapper"><input type="checkbox" checked={form.make_to_stock} onChange={e => handleChange("make_to_stock", e.target.checked)} /><span>Make to Stock</span></label>
-                                            <label className="checkbox-wrapper"><input type="checkbox" checked={form.make_to_order} onChange={e => handleChange("make_to_order", e.target.checked)} /><span>Make to Order</span></label>
-                                            <label className="checkbox-wrapper"><input type="checkbox" checked={form.include_item_in_manufacturing !== false} onChange={e => handleChange("include_item_in_manufacturing", e.target.checked)} /><span>Include Item In Manufacturing</span></label>
-                                            <label className="checkbox-wrapper"><input type="checkbox" checked={form.supply_raw_materials_for_purchase || false} onChange={e => handleChange("supply_raw_materials_for_purchase", e.target.checked)} /><span>Supply Raw Materials for Purchase</span></label>
-                                        </div>
-                                    </div>
-                                </div>
                             </div>
-                        </div>
-
-                        {/* QUALITY TAB */}
-                        <div data-section="quality" data-section-label="Quality" data-section-columns="2" style={{ display: activeTab === "quality" ? "block" : "none" }}>
-                            <div className="form-section-card">
-                                <div className="section-title-wrapper">
-                                    <div className="section-number">1</div>
-                                    <h3>Quality Settings</h3>
-                                </div>
-                                <div className="two-col-grid">
-                                    <div className="form-group"><label className="checkbox-wrapper"><input type="checkbox" checked={form.quality_inspection_required || false} onChange={e => handleChange("quality_inspection_required", e.target.checked)} /><span>Quality Inspection Required</span></label><div className="helper-text">Enable quality inspection for this item</div></div>
-                                    <div className="form-group"><label className="checkbox-wrapper"><input type="checkbox" checked={form.incoming_inspection || false} onChange={e => handleChange("incoming_inspection", e.target.checked)} /><span>Incoming Inspection</span></label><div className="helper-text">Inspect items when received</div></div>
-                                    <div className="form-group"><label className="checkbox-wrapper"><input type="checkbox" checked={form.outgoing_inspection || false} onChange={e => handleChange("outgoing_inspection", e.target.checked)} /><span>Outgoing Inspection</span></label><div className="helper-text">Inspect items before dispatch</div></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* ACCOUNTING TAB */}
-                        <div data-section="accounting" data-section-label="Accounting" data-section-columns="2" style={{ display: activeTab === "accounting" ? "block" : "none" }}>
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">1</div>
-                                        <h3>Deferred Accounting</h3>
-                                    </div>
-                                    <div className="checkbox-grid">
-                                        <label className="checkbox-wrapper"><input type="checkbox" checked={form.enable_deferred_expense || false} onChange={e => handleChange("enable_deferred_expense", e.target.checked)} /><span>Deferred Expense</span></label>
-                                        <label className="checkbox-wrapper"><input type="checkbox" checked={form.enable_deferred_revenue || false} onChange={e => handleChange("enable_deferred_revenue", e.target.checked)} /><span>Deferred Revenue</span></label>
-                                    </div>
-                                </div>
-
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">2</div>
-                                        <h3>Default Accounts</h3>
-                                    </div>
-                                    <div className="two-col-grid">
-                                        <SearchableSelect options={accounts} value={form.income_account || ""} onChange={(val) => handleChange("income_account", val)} placeholder="Select income account..." entityName="Account" onCreateNew={() => { setPendingAccountField('income_account'); openSubModal('new-account'); }} label="Income Account" />
-                                        <SearchableSelect options={accounts} value={form.expense_account || ""} onChange={(val) => handleChange("expense_account", val)} placeholder="Select expense account..." entityName="Account" onCreateNew={() => { setPendingAccountField('expense_account'); openSubModal('new-account'); }} label="Expense Account" />
-                                        <SearchableSelect options={accounts} value={form.inventory_account || ""} onChange={(val) => handleChange("inventory_account", val)} placeholder="Select inventory account..." entityName="Account" onCreateNew={() => { setPendingAccountField('inventory_account'); openSubModal('new-account'); }} label="Inventory Account" />
-                                        <SearchableSelect options={costCenters} value={form.cost_center || ''} onChange={(val) => handleChange("cost_center", val)} placeholder="Select cost center..." entityName="Cost Center" onCreateNew={() => { saveModalState(); navigate('/cost-centers/new'); }} label="Cost Center" />
-                                        <div className="form-group"><label>Standard Cost</label><input type="number" className="searchable-input" value={form.standard_cost === 0 ? "" : form.standard_cost} onChange={e => handleChange("standard_cost", e.target.value)} onBlur={() => handleNumberBlur("standard_cost")} placeholder="0.00" step="any" /><div className="helper-text">Standard cost for inventory valuation</div></div>
-                                    </div>
-                                </div>
-
-                                <div className="form-section-card">
-                                    <div className="section-title-wrapper">
-                                        <div className="section-number">3</div>
-                                        <h3>Company Defaults</h3>
-                                    </div>
-                                    <DataTable columns={[
-                                        { label: "Company", field: "company", type: "select", width: "18%", required: true, options: companies, entityName: "Company", onCreateNew: () => openSubModal('new-company'), canNavigate: true, onNavigateToDetail: (row) => { if (row.company) { const found = companiesData.find(c => c.company_name === row.company); if (found?.id) navigateAway(`/companies/${found.id}`); } } },
-                                        { label: "Default Warehouse", field: "default_warehouse", type: "select", width: "18%", options: warehouses, entityName: "Warehouse", onCreateNew: () => { setPendingWarehouseField('company_default'); openSubModal('new-warehouse'); }, canNavigate: true, onNavigateToDetail: (row) => { if (row.default_warehouse) { saveModalState(); navigate(`/warehouses/${row.default_warehouse}`); } } },
-                                        { label: "Default Price List", field: "default_price_list", type: "select", width: "18%", options: priceLists, entityName: "Price List", onCreateNew: () => setShowPriceListModal(true) },
-                                        { label: "Income Account", field: "income_account", type: "select", width: "18%", options: accounts, entityName: "Account", onCreateNew: () => openSubModal('new-account') },
-                                        { label: "Expense Account", field: "expense_account", type: "select", width: "18%", options: accounts, entityName: "Account", onCreateNew: () => openSubModal('new-account') },
-                                    ]} rows={form.company_defaults} onAdd={addCompanyDefaultRow} onDelete={removeCompanyDefaultRow} onRowChange={handleCompanyDefaultChange} emptyMessage="No company defaults added yet." />
-                                </div>
-                        </div>
-
-                        {/* ACTIVITY TAB */}
-                        <div style={{ display: activeTab === "activity" ? "block" : "none" }}>
-                            <div className="form-section-card">
-                                <div className="section-title-wrapper">
-                                    <div className="section-number">1</div>
-                                    <h3>Activity</h3>
-                                </div>
-                                <div className="section-body" style={{ padding: '0' }}>
-                                    <ActivityHeatmap activities={activities || []} />
-                                    <div style={{ marginTop: '24px' }}>
-                                        <ActivityFeed activities={activities || []} currentUserEmail={currentUserEmail} />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        </aside>
                     </div>
                 </div>
 
@@ -3821,7 +4684,7 @@ export default function ItemDetail() {
                         zIndex: 1200, backdropFilter: 'blur(6px)'
                     }} onClick={() => !variantCreating && setShowSingleVariantModal(false)}>
                         <div onClick={e => e.stopPropagation()} style={{
-                            background: '#ffffff', borderRadius: '16px', width: '480px',
+                            background: '#ffffff', borderRadius: '6px', width: '480px',
                             maxWidth: '90vw', boxShadow: '0 25px 60px rgba(0,0,0,0.2)', overflow: 'hidden',
                             fontFamily: 'Inter, sans-serif'
                         }}>
@@ -3908,7 +4771,7 @@ export default function ItemDetail() {
                         zIndex: 1200, backdropFilter: 'blur(6px)'
                     }} onClick={() => !variantCreating && setShowMultiVariantModal(false)}>
                         <div onClick={e => e.stopPropagation()} style={{
-                            background: '#ffffff', borderRadius: '16px', width: '580px',
+                            background: '#ffffff', borderRadius: '6px', width: '580px',
                             maxWidth: '92vw', maxHeight: '85vh', display: 'flex', flexDirection: 'column',
                             boxShadow: '0 25px 60px rgba(0,0,0,0.2)', fontFamily: 'Inter, sans-serif', overflow: 'hidden'
                         }}>
@@ -4007,7 +4870,7 @@ export default function ItemDetail() {
                                             {hasAll && combos.length > 0 && (
                                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                                                     {combos.slice(0, 24).map((combody, ci) => (
-                                                        <span key={ci} style={{ background: '#dcfce7', color: '#166534', padding: '3px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: 500 }}>
+                                                        <span key={ci} style={{ background: '#dcfce7', color: '#166534', padding: '3px 10px', borderRadius: '6px', fontSize: '12px', fontWeight: 500 }}>
                                                             {form.item_code}-{Object.entries(combody).map(([attr, val]) => getAbbreviationOrValue(attr, val)).filter(v => v?.trim()).join('-')}
                                                         </span>
                                                     ))}

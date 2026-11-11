@@ -6889,12 +6889,12 @@ const INITIAL_LAYOUT = [
     fields: [
       { fieldname: "series", label: "Series", fieldtype: "Data", is_default: true },
       { fieldname: "salutation", label: "Salutation", fieldtype: "Select", is_default: true },
-      { fieldname: "firstName", label: "First Name", fieldtype: "Data", is_default: true },
+      { fieldname: "firstName", label: "First Name", fieldtype: "Data", is_default: true, required: true },
       { fieldname: "middleName", label: "Middle Name", fieldtype: "Data", is_default: true },
       { fieldname: "lastName", label: "Last Name", fieldtype: "Data", is_default: true },
       { fieldname: "leadOwner", label: "Lead Owner", fieldtype: "Link", is_default: true },
       { fieldname: "jobTitle", label: "Job Title", fieldtype: "Data", is_default: true },
-      { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true },
+      { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true, required: true },
       { fieldname: "gender", label: "Gender", fieldtype: "Select", is_default: true },
       { fieldname: "leadCategory", label: "Lead Category", fieldtype: "Select", is_default: true },
       { fieldname: "source", label: "Source", fieldtype: "Select", is_default: true },
@@ -6907,7 +6907,7 @@ const INITIAL_LAYOUT = [
     key: "organization",
     label: "Organization",
     fields: [
-      { fieldname: "organizationName", label: "Organization Name", fieldtype: "Data", is_default: true },
+      { fieldname: "organizationName", label: "Organization Name", fieldtype: "Data", is_default: true, required: true },
       { fieldname: "annualRevenue", label: "Annual Revenue", fieldtype: "Data", is_default: true },
       { fieldname: "territory", label: "Territory", fieldtype: "Select", is_default: true },
       { fieldname: "noOfEmployees", label: "No of Employees", fieldtype: "Select", is_default: true },
@@ -6934,7 +6934,7 @@ const INITIAL_LAYOUT = [
     label: "Contact Information",
     fields: [
       { fieldname: "email", label: "Email", fieldtype: "Data", is_default: true },
-      { fieldname: "mobileNo", label: "Mobile No", fieldtype: "Data", is_default: true },
+      { fieldname: "mobileNo", label: "Mobile No", fieldtype: "Data", is_default: true, required: true },
       { fieldname: "primaryContactNumber", label: "Primary Contact Number", fieldtype: "Data", is_default: true },
       { fieldname: "phone", label: "Phone", fieldtype: "Data", is_default: true },
       { fieldname: "website", label: "Website", fieldtype: "Data", is_default: true },
@@ -8882,32 +8882,16 @@ export default function LeadScreen() {
   };
 
   const getActiveLayout = () => {
-    // If this lead was created with a specific customized layout snapshot, render that exact layout!
-    const docLayout = lead?.custom_fields?._form_layout || form?.custom_fields?._form_layout;
-    if (Array.isArray(docLayout) && docLayout.length > 0) {
-      return docLayout;
-    }
-
-    // Otherwise, this is an existing lead created without this customization.
-    // Keep it in its original default format (INITIAL_LAYOUT + standard fields) without new custom sections!
-    const base = mergeMetadata(INITIAL_LAYOUT, [], propertySetters);
-    return base.map(sec => {
-      const isOrg = sec.key === 'organization' || sec.key === 'org_info' || String(sec.label || '').toLowerCase().includes('organization');
-      const seen = new Set();
-      const uniqueFields = (sec.fields || []).filter(f => {
-        const key = String(f.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (!key || seen.has(key)) return false;
-        if (isOrg && key === 'company') return false;
-        seen.add(key);
-        return true;
-      });
-      return { ...sec, fields: uniqueFields };
-    });
-  };
-
-  const _legacyGetActiveLayout = () => {
     const base = mergeMetadata(INITIAL_LAYOUT, customFields, propertySetters);
-    if (!customLayout || !Array.isArray(customLayout)) {
+    const activeSavedLayout = (Array.isArray(savedLayout) && savedLayout.length > 0)
+      ? savedLayout
+      : ((Array.isArray(customLayout) && customLayout.length > 0) ? customLayout : null);
+
+    if (!activeSavedLayout) {
+      const docLayout = lead?.custom_fields?._form_layout || form?.custom_fields?._form_layout;
+      if (Array.isArray(docLayout) && docLayout.length > 0) {
+        return docLayout;
+      }
       return base.map(sec => {
         const isOrg = sec.key === 'organization' || sec.key === 'org_info' || String(sec.label || '').toLowerCase().includes('organization');
         const seen = new Set();
@@ -8929,12 +8913,23 @@ export default function LeadScreen() {
       if (s.label) baseSecMap.set(s.label.toLowerCase(), s);
     });
 
+    // Global lookup of all base field definitions across sections (for fields moved across sections)
+    const allBaseFieldMap = new Map();
+    base.forEach(s => {
+      (s.fields || []).forEach(f => {
+        if (!f || !f.fieldname) return;
+        allBaseFieldMap.set(f.fieldname, f);
+        allBaseFieldMap.set(toSnake(f.fieldname), f);
+        allBaseFieldMap.set(toCamel(f.fieldname), f);
+      });
+    });
+
     const orderedLayout = [];
     const usedKeys = new Set();
 
-    // Deduplicate customLayout upfront using isMatchingSection
+    // Deduplicate activeSavedLayout upfront using isMatchingSection
     const dedupedCustom = [];
-    (customLayout || []).forEach(sec => {
+    activeSavedLayout.forEach(sec => {
       if (!sec) return;
       const existing = dedupedCustom.find(ex => isMatchingSection(ex, sec.key) || isMatchingSection(ex, sec.label));
       if (existing) {
@@ -8950,15 +8945,31 @@ export default function LeadScreen() {
       }
     });
 
+    // Collect all field names explicitly placed in any section of activeSavedLayout
+    const collectFieldsInOtherSections = (currentSavedSec) => {
+      const fieldsInOtherSections = new Set();
+      dedupedCustom.forEach(otherSec => {
+        if (otherSec && otherSec !== currentSavedSec && Array.isArray(otherSec.fields)) {
+          otherSec.fields.forEach(otherF => {
+            if (otherF && otherF.fieldname) {
+              fieldsInOtherSections.add(otherF.fieldname);
+              fieldsInOtherSections.add(toSnake(otherF.fieldname));
+              fieldsInOtherSections.add(toCamel(otherF.fieldname));
+            }
+          });
+        }
+      });
+      return fieldsInOtherSections;
+    };
+
     dedupedCustom.forEach(savedSec => {
       if (!savedSec) return;
-      const matchedBaseSec = baseSecMap.get(savedSec.key) || 
+      const matchedBaseSec = baseSecMap.get(savedSec.key) ||
         (savedSec.label ? baseSecMap.get(savedSec.label.toLowerCase()) : null) ||
         base.find(s => isMatchingSection(s, savedSec.key) || isMatchingSection(s, savedSec.label));
 
       if (matchedBaseSec) {
         usedKeys.add(matchedBaseSec.key);
-        // Build map of base field definitions
         const baseFieldMap = new Map();
         (matchedBaseSec.fields || []).forEach(f => {
           baseFieldMap.set(f.fieldname, f);
@@ -8972,7 +8983,10 @@ export default function LeadScreen() {
         (savedSec.fields || []).forEach(savedF => {
           const matchedBaseF = baseFieldMap.get(savedF.fieldname) ||
             baseFieldMap.get(toSnake(savedF.fieldname)) ||
-            baseFieldMap.get(toCamel(savedF.fieldname)) || {};
+            baseFieldMap.get(toCamel(savedF.fieldname)) ||
+            allBaseFieldMap.get(savedF.fieldname) ||
+            allBaseFieldMap.get(toSnake(savedF.fieldname)) ||
+            allBaseFieldMap.get(toCamel(savedF.fieldname)) || {};
 
           const canonicalFieldname = matchedBaseF.fieldname || toCamel(savedF.fieldname);
           const isHidden = savedF.hidden !== undefined ? savedF.hidden : (matchedBaseF.hidden || false);
@@ -8993,19 +9007,7 @@ export default function LeadScreen() {
           seen.add(canonicalFieldname);
         });
 
-        // Collect all field names explicitly placed in any other section of customLayout
-        const fieldsInOtherSections = new Set();
-        customLayout.forEach(otherSec => {
-          if (otherSec && otherSec !== savedSec && Array.isArray(otherSec.fields)) {
-            otherSec.fields.forEach(otherF => {
-              if (otherF && otherF.fieldname) {
-                fieldsInOtherSections.add(otherF.fieldname);
-                fieldsInOtherSections.add(toSnake(otherF.fieldname));
-                fieldsInOtherSections.add(toCamel(otherF.fieldname));
-              }
-            });
-          }
-        });
+        const fieldsInOtherSections = collectFieldsInOtherSections(savedSec);
 
         (matchedBaseSec.fields || []).forEach(f => {
           if (!seen.has(f.fieldname) && !seen.has(toSnake(f.fieldname)) && !seen.has(toCamel(f.fieldname)) && !fieldsInOtherSections.has(f.fieldname) && !fieldsInOtherSections.has(toSnake(f.fieldname)) && !fieldsInOtherSections.has(toCamel(f.fieldname))) {
@@ -9022,6 +9024,7 @@ export default function LeadScreen() {
           columns: savedSec.columns || matchedBaseSec.columns || 2,
           emptyCols: savedSec.emptyCols || 0,
           hidden: savedSec.hidden !== undefined ? savedSec.hidden : matchedBaseSec.hidden,
+          read_only: savedSec.read_only !== undefined ? savedSec.read_only : matchedBaseSec.read_only,
           fields: finalFields
         });
       } else {
@@ -9035,21 +9038,28 @@ export default function LeadScreen() {
           desc: 'Custom configured section',
           is_custom: true,
           hidden: savedSec.hidden || false,
-          fields: (savedSec.fields || []).map(f => ({
-            ...f,
-            fieldname: f.fieldname,
-            label: f.label || f.fieldname,
-            hidden: f.hidden || false,
-            required: f.required || false,
-            read_only: f.read_only || false
-          }))
+          read_only: savedSec.read_only || false,
+          fields: (savedSec.fields || []).map(f => {
+            const matchedBaseF = allBaseFieldMap.get(f.fieldname) ||
+              allBaseFieldMap.get(toSnake(f.fieldname)) ||
+              allBaseFieldMap.get(toCamel(f.fieldname)) || {};
+            return {
+              ...matchedBaseF,
+              ...f,
+              fieldname: matchedBaseF.fieldname || toCamel(f.fieldname),
+              label: f.label || matchedBaseF.label || f.fieldname,
+              hidden: f.hidden !== undefined ? f.hidden : (matchedBaseF.hidden || false),
+              required: f.required !== undefined ? f.required : (matchedBaseF.required || false),
+              read_only: f.read_only !== undefined ? f.read_only : (matchedBaseF.read_only || false)
+            };
+          })
         });
       }
     });
 
     // Append any default sections that weren't in saved layout (with deduplication safety)
     base.forEach(s => {
-      const isAlreadyAdded = usedKeys.has(s.key) || 
+      const isAlreadyAdded = usedKeys.has(s.key) ||
         orderedLayout.some(existing => isMatchingSection(existing, s.key) || isMatchingSection(existing, s.label));
       if (!isAlreadyAdded) {
         usedKeys.add(s.key);
@@ -10811,7 +10821,9 @@ export default function LeadScreen() {
     const handleLayoutUpdate = (e) => {
       if (!e.detail?.doctype || e.detail.doctype.toLowerCase() === 'lead') {
         fetchCustomFields();
+        fetchPropertySetters();
         fetchCustomLayout();
+        if (leadCustom?.refresh) leadCustom.refresh();
       }
     };
     window.addEventListener("crm:layout_updated", handleLayoutUpdate);
@@ -14549,14 +14561,18 @@ export default function LeadScreen() {
                 ) : (
                   /* STANDARD ACTIVE STEP CARD */
                   (() => {
-                    const currentSection = getActiveLayout().find(s => s.key === activeStep) || getActiveLayout()[0];
-                    const sectionIdx = getActiveLayout().findIndex(s => s.key === currentSection.key);
+                    const activeLayoutList = getActiveLayout();
+                    const currentSection = activeLayoutList.find(s => s.key === activeStep) || activeLayoutList[0];
+                    const sectionIdx = activeLayoutList.findIndex(s => s.key === currentSection.key);
                     const sectionNum = String(sectionIdx + 1).padStart(2, "0");
 
                     return (
                       <section
                         key={currentSection.key}
                         id={`sec-${currentSection.key}`}
+                        data-section={currentSection.key}
+                        data-section-label={currentSection.label}
+                        data-section-columns={currentSection.columns || 2}
                         className="clp-section-card"
                         style={{ order: 1 }}
                       >
@@ -14577,33 +14593,21 @@ export default function LeadScreen() {
                         </div>
 
                         <div className="clp-section-body">
-                          {currentSection.key === 'additional_info' ? (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
-                              <div className="clp-additional-inputs-grid">
-                                {renderDefaultField('campaignName', 'Campaign Name', false, Boolean(currentSection.read_only))}
-                                {renderDefaultField('company', 'Company', false, Boolean(currentSection.read_only))}
-                              </div>
-                              <div className="clp-additional-toggles-grid">
-                                <div className="clp-toggle-box">
-                                  {renderDefaultField('disabled', 'Disabled', false, Boolean(currentSection.read_only))}
-                                </div>
-                                <div className="clp-toggle-box">
-                                  {renderDefaultField('unsubscribed', 'Unsubscribed', false, Boolean(currentSection.read_only))}
-                                </div>
-                                <div className="clp-toggle-box">
-                                  {renderDefaultField('blogSubscriber', 'Blog Subscriber', false, Boolean(currentSection.read_only))}
-                                </div>
-                              </div>
-                            </div>
-                          ) : (
-                            (() => {
-                              const numCols = currentSection.columns || 2;
-                              const fieldsToRender = (currentSection.fields || []).filter(field => !field.hidden);
-                              const hasCustomColAssignment = fieldsToRender.some(f => f.custom_column);
+                          <div id={`slot-section-${currentSection.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                          {(() => {
+                            const numCols = currentSection.columns || 2;
+                            const fieldsToRender = (currentSection.fields || []).filter(field => !field.hidden);
+                            const toggleKeys = new Set(['disabled', 'unsubscribed', 'blogSubscriber', 'blog_subscriber']);
+                            const isAdditionalSec = currentSection.key === 'additional_info';
+                            const toggleFields = isAdditionalSec ? fieldsToRender.filter(f => toggleKeys.has(f.fieldname) || toggleKeys.has(toCamel(toSnake(f.fieldname)))) : [];
+                            const gridFields = isAdditionalSec ? fieldsToRender.filter(f => !toggleKeys.has(f.fieldname) && !toggleKeys.has(toCamel(toSnake(f.fieldname)))) : fieldsToRender;
+                            const hasCustomColAssignment = gridFields.some(f => f.custom_column);
 
+                            const renderGridContent = () => {
+                              if (gridFields.length === 0) return null;
                               if (hasCustomColAssignment || numCols > 2) {
                                 const columnBuckets = Array.from({ length: numCols }, () => []);
-                                fieldsToRender.forEach((field, flatIdx) => {
+                                gridFields.forEach((field, flatIdx) => {
                                   let cIdx = -1;
                                   if (field.custom_column && field.custom_column.startsWith("col_")) {
                                     cIdx = parseInt(field.custom_column.replace("col_", ""), 10);
@@ -14650,13 +14654,32 @@ export default function LeadScreen() {
                                     gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`
                                   }}
                                 >
-                                  {fieldsToRender.map(field =>
+                                  {gridFields.map(field =>
                                     renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only))
                                   )}
                                 </div>
                               );
-                            })()
-                          )}
+                            };
+
+                            if (isAdditionalSec) {
+                              return (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+                                  {renderGridContent()}
+                                  {toggleFields.length > 0 && (
+                                    <div className="clp-additional-toggles-grid">
+                                      {toggleFields.map(field => (
+                                        <div className="clp-toggle-box" key={field.fieldname}>
+                                          {renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only))}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            }
+
+                            return renderGridContent();
+                          })()}
 
                           {/* Wizard Footer Navigation */}
                           <div className="clp-section-footer">
@@ -18314,7 +18337,9 @@ export default function LeadScreen() {
         defaultSections={INITIAL_LAYOUT}
         onSave={() => {
           fetchCustomFields();
+          fetchPropertySetters();
           fetchCustomLayout();
+          if (leadCustom?.refresh) leadCustom.refresh();
         }}
       />
 

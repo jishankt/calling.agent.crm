@@ -41,6 +41,7 @@ import {
     Calendar,
     Clock,
     AlertCircle,
+    MoreVertical,
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import { usePermissions } from "../../hooks/usePermissions";
@@ -77,7 +78,7 @@ const DEFAULT_BARCODE_TYPES = [
 ];
 
 const modalCss = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
 
   *, *::before, *::after { 
     box-sizing: border-box; 
@@ -86,8 +87,8 @@ const modalCss = `
   }
 
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: 13px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 13.5px;
     font-variant-numeric: tabular-nums;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
@@ -122,7 +123,8 @@ const modalCss = `
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 13.5px;
     position: relative;
     animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -132,26 +134,312 @@ const modalCss = `
     to   { opacity: 1; transform: translateY(0); }
   }
 
-  .modal-header {
-    height: 52px;
-    min-height: 52px;
-    padding: 0 24px;
+  /* Header (Matching CreateEmployee Standards) */
+  .clp-header, .modal-header {
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 0 24px !important;
     border-bottom: 1px solid var(--clp-border, #e2e8f0);
     background: var(--clp-header-bg, #ffffff);
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-shrink: 0;
-    z-index: 10;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
   }
 
+  .clp-header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  /* Back Button (Matching CreateEmployee / BOM Module) */
+  .uiverse-back-btn {
+    position: relative;
+    height: 28px !important;
+    width: 98px !important;
+    background: var(--clp-card-bg, #ffffff);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 7px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 10px !important;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+    box-sizing: border-box;
+  }
+
+  .uiverse-back-btn:hover {
+    border-color: #2563eb;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+  }
+
+  .uiverse-back-btn .green-box,
+  .uiverse-back-btn .back-arrow-box {
+    position: absolute;
+    left: 2.5px !important;
+    top: 2.5px !important;
+    height: 21px !important;
+    width: 21px !important;
+    background: #2563eb;
+    border-radius: 5px !important;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 4.5px !important;
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 10;
+    box-sizing: border-box;
+  }
+
+  .uiverse-back-btn:hover .green-box,
+  .uiverse-back-btn:hover .back-arrow-box {
+    width: calc(100% - 5px) !important;
+    background: #2563eb;
+  }
+
+  .uiverse-back-btn .back-arrow-icon {
+    width: 11px !important;
+    height: 11px !important;
+    fill: #ffffff;
+    stroke: none;
+    flex-shrink: 0;
+  }
+
+  .uiverse-back-btn .btn-label {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: var(--clp-text-primary, #1e293b);
+    z-index: 11;
+    transition: color 0.3s ease;
+    user-select: none;
+    position: relative;
+    pointer-events: none;
+    padding-left: 20px !important;
+    font-family: 'DM Sans', sans-serif !important;
+  }
+
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+
+  .clp-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .clp-title,
   .modal-header h2 {
-    font-family: 'Inter', sans-serif;
-    font-size: 18px;
-    font-weight: 700;
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
     color: var(--clp-text-primary, #0f172a);
     letter-spacing: -0.01em;
     margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: 'DM Sans', sans-serif !important;
+  }
+
+  .clp-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px !important;
+    padding: 2px 7px !important;
+    border-radius: 6px !important;
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+
+  .clp-status-dot {
+    width: 5px !important;
+    height: 5px !important;
+    border-radius: 50%;
+    background: #94a3b8;
+    flex-shrink: 0;
+  }
+
+  .clp-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .clp-btn,
+  .clp-btn-ghost,
+  .btn-secondary {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 10px !important;
+    border-radius: 6px !important;
+    border: 1px solid var(--clp-border, #cbd5e1) !important;
+    background: var(--clp-btn-ghost-bg, #f1f5f9) !important;
+    color: var(--clp-btn-ghost-text, #334155) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    font-family: 'Inter', sans-serif !important;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    outline: none;
+    white-space: nowrap;
+    box-sizing: border-box;
+  }
+
+  .clp-btn-ghost:hover,
+  .btn-secondary:hover {
+    background: var(--clp-btn-ghost-hover, #e2e8f0) !important;
+    border-color: #94a3b8 !important;
+    color: var(--clp-text-primary, #0f172a) !important;
+  }
+
+  /* 3D Primary Button (Exact from CreateEmployee / BOM module) */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    position: relative;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.5);
+    box-shadow: -0.1em -0.1em 0.1em -0.05em rgba(5, 5, 5, 0.18), 0.025em 0.025em 0.05em 0 rgba(5, 5, 5, 0.08);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .primary-btn-3d .button-inner,
+  .clp-save-btn-compact .button-inner {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 11px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 6px);
+  }
+
+  .primary-btn-3d .button-inner span,
+  .clp-save-btn-compact .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif !important;
+    letter-spacing: -0.01em;
+    font-weight: 600 !important;
+    font-size: 11px !important;
+    color: #ffffff !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+  }
+
+  /* Stepper Bar (From CreateEmployee) */
+  .clp-stepper-bar {
+    width: 100%;
+    padding: 4px 24px 16px 24px !important;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px !important;
+    position: relative;
+    box-sizing: border-box;
+    overflow-x: auto;
+    flex-shrink: 0;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .clp-stepper-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .clp-step-item {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    padding: 0 12px !important;
+    border-radius: 9px !important;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-sizing: border-box !important;
+    transform: none !important;
+    transition: all 0.15s ease;
+    user-select: none;
+    white-space: nowrap;
+  }
+
+  .clp-step-badge {
+    width: 20px !important;
+    height: 20px !important;
+    border-radius: 50% !important;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-family: 'DM Sans', sans-serif !important;
+    flex-shrink: 0;
+  }
+
+  .clp-step-info {
+    min-width: 0;
+    overflow: hidden;
+    display: flex !important;
+    flex-direction: column;
+  }
+
+  .clp-step-title {
+    display: inline-block !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    color: #0f172a;
+    font-family: 'DM Sans', sans-serif !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .clp-step-item.active .clp-step-title {
+    font-weight: 700 !important;
   }
 
   .modal-body-wrapper {
@@ -159,21 +447,6 @@ const modalCss = `
     flex: 1;
     overflow: hidden;
     background: var(--clp-bg, #f8fafc);
-  }
-
-  .clp-stepper-bar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    box-sizing: border-box;
-  }
-
-  .clp-stepper-bar::-webkit-scrollbar {
-    display: none;
   }
 
   .modal-tabs-sidebar {
@@ -191,9 +464,6 @@ const modalCss = `
 
   .modal-tabs-sidebar::-webkit-scrollbar {
     width: 4px;
-  }
-  .modal-tabs-sidebar::-webkit-scrollbar-track {
-    background: transparent;
   }
   .modal-tabs-sidebar::-webkit-scrollbar-thumb {
     background: var(--clp-border, #cbd5e1);
@@ -241,27 +511,22 @@ const modalCss = `
   .modal-content-area {
     flex: 1;
     overflow-y: auto;
-    padding: 20px 28px;
+    padding: 20px 24px 40px !important;
     background: var(--clp-bg, #f8fafc);
+    box-sizing: border-box;
   }
 
   .modal-content-area::-webkit-scrollbar {
     width: 6px;
   }
-  .modal-content-area::-webkit-scrollbar-track {
-    background: transparent;
-  }
   .modal-content-area::-webkit-scrollbar-thumb {
     background: var(--clp-border, #cbd5e1);
-    border-radius: 10px;
-  }
-  .modal-content-area::-webkit-scrollbar-thumb:hover {
-    background: var(--clp-input-hover, #94a3b8);
+    border-radius: 3px;
   }
 
   .close-btn {
-    width: 32px;
-    height: 32px;
+    width: 28px !important;
+    height: 28px !important;
     border-radius: 7px;
     background: var(--clp-card-bg, #ffffff);
     border: 1px solid var(--clp-border, #e2e8f0);
@@ -270,7 +535,7 @@ const modalCss = `
     justify-content: center;
     cursor: pointer;
     color: var(--clp-text-muted, #64748b);
-    font-size: 16px;
+    font-size: 14px !important;
     font-weight: 600;
     transition: all 0.15s ease;
   }
@@ -283,16 +548,18 @@ const modalCss = `
 
   .two-col-grid {
     display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 12px 16px !important;
+    grid-template-columns: 1fr 1fr !important;
+    column-gap: 36px !important;
+    row-gap: 16px !important;
     width: 100%;
     box-sizing: border-box;
   }
 
   .three-col-grid {
     display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 12px 16px !important;
+    grid-template-columns: 1fr 1fr 1fr !important;
+    column-gap: 28px !important;
+    row-gap: 16px !important;
     width: 100%;
     box-sizing: border-box;
   }
@@ -300,41 +567,58 @@ const modalCss = `
   .form-group {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 5px !important;
     margin-bottom: 0;
     width: 100%;
   }
 
   .form-group label {
-    font-size: 11.5px;
-    font-weight: 600;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
     color: var(--clp-text-secondary, #475569);
     display: flex;
     align-items: center;
-    gap: 3px;
+    gap: 3px !important;
+    font-family: inherit !important;
   }
 
   .required-star {
     color: #ef4444;
-    font-size: 13px;
-    font-weight: 700;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    margin-left: 2px;
   }
 
   .form-group input,
   .form-group select,
   .form-group .searchable-input {
-    height: 32px;
-    padding: 0 10px;
+    height: 32px !important;
+    padding: 0 10px !important;
     border: 1px solid var(--clp-input-border, #cbd5e1);
-    border-radius: 6px;
-    font-size: 12px;
-    font-family: 'Inter', sans-serif;
+    border-radius: 7px !important;
+    font-size: 12px !important;
+    font-family: inherit !important;
     color: var(--clp-text-primary, #0f172a);
     background: var(--clp-input-bg, #ffffff);
     transition: all 0.15s ease;
     outline: none;
     width: 100%;
     box-sizing: border-box;
+  }
+
+  .form-group textarea {
+    min-height: 72px !important;
+    background: var(--clp-input-bg, #ffffff);
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    border-radius: 7px !important;
+    padding: 8px 10px !important;
+    color: var(--clp-text-primary, #0f172a);
+    font-size: 12px !important;
+    font-family: inherit !important;
+    outline: none;
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
   }
 
   .form-group input:hover,
@@ -381,30 +665,43 @@ const modalCss = `
     to { opacity: 1; transform: translateY(0); }
   }
 
-  .dropdown-item {
-    padding: 10px 12px;
+  .dropdown-item,
+  .dropdown-list .dropdown-item,
+  .status-dropdown-option {
+    padding: 8px 12px !important;
     cursor: pointer;
-    font-size: 13px;
-    font-family: 'Inter', sans-serif;
+    font-size: 12.5px !important;
+    line-height: 1.4 !important;
+    min-height: 34px !important;
+    font-family: inherit !important;
     color: var(--clp-text-primary, #334155);
     transition: background 0.15s ease;
     border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
   }
 
-  .dropdown-item:hover {
-    background: var(--clp-card-hover, #f8fafc);
-    color: var(--clp-primary, #2563eb);
+  .dropdown-item:hover,
+  .dropdown-list .dropdown-item:hover,
+  .status-dropdown-option:hover {
+    background: var(--clp-card-hover, #f8fafc) !important;
+    color: var(--clp-primary, #2563eb) !important;
   }
 
   .modal-footer {
-    height: 52px;
+    height: 48px !important;
     padding: 0 24px;
     border-top: 1px solid var(--clp-border, #e2e8f0);
     background: var(--clp-header-bg, #ffffff);
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 10px;
+    gap: 8px;
     flex-shrink: 0;
     z-index: 10;
   }
@@ -416,33 +713,22 @@ const modalCss = `
   }
 
   .btn {
-    height: 32px;
-    padding: 0 16px;
-    border-radius: 7px;
-    font-size: 12px;
-    font-weight: 600;
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 10px !important;
+    border-radius: 6px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
     cursor: pointer;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Inter', sans-serif !important;
     transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
     border: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 5px !important;
     outline: none;
     box-sizing: border-box;
-  }
-
-  .btn-secondary {
-    background: var(--clp-btn-ghost-bg, #f1f5f9);
-    border: 1px solid var(--clp-border, #cbd5e1);
-    color: var(--clp-btn-ghost-text, #334155);
-  }
-
-  .btn-secondary:hover {
-    background: var(--clp-btn-ghost-hover, #e2e8f0);
-    border-color: var(--clp-input-hover, #94a3b8);
-    color: var(--clp-text-primary, #0f172a);
   }
 
   .btn-primary {
@@ -475,7 +761,7 @@ const modalCss = `
     border-radius: 10px;
     padding: 0;
     margin-bottom: 16px;
-    box-shadow: var(--clp-card-shadow, 0 1px 2px rgba(15, 23, 42, 0.03));
+    box-shadow: var(--clp-card-shadow, 0 1px 3px rgba(0, 0, 0, 0.05));
     overflow: visible;
   }
 
@@ -483,14 +769,14 @@ const modalCss = `
   .form-section-card > .three-col-grid,
   .form-section-card > .checkbox-grid,
   .form-section-card > div:not(.section-title-wrapper):not(.clp-section-header) {
-    padding: 13px 18px !important;
+    padding: 16px 20px !important;
     box-sizing: border-box !important;
   }
 
   .section-title-wrapper {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px !important;
     padding: 10px 18px;
     border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
     background: var(--clp-card-header-bg, #f8fafc);
@@ -507,35 +793,38 @@ const modalCss = `
 
   .clp-section-title,
   .section-title-wrapper h3 {
-    font-family: 'Inter', sans-serif;
-    font-size: 13px;
-    font-weight: 700;
+    font-family: 'DM Sans', sans-serif !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
     color: var(--clp-text-primary, #0f172a);
     margin: 0;
     letter-spacing: -0.01em;
   }
 
   .clp-section-desc {
-    font-family: 'Inter', sans-serif;
-    font-size: 11px;
+    font-family: inherit !important;
+    font-size: 11px !important;
     color: var(--clp-text-secondary, #64748b);
     margin: 0;
-    font-weight: 400;
+    font-weight: 400 !important;
   }
 
-  .section-number {
-    width: 26px;
-    height: 26px;
-    border-radius: 6px;
+  .section-number,
+  .clp-section-number-badge {
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    border-radius: 5px !important;
     background: var(--clp-primary-tint, #eff6ff);
     color: var(--clp-primary, #2563eb);
-    font-size: 11px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     border: 1px solid var(--clp-primary-glow, rgba(37, 99, 235, 0.25));
     flex-shrink: 0;
+    font-family: 'DM Sans', sans-serif !important;
   }
 
   .section-body-content {
@@ -547,23 +836,29 @@ const modalCss = `
   }
 
   .checkbox-wrapper {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    display: flex !important;
+    align-items: center !important;
+    gap: 7px !important;
     cursor: pointer;
     padding: 2px 0;
-    font-weight: 500;
-    font-size: 12.5px;
+    font-weight: 600 !important;
+    font-size: 12px !important;
     color: var(--clp-text-primary, #0f172a);
-    font-family: 'Inter', sans-serif;
+    font-family: inherit !important;
+    user-select: none;
   }
 
   .checkbox-wrapper input[type="checkbox"] {
-    width: 15px;
-    height: 15px;
+    width: 15px !important;
+    height: 15px !important;
+    min-width: 15px !important;
+    min-height: 15px !important;
+    max-width: 15px !important;
+    max-height: 15px !important;
+    border-radius: 4px !important;
     accent-color: var(--clp-primary, #2563eb);
     cursor: pointer;
-    margin: 0;
+    margin: 0 !important;
     flex-shrink: 0;
   }
 
@@ -681,7 +976,7 @@ const modalCss = `
 
   .child-table-container {
     border: 1px solid var(--clp-border, #e2e8f0);
-    border-radius: 8px;
+    border-radius: 8px !important;
     overflow: hidden;
     margin-top: 8px;
   }
@@ -689,25 +984,28 @@ const modalCss = `
   .child-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 12px;
-    font-family: 'Inter', sans-serif;
+    font-size: 12px !important;
+    font-family: inherit !important;
   }
 
   .child-table th {
     background: var(--clp-card-header-bg, #f8fafc);
-    padding: 8px 12px;
+    padding: 8px 12px !important;
     text-align: left;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.02em !important;
+    text-transform: uppercase !important;
     color: var(--clp-text-secondary, #475569);
     border-bottom: 1px solid var(--clp-border, #e2e8f0);
   }
 
   .child-table td {
-    padding: 6px 12px;
+    padding: 6px 10px !important;
     border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
-    font-size: 12px;
+    font-size: 12px !important;
     color: var(--clp-text-primary, #0f172a);
+    vertical-align: middle;
   }
 
   .child-table tr:last-child td {
@@ -717,12 +1015,12 @@ const modalCss = `
   .child-table td input,
   .child-table td select {
     width: 100%;
-    height: 30px;
-    padding: 0 8px;
+    height: 28px !important;
+    padding: 0 8px !important;
     border: 1px solid var(--clp-input-border, #cbd5e1);
-    border-radius: 5px;
-    font-size: 12px;
-    font-family: 'Inter', sans-serif;
+    border-radius: 6px !important;
+    font-size: 11.5px !important;
+    font-family: inherit !important;
     color: var(--clp-text-primary, #0f172a);
     background: var(--clp-input-bg, #ffffff);
     outline: none;
@@ -737,18 +1035,20 @@ const modalCss = `
 
   .add-row-btn {
     margin-top: 10px;
-    padding: 6px 14px;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 12px !important;
     background: var(--clp-card-bg, white);
     border: 1.5px dashed var(--clp-primary, #2563eb);
-    border-radius: 7px;
+    border-radius: 6px !important;
     color: var(--clp-primary, #2563eb);
-    font-size: 12px;
-    font-weight: 600;
-    font-family: 'Inter', sans-serif;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    font-family: inherit !important;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px !important;
     transition: all 0.15s;
   }
 
@@ -759,12 +1059,12 @@ const modalCss = `
   }
 
   .delete-row-btn {
-    padding: 4px;
+    padding: 4px !important;
     background: none;
     border: none;
     cursor: pointer;
     color: #ef4444;
-    border-radius: 4px;
+    border-radius: 4px !important;
   }
 
   .delete-row-btn:hover {
@@ -772,10 +1072,10 @@ const modalCss = `
   }
 
   .child-table-empty {
-    padding: 30px 20px;
+    padding: 24px 16px !important;
     text-align: center;
     color: var(--clp-text-muted, #94a3b8);
-    font-size: 12.5px;
+    font-size: 12px !important;
   }
 
   .rich-editor-content:empty::before {
@@ -785,10 +1085,12 @@ const modalCss = `
   }
 
   .helper-text {
-    font-size: 11px;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
     color: var(--clp-text-muted, #94a3b8);
-    margin-top: 3px;
+    margin-top: 2px !important;
     font-weight: 400;
+    font-family: inherit !important;
   }
 
   .adv-search-overlay {
@@ -826,19 +1128,19 @@ const modalCss = `
 
   .adv-search-header h4 {
     margin: 0;
-    font-family: 'Inter', sans-serif;
-    font-size: 16px;
-    font-weight: 700;
+    font-family: 'DM Sans', sans-serif !important;
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
     color: var(--clp-text-primary, #0f172a);
   }
 
   .adv-search-close {
-    width: 30px;
-    height: 30px;
+    width: 28px !important;
+    height: 28px !important;
     border-radius: 6px;
     background: var(--clp-card-subtle, #f8fafc);
     border: 1px solid var(--clp-border, #e2e8f0);
-    font-size: 18px;
+    font-size: 16px !important;
     cursor: pointer;
     color: var(--clp-text-muted, #64748b);
     display: flex;
@@ -864,21 +1166,22 @@ const modalCss = `
   }
 
   .adv-search-field label {
-    font-size: 11.5px;
-    font-weight: 600;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
     color: var(--clp-text-secondary, #475569);
     display: block;
     margin-bottom: 4px;
+    font-family: inherit !important;
   }
 
   .adv-search-input {
     width: 100%;
-    height: 34px;
-    padding: 0 10px;
+    height: 32px !important;
+    padding: 0 10px !important;
     border: 1px solid var(--clp-input-border, #cbd5e1);
-    border-radius: 6px;
-    font-size: 12px;
-    font-family: 'Inter', sans-serif;
+    border-radius: 7px !important;
+    font-size: 12px !important;
+    font-family: inherit !important;
     color: var(--clp-text-primary, #0f172a);
     background: var(--clp-input-bg, #ffffff);
     outline: none;
@@ -890,7 +1193,7 @@ const modalCss = `
   }
 
   .adv-search-hint {
-    font-size: 11px;
+    font-size: 11px !important;
     color: var(--clp-text-muted, #94a3b8);
     margin-top: 4px;
     display: flex;
@@ -915,14 +1218,14 @@ const modalCss = `
   }
 
   .adv-search-result-item {
-    padding: 8px 12px;
+    padding: 8px 12px !important;
     display: flex;
     justify-content: space-between;
     align-items: center;
     cursor: pointer;
     border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
     color: var(--clp-text-primary, #0f172a);
-    font-size: 12.5px;
+    font-size: 12.5px !important;
   }
 
   .adv-search-result-item:hover {
@@ -938,7 +1241,7 @@ const modalCss = `
     padding: 24px;
     text-align: center;
     color: var(--clp-text-muted, #94a3b8);
-    font-size: 12.5px;
+    font-size: 12px !important;
   }
 
   .adv-search-footer {
@@ -954,18 +1257,24 @@ const modalCss = `
   }
 
   .checkbox-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px 24px;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    column-gap: 36px !important;
+    row-gap: 12px !important;
   }
 
   .status-badge {
-    font-size: 12px;
-    font-weight: 600;
-    padding: 4px 12px;
+    height: 26px;
+    min-width: 90px; 
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    padding: 0 8px;
     border-radius: 6px;
     background: var(--clp-card-subtle, #f1f5f9);
     color: var(--clp-text-secondary, #475569);
+    box-sizing: border-box;
+    text-align: center;
+    justify-content: center;
   }
 
   .date-input-wrapper {
@@ -999,7 +1308,12 @@ const modalCss = `
     cursor: pointer;
   }
 
+  /* Responsive Rules (Matching CreateEmployee standards) */
   @media (max-width: 1024px) {
+    .clp-header, .modal-header { padding: 0 16px !important; }
+    .modal-content-area { padding: 16px 16px 36px !important; }
+    .two-col-grid { column-gap: 24px !important; }
+    .three-col-grid { grid-template-columns: 1fr 1fr !important; column-gap: 20px !important; }
     .modal-tabs-sidebar {
       width: 180px;
       min-width: 180px;
@@ -1011,9 +1325,95 @@ const modalCss = `
     }
   }
 
+  @media (max-width: 900px) {
+    .clp-stepper-bar {
+      flex-wrap: wrap !important;
+      gap: 6px !important;
+    }
+    .clp-step-item {
+      min-width: calc(33.333% - 6px) !important;
+      flex: 1 1 calc(33.333% - 6px) !important;
+      padding: 0 8px !important;
+      height: 34px !important;
+    }
+    .clp-step-title { font-size: 11.5px !important; }
+  }
+
   @media (max-width: 768px) {
-    .two-col-grid, .three-col-grid { grid-template-columns: 1fr !important; }
+    .clp-header, .modal-header {
+      height: 48px !important;
+      min-height: 48px !important;
+      padding: 0 12px !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      flex-wrap: nowrap !important;
+      gap: 8px !important;
+    }
+    .clp-header-left {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      flex-wrap: nowrap !important;
+      gap: 8px !important;
+      overflow: hidden !important;
+    }
+    .clp-title-row {
+      display: flex !important;
+      align-items: center !important;
+      flex-wrap: nowrap !important;
+      min-width: 0 !important;
+      gap: 8px !important;
+      overflow: hidden !important;
+    }
+    .uiverse-back-btn {
+      display: inline-flex !important;
+      flex-shrink: 0 !important;
+      width: 90px !important;
+      min-width: 90px !important;
+      height: 28px !important;
+      box-sizing: border-box !important;
+    }
+    .uiverse-back-btn .btn-label {
+      font-size: 10.5px !important;
+      padding-left: 18px !important;
+    }
+    .uiverse-back-btn .green-box,
+    .uiverse-back-btn .back-arrow-box {
+      width: 20px !important;
+      height: 20px !important;
+      left: 2.5px !important;
+      top: 2.5px !important;
+    }
+    .uiverse-back-btn .back-arrow-icon {
+      width: 11px !important;
+      height: 11px !important;
+    }
+    .clp-title, .modal-header h2 {
+      font-size: 13px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      max-width: 130px !important;
+    }
+    .clp-header-actions {
+      flex: 0 0 auto !important;
+      margin-left: auto !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+    }
+    .two-col-grid, .three-col-grid {
+      grid-template-columns: 1fr !important;
+      column-gap: 0 !important;
+      row-gap: 14px !important;
+    }
     .checkbox-grid { grid-template-columns: 1fr !important; }
+    .modal-content-area {
+      padding: 12px 10px 32px !important;
+    }
     .modal-tabs-sidebar {
       width: 64px;
       min-width: 64px;
@@ -1028,15 +1428,53 @@ const modalCss = `
       font-size: 18px;
       margin: 0;
     }
-    .modal-content-area {
-      padding: 16px;
+  }
+
+  @media (max-width: 580px) {
+    .clp-header, .modal-header {
+      height: 46px !important;
+      min-height: 46px !important;
+      padding: 0 10px !important;
+      gap: 6px !important;
     }
-    .modal-header {
-      padding: 0 16px;
+    .uiverse-back-btn {
+      width: 86px !important;
+      min-width: 86px !important;
+      height: 27px !important;
+      padding-right: 6px !important;
     }
-    .modal-footer {
-      padding: 0 16px;
+    .uiverse-back-btn .btn-label {
+      font-size: 10px !important;
+      padding-left: 16px !important;
     }
+    .uiverse-back-btn .green-box,
+    .uiverse-back-btn .back-arrow-box {
+      width: 19px !important;
+      height: 19px !important;
+      padding-left: 4px !important;
+    }
+    .clp-title, .modal-header h2 {
+      font-size: 12.5px !important;
+      max-width: 110px !important;
+    }
+    .clp-status-pill {
+      padding: 1.5px 5px !important;
+      font-size: 8.5px !important;
+    }
+    .clp-stepper-bar {
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      gap: 6px !important;
+      padding-bottom: 6px !important;
+    }
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      padding: 0 10px !important;
+      height: 32px !important;
+    }
+    .clp-step-title { font-size: 11px !important; }
+    .clp-step-badge { width: 16px !important; height: 16px !important; font-size: 9.5px !important; }
   }
 
   /* ═════════════════════════════════════════════════════════
@@ -1071,6 +1509,82 @@ const modalCss = `
   html[data-theme="dark"] .modal-body-wrapper,
   [data-theme="dark"] .modal-body-wrapper {
     background: #0B1118 !important;
+  }
+
+  /* Stepper Bar in Dark Theme */
+  html[data-theme="dark"] .clp-stepper-bar,
+  [data-theme="dark"] .clp-stepper-bar,
+  body[data-theme="dark"] .clp-stepper-bar,
+  .dark .clp-stepper-bar {
+    background: #0D141D !important;
+    border-bottom: 1px solid #1E293B !important;
+  }
+
+  html[data-theme="dark"] .clp-step-item,
+  [data-theme="dark"] .clp-step-item,
+  body[data-theme="dark"] .clp-step-item,
+  .dark .clp-step-item {
+    background: #111726 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  html[data-theme="dark"] .clp-step-item:not(.active):hover,
+  [data-theme="dark"] .clp-step-item:not(.active):hover,
+  body[data-theme="dark"] .clp-step-item:not(.active):hover,
+  .dark .clp-step-item:not(.active):hover {
+    background: #151d30 !important;
+    border: none !important;
+  }
+
+  html[data-theme="dark"] .clp-step-title,
+  [data-theme="dark"] .clp-step-title,
+  body[data-theme="dark"] .clp-step-title,
+  .dark .clp-step-title,
+  html[data-theme="dark"] .clp-step-item .clp-step-title,
+  [data-theme="dark"] .clp-step-item .clp-step-title,
+  body[data-theme="dark"] .clp-step-item .clp-step-title,
+  .dark .clp-step-item .clp-step-title {
+    color: #ffffff !important;
+  }
+
+  html[data-theme="dark"] .clp-step-badge,
+  [data-theme="dark"] .clp-step-badge,
+  body[data-theme="dark"] .clp-step-badge,
+  .dark .clp-step-badge,
+  html[data-theme="dark"] .clp-step-item .clp-step-badge,
+  [data-theme="dark"] .clp-step-item .clp-step-badge,
+  body[data-theme="dark"] .clp-step-item .clp-step-badge,
+  .dark .clp-step-item .clp-step-badge {
+    background: #1e293b !important;
+    color: #ffffff !important;
+    border: none !important;
+  }
+
+  html[data-theme="dark"] .clp-step-item.active,
+  [data-theme="dark"] .clp-step-item.active,
+  body[data-theme="dark"] .clp-step-item.active,
+  .dark .clp-step-item.active {
+    background: rgba(0, 168, 120, 0.15) !important;
+    border: 1px solid #00A878 !important;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25) !important;
+  }
+
+  html[data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  [data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  body[data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  .dark .clp-step-item.active .clp-step-badge {
+    background: #00A878 !important;
+    color: #ffffff !important;
+    border: none !important;
+  }
+
+  html[data-theme="dark"] .clp-step-item.active .clp-step-title,
+  [data-theme="dark"] .clp-step-item.active .clp-step-title,
+  body[data-theme="dark"] .clp-step-item.active .clp-step-title,
+  .dark .clp-step-item.active .clp-step-title {
+    color: #34D399 !important;
+    font-weight: 700 !important;
   }
 
   html[data-theme="dark"] .modal-tabs-sidebar,
@@ -1453,10 +1967,10 @@ const modalCss = `
   }
 
   html[data-theme="dark"] .status-badge,
-  [data-theme="dark"] .status-badge {
+  [data-theme="dark"] .status-badge {height: 26px; min-width: 90px; 
     background: #151F2B !important;
     color: #94A3B8 !important;
-  }
+   box-sizing: border-box; text-align: center; justify-content: center;}
 `;
 
 // Tab configuration - clean professional tabs without emojis
@@ -1796,6 +2310,8 @@ function SearchableSelect({
                                 overflow: 'hidden',
                                 display: 'flex',
                                 flexDirection: 'column',
+                                alignItems: 'stretch',
+                                textAlign: 'left',
                                 maxHeight: '250px',
                                 animation: 'dropdownFade 0.2s ease',
                                 pointerEvents: 'auto'
@@ -1803,12 +2319,13 @@ function SearchableSelect({
                         >
                             {/* -- SEARCH BAR REMOVED -- */}
 
-                            <div style={{ flex: 1, overflowY: 'auto', maxHeight: '250px' }}>
+                            <div style={{ flex: 1, overflowY: 'auto', maxHeight: '250px', width: '100%', textAlign: 'left' }}>
                                 {filteredOptions.length > 0 ? (
                                     filteredOptions.slice(0, 20).map(opt => (
                                         <div
                                             key={opt}
                                             className="dropdown-item"
+                                            style={{ textAlign: 'left', alignItems: 'flex-start', justifyContent: 'center', width: '100%', boxSizing: 'border-box' }}
                                             onMouseDown={(e) => {
                                                 e.preventDefault();
                                                 onChange(opt);
@@ -1820,7 +2337,7 @@ function SearchableSelect({
                                         </div>
                                     ))
                                 ) : (
-                                    <div className="dropdown-item" style={{ color: "var(--clp-text-muted, #94a3b8)", fontStyle: "italic" }}>
+                                    <div className="dropdown-item" style={{ color: "var(--clp-text-muted, #94a3b8)", fontStyle: "italic", textAlign: 'left', alignItems: 'flex-start', width: '100%', boxSizing: 'border-box' }}>
                                         {searchTerm.trim() ? "No results found" : "Type to search..."}
                                     </div>
                                 )}
@@ -1829,7 +2346,7 @@ function SearchableSelect({
                             {onCreateNew && (
                                 <div
                                     className="dropdown-item"
-                                    style={{ color: "var(--clp-primary, #099268)", fontWeight: 600 }}
+                                    style={{ color: "var(--clp-primary, #099268)", fontWeight: 600, textAlign: 'left', alignItems: 'flex-start', width: '100%', boxSizing: 'border-box' }}
                                     onMouseDown={(e) => {
                                         e.preventDefault();
                                         onCreateNew();
@@ -2097,11 +2614,11 @@ function RichTextEditor({ value, onChange, placeholder }) {
                 onBlur={handleBlur}
                 data-placeholder={placeholder}
                 style={{
-                    minHeight: '120px',
-                    padding: '12px',
+                    minHeight: '100px',
+                    padding: '10px',
                     outline: 'none',
-                    fontSize: '14px',
-                    lineHeight: '1.6',
+                    fontSize: '12.5px',
+                    lineHeight: '1.5',
                     fontFamily: 'Inter, sans-serif',
                     WebkitUserSelect: 'text',
                     userSelect: 'text'
@@ -2153,7 +2670,7 @@ function DataTable({ columns, rows, onAdd, onDelete, onRowChange, emptyMessage =
                                                     type="checkbox"
                                                     checked={row[col.field] || false}
                                                     onChange={(e) => onRowChange(index, col.field, e.target.checked)}
-                                                    style={{ accentColor: '#099268', width: '16px', height: '16px' }}
+                                                    style={{ accentColor: '#2563eb', width: '15px', height: '15px' }}
                                                 />
                                             ) : col.type === 'number' ? (
                                                 <input
@@ -2400,6 +2917,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
 
     const [showCreateDropdown, setShowCreateDropdown] = useState(false);
     const createDropdownRef = useRef(null);
+    const [actionMenuOpen, setActionMenuOpen] = useState(false);
+    const actionMenuRef = useRef(null);
     const [showSingleVariantModal, setShowSingleVariantModal] = useState(false);
     const [showMultiVariantModal, setShowMultiVariantModal] = useState(false);
     const [singleVariantValues, setSingleVariantValues] = useState({});
@@ -2410,7 +2929,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const visibleTabs = React.useMemo(() => {
         let baseTabs = [...TABS];
         if (formData.has_variants) {
-            baseTabs.splice(2, 0, { id: "variants", label: "Variants", icon: "" });
+            baseTabs.splice(4, 0, { id: "variants", label: "Variants", icon: "" });
         }
 
         if (itemCustom && typeof itemCustom.getDynamicStepConfig === 'function') {
@@ -3727,6 +4246,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             if (createDropdownRef.current && !createDropdownRef.current.contains(e.target)) {
                 setShowCreateDropdown(false);
             }
+            if (actionMenuRef.current && !actionMenuRef.current.contains(e.target)) {
+                setActionMenuOpen(false);
+            }
         };
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -3823,9 +4345,21 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         if (e) e.preventDefault();
         if (loading) return;
 
-        if (!formData.item_code || !formData.item_group_id || !formData.stock_uom_id) {
-            setError("Please fill all required fields (*)");
-            return;
+        const requiredFields = [
+            { field: "item_code", name: "Item Code", tab: "basic" },
+            { field: "item_name", name: "Item Name", tab: "basic" },
+            { field: "item_group_id", name: "Item Group", tab: "basic" },
+            { field: "stock_uom_id", name: "Stock UOM", tab: "inventory" },
+        ];
+
+        for (const req of requiredFields) {
+            const val = formData[req.field];
+            if (!val || (typeof val === 'string' && !val.trim())) {
+                setActiveTab(req.tab);
+                setError(`Please fill in the required field: ${req.name}`);
+                alert(`Please fill in the required field: ${req.name}`);
+                return;
+            }
         }
 
         if (typeof validateForm === 'function') {
@@ -4237,10 +4771,10 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         type="button"
                                         onClick={() => setShowCreateDropdown(prev => !prev)}
                                         className="clp-btn clp-btn-ghost"
-                                        style={{ height: "30px", padding: "0 14px", fontSize: "12px", display: 'flex', alignItems: 'center', gap: '6px' }}
+                                        style={{ height: "27px", minHeight: "27px", padding: "0 10px", fontSize: "11px", fontWeight: 600, display: 'flex', alignItems: 'center', gap: '5px' }}
                                     >
                                         Create
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                             <polyline points="6 9 12 15 18 9" />
                                         </svg>
                                     </button>
@@ -4248,40 +4782,40 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                         <div style={{
                                             position: 'absolute', top: 'calc(100% + 6px)', right: 0,
                                             background: 'var(--clp-card-bg, #ffffff)', border: '1.5px solid var(--clp-border, #e2e8f0)',
-                                            borderRadius: '10px', boxShadow: 'var(--clp-card-elevated-shadow, 0 10px 30px rgba(15,14,30,0.12))',
-                                            zIndex: 9999, minWidth: '200px', overflow: 'hidden',
+                                            borderRadius: '8px', boxShadow: 'var(--clp-card-elevated-shadow, 0 10px 30px rgba(15,14,30,0.12))',
+                                            zIndex: 9999, minWidth: '190px', overflow: 'hidden',
                                             animation: 'dropdownFade 0.15s ease'
                                         }}>
                                             <div
                                                 onClick={openSingleVariant}
                                                 style={{
-                                                    padding: '12px 16px', cursor: 'pointer', fontSize: '14px',
-                                                    color: 'var(--clp-text-primary, #1e293b)', display: 'flex', alignItems: 'center', gap: '10px',
+                                                    padding: '8px 12px', cursor: 'pointer', fontSize: '12.5px',
+                                                    color: 'var(--clp-text-primary, #1e293b)', display: 'flex', alignItems: 'center', gap: '8px',
                                                     borderBottom: '1px solid var(--clp-border-subtle, #f1f5f9)', transition: 'background 0.15s'
                                                 }}
                                                 onMouseEnter={e => e.currentTarget.style.background = 'var(--clp-card-hover, #f8fafc)'}
                                                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                                             >
-                                                <span style={{ fontSize: '18px' }}>✕</span>
+                                                <span style={{ fontSize: '14px' }}>✕</span>
                                                 <div>
-                                                    <div style={{ fontWeight: 600 }}>Single Variant</div>
-                                                    <div style={{ fontSize: '12px', color: 'var(--clp-text-muted, #94a3b8)', marginTop: '2px' }}>Create one variant</div>
+                                                    <div style={{ fontWeight: 600, fontSize: '12.5px' }}>Single Variant</div>
+                                                    <div style={{ fontSize: '11px', color: 'var(--clp-text-muted, #94a3b8)', marginTop: '2px' }}>Create one variant</div>
                                                 </div>
                                             </div>
                                             <div
                                                 onClick={openMultiVariant}
                                                 style={{
-                                                    padding: '12px 16px', cursor: 'pointer', fontSize: '14px',
-                                                    color: 'var(--clp-text-primary, #1e293b)', display: 'flex', alignItems: 'center', gap: '10px',
+                                                    padding: '8px 12px', cursor: 'pointer', fontSize: '12.5px',
+                                                    color: 'var(--clp-text-primary, #1e293b)', display: 'flex', alignItems: 'center', gap: '8px',
                                                     transition: 'background 0.15s'
                                                 }}
                                                 onMouseEnter={e => e.currentTarget.style.background = 'var(--clp-card-hover, #f8fafc)'}
                                                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                                             >
-                                                <span style={{ fontSize: '18px' }}>✕</span>
+                                                <span style={{ fontSize: '14px' }}>✕</span>
                                                 <div>
-                                                    <div style={{ fontWeight: 600 }}>Multiple Variants</div>
-                                                    <div style={{ fontSize: '12px', color: 'var(--clp-text-muted, #94a3b8)', marginTop: '2px' }}>Generate all combinations</div>
+                                                    <div style={{ fontWeight: 600, fontSize: '12.5px' }}>Multiple Variants</div>
+                                                    <div style={{ fontSize: '11px', color: 'var(--clp-text-muted, #94a3b8)', marginTop: '2px' }}>Generate all combinations</div>
                                                 </div>
                                             </div>
                                         </div>
@@ -4289,16 +4823,61 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                 </div>
                             )}
 
-                            <button
-                                type="button"
-                                className="clp-btn clp-btn-ghost"
-                                onClick={handleOpenCustomize}
-                                title="Customize Item Form"
-                                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-                            >
-                                <Settings size={14} />
-                                <span>Customize Form</span>
-                            </button>
+                            <div ref={actionMenuRef} style={{ position: "relative" }}>
+                                <button
+                                    type="button"
+                                    className="clp-btn clp-btn-ghost"
+                                    onClick={() => setActionMenuOpen(prev => !prev)}
+                                    title="More Actions"
+                                    style={{ padding: "0 8px", height: "27px", minHeight: "27px", display: "flex", alignItems: "center", justifyContent: "center" }}
+                                >
+                                    <MoreVertical size={15} />
+                                </button>
+                                {actionMenuOpen && (
+                                    <div
+                                        style={{
+                                            position: "absolute",
+                                            top: "calc(100% + 6px)",
+                                            right: 0,
+                                            backgroundColor: "var(--clp-card-bg, #ffffff)",
+                                            border: "1px solid var(--clp-border, #e2e8f0)",
+                                            borderRadius: "8px",
+                                            boxShadow: "var(--clp-card-elevated-shadow, 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05))",
+                                            zIndex: 9999,
+                                            minWidth: "180px",
+                                            padding: "4px"
+                                        }}
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setActionMenuOpen(false);
+                                                handleOpenCustomize();
+                                            }}
+                                            style={{
+                                                width: "100%",
+                                                display: "flex",
+                                                alignItems: "center",
+                                                gap: "8px",
+                                                padding: "8px 12px",
+                                                border: "none",
+                                                background: "none",
+                                                color: "var(--clp-text-primary, #334155)",
+                                                fontSize: "12.5px",
+                                                fontWeight: 500,
+                                                borderRadius: "6px",
+                                                cursor: "pointer",
+                                                textAlign: "left"
+                                            }}
+                                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "var(--clp-card-hover, #f1f5f9)"}
+                                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
+                                        >
+                                            <Settings size={14} color="#00A878" />
+                                            <span>Customize Form</span>
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                             <button
                                 type="button"
                                 className="clp-btn clp-btn-ghost"
@@ -4335,7 +4914,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     </div>
 
                     {/* TOP HORIZONTAL TABS BAR */}
-                    <div className="clp-stepper-bar" style={{ padding: "12px 24px 10px 24px", background: "var(--clp-header-bg, #ffffff)", borderBottom: "1px solid var(--clp-border, #e2e8f0)", flexShrink: 0 }}>
+                    <div className="clp-stepper-bar" style={{ padding: "4px 24px 16px 24px", flexShrink: 0 }}>
                         {visibleTabs.map((tab, idx) => {
                             const isActive = activeTab === tab.id;
                             const num = (idx + 1).toString().padStart(2, '0');
@@ -4358,7 +4937,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
 
                     <div className="modal-body-wrapper">
                         {/* CONTENT area */}
-                        <div className="modal-content-area" style={{ width: "100%", padding: "24px 32px" }}>
+                        <div className="modal-content-area" style={{ width: "100%", padding: "20px 24px 40px" }}>
                             <form id="item-modal-form" onSubmit={handleSubmit}>
                                 {error && (
                                     <div style={{
@@ -6877,7 +7456,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                             zIndex: 1200, backdropFilter: 'blur(6px)'
                         }} onClick={() => setShowSingleVariantModal(false)}>
                             <div onClick={e => e.stopPropagation()} style={{
-                                background: 'var(--clp-card-bg, #ffffff)', borderRadius: '16px', width: '480px',
+                                background: 'var(--clp-card-bg, #ffffff)', borderRadius: '6px', width: '480px',
                                 maxWidth: '90vw', boxShadow: 'var(--clp-card-elevated-shadow, 0 25px 60px rgba(0,0,0,0.2))',
                                 border: '1px solid var(--clp-border, #e2e8f0)',
                                 animation: 'slideUp 0.25s cubic-bezier(0.16,1,0.3,1)',
@@ -6980,7 +7559,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                             zIndex: 1200, backdropFilter: 'blur(6px)'
                         }} onClick={() => setShowMultiVariantModal(false)}>
                             <div onClick={e => e.stopPropagation()} style={{
-                                background: 'var(--clp-card-bg, #ffffff)', borderRadius: '16px', width: '560px',
+                                background: 'var(--clp-card-bg, #ffffff)', borderRadius: '6px', width: '560px',
                                 maxWidth: '90vw', maxHeight: '80vh', display: 'flex', flexDirection: 'column',
                                 boxShadow: 'var(--clp-card-elevated-shadow, 0 25px 60px rgba(0,0,0,0.2))',
                                 border: '1px solid var(--clp-border, #e2e8f0)',
@@ -7141,7 +7720,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     {combos.slice(0, 20).map((combody, ci) => (
                                                         <span key={ci} style={{
                                                             background: 'rgba(0, 168, 120, 0.2)', color: 'var(--clp-primary, #166534)', padding: '3px 10px',
-                                                            borderRadius: '20px', fontSize: '12px', fontWeight: 500
+                                                            borderRadius: '6px', fontSize: '12px', fontWeight: 500
                                                         }}>
                                                             {formData.item_code}-{Object.values(combody).join('-')}
                                                         </span>

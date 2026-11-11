@@ -3726,7 +3726,7 @@ const STANDARD_LEAD_FALLBACK_SECTIONS = [
     label: "Main Information",
     columns: 2,
     fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "series", label: "Series", fieldtype: "Data", required: false, read_only: false },
       { fieldname: "salutation", label: "Salutation", fieldtype: "Select", required: false, read_only: false },
       { fieldname: "first_name", label: "First Name", fieldtype: "Data", required: true, read_only: false },
       { fieldname: "middle_name", label: "Middle Name", fieldtype: "Data", required: false, read_only: false },
@@ -3748,7 +3748,7 @@ const STANDARD_LEAD_FALLBACK_SECTIONS = [
     label: "Organization",
     columns: 2,
     fields: [
-      { fieldname: "organization_name", label: "Organization Name", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "organization_name", label: "Organization Name", fieldtype: "Data", required: true, read_only: false },
       { fieldname: "annual_revenue", label: "Annual Revenue", fieldtype: "Data", required: false, read_only: false },
       { fieldname: "territory", label: "Territory", fieldtype: "Select", required: false, read_only: false },
       { fieldname: "no_of_employees", label: "No of Employees", fieldtype: "Select", required: false, read_only: false },
@@ -3778,7 +3778,7 @@ const STANDARD_LEAD_FALLBACK_SECTIONS = [
     columns: 2,
     fields: [
       { fieldname: "email", label: "Email", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "mobile_no", label: "Mobile No", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "mobile_no", label: "Mobile No", fieldtype: "Data", required: true, read_only: false },
       { fieldname: "primary_contact_number", label: "Primary Contact Number", fieldtype: "Data", required: false, read_only: false },
       { fieldname: "phone", label: "Phone", fieldtype: "Data", required: false, read_only: false },
       { fieldname: "website", label: "Website", fieldtype: "Data", required: false, read_only: false },
@@ -3799,6 +3799,14 @@ const STANDARD_LEAD_FALLBACK_SECTIONS = [
     ]
   }
 ];
+
+const STANDARD_LEAD_REQUIRED_FIELDS = new Set([
+  "first_name", "status", "organization_name", "mobile_no"
+]);
+
+const STANDARD_ITEM_REQUIRED_FIELDS = new Set([
+  "item_code", "item_name", "item_group_id", "stock_uom_id"
+]);
 
 const STANDARD_OPPORTUNITY_FALLBACK_SECTIONS = [
   {
@@ -4439,6 +4447,8 @@ export default function CustomizeFormModal({
       const isCampaign = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'campaign' ||
                          String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'campaigns' ||
                          String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'campaignmaster';
+      const isLead = normDoc(targetDocType) === 'lead' || normDoc(targetDocType) === 'leads';
+      const isItem = normDoc(targetDocType) === 'itemmaster' || normDoc(targetDocType) === 'item' || normDoc(targetDocType) === 'items';
       if (isReset) {
         if (isEmployee) {
           rawSections = STANDARD_EMPLOYEE_FALLBACK_SECTIONS.map(sec => ({
@@ -4653,15 +4663,26 @@ export default function CustomizeFormModal({
                                   (isEmployee && STANDARD_EMPLOYEE_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
                                   (isAddress && STANDARD_ADDRESS_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
                                   (isModeOfPayment && STANDARD_MODE_OF_PAYMENT_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                   (isCampaign && STANDARD_CAMPAIGN_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase()));
-            const fieldReq = f.required !== undefined 
-              ? Boolean(f.required) 
-              : (defaultRequiredMap.has(snakeFieldname.toLowerCase()) 
-                  ? Boolean(defaultRequiredMap.get(snakeFieldname.toLowerCase())) 
-                  : isStandardReq);
+                                   (isCampaign && STANDARD_CAMPAIGN_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                   (isLead && STANDARD_LEAD_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
+                                   (isItem && STANDARD_ITEM_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase()));
+            const snkLower = snakeFieldname.toLowerCase();
+            const snkCompact = snkLower.replace(/_/g, "");
+            const hasExplicitReqOverride =
+              data?.property_overrides?.[snkLower]?.required !== undefined ||
+              data?.property_overrides?.[snkCompact]?.required !== undefined;
+            const hasSaved = Boolean(data?.has_saved_layout);
+            const defaultOrStdReq = defaultRequiredMap.has(snkLower)
+              ? Boolean(defaultRequiredMap.get(snkLower))
+              : isStandardReq;
+            const fieldReq = isReset
+              ? defaultOrStdReq
+              : (!hasSaved && !hasExplicitReqOverride)
+                ? (Boolean(f.required) || defaultOrStdReq)
+                : (f.required !== undefined ? Boolean(f.required) : defaultOrStdReq);
             return {
               fieldname: snakeFieldname,
-              label: f.is_label_customized ? f.label : (defaultLabelsMap.get(snakeFieldname.toLowerCase()) || f.label || f.fieldname),
+              label: f.is_label_customized ? f.label : (defaultLabelsMap.get(snkLower) || f.label || f.fieldname),
               is_label_customized: Boolean(f.is_label_customized),
               fieldtype: f.fieldtype || "Data",
               options: f.options || "",
@@ -4670,7 +4691,7 @@ export default function CustomizeFormModal({
               read_only: Boolean(f.read_only),
               is_default: !isCustom,
               is_custom: isCustom,
-              custom_column: f.custom_column || defaultColumnsMap.get(toSnake(f.fieldname).toLowerCase()) || null,
+              custom_column: f.custom_column || ((!hasSaved || isReset) ? (defaultColumnsMap.get(snkLower) || null) : null),
               id: f.id
             };
           })
@@ -6099,7 +6120,7 @@ export default function CustomizeFormModal({
 
                                     return (
                                       <div
-                                        key={field.fieldname + fi}
+                                        key={field.fieldname}
                                         className={`cfm-field-builder-card ${isDragging ? "is-dragging" : ""} ${isDragOver ? "is-drag-over" : ""} ${isSelected ? "is-selected" : ""} ${isMenuOpen ? "is-menu-open" : ""}`}
                                         draggable={true}
                                         onDragStart={(e) => handleDragStart(secIdx, fi, e)}

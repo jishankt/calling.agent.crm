@@ -53,6 +53,7 @@ def create_all_tables_in_all_schemas():
                 f'ALTER TABLE "{schema}".addresses ADD COLUMN IF NOT EXISTS custom_fields JSON DEFAULT \'{{}}\'',
                 f'ALTER TABLE "{schema}".mode_of_payment ADD COLUMN IF NOT EXISTS custom_fields JSON DEFAULT \'{{}}\'',
                 f'ALTER TABLE "{schema}".campaigns ADD COLUMN IF NOT EXISTS custom_fields JSON DEFAULT \'{{}}\'',
+                f'ALTER TABLE "{schema}".territories ADD COLUMN IF NOT EXISTS custom_fields JSON DEFAULT \'{{}}\'',
                 f'ALTER TABLE "{schema}".custom_fields ADD COLUMN IF NOT EXISTS company_id INTEGER',
                 f'ALTER TABLE "{schema}".property_setters ADD COLUMN IF NOT EXISTS company_id INTEGER',
                 f'ALTER TABLE "{schema}".form_layouts ADD COLUMN IF NOT EXISTS company_id INTEGER',

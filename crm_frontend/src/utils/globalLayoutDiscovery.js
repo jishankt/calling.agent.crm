@@ -168,7 +168,7 @@ function scanFieldsFromElement(container, sectionKey, seenFieldnames = new Set()
 
     let rawName = el.getAttribute('name') || el.getAttribute('id');
     if (!rawName) {
-      const parentGroup = el.closest('.pl-field-group, .form-group, .field-wrapper, div');
+      const parentGroup = el.closest('.pl-field-group, .form-group, .field-wrapper') || el.closest('div');
       const labelEl = parentGroup ? parentGroup.querySelector('label, .pl-field-label, .form-label') : null;
       if (labelEl) {
         const clean = cleanLabelText(labelEl.textContent);
@@ -183,7 +183,7 @@ function scanFieldsFromElement(container, sectionKey, seenFieldnames = new Set()
     seenFieldnames.add(fn);
     globalCounter.value++;
 
-    const parentGroup = el.closest('.pl-field-group, .form-group, .field-wrapper, div');
+    const parentGroup = el.closest('.pl-field-group, .form-group, .field-wrapper') || el.closest('div');
     const labelEl = parentGroup ? parentGroup.querySelector('label, .pl-field-label, .form-label') : null;
     const labelText = labelEl ? cleanLabelText(labelEl.textContent) : formatFieldLabel(fn);
 
@@ -403,19 +403,38 @@ function inferFieldColumn(el, container) {
     numCols = 2;
   }
 
-  // Trace child items flow in the grid to find curr's column
+  // Trace child items flow in the grid to find curr's column (respecting explicit CSS order if present)
   const directItem = curr; // The element that is a direct child of gridParent
+  const orderedChildren = Array.from(gridParent.children)
+    .filter((child) => {
+      if (
+        child.classList?.contains('section-dynamic-slot') ||
+        child.tagName?.toLowerCase() === 'template'
+      ) {
+        return false;
+      }
+      if (child.style?.display === 'contents' && child !== directItem && !child.hasAttribute('data-fieldname')) {
+        return false;
+      }
+      return true;
+    })
+    .map((child, idx) => {
+      let cssOrder = 0;
+      const inlineOrder = child.style?.order;
+      if (inlineOrder !== undefined && inlineOrder !== '') {
+        cssOrder = parseInt(inlineOrder, 10) || 0;
+      } else if (typeof window !== 'undefined' && window.getComputedStyle) {
+        try {
+          cssOrder = parseInt(window.getComputedStyle(child).order, 10) || 0;
+        } catch (_) {}
+      }
+      return { child, cssOrder, idx };
+    })
+    .sort((a, b) => (a.cssOrder - b.cssOrder) || (a.idx - b.idx));
+
   let currentCol = 0;
 
-  for (const child of gridParent.children) {
-    // Ignore invisible / structural slots
-    if (
-      child.classList?.contains('section-dynamic-slot') ||
-      child.style?.display === 'contents' ||
-      child.tagName?.toLowerCase() === 'template'
-    ) {
-      continue;
-    }
+  for (const { child } of orderedChildren) {
 
     const spansFull = Boolean(
       child.style?.gridColumn?.includes('span') ||

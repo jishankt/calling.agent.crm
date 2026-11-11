@@ -2,42 +2,816 @@
 import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
 import DeliveryTripStopsTable from "./DeliveryTripStopsTable";
 import SearchableSelect from "../common/SearchableSelect";
 import AddressModal from "../addressList/AddressModal";
 import CustomerModal from "../customer/CustomerModal";
 
+const css = `
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  /* ================================================================
+     THEME TOKENS: LIGHT THEME (DEFAULT)
+     ================================================================ */
+  .pl-form-shell {
+    --pl-bg: #f8fafc;
+    --pl-header-bg: #ffffff;
+    --pl-header-border: #e2e8f0;
+    --pl-card-bg: #ffffff;
+    --pl-card-border: #e2e8f0;
+    --pl-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    --pl-card-title-color: #0f172a;
+    --pl-text: #0f172a;
+    --pl-text-muted: #64748b;
+    --pl-field-label: #475569;
+    --pl-input-bg: #ffffff;
+    --pl-input-border: #cbd5e1;
+    --pl-input-text: #0f172a;
+    --pl-table-wrapper-bg: #ffffff;
+    --pl-table-wrapper-border: #e2e8f0;
+    --pl-th-bg: #f8fafc;
+    --pl-th-color: #475569;
+    --pl-th-border: #e2e8f0;
+    --pl-td-border: #f1f5f9;
+    --pl-td-color: #334155;
+    --pl-td-hover: #f8fafc;
+    --pl-table-input-bg: #ffffff;
+    --pl-table-input-border: #cbd5e1;
+    --pl-table-input-text: #0f172a;
+    --pl-btn-secondary-bg: #ffffff;
+    --pl-btn-secondary-border: #cbd5e1;
+    --pl-btn-secondary-text: #334155;
+    --pl-btn-secondary-hover-bg: #f1f5f9;
+    --pl-back-bg: #ffffff;
+    --pl-back-border: #cbd5e1;
+    --pl-back-label: #0f172a;
+    --pl-checkbox-title: #0f172a;
+    --pl-checkbox-desc: #64748b;
+    --pl-scrollbar-thumb: #cbd5e1;
+    --clp-primary: #2563eb;
+    --clp-card-bg: #ffffff;
+    --clp-border: #e2e8f0;
+    --clp-text-primary: #0f172a;
+    --clp-card-hover: #f8fafc;
+    --clp-text-muted: #64748b;
+
+    background: var(--pl-bg);
+    min-height: calc(100vh - 72px);
+    display: flex;
+    flex-direction: column;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--pl-text);
+    font-size: 13.5px;
+  }
+
+  /* ================================================================
+     THEME TOKENS: DARK THEME (APPLIED WHEN [data-theme="dark"])
+     ================================================================ */
+  html[data-theme="dark"] .pl-form-shell,
+  [data-theme="dark"] .pl-form-shell {
+    --pl-bg: #0b0f19;
+    --pl-header-bg: #111726;
+    --pl-header-border: #1e293b;
+    --pl-card-bg: #111726;
+    --pl-card-border: #1e293b;
+    --pl-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    --pl-card-title-color: #ffffff;
+    --pl-text: #f1f5f9;
+    --pl-text-muted: #94a3b8;
+    --pl-field-label: #94a3b8;
+    --pl-input-bg: #0b0e17;
+    --pl-input-border: #263445;
+    --pl-input-text: #ffffff;
+    --pl-table-wrapper-bg: #0b0e17;
+    --pl-table-wrapper-border: #1e293b;
+    --pl-th-bg: #151d30;
+    --pl-th-color: #94a3b8;
+    --pl-th-border: #1e293b;
+    --pl-td-border: #172033;
+    --pl-td-color: #cbd5e1;
+    --pl-td-hover: #151e33;
+    --pl-table-input-bg: #111726;
+    --pl-table-input-border: #263445;
+    --pl-table-input-text: #ffffff;
+    --pl-btn-secondary-bg: #151d30;
+    --pl-btn-secondary-border: #263445;
+    --pl-btn-secondary-text: #cbd5e1;
+    --pl-btn-secondary-hover-bg: #1c2744;
+    --pl-back-bg: #151d30;
+    --pl-back-border: #263445;
+    --pl-back-label: #cbd5e1;
+    --pl-checkbox-title: #e2e8f0;
+    --pl-checkbox-desc: #64748b;
+    --pl-scrollbar-thumb: #334155;
+    --clp-primary: #00A878;
+    --clp-card-bg: #111726;
+    --clp-border: #263445;
+    --clp-text-primary: #ffffff;
+    --clp-card-hover: #182235;
+    --clp-text-muted: #94a3b8;
+  }
+
+  /* Header */
+  .clp-header, .pl-header {
+    height: 48px;
+    min-height: 48px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+  }
+  html[data-theme="dark"] .clp-header,
+  [data-theme="dark"] .clp-header,
+  html[data-theme="dark"] .pl-header,
+  [data-theme="dark"] .pl-header {
+    background: #0D141D;
+    border-color: #263445;
+  }
+
+  .clp-header-left, .pl-header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  /* Back Button (Matching Company Create Modal / PickList) */
+  .uiverse-back-btn {
+    position: relative;
+    height: 28px;
+    width: 88px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 9px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+    box-sizing: border-box;
+  }
+  .uiverse-back-btn:hover {
+    border-color: #2563eb;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+  }
+  .uiverse-back-btn .green-box,
+  .uiverse-back-btn .back-arrow-box {
+    position: absolute;
+    left: 2.5px;
+    top: 2.5px;
+    height: 21px;
+    width: 21px;
+    background: #2563eb;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 4.5px;
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 10;
+    box-sizing: border-box;
+  }
+  .uiverse-back-btn:hover .green-box,
+  .uiverse-back-btn:hover .back-arrow-box {
+    width: calc(100% - 5px);
+    background: #2563eb;
+  }
+  .uiverse-back-btn .back-arrow-icon {
+    width: 11px;
+    height: 11px;
+    fill: #ffffff;
+    stroke: none;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn .btn-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #1e293b;
+    z-index: 11;
+    transition: color 0.3s ease;
+    user-select: none;
+    position: relative;
+    pointer-events: none;
+    padding-left: 18px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+  html[data-theme="dark"] .uiverse-back-btn,
+  [data-theme="dark"] .uiverse-back-btn {
+    background: #111A24;
+    border-color: #263445;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover,
+  [data-theme="dark"] .uiverse-back-btn:hover {
+    border-color: #00A878;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25);
+  }
+  html[data-theme="dark"] .uiverse-back-btn .green-box,
+  [data-theme="dark"] .uiverse-back-btn .green-box,
+  html[data-theme="dark"] .uiverse-back-btn .back-arrow-box,
+  [data-theme="dark"] .uiverse-back-btn .back-arrow-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  html[data-theme="dark"] .uiverse-back-btn:hover .back-arrow-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .back-arrow-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn .btn-label,
+  [data-theme="dark"] .uiverse-back-btn .btn-label {
+    color: #CBD5E1;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .btn-label,
+  [data-theme="dark"] .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+
+  .clp-title-row, .pl-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .clp-title, .pl-title {
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: 'DM Sans', sans-serif !important;
+  }
+  html[data-theme="dark"] .clp-title,
+  [data-theme="dark"] .clp-title,
+  html[data-theme="dark"] .pl-title,
+  [data-theme="dark"] .pl-title {
+    color: #ffffff !important;
+  }
+
+  .clp-status-pill, .pl-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 9.5px;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .clp-status-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #f59e0b;
+    flex-shrink: 0;
+  }
+  html[data-theme="dark"] .clp-status-pill,
+  [data-theme="dark"] .clp-status-pill,
+  html[data-theme="dark"] .pl-status-pill,
+  [data-theme="dark"] .pl-status-pill {
+    background: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
+  }
+
+  .clp-header-actions, .pl-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* 3D Primary Button */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    position: relative;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.35);
+    box-shadow: -0.06em -0.06em 0.06em -0.03em rgba(5, 5, 5, 0.12), 0.025em 0.025em 0.05em 0 rgba(5, 5, 5, 0.06);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%);
+    filter: blur(0.0125em);
+    opacity: 0.15;
+    mix-blend-mode: multiply;
+  }
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+    box-shadow: 0 0.03em 0.03em -0.01em rgba(5, 5, 5, 0.45), 0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.25), 0.06em 0.12em 0.06em -0.01em rgba(5, 5, 5, 0.12);
+  }
+  .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25);
+  }
+  .primary-btn-3d .button-inner {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 11px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    background-image: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 6px);
+  }
+  .primary-btn-3d:hover .button-inner {
+    clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 6px);
+  }
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+    font-size: 11px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap !important;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
+  }
+  .primary-btn-3d:hover .button-inner span {
+    transform: scale(0.975);
+  }
+  .primary-btn-3d:active .button-inner {
+    transform: scale(0.975);
+  }
+
+  .clp-save-btn-compact .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+  }
+  .clp-save-btn-compact .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    font-weight: 600 !important;
+  }
+
+  /* Blue 3D in Light Mode */
+  html[data-theme="light"] .clp-save-btn-compact,
+  [data-theme="light"] .clp-save-btn-compact,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact {
+    background-color: rgba(37, 99, 235, 0.15) !important;
+    box-shadow: -0.06em -0.06em 0.06em -0.03em rgba(37, 99, 235, 0.18), 0.025em 0.025em 0.04em 0 rgba(15, 23, 42, 0.1) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-outer,
+  [data-theme="light"] .clp-save-btn-compact .button-outer,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-outer {
+    box-shadow: 0 0.025em 0.025em -0.01em rgba(30, 58, 138, 0.28), 0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.18), 0.05em 0.1em 0.06em -0.01em rgba(37, 99, 235, 0.12) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact:hover .button-outer,
+  [data-theme="light"] .clp-save-btn-compact:hover .button-outer,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.6), 0 0 0 0 rgba(30, 58, 138, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner,
+  [data-theme="light"] .clp-save-btn-compact .button-inner,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.4), inset 0 -1px 1px rgba(15, 23, 42, 0.12) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner span,
+  [data-theme="light"] .clp-save-btn-compact .button-inner span,
+  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important;
+    font-weight: 600 !important;
+  }
+
+  /* Form Body & Unified Container */
+  .pl-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+  }
+  .pl-body::-webkit-scrollbar { width: 6px; }
+  .pl-body::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
+
+  .pl-form-container {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    box-shadow: var(--pl-card-shadow);
+  }
+
+  /* Section Header & Number Badge (Matching Company Create Modal: 01, 02, 03) */
+  .card-header,
+  .pl-section-header {
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-header-left,
+  .pl-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-header-left .pl-section-title,
+  .pl-section-header-left .pl-section-title {
+    margin: 0 !important;
+  }
+
+  .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #eff6ff !important;
+    color: #2563eb !important;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(37, 99, 235, 0.25) !important;
+    flex-shrink: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  [data-theme="dark"] .clp-section-number-badge,
+  html[data-theme="dark"] .clp-section-number-badge {
+    background: rgba(0, 168, 120, 0.15) !important;
+    color: #34d399 !important;
+    border: 1px solid rgba(0, 168, 120, 0.3) !important;
+  }
+
+  .pl-section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    margin: 0 !important;
+    font-family: 'DM Sans', sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  .pl-section-divider {
+    border-top: 1px solid var(--pl-card-border);
+    margin: 22px 0;
+  }
+
+  .pl-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 36px;
+    row-gap: 16px;
+  }
+
+  @media (max-width: 768px) {
+    .pl-grid-2 { grid-template-columns: 1fr !important; column-gap: 0 !important; }
+    .pl-body { padding: 14px; }
+    .pl-form-container { padding: 16px 14px; }
+    .clp-header, .pl-header { padding: 0 16px; }
+  }
+
+  .pl-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .pl-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .pl-field-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--pl-field-label);
+  }
+  .pl-field-label .req {
+    color: #ef4444;
+    margin-left: 2px;
+    font-weight: 700;
+  }
+
+  .pl-field-help {
+    font-size: 10.5px;
+    color: var(--pl-checkbox-desc);
+    line-height: 1.35;
+  }
+
+  /* Input & Select Styling */
+  .pl-input, .pl-select, .so-select, .searchable-select-input {
+    height: 32px !important;
+    background: var(--pl-input-bg) !important;
+    border: 1px solid var(--pl-input-border) !important;
+    border-radius: 7px !important;
+    padding: 0 10px !important;
+    color: var(--pl-input-text) !important;
+    font-size: 12px !important;
+    outline: none !important;
+    transition: border-color 0.2s, box-shadow 0.2s !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    font-family: 'Inter', sans-serif !important;
+  }
+  .pl-input:focus, .pl-select:focus, .so-select:focus, .searchable-select-input:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+  }
+
+  /* Driver Address Display Pill */
+  .pl-address-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    height: 32px;
+    border: 1px solid var(--pl-input-border);
+    border-radius: 7px;
+    background: var(--pl-input-bg);
+    box-sizing: border-box;
+  }
+  .pl-address-link {
+    color: var(--pl-text);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pl-address-link:hover {
+    color: #2563eb;
+    text-decoration: underline;
+  }
+  html[data-theme="dark"] .pl-address-link:hover,
+  [data-theme="dark"] .pl-address-link:hover {
+    color: #38bdf8;
+  }
+  .pl-clear-icon {
+    cursor: pointer;
+    color: var(--pl-text-muted);
+    display: flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 4px;
+    transition: color 0.15s;
+    margin-left: 6px;
+    flex-shrink: 0;
+  }
+  .pl-clear-icon:hover {
+    color: #ef4444;
+  }
+
+  /* Table styling */
+  .pl-table-wrapper {
+    overflow: visible;
+    border: 1px solid var(--pl-table-wrapper-border);
+    border-radius: 8px;
+    background: var(--pl-table-wrapper-bg);
+  }
+  @media (max-width: 768px) {
+    .pl-table-wrapper {
+      overflow-x: auto;
+    }
+  }
+  .pl-table-wrapper::-webkit-scrollbar { height: 6px; }
+  .pl-table-wrapper::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
+
+  .pl-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    min-width: 780px;
+  }
+  .pl-table th {
+    background: var(--pl-th-bg);
+    color: var(--pl-th-color);
+    font-weight: 600;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--pl-th-border);
+    border-right: 1px solid var(--pl-th-border);
+    text-align: left;
+    white-space: nowrap;
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .pl-table th:last-child {
+    border-right: none;
+  }
+  .pl-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--pl-td-border);
+    border-right: 1px solid var(--pl-td-border);
+    color: var(--pl-td-color);
+    vertical-align: middle;
+    position: relative;
+    font-size: 12px;
+  }
+  .pl-table td:last-child {
+    border-right: none;
+  }
+  .pl-table tr:last-child td {
+    border-bottom: none;
+  }
+  .pl-table tr:hover td {
+    background: var(--pl-td-hover);
+  }
+  .pl-table-input {
+    height: 28px;
+    background: var(--pl-table-input-bg);
+    border: 1px solid var(--pl-table-input-border);
+    border-radius: 6px;
+    padding: 0 8px;
+    color: var(--pl-table-input-text);
+    font-size: 11.5px;
+    outline: none;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .pl-table-input:focus { border-color: #3b82f6; }
+
+  /* In-table SearchableSelect inputs */
+  .pl-table .so-select,
+  .pl-table .searchable-select-input {
+    height: 28px !important;
+    font-size: 11.5px !important;
+    border-radius: 6px !important;
+    padding: 0 8px !important;
+  }
+
+  .pl-empty-table {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 16px;
+    color: var(--pl-text-muted);
+  }
+
+  .pl-checkbox {
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+    accent-color: #2563eb;
+    border-radius: 4px;
+    margin: 0;
+  }
+  html[data-theme="dark"] .pl-checkbox,
+  [data-theme="dark"] .pl-checkbox {
+    accent-color: #00A878 !important;
+  }
+
+  .pl-btn-secondary, .clp-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 27px;
+    min-height: 27px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--pl-btn-secondary-border);
+    background: var(--pl-btn-secondary-bg);
+    color: var(--pl-btn-secondary-text);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    outline: none;
+    white-space: nowrap;
+    font-family: 'Inter', sans-serif;
+  }
+  .pl-btn-secondary:hover:not(:disabled), .clp-btn-ghost:hover:not(:disabled) {
+    background: var(--pl-btn-secondary-hover-bg);
+    border-color: #94a3b8;
+  }
+
+  .pl-row-action-btn {
+    background: transparent;
+    border: none;
+    color: var(--pl-text-muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .pl-row-action-btn:hover {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.12);
+  }
+`;
+
 const CreateDeliveryTrip = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const amendIdParam = searchParams.get('id') || searchParams.get('amendedId');
+  const isAmend = Boolean(location.state?.isAmend || amendIdParam);
+  const amendedId = location.state?.amendedId || location.state?.sourceData?.id || amendIdParam;
   const sourceData = location.state?.sourceData;
 
   const [formData, setFormData] = useState({
-    series: "",
+    series: sourceData?.series || "",
     company: sourceData?.company || "",
-    driver: "",
-    vehicle: "",
-    driver_address: "",
-    departure_time: "",
-    initial_email_notification_sent: false,
+    driver: sourceData?.driver || "",
+    vehicle: sourceData?.vehicle || "",
+    driver_address: sourceData?.driver_address || "",
+    departure_time: sourceData?.departure_time || "",
+    initial_email_notification_sent: sourceData?.initial_email_notification_sent || false,
     status: "Draft",
   });
 
-  const [stops, setStops] = useState(
-    sourceData?.isFromDeliveryNote && sourceData?.deliveryNoteId ? [
-      {
-        id: 1,
-        customer: sourceData.customer || "",
-        address_name: sourceData.customer_address || sourceData.shipping_address_name || "",
-        locked: false,
-        delivery_note: sourceData.deliveryNoteId,
-        estimated_arrival: ""
-      }
-    ] : [
+  const [stops, setStops] = useState(() => {
+    if (sourceData?.stops && Array.isArray(sourceData.stops) && sourceData.stops.length > 0) {
+      return sourceData.stops.map((s, idx) => ({
+        id: s.id || idx + 1,
+        customer: s.customer || "",
+        address_name: s.address_name || "",
+        locked: Boolean(s.locked),
+        delivery_note: s.delivery_note || "",
+        estimated_arrival: s.estimated_arrival || ""
+      }));
+    }
+    if (sourceData?.isFromDeliveryNote && sourceData?.deliveryNoteId) {
+      return [
+        {
+          id: 1,
+          customer: sourceData.customer || "",
+          address_name: sourceData.customer_address || sourceData.shipping_address_name || "",
+          locked: false,
+          delivery_note: sourceData.deliveryNoteId,
+          estimated_arrival: ""
+        }
+      ];
+    }
+    return [
       { id: 1, customer: "", address_name: "", locked: false, delivery_note: "", estimated_arrival: "" }
-    ]
-  );
+    ];
+  });
 
   const [seriesOptions, setSeriesOptions] = useState([]);
   const [addresses, setAddresses] = useState([]);
@@ -45,6 +819,7 @@ const CreateDeliveryTrip = () => {
   const [companies, setCompanies] = useState([]);
   const [drivers, setDrivers] = useState([]);
   const [vehicles, setVehicles] = useState([]);
+  const [loading, setLoading] = useState(false);
 
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [addressModalTarget, setAddressModalTarget] = useState(null);
@@ -97,8 +872,6 @@ const CreateDeliveryTrip = () => {
         });
       }
 
-      // VISHNU
-
       // Fetch Drivers
       const driverRes = await fetch(`${API_BASE_URL}/drivers`, { headers });
       if (driverRes.ok) {
@@ -111,6 +884,38 @@ const CreateDeliveryTrip = () => {
       if (vehicleRes.ok) {
         const vehicleData = await vehicleRes.json();
         setVehicles(vehicleData.data || vehicleData);
+      }
+
+      // If amending and sourceData wasn't passed via state, fetch from server
+      if (isAmend && amendedId && !sourceData) {
+        try {
+          const tripRes = await fetch(`${API_BASE_URL}/delivery-trips/${amendedId}`, { headers });
+          if (tripRes.ok) {
+            const tripData = await tripRes.json();
+            setFormData({
+              series: tripData.series || "",
+              company: tripData.company || "",
+              driver: tripData.driver || "",
+              vehicle: tripData.vehicle || "",
+              driver_address: tripData.driver_address || "",
+              departure_time: tripData.departure_time || "",
+              initial_email_notification_sent: tripData.initial_email_notification_sent || false,
+              status: "Draft",
+            });
+            if (tripData.stops && tripData.stops.length > 0) {
+              setStops(tripData.stops.map((s, idx) => ({
+                id: s.id || idx + 1,
+                customer: s.customer || "",
+                address_name: s.address_name || "",
+                locked: Boolean(s.locked),
+                delivery_note: s.delivery_note || "",
+                estimated_arrival: s.estimated_arrival || ""
+              })));
+            }
+          }
+        } catch (err) {
+          console.error("Error fetching amended trip details:", err);
+        }
       }
     } catch (err) {
       console.error("Error fetching data", err);
@@ -137,13 +942,7 @@ const CreateDeliveryTrip = () => {
       sessionStorage.removeItem("deliveryTripDraftStops");
     }
 
-    fetchData().then(() => {
-      // Check if we are awaiting a new entity
-      const awaiting = sessionStorage.getItem("awaitingNewEntity");
-      if (awaiting) {
-        // Will be handled in a separate useEffect watching the lists
-      }
-    });
+    fetchData();
   }, []);
 
   useEffect(() => {
@@ -218,7 +1017,7 @@ const CreateDeliveryTrip = () => {
     }
     setPreModalAddresses(null);
     setAddressModalTarget(null);
-    fetchData(); // refresh other lists if needed
+    fetchData();
   };
 
   const handleOpenCustomerModal = (target) => {
@@ -241,7 +1040,6 @@ const CreateDeliveryTrip = () => {
           const newItem = newCustomers.find(c => !preModalCustomers.includes(c.customer_name || c.name || c.id));
           if (newItem) {
             const val = newItem.customer_name || newItem.name || newItem.id;
-            // Customers are only in the stops table
             setStops(prev => prev.map(s => s.id === customerModalTarget ? { ...s, customer: val } : s));
           }
         }
@@ -251,7 +1049,7 @@ const CreateDeliveryTrip = () => {
     }
     setPreModalCustomers(null);
     setCustomerModalTarget(null);
-    fetchData(); // refresh other lists if needed
+    fetchData();
   };
 
   const handleChange = (e) => {
@@ -262,15 +1060,64 @@ const CreateDeliveryTrip = () => {
     }));
   };
 
-
-
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
+
+    const missing = [];
+
+    if (!formData.company || !formData.company.toString().trim()) {
+      missing.push("Company");
+    }
+
+    if (!formData.vehicle || !formData.vehicle.toString().trim()) {
+      missing.push("Vehicle");
+    }
+
+    if (missing.length > 0) {
+      if (missing.length === 1) {
+        alert(`${missing[0]} is required. Please select a ${missing[0].toLowerCase()}.`);
+      } else {
+        alert(`Please fill all required fields:\n• ${missing.join("\n• ")}`);
+      }
+      return;
+    }
+
+    // Check stops if any stop has data but missing customer
+    if (stops && stops.length > 0) {
+      for (let i = 0; i < stops.length; i++) {
+        const stop = stops[i];
+        const hasSomeData = (stop.customer && stop.customer.trim()) || 
+                            (stop.address_name && stop.address_name.trim()) || 
+                            (stop.delivery_note && stop.delivery_note.trim()) || 
+                            (stop.estimated_arrival && stop.estimated_arrival.trim());
+        if (hasSomeData && (!stop.customer || !stop.customer.trim())) {
+          alert(`Row #${i + 1} in Delivery Stops: Customer is required.`);
+          return;
+        }
+      }
+    }
+
+    // Filter out completely blank stop rows
+    const cleanedStops = stops.filter(s => 
+      (s.customer && s.customer.trim()) || 
+      (s.address_name && s.address_name.trim()) || 
+      (s.delivery_note && s.delivery_note.trim()) || 
+      (s.estimated_arrival && s.estimated_arrival.trim())
+    );
+
     try {
-      const payload = { ...formData, stops };
+      setLoading(true);
+      const payload = { ...formData, stops: cleanedStops };
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-      const response = await fetch(`${API_BASE_URL}/delivery-trips/`, {
-        method: "POST",
+
+      const isUpdating = Boolean(isAmend && amendedId);
+      const url = isUpdating
+        ? `${API_BASE_URL}/delivery-trips/${amendedId}`
+        : `${API_BASE_URL}/delivery-trips/`;
+      const method = isUpdating ? "PUT" : "POST";
+
+      const response = await fetch(url, {
+        method: method,
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`
@@ -280,111 +1127,90 @@ const CreateDeliveryTrip = () => {
 
       if (response.ok) {
         const data = await response.json();
-        console.log("Delivery Trip saved successfully");
-        navigate(`/delivery-trips/${data.id}`);
+        navigate(`/delivery-trips/${data?.id || amendedId}`);
       } else {
-        console.error("Failed to save Delivery Trip");
-        alert("Failed to save Delivery Trip");
+        const errorData = await response.json().catch(() => null);
+        alert(errorData?.detail || "Failed to save Delivery Trip");
       }
     } catch (error) {
       console.error("Error saving delivery trip:", error);
       alert("Error saving delivery trip");
+    } finally {
+      setLoading(false);
     }
   };
 
-  const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    .so-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; }
-    
-    .so-topbar { height: 58px; padding: 0 24px; border-bottom: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 20; }
-    .so-topbar-left { display: flex; align-items: center; gap: 12px; }
-    .so-topbar-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #0e8a66, #0a6b50); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; }
-    .so-topbar-title { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; color: #1c1b2e; }
-    .so-topbar-sub { font-size: 12px; color: #9b98b8; font-weight: 400; margin-left: 6px; }
-    .so-topbar-right { display: flex; align-items: center; gap: 10px; }
-    
-    .so-btn { height: 36px; padding: 0 18px; border-radius: 7px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.18s; border: none; display: flex; align-items: center; gap: 7px; outline: none; }
-    .so-btn-secondary { background: #ffffff; border: 1px solid #cbd5e1; color: #475569; }
-    .so-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
-    .so-btn-primary { background: #099268; color: #ffffff; border: 1px solid transparent; }
-    .so-btn-primary:hover { background: #087f5b; }
-    
-    .so-body { flex: 1; display: flex; overflow: hidden; }
-    .so-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
-    .so-main::-webkit-scrollbar { width: 6px; }
-    .so-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-    
-    .so-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
-    .so-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
-    .so-section-badge { background: #099268; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .so-card-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
-    
-    .so-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
-    .so-fg { display: flex; flex-direction: column; gap: 6px; }
-    .so-label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
-    .so-input, .so-select { height: 38px; padding: 0 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
-    .so-input:focus, .so-select:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
-    .so-input[type="date"], .so-input[type="datetime-local"], .so-ti[type="datetime-local"] { position: relative; cursor: pointer; }
-    .so-input[type="date"]::-webkit-calendar-picker-indicator, .so-input[type="datetime-local"]::-webkit-calendar-picker-indicator, .so-ti[type="datetime-local"]::-webkit-calendar-picker-indicator { opacity: 0; position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer; }
-    .so-input.ro { background: #f8fafc; cursor: not-allowed; color: #64748b; }
-    
-    .so-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; }
-    .so-table { min-width: 820px; width: 100%; border-collapse: collapse; }
-    .so-table th { background: #f8fafc; padding: 10px 13px; font-size: 11.5px; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; white-space: nowrap; text-align: left; }
-    .so-table td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-    .so-table tr:last-child td { border-bottom: none; }
-    .so-ti { width: 100%; min-width: 80px; height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-family: 'DM Sans', sans-serif; background: transparent; outline: none; color: #1e293b; transition: border-color 0.15s; }
-    .so-ti:hover, .so-ti:focus { border-color: #cbd5e1; background: #ffffff; }
-    .del-btn { cursor: pointer; color: #cbd5e1; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: color 0.15s; background: none; border: none; padding: 4px; border-radius: 4px; }
-    .del-btn:hover { color: #ef4444; background: #fef2f2; }
-    .so-btn-ghost { background: #ffffff; border: 1px solid #e2e8f0; color: #475569; padding: 5px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; display: inline-flex; align-items: center; gap: 6px; }
-    .so-btn-ghost:hover { background: #f8fafc; border-color: #94a3b8; }
-  `;
-
   return (
     <>
-      <style>{css}</style>
-      <div className="so-shell">
-        {/* TOP BAR */}
-        <div className="so-topbar">
-          <div className="so-topbar-left">
-            <button className="so-btn-secondary" style={{ padding: '0 10px', height: '32px' }} onClick={() => navigate('/delivery-trips')}>
-              <ArrowLeft size={16} />
-            </button>
-            <div className="so-topbar-icon" style={{ marginLeft: '12px' }}>
-              ??
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+      <div className="pl-form-shell">
+        {/* Header - Matching CreatePickList */}
+        <div className="clp-header pl-header">
+          <div className="clp-header-left pl-header-left">
+            <div className="clp-title-row pl-title-row">
+              <button
+                type="button"
+                className="uiverse-back-btn"
+                onClick={() => (isAmend && amendedId ? navigate(`/delivery-trips/${amendedId}`) : navigate('/delivery-trips'))}
+              >
+                <div className="green-box">
+                  <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                  </svg>
+                </div>
+                <span className="btn-label">Go Back</span>
+              </button>
+
+              <h1 className="clp-title pl-title">
+                {isAmend ? (formData.series || `Delivery Trip ${amendedId}`) : `Create ${getDoctypeAlias('Delivery Trip')}`}
+              </h1>
+              <div className="clp-status-pill pl-status-pill">
+                <div className="clp-status-dot" style={isAmend ? { background: '#64748b' } : {}} />
+                {isAmend ? "Draft" : "Not Saved"}
+              </div>
             </div>
-            <span className="so-topbar-title">
-              Create Delivery Trip
-              <span className="so-topbar-sub">— Fill all required fields</span>
-            </span>
           </div>
 
-          <div className="so-topbar-right">
-            <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-              Save
+          <div className="clp-header-actions pl-header-actions">
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSubmit}
+              disabled={loading}
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    {loading ? "Saving..." : "Save"}
+                  </span>
+                </div>
+              </div>
             </button>
           </div>
         </div>
 
-        {/* MAIN CONTENT */}
-        <div className="so-body">
-          <main className="so-main">
+        {/* Form Body & Unified Container */}
+        <div className="pl-body">
+          <div className="pl-form-container">
             <form onSubmit={handleSubmit} style={{ width: '100%' }}>
 
-              {/* 1. Details */}
-              <div className="so-card">
-                <div className="so-card-header">
-                  <div className="so-section-badge">1</div>
-                  <span className="so-card-title"> {getDoctypeAlias('General')} Details </span>
+              {/* SECTION 1: GENERAL DETAILS */}
+              <div className="card-header">
+                <div className="card-header-left">
+                  <div className="clp-section-number-badge">01</div>
+                  <h3 className="pl-section-title">
+                    {getDoctypeAlias('General')} Details
+                  </h3>
                 </div>
-                <div className="so-two-col">
-                  <div className="so-fg">
-                    <label className="so-label">Series</label>
+              </div>
+
+              <div className="pl-grid-2">
+                <div className="pl-col">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Series</label>
                     <SearchableSelect
                       value={formData.series}
                       onChange={(val) => handleChange({ target: { name: "series", value: val } })}
@@ -394,8 +1220,13 @@ const CreateDeliveryTrip = () => {
                       createNewText="+ Create a new Series"
                     />
                   </div>
-                  <div className="so-fg">
-                    <label className="so-label">Company <span className="so-star">*</span></label>
+                </div>
+
+                <div className="pl-col">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">
+                      Company <span className="req">*</span>
+                    </label>
                     <SearchableSelect
                       value={formData.company}
                       onChange={(val) => handleChange({ target: { name: "company", value: val } })}
@@ -405,19 +1236,25 @@ const CreateDeliveryTrip = () => {
                       createNewText="+ Create a new Company"
                     />
                   </div>
-
                 </div>
               </div>
 
-              {/* 2. Delivery Details */}
-              <div className="so-card">
-                <div className="so-card-header">
-                  <div className="so-section-badge">2</div>
-                  <span className="so-card-title"> {getDoctypeAlias('Delivery')} Details </span>
+              <div className="pl-section-divider" />
+
+              {/* SECTION 2: DELIVERY DETAILS */}
+              <div className="card-header">
+                <div className="card-header-left">
+                  <div className="clp-section-number-badge">02</div>
+                  <h3 className="pl-section-title">
+                    {getDoctypeAlias('Delivery')} Details
+                  </h3>
                 </div>
-                <div className="so-two-col">
-                  <div className="so-fg">
-                    <label className="so-label">Driver</label>
+              </div>
+
+              <div className="pl-grid-2">
+                <div className="pl-col">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Driver</label>
                     <SearchableSelect
                       value={formData.driver}
                       onChange={(val) => {
@@ -433,23 +1270,13 @@ const CreateDeliveryTrip = () => {
                       createNewText="+ Create a new Driver"
                     />
                   </div>
-                  <div className="so-fg">
-                    <label className="so-label">Vehicle <span className="so-star">*</span></label>
-                    <SearchableSelect
-                      value={formData.vehicle}
-                      onChange={(val) => handleChange({ target: { name: "vehicle", value: val } })}
-                      options={Array.isArray(vehicles) ? vehicles.map(v => ({ value: v.license_plate || v.name || v.id, label: v.license_plate || v.name })) : []}
-                      placeholder="Select Vehicle..."
-                      onCreateNew={() => handleNavigateForCreation("/vehicles/new", "vehicle", vehicles)}
-                      createNewText="+ Create a new Vehicle"
-                    />
-                  </div>
-                  <div className="so-fg">
-                    <label className="so-label">Driver Address</label>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Driver Address</label>
                     {formData.driver_address ? (
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', border: '1px solid #e2e8f0', borderRadius: '6px', background: '#fff' }}>
+                      <div className="pl-address-pill">
                         <span
-                          style={{ color: '#334155', cursor: 'pointer', fontWeight: '400', fontSize: '13px' }}
+                          className="pl-address-link"
                           onClick={() => {
                             const obj = Array.isArray(addresses) ? addresses.find(a => (a.address_title || a.name || a.id) === formData.driver_address) : null;
                             if (obj) {
@@ -462,11 +1289,14 @@ const CreateDeliveryTrip = () => {
                           {formData.driver_address}
                         </span>
                         <div
-                          style={{ cursor: 'pointer', color: '#94a3b8', display: 'flex', alignItems: 'center' }}
+                          className="pl-clear-icon"
                           onClick={() => handleChange({ target: { name: "driver_address", value: "" } })}
                           title="Change Address"
                         >
-                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                          </svg>
                         </div>
                       </div>
                     ) : (
@@ -480,15 +1310,54 @@ const CreateDeliveryTrip = () => {
                       />
                     )}
                   </div>
-                  <div className="so-fg">
-                    <label className="so-label">Departure Time</label>
-                    <input className="so-input" type="datetime-local" name="departure_time" value={formData.departure_time} onChange={handleChange} />
-                    <span style={{ fontSize: '11px', color: '#94a3b8' }}>Time zone: Asia/Kolkata</span>
+                </div>
+
+                <div className="pl-col">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">
+                      Vehicle <span className="req">*</span>
+                    </label>
+                    <SearchableSelect
+                      value={formData.vehicle}
+                      onChange={(val) => handleChange({ target: { name: "vehicle", value: val } })}
+                      options={Array.isArray(vehicles) ? vehicles.map(v => ({ value: v.license_plate || v.name || v.id, label: v.license_plate || v.name })) : []}
+                      placeholder="Select Vehicle..."
+                      onCreateNew={() => handleNavigateForCreation("/vehicles/new", "vehicle", vehicles)}
+                      createNewText="+ Create a new Vehicle"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Departure Time</label>
+                    <input
+                      className="pl-input"
+                      type="datetime-local"
+                      name="departure_time"
+                      value={formData.departure_time}
+                      onChange={handleChange}
+                    />
+                    <span className="pl-field-help" style={{ marginLeft: 0, marginTop: '2px' }}>
+                      Time zone: Asia/Kolkata
+                    </span>
                   </div>
                 </div>
               </div>
 
-              {/* 3. Delivery Stops */}
+              <div className="pl-section-divider" />
+
+              {/* SECTION 3: DELIVERY STOPS */}
+              <div className="card-header">
+                <div className="card-header-left">
+                  <div className="clp-section-number-badge">03</div>
+                  <h3 className="pl-section-title">
+                    Delivery Stops
+                  </h3>
+                </div>
+                <span style={{ fontSize: '11px', color: 'var(--pl-text-muted, #64748b)', fontWeight: 500 }}>
+                  {stops.length} {stops.length === 1 ? 'stop' : 'stops'} configured
+                </span>
+              </div>
+
               <DeliveryTripStopsTable
                 stops={stops}
                 setStops={setStops}
@@ -499,7 +1368,7 @@ const CreateDeliveryTrip = () => {
               />
 
             </form>
-          </main>
+          </div>
         </div>
       </div>
 
@@ -510,15 +1379,14 @@ const CreateDeliveryTrip = () => {
         />
       )}
 
-      <CustomerModal
-        isOpen={showCustomerModal}
-        onClose={handleCloseCustomerModal}
-      />
+      {showCustomerModal && (
+        <CustomerModal
+          isOpen={showCustomerModal}
+          onClose={handleCloseCustomerModal}
+        />
+      )}
     </>
   );
 };
 
 export default CreateDeliveryTrip;
-
-
-

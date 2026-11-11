@@ -1277,7 +1277,7 @@ STANDARD_LEAD_SECTIONS = [
         "label": "Main Information",
         "columns": 2,
         "fields": [
-            {"fieldname": "series", "label": "Series", "fieldtype": "Data", "required": True, "read_only": False, "is_custom": False},
+            {"fieldname": "series", "label": "Series", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "salutation", "label": "Salutation", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "first_name", "label": "First Name", "fieldtype": "Data", "required": True, "read_only": False, "is_custom": False},
             {"fieldname": "middle_name", "label": "Middle Name", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
@@ -1299,7 +1299,7 @@ STANDARD_LEAD_SECTIONS = [
         "label": "Organization",
         "columns": 2,
         "fields": [
-            {"fieldname": "organization_name", "label": "Organization Name", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
+            {"fieldname": "organization_name", "label": "Organization Name", "fieldtype": "Data", "required": True, "read_only": False, "is_custom": False},
             {"fieldname": "annual_revenue", "label": "Annual Revenue", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "territory", "label": "Territory", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "no_of_employees", "label": "No of Employees", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False},
@@ -1329,7 +1329,7 @@ STANDARD_LEAD_SECTIONS = [
         "columns": 2,
         "fields": [
             {"fieldname": "email", "label": "Email", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
-            {"fieldname": "mobile_no", "label": "Mobile No", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
+            {"fieldname": "mobile_no", "label": "Mobile No", "fieldtype": "Data", "required": True, "read_only": False, "is_custom": False},
             {"fieldname": "primary_contact_number", "label": "Primary Contact Number", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "phone", "label": "Phone", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "website", "label": "Website", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
@@ -3616,8 +3616,8 @@ def is_matching_section_backend(sec: dict, target: str) -> bool:
     if norm_target in ("additional", "additionalinfo", "moreinfo", "moreinformation") and ("additional" in sec_key or "additional" in sec_label or "moreinfo" in sec_key or "moreinfo" in sec_label):
         return True
 
-    # If section is "Address & Contact", it matches address or contact targets
-    if "addresscontact" in (sec_key, sec_label) and norm_target in ("address", "contact", "addresscontact", "sec2"):
+    # If section is "Address & Contact", match address targets (never collapse a separate pure Contact section into it)
+    if "addresscontact" in (sec_key, sec_label) and norm_target in ("address", "addresscontact", "addressandcontact", "addressandcontacts", "sec2"):
         return True
 
     # Supplier specific 6 sections

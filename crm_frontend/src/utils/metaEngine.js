@@ -15,12 +15,15 @@ export const isMatchingSection = (sec, targetName) => {
     if (!tNorm) return false;
     if (sKeyNorm === tNorm || sLabelNorm === tNorm) return true;
 
-    // Pure Address and pure Contact are two strictly separate sections and must never cross-match
+    // Pure Address and pure Contact are two strictly separate sections and must never cross-match.
+    // Also prevent combined "Address & Contacts" from matching a standalone "Contact" / "Contact Information" section.
     const isTargetPureAddr = tNorm === "address" || (tNorm.startsWith("address") && !tNorm.includes("contact"));
     const isTargetPureContact = tNorm === "contact" || (tNorm.startsWith("contact") && !tNorm.includes("address"));
     const isSecPureAddr = (sKeyNorm === "address" || sLabelNorm === "address") && !sKeyNorm.includes("contact") && !sLabelNorm.includes("contact");
-    const isSecPureContact = (sKeyNorm === "contact" || sLabelNorm === "contact") && !sKeyNorm.includes("address") && !sLabelNorm.includes("address");
-    if ((isTargetPureAddr && isSecPureContact) || (isTargetPureContact && isSecPureAddr)) {
+    const isSecPureContact = (sKeyNorm === "contact" || sLabelNorm === "contact" || sKeyNorm.startsWith("contact")) && !sKeyNorm.includes("address") && !sLabelNorm.includes("address");
+    const isSecCombinedAddrContact = (sKeyNorm.includes("address") && sKeyNorm.includes("contact")) || (sLabelNorm.includes("address") && sLabelNorm.includes("contact"));
+    const isTargetCombinedAddrContact = tNorm.includes("address") && tNorm.includes("contact");
+    if ((isTargetPureAddr && isSecPureContact) || (isTargetPureContact && (isSecPureAddr || isSecCombinedAddrContact)) || (isTargetCombinedAddrContact && isSecPureContact)) {
         return false;
     }
 

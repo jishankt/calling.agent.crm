@@ -609,7 +609,7 @@ def get_territory(territory_id: int, db: Session = Depends(get_db), current_user
     if not t:
         raise HTTPException(status_code=404, detail="Territory not found")
     targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).all()
-    return {**t.__dict__, "targets": targets}
+    return {**t.__dict__, "custom_fields": t.custom_fields or {}, "targets": targets}
 
 
 
@@ -715,7 +715,9 @@ def update_territory(
     if data.is_group is not None: t.is_group = data.is_group
     if data.territory_manager is not None: t.territory_manager = data.territory_manager
     if data.country is not None: t.country = data.country
-    if data.custom_fields is not None: t.custom_fields = data.custom_fields
+    if data.custom_fields is not None:
+        t.custom_fields = data.custom_fields
+        flag_modified(t, "custom_fields")
     
     # Replace targets if provided
     if data.targets is not None:
@@ -726,7 +728,7 @@ def update_territory(
     db.commit()
     db.refresh(t)
     targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).all()
-    return {**t.__dict__, "targets": targets}
+    return {**t.__dict__, "custom_fields": t.custom_fields or {}, "targets": targets}
 
 
 

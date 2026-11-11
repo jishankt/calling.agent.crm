@@ -552,6 +552,7 @@ def setup_tenant_database(db: Session, schema_name: str):
                 is_group BOOLEAN DEFAULT FALSE,
                 territory_manager VARCHAR(100),
                 country VARCHAR(100) NOT NULL,
+                custom_fields JSON DEFAULT '{{}}',
                 created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP WITH TIME ZONE
             );

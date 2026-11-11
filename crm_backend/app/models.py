@@ -418,6 +418,7 @@ class Territory(Base):
     is_group = Column(Boolean, default=False)
     territory_manager = Column(String(100), nullable=True)  # for reference only
     country = Column(String(100), nullable=False)
+    custom_fields = Column(JSON, default=dict, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
