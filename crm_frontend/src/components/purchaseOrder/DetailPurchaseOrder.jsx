@@ -1,5 +1,5 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   ChevronDown,
@@ -12,8 +12,17 @@ import {
   ShoppingBag,
   Clock,
   Layers,
-  Boxes
+  Boxes,
+  Barcode,
+  MoreVertical
 } from "lucide-react";
+import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
+import CustomizeFormModal from "../CustomizeFormModal";
+import CustomFormField from "../common/CustomFormField";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { toSnake } from "../../utils/metaEngine";
 import SearchableSelect from "../common/SearchableSelect";
 import ItemTable from "../item/ItemTable";
 import PurchaseTaxTable, { fetchAndApplyTaxTemplate } from "./PurchaseTaxTable";
@@ -2537,10 +2546,133 @@ const DetailPurchaseOrder = () => {
       status: "Draft",
       exchange_rate: 1,
       base_currency: "",
-      base_amount: 0
+      base_amount: 0,
+      custom_fields: {}
     };
     return saved ? JSON.parse(saved) : defaultForm;
   });
+
+  const purchaseOrderCustom = useDocTypeCustomization("Purchase Order", {
+    entityType: "Purchase Order",
+    entityId: id,
+    form,
+    setForm,
+    custom_fields: form?.custom_fields,
+    onCustomFieldsChange: (nextCustom) => {
+      setForm((prev) => ({
+        ...prev,
+        custom_fields: typeof nextCustom === "function" ? nextCustom(prev.custom_fields || {}) : nextCustom,
+      }));
+    },
+  });
+  const { validateForm: validatePOForm } = purchaseOrderCustom || {};
+
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState([]);
+  const [actionMenuOpen, setActionMenuOpen] = useState(false);
+  const actionMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleMenuClickOutside = (e) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target)) {
+        setActionMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleMenuClickOutside);
+    return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+  }, []);
+
+  const handleOpenCustomize = () => {
+    setActionMenuOpen(false);
+    const formEl = document.getElementById("purchase-order-form") || document.querySelector(".pl-form-container");
+    if (formEl) {
+      const discovered = discoverFormLayoutFromDOM(formEl);
+      setDiscoveredSections(discovered);
+    }
+    setShowCustomizeModal(true);
+  };
+
+  const renderCustomFieldsForSection = (secKeyOrLabel) => {
+    let fields = [];
+    if (purchaseOrderCustom && typeof purchaseOrderCustom.getSectionCustomFields === "function") {
+      fields = purchaseOrderCustom.getSectionCustomFields(secKeyOrLabel);
+    }
+    if ((!fields || fields.length === 0) && purchaseOrderCustom?.customFields && purchaseOrderCustom.customFields.length > 0) {
+      const targetNorm = String(secKeyOrLabel || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      fields = purchaseOrderCustom.customFields.filter((f) => {
+        const fSecNorm = String(f.section || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        return fSecNorm === targetNorm || fSecNorm.includes(targetNorm) || targetNorm.includes(fSecNorm) ||
+          (targetNorm.includes("general") && (fSecNorm === "" || fSecNorm === "default"));
+      });
+    }
+    if (!fields || fields.length === 0) return null;
+    return fields.map((f) => {
+      const fn = f.fieldname;
+      if (purchaseOrderCustom?.isFieldHidden?.(fn)) return null;
+      return (
+        <CustomFormField
+          key={fn}
+          fieldname={fn}
+          section={secKeyOrLabel}
+          customization={purchaseOrderCustom}
+          label={f.label}
+          required={f.reqd || f.required}
+          readOnly={f.read_only}
+          className="pl-field-group"
+          showLabel={false}
+        >
+          <DynamicCustomField
+            field={f}
+            value={form.custom_fields?.[fn] || ""}
+            onChange={(val) => {
+              setForm((prev) => ({
+                ...prev,
+                custom_fields: { ...(prev.custom_fields || {}), [fn]: val },
+              }));
+            }}
+            labelClassName="pl-field-label"
+            inputClassName="pl-input"
+          />
+        </CustomFormField>
+      );
+    });
+  };
+
+  const getCustomSections = () => {
+    if (!purchaseOrderCustom?.sections || purchaseOrderCustom.sections.length === 0) return [];
+    const STANDARD_KEYS = new Set([
+      "general_details", "accounting_dimensions", "currency_pricelist",
+      "items_section", "taxes_charges", "totals",
+      "address", "terms", "more_info",
+    ]);
+    return purchaseOrderCustom.sections.filter((s) => {
+      const k = toSnake(s.key || s.id || s.label || "");
+      return !STANDARD_KEYS.has(k);
+    });
+  };
+
+  const renderCustomSection = (sec) => {
+    if (!sec || sec.hidden || purchaseOrderCustom?.isSectionHidden?.(sec.key)) return null;
+    const fields = renderCustomFieldsForSection(sec.key);
+    if (!fields) return null;
+    return (
+      <div
+        key={sec.key}
+        data-section={sec.key}
+        data-section-key={sec.key}
+        data-section-label={sec.label || "Custom Section"}
+        data-custom-section="true"
+      >
+        <div className="pl-section-divider" />
+        <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: "contents" }}></div>
+        <div className="pl-section-title">
+          <div className="clp-section-number-badge">★</div>
+          <span>{sec.label || "Custom Section"}</span>
+        </div>
+        <div className="pl-grid-2">{fields}</div>
+      </div>
+    );
+  };
 
   const [items, setItems] = useState(() => {
     let savedItems = null;
@@ -2947,7 +3079,8 @@ const DetailPurchaseOrder = () => {
             status: data.status || "Draft",
             exchange_rate: data.exchange_rate || 1,
             base_currency: data.base_currency || "",
-            base_amount: data.base_amount || 0
+            base_amount: data.base_amount || 0,
+            custom_fields: data.custom_fields || {}
           });
           if (data.items && data.items.length > 0) {
             setItems(data.items.map(item => ({ ...item, id: item.id || Date.now() + Math.random() })));
@@ -3031,6 +3164,26 @@ const DetailPurchaseOrder = () => {
     }
   };
 
+  const [isScanningBarcode, setIsScanningBarcode] = useState(false);
+  const handleBarcodeScan = async (e) => {
+    if (e && e.key && e.key !== "Enter") return;
+    if (e && e.preventDefault) e.preventDefault();
+    const code = form.scan_barcode;
+    if (!code || !code.trim() || isScanningBarcode || isReadOnlyDoc) return;
+    setIsScanningBarcode(true);
+    await scanBarcodeAndAddItem({
+      barcode: code,
+      items,
+      setItems,
+      priceType: "purchase",
+      defaultWarehouse: form.set_target_warehouse || "",
+      onSuccess: () => {
+        setForm((prev) => ({ ...prev, scan_barcode: "" }));
+      },
+    });
+    setIsScanningBarcode(false);
+  };
+
   const handleSave = async (newStatus = null) => {
     const statusBeingSaved = (typeof newStatus === "string" && newStatus) ? newStatus : (form?.status || "");
     if (statusBeingSaved === "Submitted") {
@@ -3040,6 +3193,13 @@ const DetailPurchaseOrder = () => {
     if (statusBeingSaved === "Cancelled") {
       const confirmCancel = window.confirm("Are you sure want to cancel this Purchase Order?");
       if (!confirmCancel) return;
+    }
+    if (validatePOForm) {
+      const valRes = validatePOForm(form);
+      if (!valRes.valid) {
+        alert(valRes.message || `Please fill in required fields: ${valRes.errors.join(", ")}`);
+        return;
+      }
     }
     const missingFields = [];
     if (!form.series) missingFields.push("Series");
@@ -3091,7 +3251,8 @@ const DetailPurchaseOrder = () => {
           invoice_portion: Number(ps.invoice_portion) || 0,
           payment_amount: Number(ps.payment_amount) || 0
         })),
-        addresses: addresses
+        addresses: addresses,
+        custom_fields: { ...(form.custom_fields || {}) }
       };
 
       const res = await fetch(`${API_BASE_URL}/purchase-orders/${id}`, {
@@ -3317,6 +3478,74 @@ const DetailPurchaseOrder = () => {
                 Amend
               </button>
             )}
+
+            <div style={{ position: "relative" }} ref={actionMenuRef}>
+              <button
+                type="button"
+                className="pl-btn-secondary"
+                style={{ padding: "0 8px", height: "32px", display: "flex", alignItems: "center", justifyContent: "center" }}
+                onClick={() => setActionMenuOpen((prev) => !prev)}
+                title="More Actions"
+              >
+                <MoreVertical size={16} />
+              </button>
+              {actionMenuOpen && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "calc(100% + 4px)",
+                    right: 0,
+                    background: "var(--pl-card-bg, #ffffff)",
+                    border: "1px solid var(--pl-card-border, #e2e8f0)",
+                    borderRadius: "8px",
+                    boxShadow: "0 10px 25px rgba(0,0,0,0.12)",
+                    zIndex: 1000,
+                    minWidth: "160px",
+                    padding: "4px 0",
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={handleOpenCustomize}
+                    style={{
+                      width: "100%",
+                      padding: "8px 14px",
+                      background: "none",
+                      border: "none",
+                      textAlign: "left",
+                      fontSize: "13px",
+                      color: "var(--pl-text, #1e293b)",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                    }}
+                  >
+                    <Settings size={14} color="#64748b" />
+                    Customize Form
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setActionMenuOpen(false); window.print(); }}
+                    style={{
+                      width: "100%",
+                      padding: "8px 14px",
+                      background: "none",
+                      border: "none",
+                      textAlign: "left",
+                      fontSize: "13px",
+                      color: "var(--pl-text, #1e293b)",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                    }}
+                  >
+                    Print
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -3343,22 +3572,26 @@ const DetailPurchaseOrder = () => {
           {/* 2-Column Workspace Layout (Main Form + Live Summary Sidebar) matching BOM Detail */}
           <div className="pl-layout">
             <div className="pl-main-column">
-              {activeTab !== "Connections" ? (
-                <div className="pl-form-container">
+              <div className="pl-form-container" id="purchase-order-form" style={{ display: activeTab !== "Connections" ? "block" : "none" }}>
                   <fieldset disabled={isReadOnlyDoc} style={{ border: 'none', padding: 0, margin: 0 }}>
                     {/* TAB 1: DETAILS */}
-                    {activeTab === "Details" && (
-                      <>
+                    <div style={{ display: activeTab === "Details" ? "block" : "none" }}>{!purchaseOrderCustom?.isSectionHidden?.("general_details") && (
+                            <div data-section="general_details" data-section-key="general_details" data-section-label={`${getDoctypeAlias('General')} Details`}>
+                                <div id="slot-section-general_details" className="section-dynamic-slot" style={{ display: "contents" }}></div>
+
                         {/* 1. General Details */}
                         <div>
                           <div className="pl-section-title">
                             <div className="clp-section-number-badge">01</div>
-                            <span>{getDoctypeAlias('General')} Details</span>
+                            <span>{purchaseOrderCustom?.getSectionLabel?.("general_details", `${getDoctypeAlias('General')} Details`) || `${getDoctypeAlias('General')} Details`}</span>
                           </div>
                           <div className="pl-grid-2">
                             <div className="pl-col">
-                              <div className="pl-field-group">
-                                <label className="pl-field-label">Series <span className="req">*</span></label>
+                              <CustomFormField fieldname="series" section="general_details" customization={purchaseOrderCustom} label={"Series"} required={true} showLabel={false} className="pl-field-group">
+                                <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("series", "Series") || "Series"}
+  {purchaseOrderCustom?.isFieldRequired?.("series", true) && <span className="req">*</span>}
+</label>
                                 <ClickToCopy text={form.series} disabled={isReadOnlyDoc}>
                                   {id && form.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(form.series) ? (
                                     <input
@@ -3380,22 +3613,31 @@ const DetailPurchaseOrder = () => {
                                     </select>
                                   )}
                                 </ClickToCopy>
-                              </div>
-                              <div className="pl-field-group">
-                                <label className="pl-field-label">Date <span className="req">*</span></label>
+                              </CustomFormField>
+                              <CustomFormField fieldname="date" section="general_details" customization={purchaseOrderCustom} label={"Date"} required={true} showLabel={false} className="pl-field-group">
+                                <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("date", "Date") || "Date"}
+  {purchaseOrderCustom?.isFieldRequired?.("date", true) && <span className="req">*</span>}
+</label>
                                 <ClickToCopy text={form.date} disabled={isReadOnlyDoc}>
                                   <input type="date" className="pl-input" value={form.date} onChange={(e) => handleChange("date", e.target.value)} />
                                 </ClickToCopy>
-                              </div>
-                              <div className="pl-field-group">
-                                <label className="pl-field-label">Required By</label>
+                              </CustomFormField>
+                              <CustomFormField fieldname="required_by" section="general_details" customization={purchaseOrderCustom} label={"Required By"} required={false} showLabel={false} className="pl-field-group">
+                                <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("required_by", "Required By") || "Required By"}
+  {purchaseOrderCustom?.isFieldRequired?.("required_by", false) && <span className="req">*</span>}
+</label>
                                 <input type="date" className="pl-input" value={form.required_by} onChange={(e) => handleChange("required_by", e.target.value)} />
-                              </div>
+                              </CustomFormField>
                             </div>
 
                             <div className="pl-col">
-                              <div className="pl-field-group">
-                                <label className="pl-field-label">Supplier <span className="req">*</span></label>
+                              <CustomFormField fieldname="supplier" section="general_details" customization={purchaseOrderCustom} label={"Supplier"} required={true} showLabel={false} className="pl-field-group">
+                                <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("supplier", "Supplier") || "Supplier"}
+  {purchaseOrderCustom?.isFieldRequired?.("supplier", true) && <span className="req">*</span>}
+</label>
                                 <ClickToCopy text={form.supplier} disabled={isReadOnlyDoc}>
                                   <SearchableSelect
                                     className="pl-input"
@@ -3414,7 +3656,7 @@ const DetailPurchaseOrder = () => {
                                     createNewText="+ Create a new Supplier"
                                   />
                                 </ClickToCopy>
-                              </div>
+                              </CustomFormField>
                               <div className="pl-checkbox-group" style={{ marginTop: "10px", gap: "10px" }}>
                                 <label className="pl-checkbox-label">
                                   <input
@@ -3439,17 +3681,31 @@ const DetailPurchaseOrder = () => {
                           </div>
                         </div>
 
-                        <div className="pl-section-divider" />
+                        
+                                {(purchaseOrderCustom?.getCustomFieldsForSection?.("general_details") || []).length > 0 && (
+                                    <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                                        {renderCustomFieldsForSection("general_details")}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+{!purchaseOrderCustom?.isSectionHidden?.("accounting_dimensions") && (
+                            <div data-section="accounting_dimensions" data-section-key="accounting_dimensions" data-section-label={"Accounting & Links"}>
+                                <div id="slot-section-accounting_dimensions" className="section-dynamic-slot" style={{ display: "contents" }}></div>
+<div className="pl-section-divider" />
 
                         {/* 2. Accounting Dimensions */}
                         <div>
                           <div className="pl-section-title">
                             <div className="clp-section-number-badge">02</div>
-                            <span>Accounting &amp; Links</span>
+                            <span>{purchaseOrderCustom?.getSectionLabel?.("accounting_dimensions", "Accounting & Links") || "Accounting & Links"}</span>
                           </div>
                           <div className="pl-grid-2" style={{ marginTop: "12px" }}>
-                            <div className="pl-field-group">
-                              <label className="pl-field-label">Cost Center <span className="req">*</span></label>
+                            <CustomFormField fieldname="cost_center" section="accounting_dimensions" customization={purchaseOrderCustom} label={"Cost Center"} required={true} showLabel={false} className="pl-field-group">
+                              <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("cost_center", "Cost Center") || "Cost Center"}
+  {purchaseOrderCustom?.isFieldRequired?.("cost_center", true) && <span className="req">*</span>}
+</label>
                               <SearchableSelect
                                 className="pl-input"
                                 value={form.cost_center}
@@ -3460,9 +3716,12 @@ const DetailPurchaseOrder = () => {
                                 createNewText="+ Create a new Cost Center"
                                 isReadOnly={isReadOnlyDoc}
                               />
-                            </div>
-                            <div className="pl-field-group">
-                              <label className="pl-field-label">Project</label>
+                            </CustomFormField>
+                            <CustomFormField fieldname="project" section="accounting_dimensions" customization={purchaseOrderCustom} label={"Project"} required={false} showLabel={false} className="pl-field-group">
+                              <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("project", "Project") || "Project"}
+  {purchaseOrderCustom?.isFieldRequired?.("project", false) && <span className="req">*</span>}
+</label>
                               <SearchableSelect
                                 className="pl-input"
                                 value={form.project}
@@ -3480,21 +3739,35 @@ const DetailPurchaseOrder = () => {
                                 createNewText="+ Create a new Project"
                                 isReadOnly={isReadOnlyDoc}
                               />
-                            </div>
+                            </CustomFormField>
                           </div>
                         </div>
 
-                        <div className="pl-section-divider" />
+                        
+                                {(purchaseOrderCustom?.getCustomFieldsForSection?.("accounting_dimensions") || []).length > 0 && (
+                                    <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                                        {renderCustomFieldsForSection("accounting_dimensions")}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+{!purchaseOrderCustom?.isSectionHidden?.("currency_pricelist") && (
+                            <div data-section="currency_pricelist" data-section-key="currency_pricelist" data-section-label={"Currency and Price List"}>
+                                <div id="slot-section-currency_pricelist" className="section-dynamic-slot" style={{ display: "contents" }}></div>
+<div className="pl-section-divider" />
 
                         {/* 3. Currency and Price List */}
                         <div>
                           <div className="pl-section-title">
                             <div className="clp-section-number-badge">03</div>
-                            <span>Currency and Price List</span>
+                            <span>{purchaseOrderCustom?.getSectionLabel?.("currency_pricelist", "Currency and Price List") || "Currency and Price List"}</span>
                           </div>
                           <div className="pl-grid-2" style={{ marginTop: "12px" }}>
-                            <div className="pl-field-group">
-                              <label className="pl-field-label">Currency</label>
+                            <CustomFormField fieldname="currency" section="currency_pricelist" customization={purchaseOrderCustom} label={"Currency"} required={false} showLabel={false} className="pl-field-group">
+                              <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("currency", "Currency") || "Currency"}
+  {purchaseOrderCustom?.isFieldRequired?.("currency", false) && <span className="req">*</span>}
+</label>
                               <SearchableSelect
                                 className="pl-input"
                                 value={form.currency}
@@ -3512,12 +3785,15 @@ const DetailPurchaseOrder = () => {
                                 placeholder="Select Currency..."
                                 isReadOnly={isReadOnlyDoc}
                               />
-                            </div>
+                            </CustomFormField>
 
                             {form.currency && companyCurrency && form.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
                               <>
-                                <div className="pl-field-group">
-                                  <label className="pl-field-label">Exchange Rate</label>
+                                <CustomFormField fieldname="exchange_rate" section="currency_pricelist" customization={purchaseOrderCustom} label={"Exchange Rate"} required={false} showLabel={false} className="pl-field-group">
+                                  <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("exchange_rate", "Exchange Rate") || "Exchange Rate"}
+  {purchaseOrderCustom?.isFieldRequired?.("exchange_rate", false) && <span className="req">*</span>}
+</label>
                                   <input
                                     type="number"
                                     className="pl-input"
@@ -3529,10 +3805,13 @@ const DetailPurchaseOrder = () => {
                                   <div style={{ fontSize: '10.5px', color: 'var(--pl-text-muted, #6c757d)', marginTop: '2px' }}>
                                     1 {form.currency || '[?]'} = {form.exchange_rate || 0} {companyCurrency || ''}
                                   </div>
-                                </div>
+                                </CustomFormField>
 
-                                <div className="pl-field-group">
-                                  <label className="pl-field-label">Base Currency</label>
+                                <CustomFormField fieldname="base_currency" section="currency_pricelist" customization={purchaseOrderCustom} label={"Base Currency"} required={false} showLabel={false} className="pl-field-group">
+                                  <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("base_currency", "Base Currency") || "Base Currency"}
+  {purchaseOrderCustom?.isFieldRequired?.("base_currency", false) && <span className="req">*</span>}
+</label>
                                   <input
                                     type="text"
                                     className="pl-input"
@@ -3540,10 +3819,13 @@ const DetailPurchaseOrder = () => {
                                     value={form.base_currency || ''}
                                     readOnly
                                   />
-                                </div>
+                                </CustomFormField>
 
-                                <div className="pl-field-group">
-                                  <label className="pl-field-label">Base Amount</label>
+                                <CustomFormField fieldname="base_amount" section="currency_pricelist" customization={purchaseOrderCustom} label={"Base Amount"} required={false} showLabel={false} className="pl-field-group">
+                                  <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("base_amount", "Base Amount") || "Base Amount"}
+  {purchaseOrderCustom?.isFieldRequired?.("base_amount", false) && <span className="req">*</span>}
+</label>
                                   <input
                                     type="number"
                                     className="pl-input"
@@ -3552,12 +3834,15 @@ const DetailPurchaseOrder = () => {
                                     onChange={(e) => handleChange("base_amount", e.target.value)}
                                     disabled={isReadOnlyDoc}
                                   />
-                                </div>
+                                </CustomFormField>
                               </>
                             )}
 
-                            <div className="pl-field-group">
-                              <label className="pl-field-label">Price List</label>
+                            <CustomFormField fieldname="price_list" section="currency_pricelist" customization={purchaseOrderCustom} label={"Price List"} required={false} showLabel={false} className="pl-field-group">
+                              <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("price_list", "Price List") || "Price List"}
+  {purchaseOrderCustom?.isFieldRequired?.("price_list", false) && <span className="req">*</span>}
+</label>
                               <SearchableSelect
                                 className="pl-input"
                                 value={form.price_list}
@@ -3568,32 +3853,58 @@ const DetailPurchaseOrder = () => {
                                 createNewText="+ Create a new Price List"
                                 isReadOnly={isReadOnlyDoc}
                               />
-                            </div>
+                            </CustomFormField>
                           </div>
                         </div>
 
-                        <div className="pl-section-divider" />
+                        
+                                {(purchaseOrderCustom?.getCustomFieldsForSection?.("currency_pricelist") || []).length > 0 && (
+                                    <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                                        {renderCustomFieldsForSection("currency_pricelist")}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+{!purchaseOrderCustom?.isSectionHidden?.("items_section") && (
+                            <div data-section="items_section" data-section-key="items_section" data-section-label={"Items"}>
+                                <div id="slot-section-items_section" className="section-dynamic-slot" style={{ display: "contents" }}></div>
+<div className="pl-section-divider" />
 
                         {/* 4. Items Table */}
                         <div>
                           <div className="pl-section-title">
                             <div className="clp-section-number-badge">04</div>
-                            <span>Items</span>
+                            <span>{purchaseOrderCustom?.getSectionLabel?.("items_section", "Items") || "Items"}</span>
                           </div>
                           <div className="pl-grid-2" style={{ marginBottom: "16px" }}>
-                            <div className="pl-field-group">
-                              <label className="pl-field-label">Scan Barcode</label>
-                              <input
-                                type="text"
-                                className="pl-input"
-                                value={form.scan_barcode}
-                                onChange={(e) => handleChange("scan_barcode", e.target.value)}
-                                placeholder="Scan Barcode..."
-                                disabled={isReadOnlyDoc}
-                              />
-                            </div>
-                            <div className="pl-field-group">
-                              <label className="pl-field-label">Set Target Warehouse</label>
+                            <CustomFormField fieldname="scan_barcode" section="items_section" customization={purchaseOrderCustom} label={"Scan Barcode"} required={false} showLabel={false} className="pl-field-group">
+                              <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("scan_barcode", "Scan Barcode") || "Scan Barcode"}
+  {purchaseOrderCustom?.isFieldRequired?.("scan_barcode", false) && <span className="req">*</span>}
+</label>
+                              <div style={{ position: "relative" }}>
+                                <input
+                                  type="text"
+                                  className="pl-input"
+                                  value={form.scan_barcode || ""}
+                                  onChange={(e) => handleChange("scan_barcode", e.target.value)}
+                                  onKeyDown={handleBarcodeScan}
+                                  placeholder={isScanningBarcode ? "Scanning..." : "Scan barcode & press Enter..."}
+                                  disabled={isReadOnlyDoc || isScanningBarcode}
+                                  style={{ paddingRight: "32px" }}
+                                />
+                                <Barcode
+                                  onClick={handleBarcodeScan}
+                                  style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", width: 16, height: 16, color: isScanningBarcode ? "#10b981" : "#94a3b8", cursor: isReadOnlyDoc ? "not-allowed" : "pointer" }}
+                                  title="Scan barcode"
+                                />
+                              </div>
+                            </CustomFormField>
+                            <CustomFormField fieldname="set_target_warehouse" section="items_section" customization={purchaseOrderCustom} label={"Set Target Warehouse"} required={false} showLabel={false} className="pl-field-group">
+                              <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("set_target_warehouse", "Set Target Warehouse") || "Set Target Warehouse"}
+  {purchaseOrderCustom?.isFieldRequired?.("set_target_warehouse", false) && <span className="req">*</span>}
+</label>
                               <SearchableSelect
                                 className="pl-input"
                                 value={form.set_target_warehouse || ""}
@@ -3607,7 +3918,7 @@ const DetailPurchaseOrder = () => {
                                 }}
                                 createNewText="+ Create a new Warehouse"
                               />
-                            </div>
+                            </CustomFormField>
                           </div>
                           <ItemTable
                             isReadOnly={isReadOnlyDoc}
@@ -3618,17 +3929,31 @@ const DetailPurchaseOrder = () => {
                           />
                         </div>
 
-                        <div className="pl-section-divider" />
+                        
+                                {(purchaseOrderCustom?.getCustomFieldsForSection?.("items_section") || []).length > 0 && (
+                                    <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                                        {renderCustomFieldsForSection("items_section")}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+{!purchaseOrderCustom?.isSectionHidden?.("taxes_charges") && (
+                            <div data-section="taxes_charges" data-section-key="taxes_charges" data-section-label={"Taxes and Charges"}>
+                                <div id="slot-section-taxes_charges" className="section-dynamic-slot" style={{ display: "contents" }}></div>
+<div className="pl-section-divider" />
 
                         {/* 5. Taxes and Charges */}
                         <div>
                           <div className="pl-section-title">
                             <div className="clp-section-number-badge">05</div>
-                            <span>Taxes and Charges</span>
+                            <span>{purchaseOrderCustom?.getSectionLabel?.("taxes_charges", "Taxes and Charges") || "Taxes and Charges"}</span>
                           </div>
                           <div className="pl-grid-2" style={{ marginBottom: "16px" }}>
-                            <div className="pl-field-group">
-                              <label className="pl-field-label">Tax Category</label>
+                            <CustomFormField fieldname="tax_category" section="taxes_charges" customization={purchaseOrderCustom} label={"Tax Category"} required={false} showLabel={false} className="pl-field-group">
+                              <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("tax_category", "Tax Category") || "Tax Category"}
+  {purchaseOrderCustom?.isFieldRequired?.("tax_category", false) && <span className="req">*</span>}
+</label>
                               <SearchableSelect
                                 className="pl-input"
                                 value={form.tax_category}
@@ -3646,9 +3971,12 @@ const DetailPurchaseOrder = () => {
                                 })}
                                 createNewText="+ Create a new Tax Category"
                               />
-                            </div>
-                            <div className="pl-field-group">
-                              <label className="pl-field-label">Shipping Rule</label>
+                            </CustomFormField>
+                            <CustomFormField fieldname="shipping_rule" section="taxes_charges" customization={purchaseOrderCustom} label={"Shipping Rule"} required={false} showLabel={false} className="pl-field-group">
+                              <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("shipping_rule", "Shipping Rule") || "Shipping Rule"}
+  {purchaseOrderCustom?.isFieldRequired?.("shipping_rule", false) && <span className="req">*</span>}
+</label>
                               <input
                                 type="text"
                                 className="pl-input"
@@ -3656,9 +3984,12 @@ const DetailPurchaseOrder = () => {
                                 onChange={(e) => handleChange("shipping_rule", e.target.value)}
                                 disabled={isReadOnlyDoc}
                               />
-                            </div>
-                            <div className="pl-field-group">
-                              <label className="pl-field-label">Incoterm</label>
+                            </CustomFormField>
+                            <CustomFormField fieldname="incoterm" section="taxes_charges" customization={purchaseOrderCustom} label={"Incoterm"} required={false} showLabel={false} className="pl-field-group">
+                              <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("incoterm", "Incoterm") || "Incoterm"}
+  {purchaseOrderCustom?.isFieldRequired?.("incoterm", false) && <span className="req">*</span>}
+</label>
                               <input
                                 type="text"
                                 className="pl-input"
@@ -3666,9 +3997,12 @@ const DetailPurchaseOrder = () => {
                                 onChange={(e) => handleChange("incoterm", e.target.value)}
                                 disabled={isReadOnlyDoc}
                               />
-                            </div>
-                            <div className="pl-field-group">
-                              <label className="pl-field-label">Purchase Taxes and Charges Template <span className="req">*</span></label>
+                            </CustomFormField>
+                            <CustomFormField fieldname="purchase_taxes_and_charges_template" section="taxes_charges" customization={purchaseOrderCustom} label={"Purchase Taxes and Charges Template"} required={true} showLabel={false} className="pl-field-group">
+                              <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("purchase_taxes_and_charges_template", "Purchase Taxes and Charges Template") || "Purchase Taxes and Charges Template"}
+  {purchaseOrderCustom?.isFieldRequired?.("purchase_taxes_and_charges_template", true) && <span className="req">*</span>}
+</label>
                               <SearchableSelect
                                 className="pl-input"
                                 value={form.purchase_taxes_and_charges_template}
@@ -3689,7 +4023,7 @@ const DetailPurchaseOrder = () => {
                                 })}
                                 createNewText="+ Create a new Template"
                               />
-                            </div>
+                            </CustomFormField>
                           </div>
 
                           <div>
@@ -3703,30 +4037,47 @@ const DetailPurchaseOrder = () => {
                           </div>
 
                           <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "16px" }}>
-                            <div className="pl-field-group" style={{ maxWidth: "340px" }}>
-                              <label className="pl-field-label">Total Taxes and Charges ({(form?.currency || companyCurrency || '')})</label>
+                            <CustomFormField fieldname="total_taxes_and_charges" section="taxes_charges" customization={purchaseOrderCustom} label={`Total Taxes and Charges (${(form?.currency || companyCurrency || '')})`} required={false} showLabel={false} className="pl-field-group" style={{ maxWidth: "340px" }}>
+                              <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("total_taxes_and_charges", `Total Taxes and Charges (${(form?.currency || companyCurrency || '')})`) || `Total Taxes and Charges (${(form?.currency || companyCurrency || '')})`}
+  {purchaseOrderCustom?.isFieldRequired?.("total_taxes_and_charges", false) && <span className="req">*</span>}
+</label>
                               <input
                                 type="text"
                                 className="pl-input"
                                 value={`${(form?.currency || companyCurrency || '')} ${(Number(form.total_taxes_and_charges) || 0).toFixed(2)}`}
                                 readOnly
                               />
-                            </div>
+                            </CustomFormField>
                           </div>
                         </div>
 
-                        <div className="pl-section-divider" />
+                        
+                                {(purchaseOrderCustom?.getCustomFieldsForSection?.("taxes_charges") || []).length > 0 && (
+                                    <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                                        {renderCustomFieldsForSection("taxes_charges")}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+{!purchaseOrderCustom?.isSectionHidden?.("totals") && (
+                            <div data-section="totals" data-section-key="totals" data-section-label={"Totals"}>
+                                <div id="slot-section-totals" className="section-dynamic-slot" style={{ display: "contents" }}></div>
+<div className="pl-section-divider" />
 
                         {/* 6. Totals */}
                         <div>
                           <div className="pl-section-title">
                             <div className="clp-section-number-badge">06</div>
-                            <span>Totals</span>
+                            <span>{purchaseOrderCustom?.getSectionLabel?.("totals", "Totals") || "Totals"}</span>
                           </div>
                           <div className="pl-grid-2">
                             <div className="pl-col">
-                              <div className="pl-field-group">
-                                <label className="pl-field-label">Grand Total ({(form?.currency || companyCurrency || '')})</label>
+                              <CustomFormField fieldname="grand_total" section="totals" customization={purchaseOrderCustom} label={`Grand Total (${(form?.currency || companyCurrency || '')})`} required={false} showLabel={false} className="pl-field-group">
+                                <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("grand_total", `Grand Total (${(form?.currency || companyCurrency || '')})`) || `Grand Total (${(form?.currency || companyCurrency || '')})`}
+  {purchaseOrderCustom?.isFieldRequired?.("grand_total", false) && <span className="req">*</span>}
+</label>
                                 <input
                                   type="text"
                                   className="pl-input"
@@ -3734,7 +4085,7 @@ const DetailPurchaseOrder = () => {
                                   readOnly
                                   style={{ fontWeight: 700, fontSize: "13px" }}
                                 />
-                              </div>
+                              </CustomFormField>
                               <div className="pl-checkbox-group">
                                 <label className="pl-checkbox-label">
                                   <input
@@ -3749,41 +4100,62 @@ const DetailPurchaseOrder = () => {
                               </div>
                             </div>
                             <div className="pl-col">
-                              <div className="pl-field-group">
-                                <label className="pl-field-label">Advance Paid</label>
+                              <CustomFormField fieldname="advance_paid" section="totals" customization={purchaseOrderCustom} label={"Advance Paid"} required={false} showLabel={false} className="pl-field-group">
+                                <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("advance_paid", "Advance Paid") || "Advance Paid"}
+  {purchaseOrderCustom?.isFieldRequired?.("advance_paid", false) && <span className="req">*</span>}
+</label>
                                 <input
                                   type="text"
                                   className="pl-input"
                                   value={`${(form?.currency || companyCurrency || '')} ${(Number(form.advance_paid) || 0).toFixed(2)}`}
                                   readOnly
                                 />
-                              </div>
+                              </CustomFormField>
                             </div>
                           </div>
                         </div>
-                      </>
-                    )}
+                      
+                                {(purchaseOrderCustom?.getCustomFieldsForSection?.("totals") || []).length > 0 && (
+                                    <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                                        {renderCustomFieldsForSection("totals")}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+{getCustomSections().map(renderCustomSection)}
+</div>
 
                     {/* TAB 2: ADDRESS & CONTACT */}
-                    {activeTab === "Address & Contact" && (
-                      <div>
+                    <div style={{ display: activeTab === "Address & Contact" ? "block" : "none" }}>{!purchaseOrderCustom?.isSectionHidden?.("address") && (
+                            <div data-section="address" data-section-key="address" data-section-label={"Address & Contact"}>
+                                <div id="slot-section-address" className="section-dynamic-slot" style={{ display: "contents" }}></div>
+
                         <div className="pl-section-title">
                           <div className="clp-section-number-badge">01</div>
-                          <span>Address &amp; Contact</span>
+                          <span>{purchaseOrderCustom?.getSectionLabel?.("address", "Address & Contact") || "Address & Contact"}</span>
                         </div>
                         <div style={{ marginBottom: "14px", fontSize: "12px", fontWeight: 600, color: "var(--pl-text-muted)" }}>
                           Dynamic Mapped Office Locations
                         </div>
                         <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
-                      </div>
-                    )}
+                      
+                                {(purchaseOrderCustom?.getCustomFieldsForSection?.("address") || []).length > 0 && (
+                                    <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                                        {renderCustomFieldsForSection("address")}
+                                    </div>
+                                )}
+                            </div>
+                        )}</div>
 
                     {/* TAB 3: TERMS */}
-                    {activeTab === "Terms" && (
-                      <div>
+                    <div style={{ display: activeTab === "Terms" ? "block" : "none" }}>{!purchaseOrderCustom?.isSectionHidden?.("terms") && (
+                            <div data-section="terms" data-section-key="terms" data-section-label={"Terms & Payment Schedule"}>
+                                <div id="slot-section-terms" className="section-dynamic-slot" style={{ display: "contents" }}></div>
+
                         <div className="pl-section-title">
                           <div className="clp-section-number-badge">01</div>
-                          <span>Terms &amp; Payment Schedule</span>
+                          <span>{purchaseOrderCustom?.getSectionLabel?.("terms", "Terms & Payment Schedule") || "Terms & Payment Schedule"}</span>
                         </div>
 
                         <div style={{ marginBottom: 24 }}>
@@ -3791,8 +4163,11 @@ const DetailPurchaseOrder = () => {
                             Payment Terms
                           </div>
 
-                          <div className="pl-field-group" style={{ maxWidth: 360, marginBottom: 16 }}>
-                            <label className="pl-field-label">Payment Terms Template</label>
+                          <CustomFormField fieldname="payment_terms" section="terms" customization={purchaseOrderCustom} label={"Payment Terms Template"} required={false} showLabel={false} className="pl-field-group" style={{ maxWidth: 360, marginBottom: 16 }}>
+                            <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("payment_terms", "Payment Terms Template") || "Payment Terms Template"}
+  {purchaseOrderCustom?.isFieldRequired?.("payment_terms", false) && <span className="req">*</span>}
+</label>
                             <SearchableSelect
                               className="pl-input"
                               value={form.payment_terms}
@@ -3810,12 +4185,13 @@ const DetailPurchaseOrder = () => {
                               })}
                               createNewText="+ Create a new Template"
                             />
-                          </div>
+                          </CustomFormField>
 
                           <PaymentScheduleTable
                             payment_schedule={payment_schedule}
                             setPaymentSchedule={setPaymentSchedule}
                             paymentTermsList={paymentTermsList}
+                            baseDate={form.date}
                             isReadOnly={isReadOnlyDoc}
                           />
                         </div>
@@ -3830,15 +4206,23 @@ const DetailPurchaseOrder = () => {
                           termsList={termsList}
                           isReadOnly={isReadOnlyDoc}
                         />
-                      </div>
-                    )}
+                      
+                                {(purchaseOrderCustom?.getCustomFieldsForSection?.("terms") || []).length > 0 && (
+                                    <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                                        {renderCustomFieldsForSection("terms")}
+                                    </div>
+                                )}
+                            </div>
+                        )}</div>
 
                     {/* TAB 4: MORE INFO */}
-                    {activeTab === "More Info" && (
-                      <div>
+                    <div style={{ display: activeTab === "More Info" ? "block" : "none" }}>{!purchaseOrderCustom?.isSectionHidden?.("more_info") && (
+                            <div data-section="more_info" data-section-key="more_info" data-section-label={"More Information"}>
+                                <div id="slot-section-more_info" className="section-dynamic-slot" style={{ display: "contents" }}></div>
+
                         <div className="pl-section-title">
                           <div className="clp-section-number-badge">01</div>
-                          <span>More Information</span>
+                          <span>{purchaseOrderCustom?.getSectionLabel?.("more_info", "More Information") || "More Information"}</span>
                         </div>
 
                         {/* Order Status Section */}
@@ -3847,8 +4231,11 @@ const DetailPurchaseOrder = () => {
                             <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--pl-card-title-color)" }}>Order Status</span>
                           </div>
                           <div style={{ borderTop: "1px solid var(--pl-card-border)", paddingTop: "12px" }}>
-                            <div className="pl-field-group" style={{ maxWidth: "420px" }}>
-                              <label className="pl-field-label">Status <span className="req">*</span></label>
+                            <CustomFormField fieldname="status" section="more_info" customization={purchaseOrderCustom} label={"Status"} required={true} showLabel={false} className="pl-field-group" style={{ maxWidth: "420px" }}>
+                              <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("status", "Status") || "Status"}
+  {purchaseOrderCustom?.isFieldRequired?.("status", true) && <span className="req">*</span>}
+</label>
                               <input
                                 type="text"
                                 className="pl-input"
@@ -3856,7 +4243,7 @@ const DetailPurchaseOrder = () => {
                                 onChange={(e) => handleChange("status", e.target.value)}
                                 disabled={isReadOnlyDoc}
                               />
-                            </div>
+                            </CustomFormField>
                           </div>
                         </div>
 
@@ -3869,8 +4256,11 @@ const DetailPurchaseOrder = () => {
                           </div>
                           <div className="pl-grid-2" style={{ borderTop: "1px solid var(--pl-card-border)", paddingTop: "12px" }}>
                             <div className="pl-col">
-                              <div className="pl-field-group">
-                                <label className="pl-field-label">Permit Number</label>
+                              <CustomFormField fieldname="permit_number" section="more_info" customization={purchaseOrderCustom} label={"Permit Number"} required={false} showLabel={false} className="pl-field-group">
+                                <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("permit_number", "Permit Number") || "Permit Number"}
+  {purchaseOrderCustom?.isFieldRequired?.("permit_number", false) && <span className="req">*</span>}
+</label>
                                 <input
                                   type="text"
                                   className="pl-input"
@@ -3878,9 +4268,12 @@ const DetailPurchaseOrder = () => {
                                   onChange={(e) => handleChange("permit_number", e.target.value)}
                                   disabled={isReadOnlyDoc}
                                 />
-                              </div>
-                              <div className="pl-field-group">
-                                <label className="pl-field-label">Reverse Charge Applicable</label>
+                              </CustomFormField>
+                              <CustomFormField fieldname="reverse_charge_applicable_vat1" section="more_info" customization={purchaseOrderCustom} label={"Reverse Charge Applicable"} required={false} showLabel={false} className="pl-field-group">
+                                <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("reverse_charge_applicable_vat1", "Reverse Charge Applicable") || "Reverse Charge Applicable"}
+  {purchaseOrderCustom?.isFieldRequired?.("reverse_charge_applicable_vat1", false) && <span className="req">*</span>}
+</label>
                                 <select
                                   className="pl-select"
                                   value={form.reverse_charge_applicable_vat1}
@@ -3890,9 +4283,12 @@ const DetailPurchaseOrder = () => {
                                   <option value="N">N</option>
                                   <option value="Y">Y</option>
                                 </select>
-                              </div>
-                              <div className="pl-field-group">
-                                <label className="pl-field-label">Recoverable Standard Rated Expenses (AED)</label>
+                              </CustomFormField>
+                              <CustomFormField fieldname="recoverable_standard_rated_expenses" section="more_info" customization={purchaseOrderCustom} label={"Recoverable Standard Rated Expenses (AED)"} required={false} showLabel={false} className="pl-field-group">
+                                <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("recoverable_standard_rated_expenses", "Recoverable Standard Rated Expenses (AED)") || "Recoverable Standard Rated Expenses (AED)"}
+  {purchaseOrderCustom?.isFieldRequired?.("recoverable_standard_rated_expenses", false) && <span className="req">*</span>}
+</label>
                                 <input
                                   type="text"
                                   className="pl-input"
@@ -3900,9 +4296,12 @@ const DetailPurchaseOrder = () => {
                                   onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)}
                                   disabled={isReadOnlyDoc}
                                 />
-                              </div>
-                              <div className="pl-field-group">
-                                <label className="pl-field-label">Reverse Charge Applicable</label>
+                              </CustomFormField>
+                              <CustomFormField fieldname="reverse_charge_applicable_vat2" section="more_info" customization={purchaseOrderCustom} label={"Reverse Charge Applicable"} required={false} showLabel={false} className="pl-field-group">
+                                <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("reverse_charge_applicable_vat2", "Reverse Charge Applicable") || "Reverse Charge Applicable"}
+  {purchaseOrderCustom?.isFieldRequired?.("reverse_charge_applicable_vat2", false) && <span className="req">*</span>}
+</label>
                                 <select
                                   className="pl-select"
                                   value={form.reverse_charge_applicable_vat2}
@@ -3912,12 +4311,15 @@ const DetailPurchaseOrder = () => {
                                   <option value="N">N</option>
                                   <option value="Y">Y</option>
                                 </select>
-                              </div>
+                              </CustomFormField>
                             </div>
 
                             <div className="pl-col">
-                              <div className="pl-field-group">
-                                <label className="pl-field-label">Print Heading</label>
+                              <CustomFormField fieldname="print_heading" section="more_info" customization={purchaseOrderCustom} label={"Print Heading"} required={false} showLabel={false} className="pl-field-group">
+                                <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("print_heading", "Print Heading") || "Print Heading"}
+  {purchaseOrderCustom?.isFieldRequired?.("print_heading", false) && <span className="req">*</span>}
+</label>
                                 <input
                                   type="text"
                                   className="pl-input"
@@ -3925,9 +4327,12 @@ const DetailPurchaseOrder = () => {
                                   onChange={(e) => handleChange("print_heading", e.target.value)}
                                   disabled={isReadOnlyDoc}
                                 />
-                              </div>
-                              <div className="pl-field-group">
-                                <label className="pl-field-label">Print Language</label>
+                              </CustomFormField>
+                              <CustomFormField fieldname="print_language" section="more_info" customization={purchaseOrderCustom} label={"Print Language"} required={false} showLabel={false} className="pl-field-group">
+                                <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("print_language", "Print Language") || "Print Language"}
+  {purchaseOrderCustom?.isFieldRequired?.("print_language", false) && <span className="req">*</span>}
+</label>
                                 <input
                                   type="text"
                                   className="pl-input"
@@ -3935,7 +4340,7 @@ const DetailPurchaseOrder = () => {
                                   onChange={(e) => handleChange("print_language", e.target.value)}
                                   disabled={isReadOnlyDoc}
                                 />
-                              </div>
+                              </CustomFormField>
                             </div>
                           </div>
                         </div>
@@ -3949,8 +4354,11 @@ const DetailPurchaseOrder = () => {
                           </div>
                           <div style={{ borderTop: "1px solid var(--pl-card-border)", paddingTop: "12px" }}>
                             <div className="pl-grid-2">
-                              <div className="pl-field-group">
-                                <label className="pl-field-label">From Date</label>
+                              <CustomFormField fieldname="from_date" section="more_info" customization={purchaseOrderCustom} label={"From Date"} required={false} showLabel={false} className="pl-field-group">
+                                <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("from_date", "From Date") || "From Date"}
+  {purchaseOrderCustom?.isFieldRequired?.("from_date", false) && <span className="req">*</span>}
+</label>
                                 <input
                                   type="date"
                                   className="pl-input"
@@ -3958,9 +4366,12 @@ const DetailPurchaseOrder = () => {
                                   onChange={(e) => handleChange("from_date", e.target.value)}
                                   disabled={isReadOnlyDoc}
                                 />
-                              </div>
-                              <div className="pl-field-group">
-                                <label className="pl-field-label">To Date</label>
+                              </CustomFormField>
+                              <CustomFormField fieldname="to_date" section="more_info" customization={purchaseOrderCustom} label={"To Date"} required={false} showLabel={false} className="pl-field-group">
+                                <label className="pl-field-label">
+  {purchaseOrderCustom?.getFieldLabel?.("to_date", "To Date") || "To Date"}
+  {purchaseOrderCustom?.isFieldRequired?.("to_date", false) && <span className="req">*</span>}
+</label>
                                 <input
                                   type="date"
                                   className="pl-input"
@@ -3968,7 +4379,7 @@ const DetailPurchaseOrder = () => {
                                   onChange={(e) => handleChange("to_date", e.target.value)}
                                   disabled={isReadOnlyDoc}
                                 />
-                              </div>
+                              </CustomFormField>
                             </div>
                           </div>
                         </div>
@@ -3995,11 +4406,17 @@ const DetailPurchaseOrder = () => {
                             </div>
                           </div>
                         </div>
-                      </div>
-                    )}
+                      
+                                {(purchaseOrderCustom?.getCustomFieldsForSection?.("more_info") || []).length > 0 && (
+                                    <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                                        {renderCustomFieldsForSection("more_info")}
+                                    </div>
+                                )}
+                            </div>
+                        )}</div>
                   </fieldset>
                 </div>
-              ) : (
+              {activeTab === "Connections" && (
                 /* TAB 5: CONNECTIONS */
                 <div className="mr-conn-card">
                   {/* Card Header */}
@@ -4422,6 +4839,15 @@ const DetailPurchaseOrder = () => {
         </div>
 
         {/* Modals */}
+        <CustomizeFormModal
+          isOpen={showCustomizeModal}
+          onClose={() => setShowCustomizeModal(false)}
+          doctype="Purchase Order"
+          defaultSections={discoveredSections}
+          discoveredSections={discoveredSections}
+          onLayoutSaved={() => purchaseOrderCustom?.refresh?.() || purchaseOrderCustom?.refreshCustomLayout?.()}
+        />
+
         {showSupplierModal && (
           <div className="sub-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowSupplierModal(false); }} style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.5)", zIndex: 9999, display: "flex", justifyContent: "center", alignItems: "center" }}>
             <div data-no-close="true" onClick={e => e.stopPropagation()}>

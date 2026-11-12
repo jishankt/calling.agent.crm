@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
@@ -18,10 +18,15 @@ import {
   Tag,
   CheckCircle2,
   XCircle,
-  X
+  X,
+  Settings
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import PriceListModal from "./PriceListModal";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 export default function PriceListDetail() {
   const { id } = useParams();
@@ -34,6 +39,39 @@ export default function PriceListDetail() {
   const [canWrite, setCanWrite] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
+
+  // Customization
+  const priceListCustom = useDocTypeCustomization("Price List", {
+    entityType: "Price List",
+    entityId: id,
+  });
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [actionMenuOpen, setActionMenuOpen] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState(null);
+  const actionMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target)) {
+        setActionMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleOpenCustomize = () => {
+    try {
+      const layout = discoverFormLayoutFromDOM();
+      if (layout && layout.length > 0) {
+        setDiscoveredSections(layout);
+      }
+    } catch (e) {
+      console.warn("Could not discover layout from DOM:", e);
+    }
+    setActionMenuOpen(false);
+    setShowCustomizeModal(true);
+  };
 
   const [activeHistoryDropdownIndex, setActiveHistoryDropdownIndex] = useState(null);
   const [historyDropdownPos, setHistoryDropdownPos] = useState({ top: 0, left: 0, width: 350 });
@@ -108,6 +146,7 @@ export default function PriceListDetail() {
 
   const handleUpdate = () => {
     fetchPriceList();
+    priceListCustom?.refetch();
     setIsEditModalOpen(false);
   };
 
@@ -176,6 +215,64 @@ export default function PriceListDetail() {
     } finally {
       setIsSavingRow(false);
     }
+  };
+
+  const renderCustomFieldsForSection = (sectionKey) => {
+    const fields = priceListCustom?.getCustomFieldsForSection?.(sectionKey) || [];
+    if (!fields.length) return null;
+    const customVals = priceList?.custom_fields || {};
+    return fields.map((field) => {
+      const fieldVal = customVals[field.fieldname];
+      let displayVal = "—";
+      if (fieldVal !== undefined && fieldVal !== null && fieldVal !== "") {
+        if (field.fieldtype === "Check") {
+          displayVal = fieldVal ? "Yes" : "No";
+        } else {
+          displayVal = String(fieldVal);
+        }
+      }
+      return (
+        <div className="data-item" key={field.fieldname}>
+          <div className="item-label">{field.label || field.fieldname}</div>
+          <div className="item-value">{displayVal}</div>
+        </div>
+      );
+    });
+  };
+
+  const renderCustomSection = (section) => {
+    if (!section || section.is_visible === false) return null;
+    const fields = section.fields || [];
+    const customVals = priceList?.custom_fields || {};
+    return (
+      <div className="info-card" key={section.name || section.id} data-section={section.name}>
+        <div className="card-header">
+          <Tag size={18} color="#0e8a66" />
+          {section.label || section.title || section.name}
+        </div>
+        <div className="card-body">
+          <div className="data-grid">
+            {fields.map((field) => {
+              const fieldVal = customVals[field.fieldname];
+              let displayVal = "—";
+              if (fieldVal !== undefined && fieldVal !== null && fieldVal !== "") {
+                if (field.fieldtype === "Check") {
+                  displayVal = fieldVal ? "Yes" : "No";
+                } else {
+                  displayVal = String(fieldVal);
+                }
+              }
+              return (
+                <div className="data-item" key={field.fieldname}>
+                  <div className="item-label">{field.label || field.fieldname}</div>
+                  <div className="item-value">{displayVal}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
   };
 
   const handleDelete = async () => {
@@ -508,7 +605,55 @@ export default function PriceListDetail() {
           </div>
           <div className="topbar-right">
             <button className="icon-btn"><Printer size={18} /></button>
-            <button className="icon-btn"><MoreVertical size={18} /></button>
+            <div style={{ position: "relative" }} ref={actionMenuRef}>
+              <button
+                className="icon-btn"
+                onClick={() => setActionMenuOpen(!actionMenuOpen)}
+                title="More Actions"
+              >
+                <MoreVertical size={18} />
+              </button>
+              {actionMenuOpen && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "calc(100% + 6px)",
+                    right: 0,
+                    backgroundColor: "#ffffff",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "8px",
+                    boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
+                    zIndex: 1000,
+                    minWidth: "180px",
+                    padding: "4px"
+                  }}
+                >
+                  <button
+                    onClick={handleOpenCustomize}
+                    style={{
+                      width: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      padding: "8px 12px",
+                      border: "none",
+                      background: "none",
+                      color: "#334155",
+                      fontSize: "13px",
+                      fontWeight: 500,
+                      borderRadius: "6px",
+                      cursor: "pointer",
+                      textAlign: "left"
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#f1f5f9"}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
+                  >
+                    <Settings size={15} color="#0e8a66" />
+                    Customize Form
+                  </button>
+                </div>
+              )}
+            </div>
 
             {permissionsLoaded && canDelete && (
               <button className="delete-btn" onClick={handleDelete}>
@@ -526,43 +671,56 @@ export default function PriceListDetail() {
 
         <div className="scroll-area">
           {/* Basic Information */}
-          <div className="info-card">
+          {priceListCustom?.isSectionVisible("details") !== false && (
+          <div className="info-card" data-section="details">
             <div className="card-header">
               <Building2 size={18} color="#0e8a66" />
-              Basic Information
+              {priceListCustom?.getSectionLabel("details", "Basic Information")}
             </div>
             <div className="card-body">
               <div className="data-grid">
+                {!priceListCustom?.isFieldHidden("price_list_name") && (
                 <div className="data-item">
-                  <div className="item-label">Price List Name</div>
+                  <div className="item-label">{priceListCustom?.getFieldLabel("price_list_name", "Price List Name")}</div>
                   <div className="item-value">{priceList.price_list_name}</div>
                 </div>
+                )}
+                {!priceListCustom?.isFieldHidden("parent_price_list_id") && (
                 <div className="data-item">
-                  <div className="item-label">Parent Price List</div>
+                  <div className="item-label">{priceListCustom?.getFieldLabel("parent_price_list_id", "Parent Price List")}</div>
                   <div className="item-value">{parentName || 'None (Root Level)'}</div>
                 </div>
+                )}
+                {!priceListCustom?.isFieldHidden("currency") && (
                 <div className="data-item">
-                  <div className="item-label">Currency</div>
+                  <div className="item-label">{priceListCustom?.getFieldLabel("currency", "Currency")}</div>
                   <div className="item-value">{priceList.currency}</div>
                 </div>
+                )}
+                {!priceListCustom?.isFieldHidden("description") && (
                 <div className="data-item">
-                  <div className="item-label">Description</div>
+                  <div className="item-label">{priceListCustom?.getFieldLabel("description", "Description")}</div>
                   <div className="item-value">{priceList.description || 'No description'}</div>
                 </div>
+                )}
+                {renderCustomFieldsForSection("details")}
               </div>
             </div>
           </div>
+          )}
 
           {/* Settings */}
-          <div className="info-card">
+          {priceListCustom?.isSectionVisible("settings") !== false && (
+          <div className="info-card" data-section="settings">
             <div className="card-header">
               <ShieldCheck size={18} color="#0e8a66" />
-              Settings
+              {priceListCustom?.getSectionLabel("settings", "Settings")}
             </div>
             <div className="card-body">
               <div className="data-grid">
+                {!priceListCustom?.isFieldHidden("enabled") && (
                 <div className="data-item">
-                  <div className="item-label">Status</div>
+                  <div className="item-label">{priceListCustom?.getFieldLabel("enabled", "Status")}</div>
                   <div className="item-value">
                     <span className={`status-badge ${priceList.enabled ? 'status-active' : 'status-inactive'}`}>
                       {priceList.enabled ? (
@@ -573,35 +731,47 @@ export default function PriceListDetail() {
                     </span>
                   </div>
                 </div>
+                )}
+                {!priceListCustom?.isFieldHidden("is_default") && (
                 <div className="data-item">
-                  <div className="item-label">Default</div>
+                  <div className="item-label">{priceListCustom?.getFieldLabel("is_default", "Default")}</div>
                   <div className="item-value">{priceList.is_default ? 'Yes' : 'No'}</div>
                 </div>
+                )}
+                {!priceListCustom?.isFieldHidden("buying") && (
                 <div className="data-item">
-                  <div className="item-label">Buying</div>
+                  <div className="item-label">{priceListCustom?.getFieldLabel("buying", "Buying")}</div>
                   <div className="item-value">{priceList.buying ? 'Yes' : 'No'}</div>
                 </div>
+                )}
+                {!priceListCustom?.isFieldHidden("selling") && (
                 <div className="data-item">
-                  <div className="item-label">Selling</div>
+                  <div className="item-label">{priceListCustom?.getFieldLabel("selling", "Selling")}</div>
                   <div className="item-value">{priceList.selling ? 'Yes' : 'No'}</div>
                 </div>
+                )}
+                {!priceListCustom?.isFieldHidden("price_not_uom_dependent") && (
                 <div className="data-item">
-                  <div className="item-label">Price Not UOM Dependent</div>
+                  <div className="item-label">{priceListCustom?.getFieldLabel("price_not_uom_dependent", "Price Not UOM Dependent")}</div>
                   <div className="item-value">{priceList.price_not_uom_dependent ? 'Yes' : 'No'}</div>
                 </div>
+                )}
                 <div className="data-item">
                   <div className="item-label">Created</div>
                   <div className="item-value">{new Date(priceList.created_at).toLocaleDateString()}</div>
                 </div>
+                {renderCustomFieldsForSection("settings")}
               </div>
             </div>
           </div>
+          )}
 
           {/* Applicable for Countries */}
-          <div className="info-card">
+          {priceListCustom?.isSectionVisible("applicable_countries") !== false && (
+          <div className="info-card" data-section="applicable_countries">
             <div className="card-header">
               <Globe size={18} color="#0e8a66" />
-              Applicable for Countries
+              {priceListCustom?.getSectionLabel("applicable_countries", "Applicable for Countries")}
             </div>
             <div className="card-body">
               <div style={{ marginBottom: '12px', fontSize: '13px', color: '#64748b' }}>
@@ -630,14 +800,19 @@ export default function PriceListDetail() {
                   })}
                 </div>
               )}
+              <div className="data-grid" style={{ marginTop: '12px' }}>
+                {renderCustomFieldsForSection("applicable_countries")}
+              </div>
             </div>
           </div>
+          )}
 
           {/* Items Table */}
-          <div className="info-card">
+          {priceListCustom?.isSectionVisible("items") !== false && (
+          <div className="info-card" data-section="items">
             <div className="card-header">
               <Tag size={18} color="#0e8a66" />
-              Price List Items
+              {priceListCustom?.getSectionLabel("items", "Price List Items")}
             </div>
             <div className="card-body" style={{ padding: '24px', overflowX: 'auto' }}>
               <style>{`
@@ -750,8 +925,15 @@ export default function PriceListDetail() {
                   No items in this price list
                 </div>
               )}
+              <div className="data-grid" style={{ marginTop: '12px' }}>
+                {renderCustomFieldsForSection("items")}
+              </div>
             </div>
           </div>
+          )}
+
+          {/* Custom Sections */}
+          {priceListCustom?.getCustomSections?.()?.map(renderCustomSection)}
         </div>
       </div>
       {/* Edit Modal */}
@@ -834,6 +1016,18 @@ export default function PriceListDetail() {
           </div>
         </div>
       )}
+      {/* Customize Form Modal */}
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        onSave={() => {
+          setShowCustomizeModal(false);
+          priceListCustom?.refetch();
+        }}
+        docType="Price List"
+        initialSections={discoveredSections}
+        defaultSections={discoveredSections}
+      />
     </div>
   );
 };

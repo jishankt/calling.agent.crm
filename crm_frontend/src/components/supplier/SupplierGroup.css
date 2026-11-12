@@ -261,3 +261,35 @@
   text-align: left;
   margin-bottom: 16px;
 }
+
+/* More Actions Dropdown Menu */
+.terr-dropdown-menu {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}
+.terr-dropdown-item {
+  color: #0f172a;
+  border-bottom: 1px solid #f1f5f9;
+}
+.terr-dropdown-item:hover {
+  background: #f8fafc;
+  color: #2563eb;
+}
+html[data-theme="dark"] .terr-dropdown-menu,
+[data-theme="dark"] .terr-dropdown-menu,
+.dark .terr-dropdown-menu {
+  background: #151d27 !important;
+  border-color: #263044 !important;
+}
+html[data-theme="dark"] .terr-dropdown-item,
+[data-theme="dark"] .terr-dropdown-item,
+.dark .terr-dropdown-item {
+  color: #f8fafc !important;
+  border-bottom-color: #1e2638 !important;
+}
+html[data-theme="dark"] .terr-dropdown-item:hover,
+[data-theme="dark"] .terr-dropdown-item:hover,
+.dark .terr-dropdown-item:hover {
+  background: #1e293b !important;
+  color: #38bdf8 !important;
+}

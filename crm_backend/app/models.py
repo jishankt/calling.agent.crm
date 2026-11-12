@@ -1,3 +1,4 @@
+import builtins
 import enum
 from datetime import datetime, date, timezone
 from decimal import Decimal
@@ -417,6 +418,7 @@ class Territory(Base):
     is_group = Column(Boolean, default=False)
     territory_manager = Column(String(100), nullable=True)  # for reference only
     country = Column(String(100), nullable=False)
+    custom_fields = Column(JSON, default=dict, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
@@ -457,9 +459,17 @@ class PropertySetter(Base):
     id = Column(Integer, primary_key=True, index=True)
     doctype = Column(String, index=True) # e.g., "Opportunity"
     fieldname = Column(String, index=True) # e.g., "website"
-    property_name = Column(String, nullable=False) # "hidden", "mandatory", "read_only", "label"
-    property_value = Column(String, nullable=False) # "1", "0", "Custom Label"
+    property = Column(String, nullable=False) # "hidden", "mandatory", "read_only", "label"
+    value = Column(String, nullable=False) # "1", "0", "Custom Label"
     company_id = Column(Integer, nullable=True, index=True)
+
+    @builtins.property
+    def property_name(self):
+        return self.property
+
+    @builtins.property
+    def property_value(self):
+        return self.value
 
 class FormLayout(Base):
     __tablename__ = "form_layouts"
@@ -511,6 +521,7 @@ class Campaign(Base):
     campaign_name = Column(String(255), unique=True, nullable=False)
     description = Column(Text, nullable=True)
     status = Column(String(50), default="Active") # Active, Completed, Planned
+    custom_fields = Column(JSON, default=dict, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     
 class LeadTask(Base):
@@ -934,6 +945,7 @@ class ModeOfPayment(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     account_mappings = Column(JSON, nullable=True, default=list)
+    custom_fields = Column(JSON, default=dict, nullable=True)
 
 class PaymentTerm(Base):
     __tablename__ = "payment_terms"
@@ -1015,6 +1027,7 @@ class Address(Base):
     is_shipping_address  = Column(Boolean, default=False)        # Preferred Shipping Address
     is_company_address   = Column(Boolean, default=False)        # Is Your Company Address
     disabled             = Column(Boolean, default=False)
+    custom_fields        = Column(JSON, default=dict, nullable=True)
  
     # ── Timestamps ───────────────────────────────────────────────
     created_at  = Column(DateTime(timezone=True), server_default=func.now())
@@ -1076,6 +1089,7 @@ class Account(Base):
     lft = Column(Integer, nullable=True)
     rgt = Column(Integer, nullable=True)
     old_parent = Column(String, nullable=True)
+    custom_fields = Column(JSON, default=dict, nullable=True)
 
     # Audit
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -2473,7 +2487,7 @@ class SalesOrderTeam(Base):
 
 
 # models.py
-from sqlalchemy import Column, Integer, String, Date, Time, Float, Boolean, ForeignKey
+from sqlalchemy import Column, Integer, String, Date, Time, Float, Boolean, ForeignKey, JSON
 from sqlalchemy.orm import relationship
 
 class DBProject(Base):
@@ -2512,6 +2526,9 @@ class DBProject(Base):
     to_time = Column(Time, nullable=True)
     subject = Column(String, nullable=True)
     message = Column(String, nullable=True)
+
+    # Custom Fields
+    custom_fields = Column(JSON, default=dict, nullable=True)
 
     # Relationships
     users = relationship("DBProjectUser", back_populates="project", cascade="all, delete-orphan")
@@ -3738,6 +3755,7 @@ class Employee(Base):
     new_workplace = Column(String)
     reason_for_leaving = Column(Text)
     feedback = Column(Text)
+    custom_fields = Column(JSON, default=dict, nullable=True)
     created_at = Column(DateTime, default=func.now())
     updated_at = Column(DateTime, onupdate=func.now())
 
@@ -4051,6 +4069,7 @@ class JournalEntryDB(Base):
     payment_type = Column(String, nullable=True)
     paid_from = Column(String, nullable=True)
     paid_to = Column(String, nullable=True)
+    custom_fields = Column(JSON, default=dict, nullable=True)
     
     accounts = relationship("JournalEntryAccountDB", back_populates="journal_entry", cascade="all, delete-orphan")
 

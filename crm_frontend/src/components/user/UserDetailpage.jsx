@@ -1,10 +1,16 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import RolePermissionModal from "../rolePermissions/RolePermissionModal";
 import RecordSidebar from "../common/RecordSidebar";
-import { MessageSquare, Star, ArrowRight, AlertCircle, Eye } from "lucide-react";
+import { MessageSquare, Star, ArrowRight, AlertCircle, Eye, Settings } from "lucide-react";
+import CustomizeFormModal from "../CustomizeFormModal";
+import CustomFormField from "../common/CustomFormField";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { toSnake } from "../../utils/metaEngine";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const EyeIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
@@ -125,6 +131,36 @@ const css = `
   }
 
   .action-btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+
+  .user-more-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    z-index: 100;
+    min-width: 160px;
+    padding: 6px 0;
+  }
+
+  .user-more-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #1e293b;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+
+  .user-more-dropdown-item:hover {
+    background: #f8fafc;
+    color: #0f172a;
+  }
 
   .action-btn.primary {
     background: #1e293b;
@@ -719,6 +755,52 @@ export default function UserDetailPage({ currentModule }) {
     const [selectedRoles, setSelectedRoles] = useState([]);
     const [ownerOptions, setOwnerOptions] = useState([]);
 
+    // Customization state
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [showMoreMenu, setShowMoreMenu] = useState(false);
+    const moreMenuRef = useRef(null);
+    const [discoveredSections, setDiscoveredSections] = useState([]);
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setShowMoreMenu(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const userCustom = useDocTypeCustomization("User", {
+        form: formData,
+        setForm: setFormData,
+        custom_fields: formData?.custom_fields
+    });
+
+    const isFieldHidden = (fieldname) => userCustom?.isFieldHidden(fieldname) || false;
+    const isFieldReadOnly = (fieldname) => userCustom?.isFieldReadOnly(fieldname) || false;
+    const isFieldRequired = (fieldname) => userCustom?.isFieldRequired(fieldname) || false;
+    const getFieldProperty = (fieldname, defaults = {}) => userCustom?.getFieldProperty(fieldname, defaults) || defaults;
+    const isSectionHidden = (sectionKey) => userCustom?.isSectionHidden(sectionKey) || false;
+    const getSectionProperty = (sectionKey, defaults = {}) => userCustom?.getSectionProperty(sectionKey, defaults) || defaults;
+    const getFieldOrder = (fieldname, fallback) => userCustom?.getFieldOrder?.(fieldname) ?? fallback;
+
+    const handleOpenCustomize = () => {
+        if (activeTab !== 'User Details') {
+            setActiveTab('User Details');
+        }
+        setTimeout(() => {
+            const formEl = document.getElementById('user-detail-form') || document.querySelector('.detail-card') || document.body;
+            if (formEl) {
+                const discovered = discoverFormLayoutFromDOM(formEl);
+                if (discovered && discovered.length > 0) {
+                    setDiscoveredSections(discovered);
+                }
+            }
+            setShowCustomizeModal(true);
+        }, 50);
+    };
+
     const [availableRoles] = useState([
         { value: "user", label: "User", description: "Basic access" },
         { value: "sales_manager", label: "Sales Manager", description: "Can manage leads & opportunities" },
@@ -846,6 +928,9 @@ export default function UserDetailPage({ currentModule }) {
                 is_active: u.is_active !== false,
                 assigned_to: u.assigned_to || "",
                 tags: u.tags || "",
+                custom_fields: u.custom_fields || {},
+                ...(u.custom_fields && typeof u.custom_fields === 'object' ? u.custom_fields : {}),
+                ...u,
             });
 
             // Set canEdit Dynamically based on actual loaded user email
@@ -999,6 +1084,16 @@ export default function UserDetailPage({ currentModule }) {
                 payload.role = selectedRoles[0] || formData.role;
             }
 
+            payload.custom_fields = formData.custom_fields || {};
+            if (userCustom?.customFields?.length > 0) {
+                userCustom.customFields.forEach(cf => {
+                    if (cf && cf.fieldname && formData[cf.fieldname] !== undefined) {
+                        payload[cf.fieldname] = formData[cf.fieldname];
+                        payload.custom_fields[cf.fieldname] = formData[cf.fieldname];
+                    }
+                });
+            }
+
             const res = await fetch(`${API_BASE_URL}/users/${userId}`, {
                 method: "PUT",
                 headers: {
@@ -1112,6 +1207,567 @@ export default function UserDetailPage({ currentModule }) {
         return 'today';
     };
 
+    const renderCustomFieldsForSection = (secKeyOrLabel, alreadyRenderedFields = []) => {
+        let fields = [];
+        if (userCustom && typeof userCustom.getSectionCustomFields === 'function') {
+            fields = userCustom.getSectionCustomFields(secKeyOrLabel);
+        }
+        if ((!fields || fields.length === 0) && userCustom?.customFields?.length > 0) {
+            fields = userCustom.customFields.filter(f => {
+                const fSec = toSnake(f.section || '');
+                const targetSec = toSnake(secKeyOrLabel || '');
+                return fSec === targetSec;
+            });
+        }
+        if (!fields || fields.length === 0) return null;
+
+        const renderedSet = new Set((alreadyRenderedFields || []).map(f => toSnake(f.fieldname)));
+        const unrendered = fields.filter(f => !renderedSet.has(toSnake(f.fieldname)));
+        if (unrendered.length === 0) return null;
+
+        return unrendered.map((f, i) => (
+            <CustomFormField
+                key={f.fieldname || i}
+                fieldname={f.fieldname}
+                section={secKeyOrLabel}
+                customization={userCustom}
+                label={f.label}
+                required={f.reqd || f.required}
+                readOnly={f.read_only}
+                defaultOrder={100 + i}
+                showLabel={false}
+                column={f.custom_column || `col_${i % 3}`}
+            >
+                <div className="form-group" style={{ order: getFieldOrder(f.fieldname, 100 + i) }}>
+                    <label className={`form-label ${(f.reqd || f.required || isFieldRequired(f.fieldname)) ? 'required' : ''}`}>
+                        {getFieldProperty(f.fieldname, { label: f.label || f.fieldname }).label}
+                    </label>
+                    <DynamicCustomField
+                        field={f}
+                        hideLabel={true}
+                        inputClassName="form-input"
+                        value={formData[f.fieldname] !== undefined ? formData[f.fieldname] : (formData.custom_fields?.[f.fieldname] !== undefined ? formData.custom_fields[f.fieldname] : "")}
+                        onChange={(val) => setFormData(prev => ({
+                            ...prev,
+                            [f.fieldname]: val,
+                            custom_fields: { ...(prev.custom_fields || {}), [f.fieldname]: val }
+                        }))}
+                        disabled={Boolean(f.read_only || isFieldReadOnly(f.fieldname) || !canEdit)}
+                    />
+                </div>
+            </CustomFormField>
+        ));
+    };
+
+    const renderCustomSection = (sec) => {
+        if (!sec || sec.hidden || isSectionHidden(sec.key)) return null;
+
+        return (
+            <div
+                key={sec.key}
+                className="form-section"
+                data-section={sec.key}
+                data-section-key={sec.key}
+                data-section-label={sec.label || 'Custom Section'}
+                data-section-columns={sec.columns || 3}
+                data-custom-section="true"
+            >
+                <div className="section-title">
+                    {sec.label || 'Custom Section'}
+                    {sec.mandatory && <span style={{ color: '#ef4444', marginLeft: 4 }}>*</span>}
+                </div>
+                <div className="form-grid" data-columns={sec.columns || 3} style={{ gridTemplateColumns: `repeat(${sec.columns || 3}, 1fr)` }}>
+                    <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                    <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                    {renderCustomFieldsForSection(sec.key, [])}
+                </div>
+            </div>
+        );
+    };
+
+    const renderBasicInformationCard = () => (
+        <div
+            key="basic_information"
+            className="form-section"
+            data-section="basic_information"
+            data-section-key="basic_information"
+            data-section-label="Basic Information"
+            data-section-columns="3"
+        >
+            <div className="section-title">
+                {getSectionProperty('basic_information', { label: 'Basic Information' }).label}
+                {getSectionProperty('basic_information', {}).mandatory && <span style={{ color: '#ef4444', marginLeft: 4 }}>*</span>}
+            </div>
+            <div className="form-grid" data-columns="3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+                <div id="slot-section-basic_information" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                <div id={`slot-section-${toSnake('basic_information')}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+
+                {/* Enabled */}
+                <CustomFormField fieldname="enabled" label="Enabled" section="basic_information" customization={userCustom} defaultOrder={1} applyOrder={true} showLabel={false} column="col_0">
+                    {!isFieldHidden('enabled') && (
+                        <div className="form-group span-3" style={{ order: getFieldOrder('enabled', 1), marginBottom: '6px' }}>
+                            <label className="status-checkbox" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: canEditRoles ? 'pointer' : 'default', fontWeight: 600 }}>
+                                <input
+                                    type="checkbox"
+                                    name="is_active"
+                                    checked={Boolean(formData.is_active)}
+                                    onChange={handleChange}
+                                    disabled={!canEditRoles || isFieldReadOnly('enabled')}
+                                    style={{ width: '16px', height: '16px', accentColor: '#1f272e', cursor: 'pointer' }}
+                                />
+                                {getFieldProperty('enabled', { label: 'Enabled' }).label}
+                            </label>
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Email */}
+                <CustomFormField fieldname="email" label="Email Address" section="basic_information" customization={userCustom} required={true} readOnly={true} defaultOrder={2} applyOrder={true} showLabel={false} column="col_0">
+                    {!isFieldHidden('email') && (
+                        <div className="form-group" style={{ order: getFieldOrder('email', 2) }}>
+                            <label className={`form-label ${(isFieldRequired('email') || true) ? 'required' : ''}`}>
+                                {getFieldProperty('email', { label: 'Email Address' }).label}
+                            </label>
+                            <input
+                                className="form-input"
+                                name="email"
+                                value={formData.email || ""}
+                                onChange={handleChange}
+                                readOnly={true}
+                                disabled={isFieldReadOnly('email')}
+                            />
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Mobile */}
+                <CustomFormField fieldname="mobile" label="Mobile Number" section="basic_information" customization={userCustom} required={true} defaultOrder={3} applyOrder={true} showLabel={false} column="col_1">
+                    {!isFieldHidden('mobile') && (
+                        <div className="form-group" style={{ order: getFieldOrder('mobile', 3) }}>
+                            <label className={`form-label ${(isFieldRequired('mobile') || true) ? 'required' : ''}`}>
+                                {getFieldProperty('mobile', { label: 'Mobile Number' }).label}
+                            </label>
+                            <input
+                                className="form-input"
+                                name="mobile"
+                                value={formData.mobile || ""}
+                                onChange={handleChange}
+                                readOnly={!canEdit || isFieldReadOnly('mobile')}
+                                placeholder="+91 XXXXX XXXXX"
+                            />
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Language */}
+                <CustomFormField fieldname="language" label="Language" section="basic_information" customization={userCustom} defaultOrder={4} applyOrder={true} showLabel={false} column="col_2">
+                    {!isFieldHidden('language') && (
+                        <div className="form-group" style={{ order: getFieldOrder('language', 4) }}>
+                            <label className={`form-label ${isFieldRequired('language') ? 'required' : ''}`}>
+                                {getFieldProperty('language', { label: 'Language' }).label}
+                            </label>
+                            <select
+                                className="form-select"
+                                name="language"
+                                value={formData.language || "English"}
+                                onChange={handleChange}
+                                disabled={!canEdit || isFieldReadOnly('language')}
+                            >
+                                <option value="English">English</option>
+                                <option value="Hindi">Hindi</option>
+                                <option value="Spanish">Spanish</option>
+                                <option value="French">French</option>
+                                <option value="Arabic">Arabic</option>
+                                <option value="German">German</option>
+                            </select>
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* First Name */}
+                <CustomFormField fieldname="first_name" label="First Name" section="basic_information" customization={userCustom} required={true} defaultOrder={5} applyOrder={true} showLabel={false} column="col_0">
+                    {!isFieldHidden('first_name') && (
+                        <div className="form-group" style={{ order: getFieldOrder('first_name', 5) }}>
+                            <label className={`form-label ${(isFieldRequired('first_name') || true) ? 'required' : ''}`}>
+                                {getFieldProperty('first_name', { label: 'First Name' }).label}
+                            </label>
+                            <input
+                                className="form-input"
+                                name="first_name"
+                                value={formData.first_name || ""}
+                                onChange={handleChange}
+                                readOnly={!canEdit || isFieldReadOnly('first_name')}
+                            />
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Middle Name */}
+                <CustomFormField fieldname="middle_name" label="Middle Name" section="basic_information" customization={userCustom} defaultOrder={6} applyOrder={true} showLabel={false} column="col_1">
+                    {!isFieldHidden('middle_name') && (
+                        <div className="form-group" style={{ order: getFieldOrder('middle_name', 6) }}>
+                            <label className={`form-label ${isFieldRequired('middle_name') ? 'required' : ''}`}>
+                                {getFieldProperty('middle_name', { label: 'Middle Name' }).label}
+                            </label>
+                            <input
+                                className="form-input"
+                                name="middle_name"
+                                value={formData.middle_name || ""}
+                                onChange={handleChange}
+                                readOnly={!canEdit || isFieldReadOnly('middle_name')}
+                                placeholder="Optional"
+                            />
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Last Name */}
+                <CustomFormField fieldname="last_name" label="Last Name" section="basic_information" customization={userCustom} defaultOrder={7} applyOrder={true} showLabel={false} column="col_2">
+                    {!isFieldHidden('last_name') && (
+                        <div className="form-group" style={{ order: getFieldOrder('last_name', 7) }}>
+                            <label className={`form-label ${isFieldRequired('last_name') ? 'required' : ''}`}>
+                                {getFieldProperty('last_name', { label: 'Last Name' }).label}
+                            </label>
+                            <input
+                                className="form-input"
+                                name="last_name"
+                                value={formData.last_name || ""}
+                                onChange={handleChange}
+                                readOnly={!canEdit || isFieldReadOnly('last_name')}
+                            />
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Time Zone */}
+                <CustomFormField fieldname="timezone" label="Time Zone" section="basic_information" customization={userCustom} defaultOrder={8} applyOrder={true} showLabel={false} column="col_0">
+                    {!isFieldHidden('timezone') && (
+                        <div className="form-group" style={{ order: getFieldOrder('timezone', 8) }}>
+                            <label className={`form-label ${isFieldRequired('timezone') ? 'required' : ''}`}>
+                                {getFieldProperty('timezone', { label: 'Time Zone' }).label}
+                            </label>
+                            <select
+                                className="form-select"
+                                name="timezone"
+                                value={formData.timezone || "UTC+05:30"}
+                                onChange={handleChange}
+                                disabled={!canEdit || isFieldReadOnly('timezone')}
+                            >
+                                <option value="UTC+05:30">UTC+05:30 (Indian Standard Time)</option>
+                                <option value="UTC-08:00">UTC-08:00 (Pacific Time)</option>
+                                <option value="UTC-05:00">UTC-05:00 (Eastern Time)</option>
+                                <option value="UTC+00:00">UTC+00:00 (Greenwich Mean Time)</option>
+                                <option value="UTC+01:00">UTC+01:00 (Central European Time)</option>
+                                <option value="UTC+04:00">UTC+04:00 (Gulf Standard Time)</option>
+                                <option value="UTC+08:00">UTC+08:00 (Singapore Time)</option>
+                                <option value="UTC+09:00">UTC+09:00 (Japan Standard Time)</option>
+                            </select>
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Role */}
+                <CustomFormField fieldname="role" label="Role" section="basic_information" customization={userCustom} defaultOrder={9} applyOrder={true} showLabel={false} column="col_1">
+                    {!isFieldHidden('role') && (
+                        <div className="form-group" style={{ order: getFieldOrder('role', 9) }}>
+                            <label className={`form-label ${isFieldRequired('role') ? 'required' : ''}`}>
+                                {getFieldProperty('role', { label: 'Role' }).label}
+                            </label>
+                            <select
+                                className="form-select"
+                                name="role"
+                                value={formData.role || "user"}
+                                onChange={handleChange}
+                                disabled={!canEditRoles || isFieldReadOnly('role')}
+                            >
+                                <option value="user">User</option>
+                                <option value="admin">Admin</option>
+                                <option value="manager">Manager</option>
+                                <option value="Administrator">Administrator</option>
+                            </select>
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Employee Type */}
+                <CustomFormField fieldname="employee_type" label="Employee Type" section="basic_information" customization={userCustom} required={true} defaultOrder={10} applyOrder={true} showLabel={false} column="col_2">
+                    {!isFieldHidden('employee_type') && (
+                        <div className="form-group" style={{ order: getFieldOrder('employee_type', 10) }}>
+                            <label className={`form-label ${(isFieldRequired('employee_type') || true) ? 'required' : ''}`}>
+                                {getFieldProperty('employee_type', { label: 'Employee Type' }).label}
+                            </label>
+                            <select
+                                className="form-select"
+                                name="employee_type"
+                                value={formData.employee_type || "Full-time"}
+                                onChange={handleChange}
+                                disabled={!canEditRoles || isFieldReadOnly('employee_type')}
+                            >
+                                <option value="Full-time">Full-time</option>
+                                <option value="Part-time">Part-time</option>
+                                <option value="Contract">Contract</option>
+                                <option value="Intern">Intern</option>
+                                <option value="Freelancer">Freelancer</option>
+                            </select>
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Region */}
+                <CustomFormField fieldname="region" label="Region" section="basic_information" customization={userCustom} defaultOrder={11} applyOrder={true} showLabel={false} column="col_0">
+                    {!isFieldHidden('region') && (
+                        <div className="form-group" style={{ order: getFieldOrder('region', 11) }}>
+                            <label className={`form-label ${isFieldRequired('region') ? 'required' : ''}`}>
+                                {getFieldProperty('region', { label: 'Region' }).label}
+                            </label>
+                            <input
+                                className="form-input"
+                                name="region"
+                                value={formData.region || ""}
+                                onChange={handleChange}
+                                readOnly={!canEdit || isFieldReadOnly('region')}
+                                placeholder="e.g., North America, APAC"
+                            />
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Country */}
+                <CustomFormField fieldname="country" label="Country" section="basic_information" customization={userCustom} defaultOrder={12} applyOrder={true} showLabel={false} column="col_1">
+                    {!isFieldHidden('country') && (
+                        <div className="form-group" style={{ order: getFieldOrder('country', 12) }}>
+                            <label className={`form-label ${isFieldRequired('country') ? 'required' : ''}`}>
+                                {getFieldProperty('country', { label: 'Country' }).label}
+                            </label>
+                            <select
+                                className="form-select"
+                                name="country"
+                                value={formData.country || ""}
+                                onChange={handleCountryChange}
+                                disabled={!canEdit || isFieldReadOnly('country')}
+                            >
+                                <option value="">Select Country</option>
+                                {COUNTRIES.map(c => (
+                                    <option key={c.name} value={c.name}>
+                                        {c.name} ({c.dial_code})
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Location */}
+                <CustomFormField fieldname="location" label="Location" section="basic_information" customization={userCustom} defaultOrder={13} applyOrder={true} showLabel={false} column="col_2">
+                    {!isFieldHidden('location') && (
+                        <div className="form-group" style={{ order: getFieldOrder('location', 13) }}>
+                            <label className={`form-label ${isFieldRequired('location') ? 'required' : ''}`}>
+                                {getFieldProperty('location', { label: 'Location' }).label}
+                            </label>
+                            <input
+                                className="form-input"
+                                name="location"
+                                value={formData.location || ""}
+                                onChange={handleChange}
+                                readOnly={!canEdit || isFieldReadOnly('location')}
+                                placeholder="e.g., Dubai, Kerala"
+                            />
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Designation */}
+                <CustomFormField fieldname="designation" label="Designation" section="basic_information" customization={userCustom} defaultOrder={14} applyOrder={true} showLabel={false} column="col_2">
+                    {!isFieldHidden('designation') && (
+                        <div className="form-group" style={{ order: getFieldOrder('designation', 14) }}>
+                            <label className={`form-label ${isFieldRequired('designation') ? 'required' : ''}`}>
+                                {getFieldProperty('designation', { label: 'Designation' }).label}
+                            </label>
+                            <input
+                                className="form-input"
+                                name="designation"
+                                value={formData.designation || formData.position || ""}
+                                onChange={handleChange}
+                                readOnly={!canEditRoles || isFieldReadOnly('designation')}
+                                placeholder="e.g., Sales Manager, Software Engineer"
+                            />
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Phone */}
+                <CustomFormField fieldname="phone" label="Phone" section="basic_information" customization={userCustom} defaultOrder={15} applyOrder={true} showLabel={false} column="col_1">
+                    {!isFieldHidden('phone') && (
+                        <div className="form-group" style={{ order: getFieldOrder('phone', 15) }}>
+                            <label className={`form-label ${isFieldRequired('phone') ? 'required' : ''}`}>
+                                {getFieldProperty('phone', { label: 'Phone' }).label}
+                            </label>
+                            <input
+                                className="form-input"
+                                name="phone"
+                                value={formData.phone || ""}
+                                onChange={handleChange}
+                                readOnly={!canEdit || isFieldReadOnly('phone')}
+                            />
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Gender */}
+                <CustomFormField fieldname="gender" label="Gender" section="basic_information" customization={userCustom} defaultOrder={16} applyOrder={true} showLabel={false} column="col_0">
+                    {!isFieldHidden('gender') && (
+                        <div className="form-group" style={{ order: getFieldOrder('gender', 16) }}>
+                            <label className={`form-label ${isFieldRequired('gender') ? 'required' : ''}`}>
+                                {getFieldProperty('gender', { label: 'Gender' }).label}
+                            </label>
+                            <select
+                                className="form-select"
+                                name="gender"
+                                value={formData.gender || ""}
+                                onChange={handleChange}
+                                disabled={!canEdit || isFieldReadOnly('gender')}
+                            >
+                                <option value="">Select</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Birth Date */}
+                <CustomFormField fieldname="birth_date" label="Birth Date" section="basic_information" customization={userCustom} defaultOrder={17} applyOrder={true} showLabel={false} column="col_1">
+                    {!isFieldHidden('birth_date') && (
+                        <div className="form-group" style={{ order: getFieldOrder('birth_date', 17) }}>
+                            <label className={`form-label ${isFieldRequired('birth_date') ? 'required' : ''}`}>
+                                {getFieldProperty('birth_date', { label: 'Birth Date' }).label}
+                            </label>
+                            <input
+                                type="date"
+                                className="form-input"
+                                name="birth_date"
+                                value={formData.birth_date || ""}
+                                onChange={handleChange}
+                                readOnly={!canEdit || isFieldReadOnly('birth_date')}
+                            />
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Full Name */}
+                <CustomFormField fieldname="full_name" label="Full Name" section="basic_information" customization={userCustom} defaultOrder={18} applyOrder={true} showLabel={false} column="col_1">
+                    {!isFieldHidden('full_name') && (
+                        <div className="form-group" style={{ order: getFieldOrder('full_name', 18) }}>
+                            <label className={`form-label ${isFieldRequired('full_name') ? 'required' : ''}`}>
+                                {getFieldProperty('full_name', { label: 'Full Name' }).label}
+                            </label>
+                            <input
+                                className="form-input"
+                                name="full_name"
+                                value={formData.full_name || ""}
+                                readOnly
+                                disabled={isFieldReadOnly('full_name')}
+                            />
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Username */}
+                <CustomFormField fieldname="username" label="Username" section="basic_information" customization={userCustom} defaultOrder={19} applyOrder={true} showLabel={false} column="col_2">
+                    {!isFieldHidden('username') && (
+                        <div className="form-group" style={{ order: getFieldOrder('username', 19) }}>
+                            <label className={`form-label ${isFieldRequired('username') ? 'required' : ''}`}>
+                                {getFieldProperty('username', { label: 'Username' }).label}
+                            </label>
+                            <input
+                                className="form-input"
+                                value={formData.email?.split('@')[0] || ''}
+                                readOnly
+                                disabled={isFieldReadOnly('username')}
+                            />
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {/* Send Welcome Email */}
+                <CustomFormField fieldname="send_welcome_email" label="Send Welcome Email" section="basic_information" customization={userCustom} defaultOrder={20} applyOrder={true} showLabel={false} column="col_0">
+                    {!isFieldHidden('send_welcome_email') && (
+                        <div className="form-group span-3" style={{ order: getFieldOrder('send_welcome_email', 20), marginTop: '8px' }}>
+                            <label className="status-checkbox" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 500 }}>
+                                <input
+                                    type="checkbox"
+                                    name="send_welcome_email"
+                                    checked={Boolean(formData.send_welcome_email)}
+                                    onChange={(e) => setFormData(p => ({ ...p, send_welcome_email: e.target.checked }))}
+                                    disabled={!canEdit || isFieldReadOnly('send_welcome_email')}
+                                    style={{ width: '16px', height: '16px', accentColor: '#1f272e', cursor: 'pointer' }}
+                                />
+                                {getFieldProperty('send_welcome_email', { label: 'Send Welcome Email' }).label}
+                            </label>
+                        </div>
+                    )}
+                </CustomFormField>
+
+                {renderCustomFieldsForSection('basic_information', [
+                    { fieldname: 'enabled' },
+                    { fieldname: 'email' },
+                    { fieldname: 'mobile' },
+                    { fieldname: 'language' },
+                    { fieldname: 'first_name' },
+                    { fieldname: 'middle_name' },
+                    { fieldname: 'last_name' },
+                    { fieldname: 'timezone' },
+                    { fieldname: 'role' },
+                    { fieldname: 'employee_type' },
+                    { fieldname: 'region' },
+                    { fieldname: 'country' },
+                    { fieldname: 'location' },
+                    { fieldname: 'designation' },
+                    { fieldname: 'phone' },
+                    { fieldname: 'gender' },
+                    { fieldname: 'birth_date' },
+                    { fieldname: 'full_name' },
+                    { fieldname: 'username' },
+                    { fieldname: 'send_welcome_email' }
+                ])}
+            </div>
+        </div>
+    );
+
+    const SECTION_MAP = {
+        basic_information: { id: 'basic_information', label: 'Basic Information', render: () => renderBasicInformationCard() },
+        user_details: { id: 'basic_information', label: 'Basic Information', render: () => renderBasicInformationCard() }
+    };
+
+    const DEFAULT_SECTIONS = [
+        { key: 'basic_information', label: 'Basic Information', columns: 3 }
+    ];
+
+    const allSections = [];
+    const renderedKeys = new Set();
+
+    if (userCustom?.sections && userCustom.sections.length > 0) {
+        userCustom.sections.forEach(s => {
+            const k = toSnake(s.key || s.id || s.label);
+            if (SECTION_MAP[k]) {
+                allSections.push({ ...SECTION_MAP[k], label: s.label || SECTION_MAP[k].label, custom: false, key: k });
+                renderedKeys.add(k);
+            } else {
+                allSections.push({ ...s, custom: true, key: k });
+            }
+        });
+    }
+
+    DEFAULT_SECTIONS.forEach(s => {
+        if (!renderedKeys.has(s.key)) {
+            allSections.push({ ...SECTION_MAP[s.key], custom: false, key: s.key });
+            renderedKeys.add(s.key);
+        }
+    });
+
+    const visibleSections = allSections.filter(sec => !sec.hidden && !isSectionHidden(sec.key));
+
     if (loading) return (
         <>
             <style>{css}</style>
@@ -1139,7 +1795,31 @@ export default function UserDetailPage({ currentModule }) {
                             <button className="arrow-btn">—</button>
                         </div>
                         <button className="action-btn"><PrinterIcon /></button>
-                        <button className="action-btn"><MoreIcon /></button>
+                        <div style={{ position: 'relative' }} ref={moreMenuRef}>
+                            <button
+                                type="button"
+                                className="action-btn"
+                                onClick={() => setShowMoreMenu(!showMoreMenu)}
+                                title="More Options"
+                                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                            >
+                                <MoreIcon />
+                            </button>
+                            {showMoreMenu && (
+                                <div className="user-more-dropdown-menu">
+                                    <div
+                                        className="user-more-dropdown-item"
+                                        onClick={() => {
+                                            setShowMoreMenu(false);
+                                            handleOpenCustomize();
+                                        }}
+                                    >
+                                        <Settings size={14} />
+                                        <span>Customize Form</span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                         {canEdit && (
                             <button className="action-btn primary" onClick={handleSave} disabled={saving}>
                                 {saving ? 'Saving...' : 'Save'}
@@ -1203,20 +1883,6 @@ export default function UserDetailPage({ currentModule }) {
                         )}
 
                         <div className="detail-card">
-                            {/* Enabled checkbox */}
-                            <div className="status-bar">
-                                <label className="status-checkbox">
-                                    <input
-                                        type="checkbox"
-                                        name="is_active"
-                                        checked={formData.is_active}
-                                        onChange={handleChange}
-                                        disabled={!canEditRoles}
-                                    />
-                                    Enabled
-                                </label>
-                            </div>
-
                             {/* Tabs */}
                             <div className="tab-bar">
                                 {TABS.map(tab => (
@@ -1232,233 +1898,8 @@ export default function UserDetailPage({ currentModule }) {
 
                             {/* Tab content */}
                             {activeTab === 'User Details' && (
-                                <div className="tab-content">
-                                    <div className="form-section">
-                                        <div className="section-title">Basic Information</div>
-                                        <div className="form-grid">
-                                            <div className="form-group">
-                                                <label className="form-label required">Email</label>
-                                                <input
-                                                    className="form-input"
-                                                    name="email"
-                                                    value={formData.email}
-                                                    onChange={handleChange}
-                                                    readOnly={true}
-                                                />
-                                            </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Full Name</label>
-                                                <input
-                                                    className="form-input"
-                                                    name="full_name"
-                                                    value={formData.full_name}
-                                                    readOnly
-                                                />
-                                            </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Language</label>
-                                                <select
-                                                    className="form-select"
-                                                    name="language"
-                                                    value={formData.language}
-                                                    onChange={handleChange}
-                                                    disabled={!canEdit}
-                                                >
-                                                    <option value="English">English</option>
-                                                    <option value="Hindi">Hindi</option>
-                                                    <option value="Spanish">Spanish</option>
-                                                    <option value="French">French</option>
-                                                </select>
-                                            </div>
-                                            <div className="form-group">
-                                                <label className="form-label required">First Name</label>
-                                                <input
-                                                    className="form-input"
-                                                    name="first_name"
-                                                    value={formData.first_name}
-                                                    onChange={handleChange}
-                                                    readOnly={!canEdit}
-                                                />
-                                            </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Username</label>
-                                                <input className="form-input" value={formData.email?.split('@')[0] || ''} readOnly />
-                                            </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Time Zone</label>
-                                                <select
-                                                    className="form-select"
-                                                    name="timezone"
-                                                    value={formData.timezone}
-                                                    onChange={handleChange}
-                                                    disabled={!canEdit}
-                                                >
-                                                    <option value="Asia/Kolkata">Asia/Kolkata</option>
-                                                    <option value="America/New_York">America/New_York</option>
-                                                    <option value="Europe/London">Europe/London</option>
-                                                    <option value="Asia/Dubai">Asia/Dubai</option>
-                                                </select>
-                                            </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Middle Name</label>
-                                                <input
-                                                    className="form-input"
-                                                    name="middle_name"
-                                                    value={formData.middle_name}
-                                                    onChange={handleChange}
-                                                    readOnly={!canEdit}
-                                                />
-                                            </div>
-                                            <div className="form-group span-2" />
-                                            <div className="form-group">
-                                                <label className="form-label">Last Name</label>
-                                                <input
-                                                    className="form-input"
-                                                    name="last_name"
-                                                    value={formData.last_name || ""}
-                                                    onChange={handleChange}
-                                                    readOnly={!canEdit}
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="form-section">
-                                        <div className="section-title">Work Information</div>
-                                        <div className="form-grid">
-                                            <div className="form-group">
-                                                <label className="form-label">Role</label>
-                                                <select
-                                                    className="form-select"
-                                                    name="role"
-                                                    value={formData.role}
-                                                    onChange={handleChange}
-                                                    disabled={!canEditRoles}
-                                                >
-                                                    <option value="user">User</option>
-                                                    <option value="admin">Admin</option>
-                                                    <option value="manager">Manager</option>
-                                                    <option value="Administrator">Administrator</option>
-                                                </select>
-                                            </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Designation</label>
-                                                <input
-                                                    className="form-input"
-                                                    name="designation"
-                                                    value={formData.designation || formData.position || ""}
-                                                    onChange={handleChange}
-                                                    readOnly={!canEditRoles}
-                                                />
-                                            </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Employee Type</label>
-                                                <select
-                                                    className="form-select"
-                                                    name="employee_type"
-                                                    value={formData.employee_type}
-                                                    onChange={handleChange}
-                                                    disabled={!canEditRoles}
-                                                >
-                                                    <option value="Full-time">Full-time</option>
-                                                    <option value="Part-time">Part-time</option>
-                                                    <option value="Contract">Contract</option>
-                                                    <option value="Intern">Intern</option>
-                                                </select>
-                                            </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Gender</label>
-                                                <select
-                                                    className="form-select"
-                                                    name="gender"
-                                                    value={formData.gender}
-                                                    onChange={handleChange}
-                                                    disabled={!canEdit}
-                                                >
-                                                    <option value="">Select</option>
-                                                    <option value="Male">Male</option>
-                                                    <option value="Female">Female</option>
-                                                    <option value="Other">Other</option>
-                                                </select>
-                                            </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Birth Date</label>
-                                                <input
-                                                    type="date"
-                                                    className="form-input"
-                                                    name="birth_date"
-                                                    value={formData.birth_date}
-                                                    onChange={handleChange}
-                                                    readOnly={!canEdit}
-                                                />
-                                            </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Location</label>
-                                                <input
-                                                    className="form-input"
-                                                    name="location"
-                                                    value={formData.location || ""}
-                                                    onChange={handleChange}
-                                                    readOnly={!canEdit}
-                                                    placeholder="City, State"
-                                                />
-                                            </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Country</label>
-                                                <select
-                                                    className="form-select"
-                                                    name="country"
-                                                    value={formData.country || ""}
-                                                    onChange={handleCountryChange}
-                                                    disabled={!canEdit}
-                                                >
-                                                    <option value="">Select Country</option>
-                                                    {COUNTRIES.map(c => (
-                                                        <option key={c.name} value={c.name}>
-                                                            {c.name} ({c.dial_code})
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Region</label>
-                                                <input
-                                                    className="form-input"
-                                                    name="region"
-                                                    value={formData.region || ""}
-                                                    onChange={handleChange}
-                                                    readOnly={!canEdit}
-                                                    placeholder="e.g., North America, APAC"
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="form-section">
-                                        <div className="section-title">Contact Information</div>
-                                        <div className="form-grid">
-                                            <div className="form-group">
-                                                <label className="form-label">Mobile</label>
-                                                <input
-                                                    className="form-input"
-                                                    name="mobile"
-                                                    value={formData.mobile}
-                                                    onChange={handleChange}
-                                                    readOnly={!canEdit}
-                                                />
-                                            </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Phone</label>
-                                                <input
-                                                    className="form-input"
-                                                    name="phone"
-                                                    value={formData.phone}
-                                                    onChange={handleChange}
-                                                    readOnly={!canEdit}
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
+                                <div className="tab-content" id="user-detail-form">
+                                    {visibleSections.map(sec => (sec.custom ? renderCustomSection(sec) : sec.render()))}
                                 </div>
                             )}
 
@@ -2042,6 +2483,14 @@ export default function UserDetailPage({ currentModule }) {
             )}
 
             {success && <div className="success-toast">{success}</div>}
+
+            <CustomizeFormModal
+                isOpen={showCustomizeModal}
+                onClose={() => setShowCustomizeModal(false)}
+                doctype="User"
+                defaultSections={discoveredSections}
+                discoveredSections={discoveredSections}
+            />
         </>
     );
 }

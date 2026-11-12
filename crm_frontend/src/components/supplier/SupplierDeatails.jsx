@@ -29,7 +29,7 @@ import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import RecordSidebar from "../common/RecordSidebar";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import CustomizeFormModal from "../CustomizeFormModal";
-import { SUPPLIER_DEFAULT_SECTIONS } from "./SupplierDefaults";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import "./SupplierPage.css";
 
 const SUPPLIER_DETAIL_TABS = [
@@ -115,6 +115,16 @@ function SupplierDeatails() {
 
   // Customize Form Modal State
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState([]);
+
+  const handleOpenCustomize = () => {
+    const formEl = document.getElementById("supplier-comprehensive-form") || document.querySelector(".pl-main-column");
+    if (formEl) {
+      const discovered = discoverFormLayoutFromDOM(formEl);
+      setDiscoveredSections(discovered);
+    }
+    setShowCustomizeModal(true);
+  };
   const [customFields, setCustomFields] = useState([]);
 
   // Live Summary Accordion State (Quick Overview open by default; multiple openable simultaneously)
@@ -451,13 +461,69 @@ function SupplierDeatails() {
     setAccounts(prev => prev.filter((_, i) => i !== index));
   };
 
-  // Active Tabs with dynamic Custom Fields tab
-  const activeTabsList = useMemo(() => {
-    if (customFields.length > 0) {
-      return [...SUPPLIER_DETAIL_TABS, { id: 'custom_fields', badge: '07', label: 'Custom Fields' }];
-    }
-    return SUPPLIER_DETAIL_TABS;
-  }, [customFields]);
+  // Active Tabs - standard tabs without extra custom_fields tab
+  const activeTabsList = SUPPLIER_DETAIL_TABS;
+
+  // Render custom fields belonging to a specific section
+  const renderCustomFieldsForSection = (sectionKey) => {
+    const fields = (customFields || []).filter(cf => {
+      const sKey = (cf.section_key || cf.section || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const target = (sectionKey || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (sKey === target) return true;
+      if (!sKey && target === 'identity') return true;
+      return false;
+    });
+
+    if (fields.length === 0) return null;
+
+    return fields.map((cf) => {
+      const value = formData.custom_fields?.[cf.fieldname] ?? '';
+      const setVal = (v) => {
+        setIsDirty(true);
+        setFormData(p => ({
+          ...p,
+          custom_fields: { ...p.custom_fields, [cf.fieldname]: v }
+        }));
+      };
+
+      if (cf.fieldtype === 'Select') {
+        const opts = (cf.options || '').split('\n').map(o => o.trim()).filter(Boolean);
+        return (
+          <div className="pl-field-group" key={cf.fieldname}>
+            <label className="pl-field-label">{cf.label}</label>
+            <select className="pl-select" value={value} onChange={e => setVal(e.target.value)}>
+              <option value="">Select...</option>
+              {opts.map(o => <option key={o} value={o}>{o}</option>)}
+            </select>
+          </div>
+        );
+      }
+      if (cf.fieldtype === 'Date') {
+        return (
+          <div className="pl-field-group" key={cf.fieldname}>
+            <label className="pl-field-label">{cf.label}</label>
+            <input className="pl-input" type="date" value={value} onChange={e => setVal(e.target.value)} />
+          </div>
+        );
+      }
+      if (cf.fieldtype === 'Check') {
+        return (
+          <div className="pl-field-group" key={cf.fieldname}>
+            <label className="pl-checkbox-label">
+              <input type="checkbox" className="pl-checkbox" checked={Boolean(value)} onChange={e => setVal(e.target.checked)} />
+              <span>{cf.label}</span>
+            </label>
+          </div>
+        );
+      }
+      return (
+        <div className="pl-field-group" key={cf.fieldname}>
+          <label className="pl-field-label">{cf.label}</label>
+          <input className="pl-input" type="text" value={value} onChange={e => setVal(e.target.value)} />
+        </div>
+      );
+    });
+  };
 
   // Comprehensive status info helper
   const getSupplierStatusInfo = () => {
@@ -610,7 +676,7 @@ function SupplierDeatails() {
           <button
             type="button"
             className="pl-btn-secondary"
-            onClick={() => setShowCustomizeModal(true)}
+            onClick={handleOpenCustomize}
             title="Customize Form"
           >
             <Settings size={13} />
@@ -674,10 +740,15 @@ function SupplierDeatails() {
         {/* 2-COLUMN WORKSPACE: MAIN EDITABLE FORM + RIGHT LIVE SUMMARY */}
         <div className="pl-layout">
           {/* MAIN EDITABLE FORM COLUMN */}
-          <div className="pl-main-column">
+          <div className="pl-main-column" id="supplier-comprehensive-form">
             {/* TAB 1: IDENTITY & CONTACT */}
-            {activeTab === 'identity' && (
-              <div className="anim-fade-in">
+            <div
+              className="anim-fade-in"
+              data-section="identity"
+              data-section-label="Identity & Contact"
+              data-section-columns="2"
+              style={{ display: activeTab === 'identity' ? 'block' : 'none' }}
+            >
                 <div className="pl-form-container">
                   <h3 className="pl-section-title">Primary Corporate Registry Parameters</h3>
                   <div className="pl-grid-2">
@@ -944,14 +1015,19 @@ function SupplierDeatails() {
                         <option value="WhatsApp">WhatsApp</option>
                       </select>
                     </div>
+                    {renderCustomFieldsForSection('identity')}
                   </div>
                 </div>
-              </div>
-            )}
+            </div>
 
             {/* TAB 2: TAX & BANKING */}
-            {activeTab === 'financial' && (
-              <div className="anim-fade-in">
+            <div
+              className="anim-fade-in"
+              data-section="financial"
+              data-section-label="Tax & Banking"
+              data-section-columns="2"
+              style={{ display: activeTab === 'financial' ? 'block' : 'none' }}
+            >
                 <div className="pl-form-container">
                   <h3 className="pl-section-title">Tax Categorization &amp; Corporate Identity</h3>
                   <div className="pl-grid-2">
@@ -1066,14 +1142,19 @@ function SupplierDeatails() {
                         placeholder="Bank Name, Branch, Account Holder Name, Routing specifications..."
                       />
                     </div>
+                    {renderCustomFieldsForSection('financial')}
                   </div>
                 </div>
-              </div>
-            )}
+            </div>
 
             {/* TAB 3: PROCUREMENT */}
-            {activeTab === 'procurement' && (
-              <div className="anim-fade-in">
+            <div
+              className="anim-fade-in"
+              data-section="procurement"
+              data-section-label="Procurement"
+              data-section-columns="2"
+              style={{ display: activeTab === 'procurement' ? 'block' : 'none' }}
+            >
                 <div className="pl-form-container">
                   <h3 className="pl-section-title">Procurement Routing Rules and Trade Limits</h3>
                   <div className="pl-grid-2">
@@ -1213,17 +1294,25 @@ function SupplierDeatails() {
                         <span>Flag as Preferred Strategic Supplier</span>
                       </label>
                     </div>
+                    {renderCustomFieldsForSection('procurement')}
                   </div>
                 </div>
-              </div>
-            )}
+            </div>
 
             {/* TAB 4: ADDRESSES & COMPLIANCE DOCUMENTS */}
-            {activeTab === 'address_compliance' && (
-              <div className="anim-fade-in">
+            <div
+              className="anim-fade-in"
+              data-section="address_compliance"
+              data-section-label="Addresses & Docs"
+              data-section-columns="1"
+              style={{ display: activeTab === 'address_compliance' ? 'block' : 'none' }}
+            >
                 <div className="pl-form-container">
                   <h3 className="pl-section-title">Registered &amp; Operational Addresses</h3>
                   <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                  <div className="pl-grid-2" style={{ marginTop: '14px' }}>
+                    {renderCustomFieldsForSection('address_compliance')}
+                  </div>
                 </div>
 
                 <div className="pl-form-container">
@@ -1365,12 +1454,16 @@ function SupplierDeatails() {
                     </div>
                   )}
                 </div>
-              </div>
-            )}
+            </div>
 
             {/* TAB 5: ACCOUNTING */}
-            {activeTab === 'accounting' && (
-              <div className="anim-fade-in">
+            <div
+              className="anim-fade-in"
+              data-section="accounting"
+              data-section-label="Accounting"
+              data-section-columns="2"
+              style={{ display: activeTab === 'accounting' ? 'block' : 'none' }}
+            >
                 <div className="pl-form-container">
                   <h3 className="pl-section-title">Default General Ledger Accounts</h3>
                   <div className="pl-grid-2">
@@ -1397,6 +1490,7 @@ function SupplierDeatails() {
                         placeholder="e.g. In-State GST Template"
                       />
                     </div>
+                    {renderCustomFieldsForSection('accounting')}
                   </div>
                 </div>
 
@@ -1487,12 +1581,16 @@ function SupplierDeatails() {
                     </div>
                   )}
                 </div>
-              </div>
-            )}
+            </div>
 
             {/* TAB 6: SETTINGS */}
-            {activeTab === 'settings' && (
-              <div className="anim-fade-in">
+            <div
+              className="anim-fade-in"
+              data-section="settings"
+              data-section-label="Settings"
+              data-section-columns="2"
+              style={{ display: activeTab === 'settings' ? 'block' : 'none' }}
+            >
                 <div className="pl-form-container">
                   <h3 className="pl-section-title">Risk Governance &amp; Invoice Controls</h3>
                   <div className="pl-grid-2">
@@ -1654,71 +1752,13 @@ function SupplierDeatails() {
                         placeholder="Internal administrative memos and notes..."
                       />
                     </div>
+                    {renderCustomFieldsForSection('settings')}
                   </div>
                 </div>
               </div>
-            )}
+            </div>
 
-            {/* TAB 7: CUSTOM FIELDS (IF CONFIGURED) */}
-            {activeTab === 'custom_fields' && (
-              <div className="anim-fade-in">
-                <div className="pl-form-container">
-                  <h3 className="pl-section-title">Custom Fields &amp; Extended Metadata</h3>
-                  <div className="pl-grid-2">
-                    {customFields.map((cf) => {
-                      const value = formData.custom_fields?.[cf.fieldname] ?? '';
-                      const setVal = (v) => {
-                        setIsDirty(true);
-                        setFormData(p => ({
-                          ...p,
-                          custom_fields: { ...p.custom_fields, [cf.fieldname]: v }
-                        }));
-                      };
-
-                      if (cf.fieldtype === 'Select') {
-                        const opts = (cf.options || '').split('\n').map(o => o.trim()).filter(Boolean);
-                        return (
-                          <div className="pl-field-group" key={cf.fieldname}>
-                            <label className="pl-field-label">{cf.label}</label>
-                            <select className="pl-select" value={value} onChange={e => setVal(e.target.value)}>
-                              <option value="">Select...</option>
-                              {opts.map(o => <option key={o} value={o}>{o}</option>)}
-                            </select>
-                          </div>
-                        );
-                      }
-                      if (cf.fieldtype === 'Date') {
-                        return (
-                          <div className="pl-field-group" key={cf.fieldname}>
-                            <label className="pl-field-label">{cf.label}</label>
-                            <input className="pl-input" type="date" value={value} onChange={e => setVal(e.target.value)} />
-                          </div>
-                        );
-                      }
-                      if (cf.fieldtype === 'Check') {
-                        return (
-                          <div className="pl-field-group" key={cf.fieldname}>
-                            <label className="pl-checkbox-label">
-                              <input type="checkbox" className="pl-checkbox" checked={Boolean(value)} onChange={e => setVal(e.target.checked)} />
-                              <span>{cf.label}</span>
-                            </label>
-                          </div>
-                        );
-                      }
-                      return (
-                        <div className="pl-field-group" key={cf.fieldname}>
-                          <label className="pl-field-label">{cf.label}</label>
-                          <input className="pl-input" type="text" value={value} onChange={e => setVal(e.target.value)} />
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* RIGHT COLUMN: ACCORDION LIVE SUMMARY & RECORD ACTIONS */}
+            {/* RIGHT COLUMN: ACCORDION LIVE SUMMARY & RECORD ACTIONS */}
           <aside className="pl-summary-column">
             <div className="ls-panel">
               {/* Panel Header */}
@@ -2005,7 +2045,7 @@ function SupplierDeatails() {
         isOpen={showCustomizeModal}
         onClose={() => setShowCustomizeModal(false)}
         doctype="Supplier"
-        defaultSections={SUPPLIER_DEFAULT_SECTIONS}
+        defaultSections={discoveredSections}
         onSave={() => fetchCustomFields()}
       />
     </div>

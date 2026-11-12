@@ -7,6 +7,7 @@ const SearchableSelect = ({
   options,
   placeholder = "Select...",
   isReadOnly = false,
+  disabled = false,
   onCreateNew,
   createNewText = `+ Create ${getDoctypeAlias("New")}`,
   className = "so-select",
@@ -21,6 +22,7 @@ const SearchableSelect = ({
   fieldname
 }) => {
   const actualFieldName = fieldname || name;
+  const effectiveReadOnly = Boolean(isReadOnly || disabled);
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState(
     value != null ? String(value) : ""
@@ -168,7 +170,7 @@ const SearchableSelect = ({
    * Open dropdown.
    */
   const openDropdown = () => {
-    if (isReadOnly) {
+    if (effectiveReadOnly) {
       return;
     }
 
@@ -304,8 +306,8 @@ const SearchableSelect = ({
           className={className}
           placeholder={placeholder}
           value={search || ""}
-          disabled={isReadOnly}
-          readOnly={isReadOnly}
+          disabled={effectiveReadOnly}
+          readOnly={effectiveReadOnly}
           autoComplete="off"
           onChange={(e) => {
             const newValue = e.target.value;
@@ -325,23 +327,23 @@ const SearchableSelect = ({
             }
           }}
           onFocus={() => {
-            if (!isReadOnly) {
+            if (!effectiveReadOnly) {
               setIsOpen(true);
             }
           }}
           onClick={() => {
-            if (!isReadOnly) {
+            if (!effectiveReadOnly) {
               setIsOpen(true);
             }
           }}
           style={{
-            cursor: isReadOnly
+            cursor: effectiveReadOnly
               ? "not-allowed"
               : "text",
             width: "100%",
             paddingRight: "30px",
 
-            ...(isReadOnly
+            ...(effectiveReadOnly
               ? {
                 background: "var(--clp-input-bg, #f8fafc)",
                 color: "var(--clp-text-muted, #64748b)"
@@ -351,7 +353,7 @@ const SearchableSelect = ({
         />
 
         {/* Dropdown */}
-        {isOpen && !isReadOnly && (
+        {isOpen && !effectiveReadOnly && (
           <div
             className="searchable-select-menu"
             style={{

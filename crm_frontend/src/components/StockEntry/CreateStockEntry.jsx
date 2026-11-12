@@ -1,11 +1,15 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { FileText, Package, Trash2, Calendar, Clock, Check, X, Save, Plus } from "lucide-react";
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { FileText, Package, Trash2, Calendar, Clock, Check, X, Save, Plus, MoreVertical, Settings } from "lucide-react";
 
 import { API_BASE_URL } from "../../config";
 import SearchableSelect from "../common/SearchableSelect";
 import StockEntryTypeModal from "./StockEntryTypeModal";
 import WarehouseModal from "../warehouse/WarehouseModal";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const css = `\n
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -288,6 +292,7 @@ const css = `\n
 
 export default function CreateStockEntry() {
     const navigate = useNavigate();
+    const location = useLocation();
     const { id } = useParams();
     const [formData, setFormData] = useState(() => {
         const saved = sessionStorage.getItem('seFormData');
@@ -310,7 +315,8 @@ export default function CreateStockEntry() {
             remarks: "",
             default_source_warehouse: "",
             default_target_warehouse: "",
-            items: []
+            items: [],
+            custom_fields: {}
         };
     });
 
@@ -328,6 +334,90 @@ export default function CreateStockEntry() {
     const [isSubcontractingOrderModalOpen, setIsSubcontractingOrderModalOpen] = useState(false);
     const [namingSeriesOptions, setNamingSeriesOptions] = useState([]);
     const [editingRowIndex, setEditingRowIndex] = useState(null);
+
+    // Customization & More menu states
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState(null);
+    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+    const moreMenuRef = useRef(null);
+
+    const stockEntryCustom = useDocTypeCustomization("Stock Entry", {
+        form: formData,
+        setForm: setFormData,
+        custom_fields: formData.custom_fields,
+        onCustomFieldsChange: (nextCustom) => {
+            setFormData(prev => ({
+                ...prev,
+                custom_fields: typeof nextCustom === 'function' ? nextCustom(prev.custom_fields || {}) : nextCustom
+            }));
+        }
+    });
+
+    useEffect(() => {
+        const handleMenuClickOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setIsMoreMenuOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleMenuClickOutside);
+        return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+    }, []);
+
+    const handleOpenCustomize = () => {
+        try {
+            const formEl = document.querySelector(".se-page") || document.querySelector(".se-workspace") || document.querySelector("main");
+            if (formEl) {
+                const layout = discoverFormLayoutFromDOM(formEl, "Stock Entry");
+                if (layout?.sections?.length) {
+                    setDiscoveredSections(layout.sections);
+                }
+            }
+        } catch (e) {
+            console.warn("DOM layout discovery failed:", e);
+        }
+        setShowCustomizeModal(true);
+    };
+
+    const handleCustomFieldChange = (fieldname, value) => {
+        setFormData(prev => ({
+            ...prev,
+            custom_fields: {
+                ...(prev.custom_fields || {}),
+                [fieldname]: value
+            }
+        }));
+    };
+
+    const renderCustomSection = (sec) => {
+        if (!sec || sec.hidden) return null;
+        const customFields = (sec.fields || []).filter(f => f.is_custom || f.isCustom);
+        if (customFields.length === 0) return null;
+
+        return (
+            <div key={sec.key || sec._uid} style={{ borderTop: '1px solid var(--se-border)' }}>
+                <details open style={{ borderBottom: 'none' }}>
+                    <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        {sec.label || 'Custom Section'}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--se-text-muted)' }}><polyline points="18 15 12 9 6 15"></polyline></svg>
+                    </summary>
+                    <div style={{ padding: '0 24px 24px 24px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px' }}>
+                        {customFields.map((cf) => (
+                            <div key={cf.fieldname} className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                <DynamicCustomField
+                                    field={cf}
+                                    value={formData.custom_fields?.[cf.fieldname]}
+                                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                    disabled={stockEntryCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                                    labelClassName="se-label"
+                                    inputClassName="se-input"
+                                />
+                            </div>
+                        ))}
+                    </div>
+                </details>
+            </div>
+        );
+    };
 
     useEffect(() => {
         fetchItems();
@@ -475,7 +565,8 @@ export default function CreateStockEntry() {
                 const data = await res.json();
                 setFormData({
                     ...data,
-                    items: data.items || []
+                    items: data.items || [],
+                    custom_fields: data.custom_fields || {}
                 });
             }
         } catch (e) { console.error(e); }
@@ -582,6 +673,12 @@ export default function CreateStockEntry() {
         }
         if (!formData.entry_type) {
             alert("Stock Entry Type is required");
+            return;
+        }
+
+        const reqErrors = typeof stockEntryCustom?.validateRequiredFields === 'function' ? stockEntryCustom.validateRequiredFields(formData) : [];
+        if (reqErrors && reqErrors.length > 0) {
+            alert(reqErrors.join("\n"));
             return;
         }
         if (isSaving) return;
@@ -710,6 +807,60 @@ export default function CreateStockEntry() {
                             </span></div></div>
                         </button>
                         )}
+
+                        <div style={{ position: 'relative' }} ref={moreMenuRef}>
+                            <button
+                                type="button"
+                                onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                                className="se-btn se-btn-ghost"
+                                style={{ padding: '0 8px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                title="More actions"
+                            >
+                                <MoreVertical size={16} />
+                            </button>
+                            {isMoreMenuOpen && (
+                                <div style={{
+                                    position: 'absolute',
+                                    right: 0,
+                                    top: '100%',
+                                    marginTop: '6px',
+                                    background: 'var(--se-card-bg, #fff)',
+                                    border: '1px solid var(--se-border, #e2e8f0)',
+                                    borderRadius: '8px',
+                                    boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+                                    zIndex: 1000,
+                                    minWidth: '160px',
+                                    padding: '4px 0',
+                                    overflow: 'hidden'
+                                }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setIsMoreMenuOpen(false);
+                                            handleOpenCustomize();
+                                        }}
+                                        style={{
+                                            width: '100%',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '8px',
+                                            padding: '8px 14px',
+                                            fontSize: '13px',
+                                            border: 'none',
+                                            background: 'none',
+                                            color: 'var(--se-text-primary, #1e293b)',
+                                            cursor: 'pointer',
+                                            textAlign: 'left'
+                                        }}
+                                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--se-primary-tint, #eff6ff)'}
+                                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                    >
+                                        <Settings size={14} />
+                                        <span>Customize Form</span>
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </header>
 
@@ -725,17 +876,22 @@ export default function CreateStockEntry() {
                         {activeTab === "Details" && (
                             <>
                                 {/* MAIN FORM */}
+                                {stockEntryCustom?.isSectionVisible?.("details") !== false && (
                                 <div style={{ padding: '24px' }}>
                                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '48px' }}>
 
                                         {/* Column 1 */}
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                                            {stockEntryCustom?.isFieldVisible?.("series") !== false && (
                                             <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                                <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Series <span style={{ color: '#ef4444' }}>*</span></label>
+                                                <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
+                                                    {stockEntryCustom?.getFieldLabel?.("series", "Series") || "Series"} {stockEntryCustom?.isFieldRequired?.("series", true) && <span style={{ color: '#ef4444' }}>*</span>}
+                                                </label>
                                                 <select
                                                     className="se-input"
                                                     value={formData.series}
                                                     onChange={(e) => setFormData({ ...formData, series: e.target.value })}
+                                                    disabled={stockEntryCustom?.isFieldReadOnly?.("series")}
                                                     style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)', fontSize: '13.5px' }}
                                                 >
                                                     {namingSeriesOptions.length > 0 ? (
@@ -747,9 +903,13 @@ export default function CreateStockEntry() {
                                                     )}
                                                 </select>
                                             </div>
+                                            )}
 
+                                            {stockEntryCustom?.isFieldVisible?.("entry_type") !== false && (
                                             <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                                <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Stock Entry Type <span style={{ color: '#ef4444' }}>*</span></label>
+                                                <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
+                                                    {stockEntryCustom?.getFieldLabel?.("entry_type", "Stock Entry Type") || "Stock Entry Type"} {stockEntryCustom?.isFieldRequired?.("entry_type", true) && <span style={{ color: '#ef4444' }}>*</span>}
+                                                </label>
                                                 <SearchableSelect
                                                     value={formData.entry_type}
                                                     onChange={(val) => setFormData({ ...formData, entry_type: val })}
@@ -757,39 +917,73 @@ export default function CreateStockEntry() {
                                                     placeholder="Select Entry Type"
                                                     onCreateNew={() => setIsTypeModalOpen(true)}
                                                     createNewText="+ Create a new Stock Entry Type"
+                                                    disabled={stockEntryCustom?.isFieldReadOnly?.("entry_type")}
                                                 />
                                             </div>
+                                            )}
 
                                         </div>
 
                                         {/* Column 2 */}
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                                            {stockEntryCustom?.isFieldVisible?.("posting_date") !== false && (
                                             <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                                <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Posting Date</label>
-                                                <input type="date" name="posting_date" className="se-input" value={formData.posting_date} onChange={handleInputChange} disabled={!formData.edit_posting_date_and_time} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: !formData.edit_posting_date_and_time ? 'var(--se-bg)' : 'var(--se-input-bg)', color: 'var(--se-text-primary)', fontSize: '13.5px' }} />
+                                                <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
+                                                    {stockEntryCustom?.getFieldLabel?.("posting_date", "Posting Date") || "Posting Date"} {stockEntryCustom?.isFieldRequired?.("posting_date") && <span style={{ color: '#ef4444' }}>*</span>}
+                                                </label>
+                                                <input type="date" name="posting_date" className="se-input" value={formData.posting_date} onChange={handleInputChange} disabled={!formData.edit_posting_date_and_time || stockEntryCustom?.isFieldReadOnly?.("posting_date")} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: !formData.edit_posting_date_and_time ? 'var(--se-bg)' : 'var(--se-input-bg)', color: 'var(--se-text-primary)', fontSize: '13.5px' }} />
                                             </div>
+                                            )}
+                                            {stockEntryCustom?.isFieldVisible?.("posting_time") !== false && (
                                             <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                                <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Posting Time</label>
-                                                <input type="time" step="1" name="posting_time" className="se-input" value={formData.posting_time} onChange={handleInputChange} disabled={!formData.edit_posting_date_and_time} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: !formData.edit_posting_date_and_time ? 'var(--se-bg)' : 'var(--se-input-bg)', color: 'var(--se-text-primary)', fontSize: '13.5px' }} />
+                                                <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
+                                                    {stockEntryCustom?.getFieldLabel?.("posting_time", "Posting Time") || "Posting Time"} {stockEntryCustom?.isFieldRequired?.("posting_time") && <span style={{ color: '#ef4444' }}>*</span>}
+                                                </label>
+                                                <input type="time" step="1" name="posting_time" className="se-input" value={formData.posting_time} onChange={handleInputChange} disabled={!formData.edit_posting_date_and_time || stockEntryCustom?.isFieldReadOnly?.("posting_time")} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: !formData.edit_posting_date_and_time ? 'var(--se-bg)' : 'var(--se-input-bg)', color: 'var(--se-text-primary)', fontSize: '13.5px' }} />
                                             </div>
+                                            )}
 
                                         </div>
 
                                         {/* Column 3 */}
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', paddingTop: '28px' }}>
+                                            {stockEntryCustom?.isFieldVisible?.("edit_posting_date_and_time") !== false && (
                                             <div className="se-field" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px' }}>
-                                                <input type="checkbox" name="edit_posting_date_and_time" checked={formData.edit_posting_date_and_time} onChange={handleInputChange} id="edit_posting" style={{ width: '16px', height: '16px', accentColor: 'var(--se-primary)', cursor: 'pointer', borderRadius: '4px' }} />
-                                                <label htmlFor="edit_posting" className="se-label" style={{ margin: 0, fontSize: '13px', fontWeight: '500', color: 'var(--se-text-primary)', cursor: 'pointer' }}>Edit Posting Date and Time</label>
+                                                <input type="checkbox" name="edit_posting_date_and_time" checked={formData.edit_posting_date_and_time} onChange={handleInputChange} id="edit_posting" disabled={stockEntryCustom?.isFieldReadOnly?.("edit_posting_date_and_time")} style={{ width: '16px', height: '16px', accentColor: 'var(--se-primary)', cursor: 'pointer', borderRadius: '4px' }} />
+                                                <label htmlFor="edit_posting" className="se-label" style={{ margin: 0, fontSize: '13px', fontWeight: '500', color: 'var(--se-text-primary)', cursor: 'pointer' }}>
+                                                    {stockEntryCustom?.getFieldLabel?.("edit_posting_date_and_time", "Edit Posting Date and Time") || "Edit Posting Date and Time"}
+                                                </label>
                                             </div>
+                                            )}
+                                            {stockEntryCustom?.isFieldVisible?.("inspection_required") !== false && (
                                             <div className="se-field" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px', marginTop: '14px' }}>
-                                                <input type="checkbox" name="inspection_required" checked={formData.inspection_required} onChange={handleInputChange} id="inspection_req" style={{ width: '16px', height: '16px', accentColor: 'var(--se-primary)', cursor: 'pointer', borderRadius: '4px' }} />
-                                                <label htmlFor="inspection_req" className="se-label" style={{ margin: 0, fontSize: '13px', fontWeight: '500', color: 'var(--se-text-primary)', cursor: 'pointer' }}>Inspection Required</label>
+                                                <input type="checkbox" name="inspection_required" checked={formData.inspection_required} onChange={handleInputChange} id="inspection_req" disabled={stockEntryCustom?.isFieldReadOnly?.("inspection_required")} style={{ width: '16px', height: '16px', accentColor: 'var(--se-primary)', cursor: 'pointer', borderRadius: '4px' }} />
+                                                <label htmlFor="inspection_req" className="se-label" style={{ margin: 0, fontSize: '13px', fontWeight: '500', color: 'var(--se-text-primary)', cursor: 'pointer' }}>
+                                                    {stockEntryCustom?.getFieldLabel?.("inspection_required", "Inspection Required") || "Inspection Required"}
+                                                </label>
                                             </div>
+                                            )}
                                         </div>
+
+                                        {/* Custom fields in details section */}
+                                        {stockEntryCustom?.getCustomFieldsForSection?.("details")?.map(cf => (
+                                            <div key={cf.fieldname} className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                                <DynamicCustomField
+                                                    field={cf}
+                                                    value={formData.custom_fields?.[cf.fieldname]}
+                                                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                    disabled={stockEntryCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                                                    labelClassName="se-label"
+                                                    inputClassName="se-input"
+                                                />
+                                            </div>
+                                        ))}
 
                                     </div>
                                 </div>
+                                )}
 
+                                {showBomInfo && stockEntryCustom?.isFieldVisible?.("from_bom") !== false && (
                                 <div style={{ borderTop: '1px solid var(--se-border)' }}>
                                     <details open style={{ borderBottom: 'none' }}>
                                         <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -798,23 +992,29 @@ export default function CreateStockEntry() {
                                         </summary>
                                         <div style={{ padding: '0 24px 24px 24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
                                             <div className="se-field" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px' }}>
-                                                <input type="checkbox" name="from_bom" checked={formData.from_bom} onChange={handleInputChange} id="from_bom" style={{ width: '16px', height: '16px', accentColor: 'var(--se-primary)', cursor: 'pointer', borderRadius: '4px' }} />
-                                                <label htmlFor="from_bom" className="se-label" style={{ margin: 0, fontSize: '13px', fontWeight: '500', color: 'var(--se-text-primary)', cursor: 'pointer' }}>From BOM</label>
+                                                <input type="checkbox" name="from_bom" checked={formData.from_bom} onChange={handleInputChange} id="from_bom" disabled={stockEntryCustom?.isFieldReadOnly?.("from_bom")} style={{ width: '16px', height: '16px', accentColor: 'var(--se-primary)', cursor: 'pointer', borderRadius: '4px' }} />
+                                                <label htmlFor="from_bom" className="se-label" style={{ margin: 0, fontSize: '13px', fontWeight: '500', color: 'var(--se-text-primary)', cursor: 'pointer' }}>
+                                                    {stockEntryCustom?.getFieldLabel?.("from_bom", "From BOM") || "From BOM"}
+                                                </label>
                                             </div>
                                         </div>
                                     </details>
                                 </div>
+                                )}
 
+                                {stockEntryCustom?.isSectionVisible?.("default_warehouse") !== false && (
                                 <div style={{ borderTop: '1px solid var(--se-border)' }}>
                                     <details open style={{ borderBottom: 'none' }}>
                                         <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                            Default Warehouse
+                                            {stockEntryCustom?.getSectionLabel?.("default_warehouse", "Default Warehouse") || "Default Warehouse"}
                                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--se-text-muted)' }}><polyline points="18 15 12 9 6 15"></polyline></svg>
                                         </summary>
                                         <div style={{ padding: '0 24px 24px 24px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
-                                            {showSourceWarehouse && (
+                                            {showSourceWarehouse && stockEntryCustom?.isFieldVisible?.("default_source_warehouse") !== false && (
                                                 <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                                    <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Default Source Warehouse</label>
+                                                    <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
+                                                        {stockEntryCustom?.getFieldLabel?.("default_source_warehouse", "Default Source Warehouse") || "Default Source Warehouse"} {stockEntryCustom?.isFieldRequired?.("default_source_warehouse") && <span style={{ color: '#ef4444' }}>*</span>}
+                                                    </label>
                                                     <div style={{ position: 'relative' }}>
                                                         <SearchableSelect
                                                             value={formData.default_source_warehouse}
@@ -823,15 +1023,18 @@ export default function CreateStockEntry() {
                                                             placeholder="Select Source Warehouse"
                                                             onCreateNew={() => handleCreateWarehouse('default_source')}
                                                             createNewText="+ Create a new Warehouse"
+                                                            disabled={stockEntryCustom?.isFieldReadOnly?.("default_source_warehouse")}
                                                         />
                                                     </div>
                                                     <span style={{ fontSize: '11px', color: 'var(--se-text-muted)', marginTop: '4px' }}>Sets 'Source Warehouse' in each row of the items table.</span>
                                                 </div>
                                             )}
 
-                                            {showTargetWarehouse && (
+                                            {showTargetWarehouse && stockEntryCustom?.isFieldVisible?.("default_target_warehouse") !== false && (
                                                 <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                                    <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Default Target Warehouse</label>
+                                                    <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
+                                                        {stockEntryCustom?.getFieldLabel?.("default_target_warehouse", "Default Target Warehouse") || "Default Target Warehouse"} {stockEntryCustom?.isFieldRequired?.("default_target_warehouse") && <span style={{ color: '#ef4444' }}>*</span>}
+                                                    </label>
                                                     <div style={{ position: 'relative' }}>
                                                         <SearchableSelect
                                                             value={formData.default_target_warehouse}
@@ -840,14 +1043,29 @@ export default function CreateStockEntry() {
                                                             placeholder="Select Target Warehouse"
                                                             onCreateNew={() => handleCreateWarehouse('default_target')}
                                                             createNewText="+ Create a new Warehouse"
+                                                            disabled={stockEntryCustom?.isFieldReadOnly?.("default_target_warehouse")}
                                                         />
                                                     </div>
                                                     <span style={{ fontSize: '11px', color: 'var(--se-text-muted)', marginTop: '4px' }}>Sets 'Target Warehouse' in each row of the items table.</span>
                                                 </div>
                                             )}
+
+                                            {stockEntryCustom?.getCustomFieldsForSection?.("default_warehouse")?.map(cf => (
+                                                <div key={cf.fieldname} className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                                    <DynamicCustomField
+                                                        field={cf}
+                                                        value={formData.custom_fields?.[cf.fieldname]}
+                                                        onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                        disabled={stockEntryCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                                                        labelClassName="se-label"
+                                                        inputClassName="se-input"
+                                                    />
+                                                </div>
+                                            ))}
                                         </div>
                                     </details>
                                 </div>
+                                )}
 
                                 {/* Items Divider */}
                                 <div style={{ padding: '16px 24px', borderTop: '1px solid var(--se-border)', borderBottom: '1px solid var(--se-border)', background: 'var(--se-card-header-bg)' }}>
@@ -1023,15 +1241,19 @@ export default function CreateStockEntry() {
 
                         {activeTab === "Accounting Dimensions" && (
                             <div style={{ padding: '0' }}>
+                                {stockEntryCustom?.isSectionVisible?.("accounting_dimensions") !== false && (
                                 <details open style={{ borderBottom: 'none' }}>
                                     <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        Accounting Dimensions
+                                        {stockEntryCustom?.getSectionLabel?.("accounting_dimensions", "Accounting Dimensions") || "Accounting Dimensions"}
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--se-text-muted)' }}><polyline points="18 15 12 9 6 15"></polyline></svg>
                                     </summary>
                                     <div style={{ padding: '0 24px 24px 24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                                        {stockEntryCustom?.isFieldVisible?.("project") !== false && (
                                         <div style={{ width: '50%' }}>
                                             <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                                <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Project</label>
+                                                <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
+                                                    {stockEntryCustom?.getFieldLabel?.("project", "Project") || "Project"} {stockEntryCustom?.isFieldRequired?.("project") && <span style={{ color: '#ef4444' }}>*</span>}
+                                                </label>
                                                 <SearchableSelect
                                                     value={formData.project}
                                                     onChange={(val) => {
@@ -1049,50 +1271,96 @@ export default function CreateStockEntry() {
                                                         navigate("/create-project", { state: { returnTo: location.pathname } });
                                                     }}
                                                     createNewText="+ Create a new Project"
+                                                    disabled={stockEntryCustom?.isFieldReadOnly?.("project")}
                                                 />
                                             </div>
                                         </div>
+                                        )}
+
+                                        {stockEntryCustom?.getCustomFieldsForSection?.("accounting_dimensions")?.map(cf => (
+                                            <div key={cf.fieldname} style={{ width: '50%' }}>
+                                                <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                                    <DynamicCustomField
+                                                        field={cf}
+                                                        value={formData.custom_fields?.[cf.fieldname]}
+                                                        onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                        disabled={stockEntryCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                                                        labelClassName="se-label"
+                                                        inputClassName="se-input"
+                                                    />
+                                                </div>
+                                            </div>
+                                        ))}
                                     </div>
                                 </details>
+                                )}
                             </div>
                         )}
 
                         {activeTab === "Other Info" && (
                             <div style={{ padding: '0' }}>
-
-
+                                {stockEntryCustom?.isSectionVisible?.("other_info") !== false && (
                                 <details open style={{ borderBottom: 'none' }}>
                                     <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        More Information
+                                        {stockEntryCustom?.getSectionLabel?.("other_info", "More Information") || "More Information"}
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--se-text-muted)' }}><polyline points="18 15 12 9 6 15"></polyline></svg>
                                     </summary>
                                     <div style={{ padding: '0 24px 24px 24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
+                                        {stockEntryCustom?.isFieldVisible?.("is_opening") !== false && (
                                         <div style={{ width: '50%' }}>
-                                            <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)', display: 'block', marginBottom: '6px' }}>Is Opening</label>
+                                            <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)', display: 'block', marginBottom: '6px' }}>
+                                                {stockEntryCustom?.getFieldLabel?.("is_opening", "Is Opening") || "Is Opening"} {stockEntryCustom?.isFieldRequired?.("is_opening") && <span style={{ color: '#ef4444' }}>*</span>}
+                                            </label>
                                             <select
                                                 className="se-input"
                                                 value={formData.is_opening || "No"}
                                                 onChange={(e) => setFormData({ ...formData, is_opening: e.target.value })}
+                                                disabled={stockEntryCustom?.isFieldReadOnly?.("is_opening")}
                                                 style={{ width: '100%', padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)', fontSize: '13.5px' }}>
                                                 <option value="No">No</option>
                                                 <option value="Yes">Yes</option>
                                             </select>
                                         </div>
+                                        )}
 
+                                        {stockEntryCustom?.isFieldVisible?.("remarks") !== false && (
                                         <div style={{ width: '50%' }}>
-                                            <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)', display: 'block', marginBottom: '6px' }}>Remarks</label>
+                                            <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)', display: 'block', marginBottom: '6px' }}>
+                                                {stockEntryCustom?.getFieldLabel?.("remarks", "Remarks") || "Remarks"} {stockEntryCustom?.isFieldRequired?.("remarks") && <span style={{ color: '#ef4444' }}>*</span>}
+                                            </label>
                                             <textarea
                                                 className="se-input"
                                                 value={formData.remarks}
                                                 onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}
+                                                disabled={stockEntryCustom?.isFieldReadOnly?.("remarks")}
                                                 style={{ width: '100%', padding: '12px', minHeight: '120px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)', fontSize: '13.5px', resize: 'vertical' }}></textarea>
                                         </div>
+                                        )}
+
+                                        {stockEntryCustom?.getCustomFieldsForSection?.("other_info")?.map(cf => (
+                                            <div key={cf.fieldname} style={{ width: '50%' }}>
+                                                <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                                    <DynamicCustomField
+                                                        field={cf}
+                                                        value={formData.custom_fields?.[cf.fieldname]}
+                                                        onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                        disabled={stockEntryCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                                                        labelClassName="se-label"
+                                                        inputClassName="se-input"
+                                                    />
+                                                </div>
+                                            </div>
+                                        ))}
 
                                     </div>
                                 </details>
+                                )}
                             </div>
                         )}
+
+                        {/* Custom Sections */}
+                        {stockEntryCustom?.getCustomSections?.()?.map(renderCustomSection)}
                     </div>
                 </main>
 
@@ -1256,6 +1524,18 @@ export default function CreateStockEntry() {
                             </div>
                         </div>
                     </div>
+                )}
+
+                {showCustomizeModal && (
+                    <CustomizeFormModal
+                        isOpen={showCustomizeModal}
+                        onClose={() => setShowCustomizeModal(false)}
+                        docType="Stock Entry"
+                        discoveredSections={discoveredSections}
+                        onLayoutSaved={() => {
+                            stockEntryCustom?.refetchCustomization?.();
+                        }}
+                    />
                 )}
 
             </div>

@@ -17,6 +17,10 @@ import SearchableSelect from "../common/SearchableSelect";
 import ClickToCopy from "../common/ClickToCopy";
 import RecordSidebar from "../common/RecordSidebar";
 import CustomizeFormModal from "../CustomizeFormModal";
+import CustomFormField from "../common/CustomFormField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { API_BASE_URL } from "../../config";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { getExchangeRate } from "../../services/exchangeRateService";
@@ -180,6 +184,119 @@ const DetailsDeliveryNote = () => {
     const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
     const [showCustomizeModal, setShowCustomizeModal] = useState(false);
     const [showShareModal, setShowShareModal] = useState(false);
+
+    const deliveryNoteCustom = useDocTypeCustomization("DeliveryNote", {
+        form: formData,
+        setForm: setFormData,
+        custom_fields: formData?.custom_fields
+    });
+    const { validateForm: validateDeliveryForm } = deliveryNoteCustom;
+    const [discoveredSections, setDiscoveredSections] = useState([]);
+
+    const handleOpenCustomize = () => {
+        const formEl = document.getElementById('delivery-note-form') || document.querySelector('.clp-form-layout');
+        if (formEl) {
+            const discovered = discoverFormLayoutFromDOM(formEl);
+            setDiscoveredSections(discovered);
+        }
+        setShowCustomizeModal(true);
+    };
+
+    const toSnake = (str) => {
+        if (!str) return '';
+        return str
+            .replace(/([a-z])([A-Z])/g, '$1_$2')
+            .replace(/[\s\-]+/g, '_')
+            .toLowerCase();
+    };
+
+    const renderCustomFieldsForSection = (secKeyOrLabel) => {
+        let fields = [];
+        if (deliveryNoteCustom && typeof deliveryNoteCustom.getSectionCustomFields === 'function') {
+            fields = deliveryNoteCustom.getSectionCustomFields(secKeyOrLabel);
+        }
+        if ((!fields || fields.length === 0) && deliveryNoteCustom?.customFields && deliveryNoteCustom.customFields.length > 0) {
+            const targetNorm = String(secKeyOrLabel || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            fields = deliveryNoteCustom.customFields.filter(f => {
+                const fSecNorm = String(f.section || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                return fSecNorm === targetNorm || fSecNorm.includes(targetNorm) || targetNorm.includes(fSecNorm) ||
+                       (targetNorm.includes('general') && (fSecNorm === '' || fSecNorm === 'default'));
+            });
+        }
+        if (!fields || fields.length === 0) return null;
+        return fields.map(f => {
+            const fn = f.fieldname;
+            if (deliveryNoteCustom?.isFieldHidden?.(fn)) return null;
+            return (
+                <CustomFormField
+                    key={fn}
+                    fieldname={fn}
+                    section={secKeyOrLabel}
+                    customization={deliveryNoteCustom}
+                    label={f.label}
+                    required={f.reqd || f.required}
+                    readOnly={f.read_only}
+                    wrapperClassName="clp-form-group"
+                    showLabel={false}
+                >
+                    <DynamicCustomField
+                        field={f}
+                        value={formData.custom_fields?.[fn] || ''}
+                        onChange={(val) => {
+                            setFormData(prev => ({
+                                ...prev,
+                                custom_fields: { ...(prev.custom_fields || {}), [fn]: val }
+                            }));
+                            setIsDirty(true);
+                        }}
+                    />
+                </CustomFormField>
+            );
+        });
+    };
+
+    const getCustomSections = () => {
+        if (!deliveryNoteCustom?.sections || deliveryNoteCustom.sections.length === 0) return [];
+        const STANDARD_KEYS = new Set([
+            'details', 'accounting_dimensions', 'currency_and_price_list',
+            'items', 'taxes_and_charges', 'additional_discount',
+            'address_and_contact', 'terms', 'sales_team', 'print_settings'
+        ]);
+        return deliveryNoteCustom.sections.filter(s => {
+            const k = toSnake(s.key || s.id || s.label || '');
+            return !STANDARD_KEYS.has(k);
+        });
+    };
+
+    const renderCustomSection = (sec) => {
+        if (!sec || sec.hidden || deliveryNoteCustom?.isSectionHidden?.(sec.key)) return null;
+        return (
+            <div
+                key={sec.key}
+                className="clp-section-card"
+                data-section={sec.key}
+                data-section-key={sec.key}
+                data-section-label={sec.label || 'Custom Section'}
+                data-custom-section="true"
+            >
+                <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">#</div>
+                        <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">{sec.label || 'Custom Section'}</h3>
+                            {sec.mandatory && <span style={{ color: '#ef4444', marginLeft: 4 }}>*</span>}
+                        </div>
+                    </div>
+                </div>
+                <div className="clp-section-body">
+                    <div className="clp-grid-2">
+                        {renderCustomFieldsForSection(sec.key)}
+                    </div>
+                </div>
+            </div>
+        );
+    };
 
     const isReadOnly = docStatus === "Submitted" || docStatus === "Cancelled";
 
@@ -795,12 +912,17 @@ const DetailsDeliveryNote = () => {
             tags: tags.length > 0 ? tags.join(",") : null,
             doc_status: statusOverride || docStatus,
             tc_details: tcDetails,
+            custom_fields: { ...(formData.custom_fields || {}) },
             amended_from: cleanData.amended_from ? String(cleanData.amended_from) : null
         };
     };
 
     const handleSubmit = async (e) => {
         if (e) e.preventDefault();
+
+        if (typeof validateDeliveryForm === 'function' && !validateDeliveryForm()) {
+            return;
+        }
 
         const requiredFields = [
             { field: 'series', name: 'Series' },
@@ -2036,7 +2158,7 @@ const DetailsDeliveryNote = () => {
                                     minWidth: '170px', padding: '6px'
                                 }}>
                                     <div
-                                        onClick={() => { setIsMoreMenuOpen(false); setShowCustomizeModal(true); }}
+                                        onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
                                         style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
                                         onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover, #f8fafc)'}
                                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
@@ -2252,14 +2374,15 @@ const DetailsDeliveryNote = () => {
                             </div>
 
                             {/* FORM SECTIONS */}
-                            <form onSubmit={handleSubmit} style={{ margin: 0, padding: 0, width: '100%' }}>
+                            <form id="delivery-note-form" onSubmit={handleSubmit} style={{ margin: 0, padding: 0, width: '100%' }}>
                                 <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
 
                                     {/* ─── TAB 1: DETAILS ─── */}
-                                    {activeSection === "details" && (
+                                    <div style={{ display: activeSection === "details" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
                                         <>
                                             {/* 1. Details Section */}
-                                            <div className="clp-section-card">
+                                            <div className="clp-section-card" data-section="details" data-section-key="details" data-section-label="Details">
+                                                <div id="slot-section-details" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <div className="clp-section-header">
                                                     <div className="clp-section-header-left">
                                                         <div className="clp-section-number-badge">01</div>
@@ -2271,107 +2394,136 @@ const DetailsDeliveryNote = () => {
                                                 </div>
                                                 <div className="clp-section-body">
                                                     <div className="clp-grid-2">
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Series <span className="clp-required-star">*</span></label>
-                                                            <ClickToCopy text={formData.series} disabled={true}>
-                                                                <input
-                                                                    type="text"
-                                                                    className="clp-input"
-                                                                    value={formData.series || ""}
-                                                                    readOnly
-                                                                    disabled
-                                                                    style={{ backgroundColor: "var(--clp-bg-subtle, #f1f5f9)", cursor: "pointer" }}
-                                                                    title="Click to copy Series"
-                                                                />
-                                                            </ClickToCopy>
-                                                        </div>
+                                                        <CustomFormField fieldname="series" label="Series" section="details" customization={deliveryNoteCustom} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Series <span className="clp-required-star">*</span></label>
+                                                                <ClickToCopy text={formData.series} disabled={true}>
+                                                                    <input
+                                                                        type="text"
+                                                                        className="clp-input"
+                                                                        value={formData.series || ""}
+                                                                        readOnly
+                                                                        disabled
+                                                                        style={{ backgroundColor: "var(--clp-bg-subtle, #f1f5f9)", cursor: "pointer" }}
+                                                                        title="Click to copy Series"
+                                                                    />
+                                                                </ClickToCopy>
+                                                            </div>
+                                                        </CustomFormField>
 
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Date <span className="clp-required-star">*</span></label>
-                                                            <ClickToCopy text={formData.date} disabled={isReadOnly}>
-                                                                <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
+                                                        <CustomFormField fieldname="date" label="Date" section="details" customization={deliveryNoteCustom} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Date <span className="clp-required-star">*</span></label>
+                                                                <ClickToCopy text={formData.date} disabled={isReadOnly}>
+                                                                    <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
+                                                                    <input
+                                                                        type="date"
+                                                                        className="clp-input hide-date-icon"
+                                                                        name="date"
+                                                                        value={formData.date || ""}
+                                                                        onChange={handleChange}
+                                                                        readOnly={!formData.edit_posting_date}
+                                                                        style={!formData.edit_posting_date ? { background: "var(--lp-bg-card-secondary, #f1f5f9)", cursor: "not-allowed" } : { cursor: "pointer" }}
+                                                                        onClick={(e) => { if (formData.edit_posting_date && e.target.showPicker) e.target.showPicker(); }}
+                                                                    />
+                                                                </ClickToCopy>
+                                                            </div>
+                                                        </CustomFormField>
+
+                                                        <CustomFormField fieldname="customer" label="Customer" section="details" customization={deliveryNoteCustom} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Customer <span className="clp-required-star">*</span></label>
+                                                                <ClickToCopy text={formData.customer} disabled={isReadOnly}>
+                                                                    <SearchableSelect
+                                                                        value={formData.customer}
+                                                                        onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
+                                                                        options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
+                                                                        placeholder="Select a customer..."
+                                                                        isReadOnly={isReadOnly}
+                                                                        onCreateNew={() => navigate("/create-customer", { state: { returnUrl: location.pathname } })}
+                                                                        createNewText="+ Create a new Customer"
+                                                                    />
+                                                                </ClickToCopy>
+                                                            </div>
+                                                        </CustomFormField>
+
+                                                        <CustomFormField fieldname="posting_time" label="Posting Time" section="details" customization={deliveryNoteCustom} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Posting Time <span className="clp-required-star">*</span></label>
+                                                                <style>{`.hide-time-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
                                                                 <input
-                                                                    type="date"
-                                                                    className="clp-input hide-date-icon"
-                                                                    name="date"
-                                                                    value={formData.date || ""}
+                                                                    className="clp-input hide-time-icon"
+                                                                    type="time"
+                                                                    step="1"
+                                                                    name="posting_time"
+                                                                    value={formData.posting_time || ""}
                                                                     onChange={handleChange}
                                                                     readOnly={!formData.edit_posting_date}
                                                                     style={!formData.edit_posting_date ? { background: "var(--lp-bg-card-secondary, #f1f5f9)", cursor: "not-allowed" } : { cursor: "pointer" }}
                                                                     onClick={(e) => { if (formData.edit_posting_date && e.target.showPicker) e.target.showPicker(); }}
                                                                 />
-                                                            </ClickToCopy>
-                                                        </div>
-
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Customer <span className="clp-required-star">*</span></label>
-                                                            <ClickToCopy text={formData.customer} disabled={isReadOnly}>
-                                                                <SearchableSelect
-                                                                    value={formData.customer}
-                                                                    onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
-                                                                    options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
-                                                                    placeholder="Select a customer..."
-                                                                    isReadOnly={isReadOnly}
-                                                                    onCreateNew={() => navigate("/create-customer", { state: { returnUrl: location.pathname } })}
-                                                                    createNewText="+ Create a new Customer"
-                                                                />
-                                                            </ClickToCopy>
-                                                        </div>
-
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Posting Time <span className="clp-required-star">*</span></label>
-                                                            <style>{`.hide-time-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                            <input
-                                                                className="clp-input hide-time-icon"
-                                                                type="time"
-                                                                step="1"
-                                                                name="posting_time"
-                                                                value={formData.posting_time || ""}
-                                                                onChange={handleChange}
-                                                                readOnly={!formData.edit_posting_date}
-                                                                style={!formData.edit_posting_date ? { background: "var(--lp-bg-card-secondary, #f1f5f9)", cursor: "not-allowed" } : { cursor: "pointer" }}
-                                                                onClick={(e) => { if (formData.edit_posting_date && e.target.showPicker) e.target.showPicker(); }}
-                                                            />
-                                                        </div>
+                                                            </div>
+                                                        </CustomFormField>
 
                                                         {/* Checkbox Row: Symmetrically Aligned */}
-                                                        <div className="clp-form-group">
-                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: '32px' }}>
-                                                                <input
-                                                                    type="checkbox"
-                                                                    id="is_return"
-                                                                    name="is_return"
-                                                                    checked={formData.is_return || false}
-                                                                    onChange={handleChange}
-                                                                    disabled={isReadOnly}
-                                                                />
-                                                                <label htmlFor="is_return" style={{ fontSize: '13px', color: 'var(--lp-text-primary, #1e293b)', fontWeight: '500', cursor: 'pointer' }}>
-                                                                    Is Return
-                                                                </label>
+                                                        <CustomFormField fieldname="is_return" label="Is Return" section="details" customization={deliveryNoteCustom} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: '32px' }}>
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        id="is_return"
+                                                                        name="is_return"
+                                                                        checked={formData.is_return || false}
+                                                                        onChange={handleChange}
+                                                                        disabled={isReadOnly}
+                                                                    />
+                                                                    <label htmlFor="is_return" style={{ fontSize: '13px', color: 'var(--lp-text-primary, #1e293b)', fontWeight: '500', cursor: 'pointer' }}>
+                                                                        Is Return
+                                                                    </label>
+                                                                </div>
                                                             </div>
-                                                        </div>
+                                                        </CustomFormField>
 
-                                                        <div className="clp-form-group">
-                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: '32px' }}>
-                                                                <input
-                                                                    type="checkbox"
-                                                                    id="edit_posting_date"
-                                                                    name="edit_posting_date"
-                                                                    checked={formData.edit_posting_date || false}
-                                                                    onChange={handleChange}
-                                                                    disabled={isReadOnly}
-                                                                />
-                                                                <label htmlFor="edit_posting_date" style={{ fontSize: '13px', color: 'var(--lp-text-secondary, #64748b)', cursor: 'pointer' }}>
-                                                                    Edit Posting Date &amp; Time
-                                                                </label>
+                                                        <CustomFormField fieldname="edit_posting_date" label="Edit Posting Date & Time" section="details" customization={deliveryNoteCustom} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: '32px' }}>
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        id="edit_posting_date"
+                                                                        name="edit_posting_date"
+                                                                        checked={formData.edit_posting_date || false}
+                                                                        onChange={handleChange}
+                                                                        disabled={isReadOnly}
+                                                                    />
+                                                                    <label htmlFor="edit_posting_date" style={{ fontSize: '13px', color: 'var(--lp-text-secondary, #64748b)', cursor: 'pointer' }}>
+                                                                        Edit Posting Date &amp; Time
+                                                                    </label>
+                                                                </div>
                                                             </div>
-                                                        </div>
+                                                        </CustomFormField>
+
+                                                        {formData.sales_order && (
+                                                            <CustomFormField fieldname="sales_order" label="Sales Order" section="details" customization={deliveryNoteCustom} showLabel={false}>
+                                                                <div className="clp-form-group">
+                                                                    <label className="clp-label">Sales Order</label>
+                                                                    <input
+                                                                        type="text"
+                                                                        className="clp-input"
+                                                                        name="sales_order"
+                                                                        value={formData.sales_order}
+                                                                        readOnly
+                                                                    />
+                                                                </div>
+                                                            </CustomFormField>
+                                                        )}
                                                     </div>
                                                 </div>
+                                                {renderCustomFieldsForSection("details")}
                                             </div>
 
                                             {/* 2. Accounting Dimensions */}
-                                            <div className="clp-section-card">
+                                            <div className="clp-section-card" data-section="accounting_dimensions" data-section-key="accounting_dimensions" data-section-label="Accounting Dimensions">
+                                                <div id="slot-section-accounting_dimensions" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <div className="clp-section-header" onClick={() => setIsAccountingOpen(!isAccountingOpen)} style={{ cursor: 'pointer' }}>
                                                     <div className="clp-section-header-left">
                                                         <div className="clp-section-number-badge">02</div>
@@ -2385,37 +2537,43 @@ const DetailsDeliveryNote = () => {
                                                 {isAccountingOpen && (
                                                     <div className="clp-section-body">
                                                         <div className="clp-grid-2">
-                                                            <div className="clp-form-group">
-                                                                <label className="clp-label">Cost Center <span className="clp-required-star">*</span></label>
-                                                                <SearchableSelect
-                                                                    value={formData.cost_center}
-                                                                    onChange={(val) => handleChange({ target: { name: "cost_center", value: val } })}
-                                                                    options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.id, label: c.cost_center_name || c.costCenterName }))}
-                                                                    placeholder="Select Cost Center..."
-                                                                    isReadOnly={isReadOnly}
-                                                                    onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: location.pathname } })}
-                                                                    createNewText="+ Create a new Cost Center"
-                                                                />
-                                                            </div>
-                                                            <div className="clp-form-group">
-                                                                <label className="clp-label">Project</label>
-                                                                <SearchableSelect
-                                                                    value={formData.project}
-                                                                    onChange={(val) => handleChange({ target: { name: "project", value: val } })}
-                                                                    options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
-                                                                    placeholder="Select Project..."
-                                                                    isReadOnly={isReadOnly}
-                                                                    onCreateNew={() => navigate("/create-project", { state: { returnTo: location.pathname } })}
-                                                                    createNewText="+ Create a new Project"
-                                                                />
-                                                            </div>
+                                                            <CustomFormField fieldname="cost_center" label="Cost Center" section="accounting_dimensions" customization={deliveryNoteCustom} showLabel={false}>
+                                                                <div className="clp-form-group">
+                                                                    <label className="clp-label">Cost Center <span className="clp-required-star">*</span></label>
+                                                                    <SearchableSelect
+                                                                        value={formData.cost_center}
+                                                                        onChange={(val) => handleChange({ target: { name: "cost_center", value: val } })}
+                                                                        options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.id, label: c.cost_center_name || c.costCenterName }))}
+                                                                        placeholder="Select Cost Center..."
+                                                                        isReadOnly={isReadOnly}
+                                                                        onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: location.pathname } })}
+                                                                        createNewText="+ Create a new Cost Center"
+                                                                    />
+                                                                </div>
+                                                            </CustomFormField>
+                                                            <CustomFormField fieldname="project" label="Project" section="accounting_dimensions" customization={deliveryNoteCustom} showLabel={false}>
+                                                                <div className="clp-form-group">
+                                                                    <label className="clp-label">Project</label>
+                                                                    <SearchableSelect
+                                                                        value={formData.project}
+                                                                        onChange={(val) => handleChange({ target: { name: "project", value: val } })}
+                                                                        options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
+                                                                        placeholder="Select Project..."
+                                                                        isReadOnly={isReadOnly}
+                                                                        onCreateNew={() => navigate("/create-project", { state: { returnTo: location.pathname } })}
+                                                                        createNewText="+ Create a new Project"
+                                                                    />
+                                                                </div>
+                                                            </CustomFormField>
                                                         </div>
+                                                        {renderCustomFieldsForSection("accounting_dimensions")}
                                                     </div>
                                                 )}
                                             </div>
 
                                             {/* 3. Currency and Price List */}
-                                            <div className="clp-section-card">
+                                            <div className="clp-section-card" data-section="currency_and_price_list" data-section-key="currency_and_price_list" data-section-label="Currency and Price List">
+                                                <div id="slot-section-currency_and_price_list" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <div className="clp-section-header" onClick={() => setIsCurrencyOpen(!isCurrencyOpen)} style={{ cursor: 'pointer' }}>
                                                     <div className="clp-section-header-left">
                                                         <div className="clp-section-number-badge">03</div>
@@ -2429,77 +2587,89 @@ const DetailsDeliveryNote = () => {
                                                 {isCurrencyOpen && (
                                                     <div className="clp-section-body">
                                                         <div className="clp-grid-2">
-                                                            <div className="clp-form-group">
-                                                                <label className="clp-label">Currency <span className="clp-required-star">*</span></label>
-                                                                <SearchableSelect
-                                                                    options={currencies.map(c => ({ value: c.name || c.currency_name || c.id, label: c.name || c.currency_name || c.id }))}
-                                                                    value={formData.currency}
-                                                                    onChange={(val) => handleChange({ target: { name: "currency", value: val } })}
-                                                                    placeholder="Select Currency..."
-                                                                    isReadOnly={isReadOnly}
-                                                                />
-                                                            </div>
+                                                            <CustomFormField fieldname="currency" label="Currency" section="currency_and_price_list" customization={deliveryNoteCustom} showLabel={false}>
+                                                                <div className="clp-form-group">
+                                                                    <label className="clp-label">Currency <span className="clp-required-star">*</span></label>
+                                                                    <SearchableSelect
+                                                                        options={currencies.map(c => ({ value: c.name || c.currency_name || c.id, label: c.name || c.currency_name || c.id }))}
+                                                                        value={formData.currency}
+                                                                        onChange={(val) => handleChange({ target: { name: "currency", value: val } })}
+                                                                        placeholder="Select Currency..."
+                                                                        isReadOnly={isReadOnly}
+                                                                    />
+                                                                </div>
+                                                            </CustomFormField>
 
                                                             {formData.currency && companyCurrency && formData.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
                                                                 <>
-                                                                    <div className="clp-form-group">
-                                                                        <label className="clp-label">Exchange Rate</label>
-                                                                        <input
-                                                                            type="number"
-                                                                            className="clp-input"
-                                                                            name="exchange_rate"
-                                                                            value={formData.exchange_rate ?? ''}
-                                                                            onChange={handleChange}
-                                                                            disabled={isReadOnly}
-                                                                        />
-                                                                        <div style={{ fontSize: '11.5px', color: 'var(--lp-text-muted)', marginTop: '4px' }}>
-                                                                            1 {formData.currency || '[?]'} = {formData.exchange_rate || 0} {companyCurrency || ''}
+                                                                    <CustomFormField fieldname="exchange_rate" label="Exchange Rate" section="currency_and_price_list" customization={deliveryNoteCustom} showLabel={false}>
+                                                                        <div className="clp-form-group">
+                                                                            <label className="clp-label">Exchange Rate</label>
+                                                                            <input
+                                                                                type="number"
+                                                                                className="clp-input"
+                                                                                name="exchange_rate"
+                                                                                value={formData.exchange_rate ?? ''}
+                                                                                onChange={handleChange}
+                                                                                disabled={isReadOnly}
+                                                                            />
+                                                                            <div style={{ fontSize: '11.5px', color: 'var(--lp-text-muted)', marginTop: '4px' }}>
+                                                                                1 {formData.currency || '[?]'} = {formData.exchange_rate || 0} {companyCurrency || ''}
+                                                                            </div>
                                                                         </div>
-                                                                    </div>
-                                                                    <div className="clp-form-group">
-                                                                        <label className="clp-label">Base Currency</label>
-                                                                        <input
-                                                                            type="text"
-                                                                            className="clp-input"
-                                                                            name="base_currency"
-                                                                            value={formData.base_currency || ''}
-                                                                            readOnly
-                                                                            style={{ background: 'var(--lp-bg-card-secondary, #f8fafc)' }}
-                                                                        />
-                                                                    </div>
-                                                                    <div className="clp-form-group">
-                                                                        <label className="clp-label">Base Amount</label>
-                                                                        <input
-                                                                            type="number"
-                                                                            className="clp-input"
-                                                                            name="base_amount"
-                                                                            value={formData.base_amount ?? ''}
-                                                                            onChange={handleChange}
-                                                                            disabled={isReadOnly}
-                                                                        />
-                                                                    </div>
+                                                                    </CustomFormField>
+                                                                    <CustomFormField fieldname="base_currency" label="Base Currency" section="currency_and_price_list" customization={deliveryNoteCustom} showLabel={false}>
+                                                                        <div className="clp-form-group">
+                                                                            <label className="clp-label">Base Currency</label>
+                                                                            <input
+                                                                                type="text"
+                                                                                className="clp-input"
+                                                                                name="base_currency"
+                                                                                value={formData.base_currency || ''}
+                                                                                readOnly
+                                                                                style={{ background: 'var(--lp-bg-card-secondary, #f8fafc)' }}
+                                                                            />
+                                                                        </div>
+                                                                    </CustomFormField>
+                                                                    <CustomFormField fieldname="base_amount" label="Base Amount" section="currency_and_price_list" customization={deliveryNoteCustom} showLabel={false}>
+                                                                        <div className="clp-form-group">
+                                                                            <label className="clp-label">Base Amount</label>
+                                                                            <input
+                                                                                type="number"
+                                                                                className="clp-input"
+                                                                                name="base_amount"
+                                                                                value={formData.base_amount ?? ''}
+                                                                                onChange={handleChange}
+                                                                                disabled={isReadOnly}
+                                                                            />
+                                                                        </div>
+                                                                    </CustomFormField>
                                                                 </>
                                                             )}
 
-                                                            <div className="clp-form-group">
-                                                                <label className="clp-label">Price List <span className="clp-required-star">*</span></label>
-                                                                <SearchableSelect
-                                                                    value={formData.price_list}
-                                                                    onChange={(val) => handleChange({ target: { name: "price_list", value: val } })}
-                                                                    options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
-                                                                    placeholder="Select Price List..."
-                                                                    isReadOnly={isReadOnly}
-                                                                    onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: location.pathname } })}
-                                                                    createNewText="+ Create a new Price List"
-                                                                />
-                                                            </div>
+                                                            <CustomFormField fieldname="price_list" label="Price List" section="currency_and_price_list" customization={deliveryNoteCustom} showLabel={false}>
+                                                                <div className="clp-form-group">
+                                                                    <label className="clp-label">Price List <span className="clp-required-star">*</span></label>
+                                                                    <SearchableSelect
+                                                                        value={formData.price_list}
+                                                                        onChange={(val) => handleChange({ target: { name: "price_list", value: val } })}
+                                                                        options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
+                                                                        placeholder="Select Price List..."
+                                                                        isReadOnly={isReadOnly}
+                                                                        onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: location.pathname } })}
+                                                                        createNewText="+ Create a new Price List"
+                                                                    />
+                                                                </div>
+                                                            </CustomFormField>
                                                         </div>
+                                                        {renderCustomFieldsForSection("currency_and_price_list")}
                                                     </div>
                                                 )}
                                             </div>
 
                                             {/* 4. Items Section */}
-                                            <div className="clp-section-card">
+                                            <div className="clp-section-card" data-section="items" data-section-key="items" data-section-label="Items">
+                                                <div id="slot-section-items" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <div className="clp-section-header">
                                                     <div className="clp-section-header-left">
                                                         <div className="clp-section-number-badge">04</div>
@@ -2511,58 +2681,66 @@ const DetailsDeliveryNote = () => {
                                                 </div>
                                                 <div className="clp-section-body">
                                                     <div className="clp-grid-2" style={{ marginBottom: 16 }}>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Scan Barcode</label>
-                                                            <div style={{ position: 'relative' }}>
-                                                                <input
-                                                                    type="text"
-                                                                    className="clp-input"
-                                                                    name="scan_barcode"
-                                                                    value={formData.scan_barcode || ""}
-                                                                    onChange={handleChange}
-                                                                    onKeyDown={handleBarcodeScan}
-                                                                    placeholder={isScanningBarcode ? "Scanning..." : "Scan barcode & press Enter..."}
-                                                                    disabled={isReadOnly || isScanningBarcode}
-                                                                />
-                                                                <Barcode
-                                                                    onClick={handleBarcodeScan}
-                                                                    style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: isScanningBarcode ? '#10b981' : '#94a3b8', cursor: 'pointer' }}
-                                                                    title="Scan barcode"
+                                                        <CustomFormField fieldname="scan_barcode" label="Scan Barcode" section="items" customization={deliveryNoteCustom} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Scan Barcode</label>
+                                                                <div style={{ position: 'relative' }}>
+                                                                    <input
+                                                                        type="text"
+                                                                        className="clp-input"
+                                                                        name="scan_barcode"
+                                                                        value={formData.scan_barcode || ""}
+                                                                        onChange={handleChange}
+                                                                        onKeyDown={handleBarcodeScan}
+                                                                        placeholder={isScanningBarcode ? "Scanning..." : "Scan barcode & press Enter..."}
+                                                                        disabled={isReadOnly || isScanningBarcode}
+                                                                    />
+                                                                    <Barcode
+                                                                        onClick={handleBarcodeScan}
+                                                                        style={{ position: 'absolute', right: 12, top: 10, width: 16, height: 16, color: isScanningBarcode ? '#10b981' : '#94a3b8', cursor: 'pointer' }}
+                                                                        title="Scan barcode"
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="set_source_warehouse" label="Set Source Warehouse" section="items" customization={deliveryNoteCustom} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Set Source Warehouse</label>
+                                                                <SearchableSelect
+                                                                    value={formData.set_source_warehouse || ""}
+                                                                    onChange={(val) => handleChange({ target: { name: "set_source_warehouse", value: val } })}
+                                                                    options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
+                                                                    placeholder="Search Warehouse..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => {
+                                                                        sessionStorage.setItem('warehouseModalIsOpen', 'true');
+                                                                        sessionStorage.setItem('warehouseReturnUrl', location.pathname);
+                                                                        navigate("/warehouses", { state: { returnUrl: location.pathname } });
+                                                                    }}
+                                                                    createNewText="+ Create a new Warehouse"
                                                                 />
                                                             </div>
-                                                        </div>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Set Source Warehouse</label>
-                                                            <SearchableSelect
-                                                                value={formData.set_source_warehouse || ""}
-                                                                onChange={(val) => handleChange({ target: { name: "set_source_warehouse", value: val } })}
-                                                                options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
-                                                                placeholder="Search Warehouse..."
-                                                                isReadOnly={isReadOnly}
-                                                                onCreateNew={() => {
-                                                                    sessionStorage.setItem('warehouseModalIsOpen', 'true');
-                                                                    sessionStorage.setItem('warehouseReturnUrl', location.pathname);
-                                                                    navigate("/warehouses", { state: { returnUrl: location.pathname } });
-                                                                }}
-                                                                createNewText="+ Create a new Warehouse"
-                                                            />
-                                                        </div>
+                                                        </CustomFormField>
                                                     </div>
 
-                                                    <div style={{ marginBottom: "16px" }}>
-                                                        <ItemTable
-                                                            items={items}
-                                                            setItems={setItems}
-                                                            currency={formData.currency || companyCurrency || ""}
-                                                            isReadOnly={isReadOnly}
-                                                            onCreateNewItem={launchItemCreationForm}
-                                                        />
-                                                    </div>
+                                                    <CustomFormField fieldname="items" label="Items Table" section="items" customization={deliveryNoteCustom} showLabel={false}>
+                                                        <div style={{ marginBottom: "16px" }}>
+                                                            <ItemTable
+                                                                items={items}
+                                                                setItems={setItems}
+                                                                currency={formData.currency || companyCurrency || ""}
+                                                                isReadOnly={isReadOnly}
+                                                                onCreateNewItem={launchItemCreationForm}
+                                                            />
+                                                        </div>
+                                                    </CustomFormField>
+                                                    {renderCustomFieldsForSection("items")}
                                                 </div>
                                             </div>
 
                                             {/* 5. Taxes and Charges */}
-                                            <div className="clp-section-card">
+                                            <div className="clp-section-card" data-section="taxes_and_charges" data-section-key="taxes_and_charges" data-section-label="Taxes and Charges">
+                                                <div id="slot-section-taxes_and_charges" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <div className="clp-section-header">
                                                     <div className="clp-section-header-left">
                                                         <div className="clp-section-number-badge">05</div>
@@ -2574,53 +2752,59 @@ const DetailsDeliveryNote = () => {
                                                 </div>
                                                 <div className="clp-section-body">
                                                     <div className="clp-grid-2" style={{ marginBottom: 16 }}>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Tax Category</label>
-                                                            <SearchableSelect
-                                                                value={formData.tax_category}
-                                                                onChange={(val) => handleChange({ target: { name: "tax_category", value: val } })}
-                                                                options={taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))}
-                                                                placeholder="Select Tax Category..."
-                                                                isReadOnly={isReadOnly}
-                                                                onCreateNew={() => navigate("/create-tax-category", { state: { returnUrl: location.pathname } })}
-                                                                createNewText="+ Create a new Tax Category"
-                                                            />
-                                                        </div>
-                                                        <div className="clp-form-group">
-                                                            <label className="clp-label">Sales Taxes and Charges Template</label>
-                                                            <SearchableSelect
-                                                                value={formData.sales_taxes_template}
-                                                                onChange={(val) => {
-                                                                    handleChange({ target: { name: "sales_taxes_template", value: val } });
-                                                                    if (val === "") {
-                                                                        setSalesTaxes([]);
-                                                                    } else {
-                                                                        fetchAndApplyTaxTemplate(val, salesTaxesTemplates, setSalesTaxes);
-                                                                    }
-                                                                }}
-                                                                options={salesTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
-                                                                placeholder="Select Template..."
-                                                                isReadOnly={isReadOnly}
-                                                                onCreateNew={() => navigate("/sales-taxes-templates/new", { state: { returnUrl: location.pathname } })}
-                                                                createNewText="+ Create a new Template"
-                                                            />
-                                                        </div>
+                                                        <CustomFormField fieldname="tax_category" label="Tax Category" section="taxes_and_charges" customization={deliveryNoteCustom} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Tax Category</label>
+                                                                <SearchableSelect
+                                                                    value={formData.tax_category}
+                                                                    onChange={(val) => handleChange({ target: { name: "tax_category", value: val } })}
+                                                                    options={taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))}
+                                                                    placeholder="Select Tax Category..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => navigate("/create-tax-category", { state: { returnUrl: location.pathname } })}
+                                                                    createNewText="+ Create a new Tax Category"
+                                                                />
+                                                            </div>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="sales_taxes_template" label="Sales Taxes and Charges Template" section="taxes_and_charges" customization={deliveryNoteCustom} showLabel={false}>
+                                                            <div className="clp-form-group">
+                                                                <label className="clp-label">Sales Taxes and Charges Template</label>
+                                                                <SearchableSelect
+                                                                    value={formData.sales_taxes_template}
+                                                                    onChange={(val) => {
+                                                                        handleChange({ target: { name: "sales_taxes_template", value: val } });
+                                                                        if (val === "") {
+                                                                            setSalesTaxes([]);
+                                                                        } else {
+                                                                            fetchAndApplyTaxTemplate(val, salesTaxesTemplates, setSalesTaxes);
+                                                                        }
+                                                                    }}
+                                                                    options={salesTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
+                                                                    placeholder="Select Template..."
+                                                                    isReadOnly={isReadOnly}
+                                                                    onCreateNew={() => navigate("/sales-taxes-templates/new", { state: { returnUrl: location.pathname } })}
+                                                                    createNewText="+ Create a new Template"
+                                                                />
+                                                            </div>
+                                                        </CustomFormField>
                                                     </div>
 
-                                                    <SalesTaxTable
-                                                        taxes={sales_taxes}
-                                                        setTaxes={setSalesTaxes}
-                                                        accounts={accounts}
-                                                        navigate={navigate}
-                                                        handleTableChange={handleTableChange}
-                                                        handleAddRow={handleAddRow}
-                                                        handleRemoveRow={handleRemoveRow}
-                                                        emptyTax={{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }}
-                                                        totalTaxes={formData.total_taxes}
-                                                        subtotal={formData.subtotal || 0}
-                                                        totalQuantity={formData.total_quantity || 0}
-                                                        isReadOnly={isReadOnly}
-                                                    />
+                                                    <CustomFormField fieldname="taxes" label="Sales Taxes and Charges Table" section="taxes_and_charges" customization={deliveryNoteCustom} showLabel={false}>
+                                                        <SalesTaxTable
+                                                            taxes={sales_taxes}
+                                                            setTaxes={setSalesTaxes}
+                                                            accounts={accounts}
+                                                            navigate={navigate}
+                                                            handleTableChange={handleTableChange}
+                                                            handleAddRow={handleAddRow}
+                                                            handleRemoveRow={handleRemoveRow}
+                                                            emptyTax={{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }}
+                                                            totalTaxes={formData.total_taxes}
+                                                            subtotal={formData.subtotal || 0}
+                                                            totalQuantity={formData.total_quantity || 0}
+                                                            isReadOnly={isReadOnly}
+                                                        />
+                                                    </CustomFormField>
 
                                                     {/* Integrated Totals Strip */}
                                                     <div className="so-totals-grid-split" style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--lp-border, #e2e8f0)' }}>
@@ -2639,11 +2823,13 @@ const DetailsDeliveryNote = () => {
                                                             </div>
                                                         </div>
                                                     </div>
+                                                    {renderCustomFieldsForSection("taxes_and_charges")}
                                                 </div>
                                             </div>
 
                                             {/* 6. Additional Discount */}
-                                            <div className="clp-section-card">
+                                            <div className="clp-section-card" data-section="additional_discount" data-section-key="additional_discount" data-section-label="Additional Discount">
+                                                <div id="slot-section-additional_discount" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <div className="clp-section-header" onClick={() => setIsDiscountOpen(!isDiscountOpen)} style={{ cursor: 'pointer' }}>
                                                     <div className="clp-section-header-left">
                                                         <div className="clp-section-number-badge">06</div>
@@ -2657,101 +2843,113 @@ const DetailsDeliveryNote = () => {
                                                 {isDiscountOpen && (
                                                     <div className="clp-section-body">
                                                         <div className="clp-grid-2">
-                                                            <div className="clp-form-group">
-                                                                <label className="clp-label">Apply Additional Discount On</label>
-                                                                <select className="clp-select" name="additional_discount_on" value={formData.additional_discount_on || "Grand Total"} onChange={handleChange} disabled={isReadOnly}>
-                                                                    <option value="Grand Total">Grand Total</option>
-                                                                    <option value="Net Total">Net Total</option>
-                                                                </select>
-                                                            </div>
-                                                            <div className="clp-form-group">
-                                                                <label className="clp-label">Additional Discount Percentage</label>
-                                                                <input
-                                                                    type="number"
-                                                                    step="any"
-                                                                    className="clp-input"
-                                                                    name="additional_discount_percent"
-                                                                    value={formData.additional_discount_percent || 0}
-                                                                    onChange={handleChange}
-                                                                    disabled={isReadOnly}
-                                                                />
-                                                            </div>
-                                                            <div className="clp-form-group">
-                                                                <label className="clp-label">Coupon Code</label>
-                                                                <SearchableSelect
-                                                                    value={formData.coupon_code}
-                                                                    onChange={(val) => handleCouponChange(val)}
-                                                                    options={coupons.map(c => ({ value: c.coupon_code, label: `${c.coupon_code} - ${c.coupon_name}` }))}
-                                                                    placeholder="Select a coupon..."
-                                                                    isReadOnly={isReadOnly}
-                                                                    onCreateNew={() => navigate("/coupons/new", { state: { returnUrl: location.pathname } })}
-                                                                    createNewText="+ Create a new Coupon"
-                                                                />
-                                                            </div>
-                                                            <div className="clp-form-group">
-                                                                <label className="clp-label">Additional Discount Amount ({activeCurrency})</label>
-                                                                <input
-                                                                    type="number"
-                                                                    step="any"
-                                                                    className="clp-input"
-                                                                    name="additional_discount_amount"
-                                                                    value={formData.additional_discount_amount || 0}
-                                                                    onChange={(e) => {
-                                                                        setFormData(prev => ({
-                                                                            ...prev,
-                                                                            additional_discount_amount: parseFloat(e.target.value) || 0,
-                                                                            additional_discount_percent: 0
-                                                                        }));
-                                                                        setIsDirty(true);
-                                                                    }}
-                                                                    disabled={isReadOnly}
-                                                                />
-                                                            </div>
+                                                            <CustomFormField fieldname="additional_discount_on" label="Apply Additional Discount On" section="additional_discount" customization={deliveryNoteCustom} showLabel={false}>
+                                                                <div className="clp-form-group">
+                                                                    <label className="clp-label">Apply Additional Discount On</label>
+                                                                    <select className="clp-select" name="additional_discount_on" value={formData.additional_discount_on || "Grand Total"} onChange={handleChange} disabled={isReadOnly}>
+                                                                        <option value="Grand Total">Grand Total</option>
+                                                                        <option value="Net Total">Net Total</option>
+                                                                    </select>
+                                                                </div>
+                                                            </CustomFormField>
+                                                            <CustomFormField fieldname="additional_discount_percent" label="Additional Discount Percentage" section="additional_discount" customization={deliveryNoteCustom} showLabel={false}>
+                                                                <div className="clp-form-group">
+                                                                    <label className="clp-label">Additional Discount Percentage</label>
+                                                                    <input
+                                                                        type="number"
+                                                                        step="any"
+                                                                        className="clp-input"
+                                                                        name="additional_discount_percent"
+                                                                        value={formData.additional_discount_percent || 0}
+                                                                        onChange={handleChange}
+                                                                        disabled={isReadOnly}
+                                                                    />
+                                                                </div>
+                                                            </CustomFormField>
+                                                            <CustomFormField fieldname="coupon_code" label="Coupon Code" section="additional_discount" customization={deliveryNoteCustom} showLabel={false}>
+                                                                <div className="clp-form-group">
+                                                                    <label className="clp-label">Coupon Code</label>
+                                                                    <SearchableSelect
+                                                                        value={formData.coupon_code}
+                                                                        onChange={(val) => handleCouponChange(val)}
+                                                                        options={coupons.map(c => ({ value: c.coupon_code, label: `${c.coupon_code} - ${c.coupon_name}` }))}
+                                                                        placeholder="Select a coupon..."
+                                                                        isReadOnly={isReadOnly}
+                                                                        onCreateNew={() => navigate("/coupons/new", { state: { returnUrl: location.pathname } })}
+                                                                        createNewText="+ Create a new Coupon"
+                                                                    />
+                                                                </div>
+                                                            </CustomFormField>
+                                                            <CustomFormField fieldname="additional_discount_amount" label="Additional Discount Amount" section="additional_discount" customization={deliveryNoteCustom} showLabel={false}>
+                                                                <div className="clp-form-group">
+                                                                    <label className="clp-label">Additional Discount Amount ({activeCurrency})</label>
+                                                                    <input
+                                                                        type="number"
+                                                                        step="any"
+                                                                        className="clp-input"
+                                                                        name="additional_discount_amount"
+                                                                        value={formData.additional_discount_amount || 0}
+                                                                        onChange={(e) => {
+                                                                            setFormData(prev => ({
+                                                                                ...prev,
+                                                                                additional_discount_amount: parseFloat(e.target.value) || 0,
+                                                                                additional_discount_percent: 0
+                                                                            }));
+                                                                            setIsDirty(true);
+                                                                        }}
+                                                                        disabled={isReadOnly}
+                                                                    />
+                                                                </div>
+                                                            </CustomFormField>
                                                         </div>
+                                                        {renderCustomFieldsForSection("additional_discount")}
                                                     </div>
                                                 )}
                                             </div>
 
                                             {renderNavButtons()}
                                         </>
-                                    )}
+                                    </div>
 
                                     {/* ─── TAB 2: ADDRESS & CONTACT ─── */}
-                                    {activeSection === "Address & Contact" && (
-                                        <>
-                                            <div className="clp-section-card">
-                                                <div className="clp-section-header">
-                                                    <div className="clp-section-header-left">
-                                                        <div className="clp-section-number-badge">01</div>
-                                                        <div className="clp-section-title-wrap">
-                                                            <h3 className="clp-section-title">Address &amp; Contact</h3>
-                                                            <p className="clp-section-desc">Billing, shipping and dispatch addresses</p>
-                                                        </div>
+                                    <div style={{ display: activeSection === "Address & Contact" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
+                                        <div className="clp-section-card" data-section="address_and_contact" data-section-key="address_and_contact" data-section-label="Address & Contact">
+                                            <div id="slot-section-address_and_contact" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">01</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">Address &amp; Contact</h3>
+                                                        <p className="clp-section-desc">Billing, shipping and dispatch addresses</p>
                                                     </div>
-                                                </div>
-                                                <div className="clp-section-body">
-                                                    <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} isReadOnly={isReadOnly} />
                                                 </div>
                                             </div>
+                                            <div className="clp-section-body">
+                                                <CustomFormField fieldname="customer_address" label="Address & Contact Details" section="address_and_contact" customization={deliveryNoteCustom} showLabel={false}>
+                                                    <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} isReadOnly={isReadOnly} />
+                                                </CustomFormField>
+                                                {renderCustomFieldsForSection("address_and_contact")}
+                                            </div>
+                                        </div>
 
-                                            {renderNavButtons()}
-                                        </>
-                                    )}
+                                        {renderNavButtons()}
+                                    </div>
 
                                     {/* ─── TAB 3: TERMS ─── */}
-                                    {activeSection === "terms" && (
-                                        <>
-                                            <div className="clp-section-card">
-                                                <div className="clp-section-header">
-                                                    <div className="clp-section-header-left">
-                                                        <div className="clp-section-number-badge">01</div>
-                                                        <div className="clp-section-title-wrap">
-                                                            <h3 className="clp-section-title">Terms and Conditions</h3>
-                                                            <p className="clp-section-desc">Legal, commercial and warranty clauses</p>
-                                                        </div>
+                                    <div style={{ display: activeSection === "terms" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
+                                        <div className="clp-section-card" data-section="terms" data-section-key="terms" data-section-label="Terms & Conditions">
+                                            <div id="slot-section-terms" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">01</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">Terms and Conditions</h3>
+                                                        <p className="clp-section-desc">Legal, commercial and warranty clauses</p>
                                                     </div>
                                                 </div>
-                                                <div className="clp-section-body">
+                                            </div>
+                                            <div className="clp-section-body">
+                                                <CustomFormField fieldname="tc_name" label="Terms and Conditions" section="terms" customization={deliveryNoteCustom} showLabel={false}>
                                                     <TermsandCondition
                                                         tcName={formData.tc_name}
                                                         onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
@@ -2760,27 +2958,29 @@ const DetailsDeliveryNote = () => {
                                                         termsList={termsList}
                                                         isReadOnly={isReadOnly}
                                                     />
-                                                </div>
+                                                </CustomFormField>
+                                                {renderCustomFieldsForSection("terms")}
                                             </div>
+                                        </div>
 
-                                            {renderNavButtons()}
-                                        </>
-                                    )}
+                                        {renderNavButtons()}
+                                    </div>
 
                                     {/* ─── TAB 4: MORE INFO ─── */}
-                                    {activeSection === "More Info" && (
-                                        <>
-                                            <div className="clp-section-card">
-                                                <div className="clp-section-header">
-                                                    <div className="clp-section-header-left">
-                                                        <div className="clp-section-number-badge">01</div>
-                                                        <div className="clp-section-title-wrap">
-                                                            <h3 className="clp-section-title">Sales Team</h3>
-                                                            <p className="clp-section-desc">Sales commission and incentive allocations</p>
-                                                        </div>
+                                    <div style={{ display: activeSection === "More Info" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
+                                        <div className="clp-section-card" data-section="sales_team" data-section-key="sales_team" data-section-label="Sales Team">
+                                            <div id="slot-section-sales_team" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">01</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">Sales Team</h3>
+                                                        <p className="clp-section-desc">Sales commission and incentive allocations</p>
                                                     </div>
                                                 </div>
-                                                <div className="clp-section-body">
+                                            </div>
+                                            <div className="clp-section-body">
+                                                <CustomFormField fieldname="sales_team" label="Sales Team Table" section="sales_team" customization={deliveryNoteCustom} showLabel={false}>
                                                     <SalesPersonTable
                                                         salesTeam={salesTeam}
                                                         setSalesTeam={setSalesTeam}
@@ -2788,21 +2988,25 @@ const DetailsDeliveryNote = () => {
                                                         prefix="so"
                                                         netTotal={formData.subtotal || 0}
                                                     />
-                                                </div>
+                                                </CustomFormField>
+                                                {renderCustomFieldsForSection("sales_team")}
                                             </div>
+                                        </div>
 
-                                            <div className="clp-section-card">
-                                                <div className="clp-section-header">
-                                                    <div className="clp-section-header-left">
-                                                        <div className="clp-section-number-badge">02</div>
-                                                        <div className="clp-section-title-wrap">
-                                                            <h3 className="clp-section-title">Print Settings</h3>
-                                                            <p className="clp-section-desc">Letter head and item display options</p>
-                                                        </div>
+                                        <div className="clp-section-card" data-section="print_settings" data-section-key="print_settings" data-section-label="Print Settings">
+                                            <div id="slot-section-print_settings" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">02</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">Print Settings</h3>
+                                                        <p className="clp-section-desc">Letter head and item display options</p>
                                                     </div>
                                                 </div>
-                                                <div className="clp-section-body">
-                                                    <div className="clp-grid-2">
+                                            </div>
+                                            <div className="clp-section-body">
+                                                <div className="clp-grid-2">
+                                                    <CustomFormField fieldname="letter_head" label="Letter Head" section="print_settings" customization={deliveryNoteCustom} showLabel={false}>
                                                         <div className="clp-form-group">
                                                             <label className="clp-label">Letter Head</label>
                                                             <input
@@ -2815,6 +3019,8 @@ const DetailsDeliveryNote = () => {
                                                                 disabled={isReadOnly}
                                                             />
                                                         </div>
+                                                    </CustomFormField>
+                                                    <CustomFormField fieldname="group_same_items" label="Group same items" section="print_settings" customization={deliveryNoteCustom} showLabel={false}>
                                                         <div className="clp-form-group" style={{ display: 'flex', alignItems: 'center', marginTop: '26px' }}>
                                                             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                                                                 <input
@@ -2827,13 +3033,17 @@ const DetailsDeliveryNote = () => {
                                                                 <span style={{ fontSize: '13.5px', color: 'var(--lp-text-primary, #1e293b)' }}>Group same items</span>
                                                             </label>
                                                         </div>
-                                                    </div>
+                                                    </CustomFormField>
                                                 </div>
+                                                {renderCustomFieldsForSection("print_settings")}
                                             </div>
+                                        </div>
 
-                                            {renderNavButtons()}
-                                        </>
-                                    )}
+                                        {renderNavButtons()}
+                                    </div>
+
+                                    {/* DYNAMIC CUSTOM SECTIONS */}
+                                    {getCustomSections().map(renderCustomSection)}
 
                                 </fieldset>
                             </form>
@@ -3203,6 +3413,13 @@ const DetailsDeliveryNote = () => {
                     isOpen={showCustomizeModal}
                     onClose={() => setShowCustomizeModal(false)}
                     doctype="Delivery Note"
+                    defaultSections={discoveredSections}
+                    discoveredSections={discoveredSections}
+                    onSave={() => {
+                        if (typeof deliveryNoteCustom?.refetchCustomFields === "function") {
+                            deliveryNoteCustom.refetchCustomFields();
+                        }
+                    }}
                 />
             )}
 

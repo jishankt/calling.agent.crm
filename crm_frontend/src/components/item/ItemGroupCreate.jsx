@@ -1,6 +1,5 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
 import { useNavigate } from 'react-router-dom';
 import {
   X,
@@ -13,9 +12,15 @@ import {
   Save,
   Eye,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  MoreVertical,
+  Settings
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 // Import your modal components
 import CompanyCreateModal from "../company/CompanyCreateModal";
@@ -31,7 +36,8 @@ const INITIAL_FORM = {
   is_group: false,
   is_active: true,
   defaults: [{ company_id: "", warehouse_id: "", price_list_id: "" }],
-  taxes: [{ item_tax_template_id: "", tax_category: "", valid_from: "", min_net_rate: "", max_net_rate: "" }]
+  taxes: [{ item_tax_template_id: "", tax_category: "", valid_from: "", min_net_rate: "", max_net_rate: "" }],
+  custom_fields: {}
 };
 
 // SearchableSelect component - dropdown always downwards but not clipped
@@ -301,11 +307,11 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
 }
 
 // CollapsibleSection component
-function CollapsibleSection({ number, title, badge, children, defaultExpanded = true }) {
+function CollapsibleSection({ number, title, badge, children, defaultExpanded = true, dataSection, dataCustomSection }) {
   const [expanded, setExpanded] = useState(defaultExpanded);
 
   return (
-    <div className="itemgroup-card">
+    <div className="itemgroup-card" data-section={dataSection} data-custom-section={dataCustomSection}>
       <div className="itemgroup-card-header" onClick={() => setExpanded(!expanded)}>
         <div className="itemgroup-card-header-left">
           <div className="itemgroup-card-number">{number}</div>
@@ -361,6 +367,75 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
   const [advSearchOptions, setAdvSearchOptions] = useState([]);
 
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+
+  // Customization & More menu states
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState(null);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef(null);
+
+  const itemGroupCustom = useDocTypeCustomization("Item Group", {
+    form: formData,
+    setForm: setFormData,
+    custom_fields: formData.custom_fields,
+    onCustomFieldsChange: (nextCustom) => {
+      setFormData(prev => ({
+        ...prev,
+        custom_fields: typeof nextCustom === 'function' ? nextCustom(prev.custom_fields || {}) : nextCustom
+      }));
+    }
+  });
+
+  useEffect(() => {
+    const handleMenuClickOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleMenuClickOutside);
+    return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+  }, []);
+
+  const handleOpenCustomize = () => {
+    try {
+      const formEl = document.querySelector(".itemgroup-modal") || document.querySelector(".itemgroup-body") || document.querySelector("form");
+      if (formEl) {
+        const layout = discoverFormLayoutFromDOM(formEl, "Item Group");
+        const sections = Array.isArray(layout) ? layout : (layout?.sections || []);
+        if (sections.length) {
+          setDiscoveredSections(sections);
+        }
+      }
+    } catch (e) {
+      console.warn("DOM layout discovery failed:", e);
+    }
+    setShowCustomizeModal(true);
+  };
+
+  const handleCustomFieldChange = (fieldname, value) => {
+    setFormData(prev => ({
+      ...prev,
+      custom_fields: {
+        ...(prev.custom_fields || {}),
+        [fieldname]: value
+      }
+    }));
+  };
+
+  const renderCustomFieldsForSection = (sectionKey) => {
+    const fields = itemGroupCustom?.getSectionCustomFields?.(sectionKey) || [];
+    if (!fields.length) return null;
+    return fields.map(cf => (
+      <div key={cf.fieldname} className="itemgroup-group" data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
+        <DynamicCustomField
+          field={cf}
+          value={formData.custom_fields?.[cf.fieldname]}
+          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+          disabled={Boolean(cf.read_only)}
+        />
+      </div>
+    ));
+  };
 
   // Helper functions
   const getGroupName = (id) => {
@@ -495,7 +570,8 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
             is_group: initialData.is_group || false,
             is_active: initialData.is_active !== false,
             defaults: initialData.defaults?.length ? initialData.defaults : [{ company_id: "", warehouse_id: "", price_list_id: "" }],
-            taxes: initialData.taxes?.length ? initialData.taxes : [{ item_tax_template_id: "", tax_category: "", valid_from: "", min_net_rate: "", max_net_rate: "" }]
+            taxes: initialData.taxes?.length ? initialData.taxes : [{ item_tax_template_id: "", tax_category: "", valid_from: "", min_net_rate: "", max_net_rate: "" }],
+            custom_fields: initialData.custom_fields || {}
           });
         } else {
           setFormData(INITIAL_FORM);
@@ -737,7 +813,8 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
         is_group: formData.is_group,
         is_active: formData.is_active,
         defaults: filteredDefaults,
-        taxes: filteredTaxes
+        taxes: filteredTaxes,
+        custom_fields: formData.custom_fields || {}
       };
 
       const response = await fetch(url, {
@@ -781,7 +858,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
 
   if (!isOpen) return null;
 
-  return createPortal(
+  return (
     <>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -793,7 +870,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
           display: flex;
           align-items: center;
           justify-content: center;
-          z-index: 100005;
+          z-index: 10000;
           backdrop-filter: blur(5px);
         }
 
@@ -1270,6 +1347,38 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
           color: #0e8a66;
         }
 
+        /* More Actions Dropdown Menu */
+        .terr-dropdown-menu {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+        }
+        .terr-dropdown-item {
+          color: #0f172a;
+          border-bottom: 1px solid #f1f5f9;
+        }
+        .terr-dropdown-item:hover {
+          background: #f8fafc;
+          color: #2563eb;
+        }
+        html[data-theme="dark"] .terr-dropdown-menu,
+        [data-theme="dark"] .terr-dropdown-menu,
+        .dark .terr-dropdown-menu {
+          background: #151d27 !important;
+          border-color: #263044 !important;
+        }
+        html[data-theme="dark"] .terr-dropdown-item,
+        [data-theme="dark"] .terr-dropdown-item,
+        .dark .terr-dropdown-item {
+          color: #f8fafc !important;
+          border-bottom-color: #1e2638 !important;
+        }
+        html[data-theme="dark"] .terr-dropdown-item:hover,
+        [data-theme="dark"] .terr-dropdown-item:hover,
+        .dark .terr-dropdown-item:hover {
+          background: #1e293b !important;
+          color: #38bdf8 !important;
+        }
+
         .sub-modal-overlay {
           position: fixed;
           inset: 0;
@@ -1327,9 +1436,72 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
                 <span className="itemgroup-subtitle">— {isEditing ? "Modify existing group" : "Create new item category"}</span>
               </h2>
             </div>
-            <button className="itemgroup-close" onClick={onClose} title="Close">
-              <X size={18} />
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ position: 'relative' }} ref={moreMenuRef}>
+                <button
+                  type="button"
+                  style={{
+                    padding: '6px 8px',
+                    borderRadius: '6px',
+                    border: '1px solid #e2e8f0',
+                    background: '#ffffff',
+                    color: '#475569',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                  onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                  title="More options"
+                >
+                  <MoreVertical size={16} />
+                </button>
+                {isMoreMenuOpen && (
+                  <div
+                    className="terr-dropdown-menu"
+                    style={{
+                      position: "absolute",
+                      top: "100%",
+                      right: 0,
+                      marginTop: "4px",
+                      borderRadius: "8px",
+                      boxShadow: "0 10px 25px rgba(0,0,0,0.18)",
+                      zIndex: 1000,
+                      minWidth: "160px",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className="terr-dropdown-item"
+                      style={{
+                        width: "100%",
+                        padding: "10px 14px",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        background: "transparent",
+                        border: "none",
+                        fontSize: "13px",
+                        fontWeight: 500,
+                        cursor: "pointer",
+                        textAlign: "left",
+                      }}
+                      onClick={() => {
+                        setIsMoreMenuOpen(false);
+                        handleOpenCustomize();
+                      }}
+                    >
+                      <Settings size={14} />
+                      <span>Customize Form</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+              <button className="itemgroup-close" onClick={onClose} title="Close">
+                <X size={18} />
+              </button>
+            </div>
           </div>
 
           <div className="itemgroup-body">
@@ -1355,86 +1527,123 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
             ) : (
               <>
                 {/* Section 1: General Settings */}
-                <CollapsibleSection number="1" title="General Settings" defaultExpanded={true}>
+                <CollapsibleSection
+                  number="1"
+                  title={itemGroupCustom?.getSectionLabel?.("general_settings", "General Settings") || "General Settings"}
+                  defaultExpanded={true}
+                  dataSection="general_settings"
+                >
                   <div className="itemgroup-grid">
-                    <div className="itemgroup-group">
-                      <label className="itemgroup-label itemgroup-label-required">Item Group Name</label>
-                      <input
-                        type="text"
-                        className="itemgroup-input"
-                        required
-                        value={formData.name}
-                        onChange={e => handleChange("name", e.target.value)}
-                        placeholder="e.g., Electronics, Furniture"
+                    {!itemGroupCustom?.isFieldHidden?.("name") && (
+                      <div className="itemgroup-group" data-fieldname="name" data-fieldtype="Data" data-original-label="Item Group Name">
+                        <label className={`itemgroup-label ${itemGroupCustom?.isFieldRequired?.("name") !== false ? 'itemgroup-label-required' : ''}`}>
+                          {itemGroupCustom?.getFieldLabel?.("name", "Item Group Name") || "Item Group Name"}
+                        </label>
+                        <input
+                          type="text"
+                          className="itemgroup-input"
+                          required={itemGroupCustom?.isFieldRequired?.("name") !== false}
+                          value={formData.name}
+                          onChange={e => handleChange("name", e.target.value)}
+                          placeholder="e.g., Electronics, Furniture"
+                          disabled={itemGroupCustom?.isFieldReadOnly?.("name")}
+                        />
+                      </div>
+                    )}
+
+                    {!itemGroupCustom?.isFieldHidden?.("parent_group_id") && (
+                      <div data-fieldname="parent_group_id" data-fieldtype="Link" data-original-label="Parent Item Group">
+                        <SearchableSelect
+                          options={groups}
+                          value={getGroupName(formData.parent_group_id)}
+                          onChange={(val) => {
+                            const found = groupsData.find(g => g.name === val);
+                            handleChange("parent_group_id", found?.id || val);
+                          }}
+                          placeholder="Select parent group..."
+                          entityName="Item Group"
+                          onAdvancedSearch={() => {
+                            setAdvSearchOptions(groups);
+                            setActiveAdvSearch("parent_group");
+                          }}
+                          canNavigate={true}
+                          onNavigateToDetail={() => {
+                            if (formData.parent_group_id && groupsData.length > 0) {
+                              const found = groupsData.find(g => g.id === formData.parent_group_id);
+                              if (found?.id) {
+                                saveModalState();
+                                navigate(`/item-groups/${found.id}`);
+                              }
+                            }
+                          }}
+                          label={itemGroupCustom?.getFieldLabel?.("parent_group_id", "Parent Item Group") || "Parent Item Group"}
+                          required={Boolean(itemGroupCustom?.isFieldRequired?.("parent_group_id"))}
+                          loading={itemGroupCustom?.isFieldReadOnly?.("parent_group_id")}
+                        />
+                      </div>
+                    )}
+
+                    {!itemGroupCustom?.isFieldHidden?.("is_group") && (
+                      <div className="itemgroup-group" data-fieldname="is_group" data-fieldtype="Check" data-original-label="Group Node (Folder)">
+                        <label className="itemgroup-checkbox">
+                          <input
+                            type="checkbox"
+                            checked={formData.is_group}
+                            onChange={e => handleChange("is_group", e.target.checked)}
+                            disabled={itemGroupCustom?.isFieldReadOnly?.("is_group")}
+                          />
+                          <span>{itemGroupCustom?.getFieldLabel?.("is_group", "Is Group (Folder)") || "Is Group (Folder)"}</span>
+                        </label>
+                        <div style={{ fontSize: '11px', color: '#9b98b8', marginTop: '4px', marginLeft: '30px' }}>
+                          Only leaf nodes (non-group) can be assigned to items.
+                        </div>
+                      </div>
+                    )}
+
+                    {!itemGroupCustom?.isFieldHidden?.("is_active") && (
+                      <div className="itemgroup-group" data-fieldname="is_active" data-fieldtype="Check" data-original-label="Enabled (Active)">
+                        <label className="itemgroup-checkbox">
+                          <input
+                            type="checkbox"
+                            checked={formData.is_active}
+                            onChange={e => handleChange("is_active", e.target.checked)}
+                            disabled={itemGroupCustom?.isFieldReadOnly?.("is_active")}
+                          />
+                          <span>{itemGroupCustom?.getFieldLabel?.("is_active", "Enabled (Active)") || "Enabled (Active)"}</span>
+                        </label>
+                      </div>
+                    )}
+
+                    {/* Custom fields in general_settings */}
+                    {renderCustomFieldsForSection("general_settings")}
+                  </div>
+
+                  {!itemGroupCustom?.isFieldHidden?.("description") && (
+                    <div className="itemgroup-group" style={{ marginTop: '16px' }} data-fieldname="description" data-fieldtype="Text" data-original-label="Description">
+                      <label className="itemgroup-label">
+                        {itemGroupCustom?.getFieldLabel?.("description", "Description") || "Description"}
+                        {itemGroupCustom?.isFieldRequired?.("description") && " *"}
+                      </label>
+                      <textarea
+                        className="itemgroup-input itemgroup-textarea"
+                        rows="3"
+                        value={formData.description}
+                        onChange={e => handleChange("description", e.target.value)}
+                        placeholder="Brief description of this item group..."
+                        disabled={itemGroupCustom?.isFieldReadOnly?.("description")}
                       />
                     </div>
-
-                    <SearchableSelect
-                      options={groups}
-                      value={getGroupName(formData.parent_group_id)}
-                      onChange={(val) => {
-                        const found = groupsData.find(g => g.name === val);
-                        handleChange("parent_group_id", found?.id || val);
-                      }}
-                      placeholder="Select parent group..."
-                      entityName="Item Group"
-                      onAdvancedSearch={() => {
-                        setAdvSearchOptions(groups);
-                        setActiveAdvSearch("parent_group");
-                      }}
-                      canNavigate={true}
-                      onNavigateToDetail={() => {
-                        if (formData.parent_group_id && groupsData.length > 0) {
-                          const found = groupsData.find(g => g.id === formData.parent_group_id);
-                          if (found?.id) {
-                            saveModalState();
-                            navigate(`/item-groups/${found.id}`);
-                          }
-                        }
-                      }}
-                      label="Parent Item Group"
-                    />
-
-                    <div className="itemgroup-group">
-                      <label className="itemgroup-checkbox">
-                        <input
-                          type="checkbox"
-                          checked={formData.is_group}
-                          onChange={e => handleChange("is_group", e.target.checked)}
-                        />
-                        <span>Is Group (Folder)</span>
-                      </label>
-                      <div style={{ fontSize: '11px', color: '#9b98b8', marginTop: '4px', marginLeft: '30px' }}>
-                        Only leaf nodes (non-group) can be assigned to items.
-                      </div>
-                    </div>
-
-                    <div className="itemgroup-group">
-                      <label className="itemgroup-checkbox">
-                        <input
-                          type="checkbox"
-                          checked={formData.is_active}
-                          onChange={e => handleChange("is_active", e.target.checked)}
-                        />
-                        <span>Enabled (Active)</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="itemgroup-group" style={{ marginTop: '16px' }}>
-                    <label className="itemgroup-label">Description</label>
-                    <textarea
-                      className="itemgroup-input itemgroup-textarea"
-                      rows="3"
-                      value={formData.description}
-                      onChange={e => handleChange("description", e.target.value)}
-                      placeholder="Brief description of this item group..."
-                    />
-                  </div>
+                  )}
                 </CollapsibleSection>
 
                 {/* Section 2: Defaults Table with Warehouse as SearchableSelect */}
-                <CollapsibleSection number="2" title="Defaults" defaultExpanded={true}>
+                {!itemGroupCustom?.isFieldHidden?.("defaults") && (
+                  <CollapsibleSection
+                    number="2"
+                    title={itemGroupCustom?.getSectionLabel?.("defaults", "Defaults") || "Defaults"}
+                    defaultExpanded={true}
+                    dataSection="defaults"
+                  >
                   <div className="child-table-container">
                     <table className="child-table">
                       <thead>
@@ -1553,10 +1762,18 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
                   <button className="add-row-btn" onClick={addDefaultRow}>
                     <Plus size={14} /> Add Default Row
                   </button>
+                  {renderCustomFieldsForSection("defaults")}
                 </CollapsibleSection>
+                )}
 
                 {/* Section 3: Item Tax Table */}
-                <CollapsibleSection number="3" title="Item Tax" defaultExpanded={true}>
+                {!itemGroupCustom?.isFieldHidden?.("taxes") && (
+                <CollapsibleSection
+                  number="3"
+                  title={itemGroupCustom?.getSectionLabel?.("taxes", "Item Tax") || "Item Tax"}
+                  defaultExpanded={true}
+                  dataSection="taxes"
+                >
                   <div className="child-table-container">
                     <table className="child-table">
                       <thead>
@@ -1679,7 +1896,34 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
                   <button className="add-row-btn" onClick={addTaxRow}>
                     <Plus size={14} /> Add Tax Row
                   </button>
+                  {renderCustomFieldsForSection("taxes")}
                 </CollapsibleSection>
+                )}
+
+                {/* Dynamic Custom Sections */}
+                {itemGroupCustom?.getCustomSections?.()?.map((sec, idx) => (
+                  <CollapsibleSection
+                    key={sec.key || sec.name}
+                    number={String(4 + idx)}
+                    title={sec.label || sec.title || sec.name}
+                    defaultExpanded={true}
+                    dataSection={sec.key || sec.name}
+                    dataCustomSection={true}
+                  >
+                    <div className="itemgroup-grid">
+                      {sec.fields?.map((cf) => (
+                        <div key={cf.fieldname} className="itemgroup-group" data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
+                          <DynamicCustomField
+                            field={cf}
+                            value={formData.custom_fields?.[cf.fieldname]}
+                            onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                            disabled={Boolean(cf.read_only)}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </CollapsibleSection>
+                ))}
               </>
             )}
           </div>
@@ -1863,8 +2107,20 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
           }}
         />
       )}
-    </>,
-    document.body
+      {showCustomizeModal && (
+        <CustomizeFormModal
+          isOpen={showCustomizeModal}
+          onClose={() => setShowCustomizeModal(false)}
+          onSave={() => {
+            setShowCustomizeModal(false);
+            itemGroupCustom?.refetch();
+          }}
+          docType="Item Group"
+          initialSections={discoveredSections}
+          defaultSections={discoveredSections}
+        />
+      )}
+    </>
   );
 }
 

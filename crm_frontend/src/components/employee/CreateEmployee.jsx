@@ -3,9 +3,15 @@ import React, { useState, useEffect, useRef } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
+import { MoreVertical, Settings } from "lucide-react";
 import AddToDoModal from "../lead/AddToDoModal";
 import NewGenderPage from "../subModals/NewGenderPage";
 import AddSalutation from "../subModals/AddSalutation";
+import CustomizeFormModal from "../CustomizeFormModal";
+import CustomFormField from "../common/CustomFormField";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -1860,8 +1866,107 @@ const CreateEmployee = () => {
       new_workplace: "",
       reason_for_leaving: "",
       feedback: "",
+      custom_fields: {},
     };
   });
+
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [actionMenuOpen, setActionMenuOpen] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState(null);
+  const actionMenuRef = useRef(null);
+
+  const employeeCustom = useDocTypeCustomization("Employee", {
+    form: formData,
+    setForm: setFormData,
+    custom_fields: formData.custom_fields,
+    onCustomFieldsChange: (nextCustom) => {
+      setFormData((prev) => ({
+        ...prev,
+        custom_fields: typeof nextCustom === "function" ? nextCustom(prev.custom_fields || {}) : nextCustom,
+      }));
+    },
+  });
+
+  useEffect(() => {
+    const handleMenuClickOutside = (e) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target)) {
+        setActionMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleMenuClickOutside);
+    return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+  }, []);
+
+  const handleOpenCustomize = () => {
+    setActionMenuOpen(false);
+    try {
+      const formEl = document.querySelector(".pl-form-container") || document.body;
+      const discovered = discoverFormLayoutFromDOM(formEl);
+      if (discovered && discovered.length > 0) {
+        setDiscoveredSections(discovered);
+      }
+    } catch (e) {
+      // ignore DOM discovery fallback errors
+    }
+    setShowCustomizeModal(true);
+  };
+
+  const handleCustomFieldChange = (fieldname, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      custom_fields: {
+        ...(prev.custom_fields || {}),
+        [fieldname]: value,
+      },
+    }));
+  };
+
+  const renderSectionCustomFields = (sectionKey) => {
+    const cfs = employeeCustom?.getCustomFieldsForSection?.(sectionKey) || [];
+    if (cfs.length === 0) return null;
+    return cfs.map((cf) => (
+      <div key={cf.fieldname} className="pl-field-group" data-fieldname={cf.fieldname} data-is-custom="true">
+        <DynamicCustomField
+          field={cf}
+          value={formData.custom_fields?.[cf.fieldname]}
+          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+          disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+          labelClassName="pl-field-label"
+          inputClassName="pl-input"
+        />
+      </div>
+    ));
+  };
+
+  const renderCustomSection = (sec) => {
+    if (!sec || sec.hidden || sec.is_visible === false) return null;
+    const customFields = (sec.fields || []).filter((f) => f.is_custom || f.isCustom);
+    if (customFields.length === 0) return null;
+
+    return (
+      <div key={sec.key || sec._uid || sec.name} data-section={sec.name || sec.key}>
+        <div className="pl-section-divider" />
+        <div className="pl-section-title">
+          <div className="clp-section-number-badge">★</div>
+          {sec.label || "Custom Section"}
+        </div>
+        <div className={sec.columns === 1 ? "pl-grid-1" : "pl-grid-2"} style={sec.columns === 1 ? { display: "grid", gridTemplateColumns: "1fr", gap: "16px" } : undefined}>
+          {customFields.map((cf) => (
+            <div key={cf.fieldname} className="pl-field-group" data-fieldname={cf.fieldname} data-is-custom="true">
+              <DynamicCustomField
+                field={cf}
+                value={formData.custom_fields?.[cf.fieldname]}
+                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                disabled={employeeCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                labelClassName="pl-field-label"
+                inputClassName="pl-input"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -1878,6 +1983,14 @@ const CreateEmployee = () => {
 
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
+
+    if (employeeCustom?.validateRequiredFields) {
+      const err = employeeCustom.validateRequiredFields(formData.custom_fields);
+      if (err) {
+        alert(err);
+        return;
+      }
+    }
 
     const requiredFields = [
       { field: "series", name: "Series", tab: "Overview" },
@@ -1899,9 +2012,10 @@ const CreateEmployee = () => {
     ];
 
     for (const req of requiredFields) {
-      if (!formData[req.field]) {
+      const isReq = employeeCustom?.isFieldRequired ? employeeCustom.isFieldRequired(req.field, true) : true;
+      if (isReq && !formData[req.field]) {
         setActiveSection(req.tab);
-        alert(`Please fill in the required field: ${req.name}`);
+        alert(`Please fill in the required field: ${employeeCustom?.getFieldLabel?.(req.field, req.name) || req.name}`);
         return;
       }
     }
@@ -1918,6 +2032,7 @@ const CreateEmployee = () => {
       payload.educational_qualifications = eduQualifications;
       payload.previous_work_experience = prevWorkExperience;
       payload.history_in_company = historyInCompany;
+      payload.custom_fields = formData.custom_fields || {};
 
       const response = await axios.post(`${API_BASE_URL}/employees/`, payload, {
         headers: { Authorization: `Bearer ${token}` },
@@ -2005,6 +2120,54 @@ const CreateEmployee = () => {
                 </div>
               </div>
             </button>
+            <div style={{ position: "relative" }} ref={actionMenuRef}>
+              <button
+                type="button"
+                className="pl-btn-secondary"
+                style={{ padding: "0 8px", height: "32px", display: "flex", alignItems: "center", justifyContent: "center" }}
+                onClick={() => setActionMenuOpen((prev) => !prev)}
+                title="More Actions"
+              >
+                <MoreVertical size={16} />
+              </button>
+              {actionMenuOpen && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "calc(100% + 4px)",
+                    right: 0,
+                    background: "var(--pl-card-bg, #ffffff)",
+                    border: "1px solid var(--pl-card-border, #e2e8f0)",
+                    borderRadius: "8px",
+                    boxShadow: "0 10px 25px rgba(0,0,0,0.12)",
+                    zIndex: 1000,
+                    minWidth: "160px",
+                    padding: "4px 0",
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={handleOpenCustomize}
+                    style={{
+                      width: "100%",
+                      padding: "8px 14px",
+                      background: "none",
+                      border: "none",
+                      textAlign: "left",
+                      fontSize: "13px",
+                      color: "var(--pl-text, #1e293b)",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                    }}
+                  >
+                    <Settings size={14} color="#64748b" />
+                    Customize Form
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -2033,22 +2196,28 @@ const CreateEmployee = () => {
             {/* TAB 1: OVERVIEW */}
             {activeSection === "Overview" && (
               <form id="employee-overview-form" onSubmit={handleSubmit}>
+
                 {/* 1. General Details */}
-                <div className="pl-section-title">
+                {!employeeCustom?.isSectionHidden?.("general_details") && (
+  <div data-section="general_details">
+<div className="pl-section-title">
                   <div className="clp-section-number-badge">01</div>
-                  {getDoctypeAlias("General")} Details
+                  {employeeCustom?.getSectionLabel?.("general_details", `${getDoctypeAlias("General")} Details`) || `${getDoctypeAlias("General")} Details`}
                 </div>
                 <div className="pl-grid-2">
-                  <div className="pl-field-group">
+                  <CustomFormField fieldname="series" section="general_details" customization={employeeCustom} label={"Series"} required={true} showLabel={false} className="pl-field-group">
                     <label className="pl-field-label">
-                      Series <span className="req">*</span>
-                    </label>
+  {employeeCustom?.getFieldLabel?.("series", "Series") || "Series"}
+  {employeeCustom?.isFieldRequired?.("series", true) && <span className="req">*</span>}
+</label>
                     <select
                       className="pl-select"
                       name="series"
                       value={formData.series}
                       onChange={handleChange}
                       required
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("series", false)}
                     >
                       <option value="" disabled>Select Series</option>
                       {formData.series && formData.series !== "CREATE_NEW" && !namingSeriesList.includes(formData.series) && (
@@ -2061,12 +2230,14 @@ const CreateEmployee = () => {
                         Create a new Naming Series
                       </option>
                     </select>
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <StatusStyleDropdown
-                      label="Gender"
-                      required={true}
+                  <CustomFormField fieldname="gender" section="general_details" customization={employeeCustom} label="Gender" required={true} showLabel={false} className="pl-field-group">
+{({ disabled, required: dynReq, label: dynLabel }) => (
+<StatusStyleDropdown
+                      label={dynLabel}
+                          disabled={disabled}
+                      required={dynReq}
                       options={genders.map((g) => {
                         const val = typeof g === "string" ? g : g.name || g.gender;
                         return { value: val, label: val };
@@ -2077,12 +2248,14 @@ const CreateEmployee = () => {
                       onCreateNew={() => openSubModal("new-gender")}
                       createNewText={` Create ${getDoctypeAlias("New")} Gender`}
                     />
-                  </div>
+)}
+</CustomFormField>
 
-                  <div className="pl-field-group">
+                  <CustomFormField fieldname="first_name" section="general_details" customization={employeeCustom} label={"First Name"} required={true} showLabel={false} className="pl-field-group">
                     <label className="pl-field-label">
-                      First Name <span className="req">*</span>
-                    </label>
+  {employeeCustom?.getFieldLabel?.("first_name", "First Name") || "First Name"}
+  {employeeCustom?.isFieldRequired?.("first_name", true) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2091,13 +2264,16 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       placeholder="Enter First Name"
                       required
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("first_name", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
+                  <CustomFormField fieldname="date_of_birth" section="general_details" customization={employeeCustom} label={"Date of Birth"} required={true} showLabel={false} className="pl-field-group">
                     <label className="pl-field-label">
-                      Date of Birth <span className="req">*</span>
-                    </label>
+  {employeeCustom?.getFieldLabel?.("date_of_birth", "Date of Birth") || "Date of Birth"}
+  {employeeCustom?.isFieldRequired?.("date_of_birth", true) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -2106,11 +2282,16 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
                       required
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("date_of_birth", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Middle Name</label>
+                  <CustomFormField fieldname="middle_name" section="general_details" customization={employeeCustom} label={"Middle Name"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("middle_name", "Middle Name") || "Middle Name"}
+  {employeeCustom?.isFieldRequired?.("middle_name", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2118,12 +2299,17 @@ const CreateEmployee = () => {
                       value={formData.middle_name}
                       onChange={handleChange}
                       placeholder="Enter Middle Name"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("middle_name", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <StatusStyleDropdown
-                      label="Salutation"
+                  <CustomFormField fieldname="salutation" section="general_details" customization={employeeCustom} label="Salutation" required={false} showLabel={false} className="pl-field-group">
+{({ disabled, required: dynReq, label: dynLabel }) => (
+<StatusStyleDropdown
+                      label={dynLabel}
+                          disabled={disabled}
+                          required={dynReq}
                       options={salutations.map((s) => {
                         const val = typeof s === "string" ? s : s.name || s.salutation;
                         return { value: val, label: val };
@@ -2134,10 +2320,14 @@ const CreateEmployee = () => {
                       onCreateNew={() => openSubModal("new-salutation")}
                       createNewText={`+ Create ${getDoctypeAlias("New")} Salutation`}
                     />
-                  </div>
+)}
+</CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Last Name</label>
+                  <CustomFormField fieldname="last_name" section="general_details" customization={employeeCustom} label={"Last Name"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("last_name", "Last Name") || "Last Name"}
+  {employeeCustom?.isFieldRequired?.("last_name", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2145,37 +2335,55 @@ const CreateEmployee = () => {
                       value={formData.last_name}
                       onChange={handleChange}
                       placeholder="Enter Last Name"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("last_name", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
+                  <CustomFormField fieldname="status" section="general_details" customization={employeeCustom} label={"Status"} required={true} showLabel={false} className="pl-field-group">
                     <label className="pl-field-label">
-                      Status <span className="req">*</span>
-                    </label>
+  {employeeCustom?.getFieldLabel?.("status", "Status") || "Status"}
+  {employeeCustom?.isFieldRequired?.("status", true) && <span className="req">*</span>}
+</label>
                     <select
                       className="pl-select"
                       name="status"
                       value={formData.status}
                       onChange={handleChange}
                       required
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("status", false)}
                     >
                       <option value="Active">Active</option>
                       <option value="Inactive">Inactive</option>
                     </select>
-                  </div>
+                  </CustomFormField>
                 </div>
 
                 <div className="pl-section-divider" />
 
                 {/* 2. User Details */}
-                <div className="pl-section-title">
+                
+                {(employeeCustom?.getCustomFieldsForSection?.("general_details") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("general_details")}
+                  </div>
+                )}
+  </div>
+)}
+{!employeeCustom?.isSectionHidden?.("user_details") && (
+  <div data-section="user_details">
+<div className="pl-section-title">
                   <div className="clp-section-number-badge">02</div>
-                  {getDoctypeAlias("User")} Details
+                  {employeeCustom?.getSectionLabel?.("user_details", `${getDoctypeAlias("User")} Details`) || `${getDoctypeAlias("User")} Details`}
                 </div>
                 <div className="pl-grid-2">
-                  <div className="pl-field-group">
-                    <StatusStyleDropdown
-                      label="User ID"
+                  <CustomFormField fieldname="user_id" section="user_details" customization={employeeCustom} label="User ID" required={false} showLabel={false} className="pl-field-group">
+{({ disabled, required: dynReq, label: dynLabel }) => (
+<StatusStyleDropdown
+                      label={dynLabel}
+                          disabled={disabled}
+                          required={dynReq}
                       options={users.map((u) => {
                         const email = typeof u === "string" ? u : u.email || u.username || u.name;
                         return { value: email, label: email };
@@ -2187,21 +2395,34 @@ const CreateEmployee = () => {
                       createNewText={`+ Create ${getDoctypeAlias("New")} User`}
                       helpText="System User (login) ID. If set, it will become default for all HR forms."
                     />
-                  </div>
+)}
+</CustomFormField>
                 </div>
 
                 <div className="pl-section-divider" />
 
                 {/* 3. Company Details */}
-                <div className="pl-section-title">
+                
+                {(employeeCustom?.getCustomFieldsForSection?.("user_details") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("user_details")}
+                  </div>
+                )}
+  </div>
+)}
+{!employeeCustom?.isSectionHidden?.("company_details") && (
+  <div data-section="company_details">
+<div className="pl-section-title">
                   <div className="clp-section-number-badge">03</div>
-                  {getDoctypeAlias("Company")} Details
+                  {employeeCustom?.getSectionLabel?.("company_details", `${getDoctypeAlias("Company")} Details`) || `${getDoctypeAlias("Company")} Details`}
                 </div>
                 <div className="pl-grid-3">
-                  <div className="pl-field-group">
-                    <StatusStyleDropdown
-                      label="Company"
-                      required={true}
+                  <CustomFormField fieldname="company" section="company_details" customization={employeeCustom} label="Company" required={true} showLabel={false} className="pl-field-group">
+{({ disabled, required: dynReq, label: dynLabel }) => (
+<StatusStyleDropdown
+                      label={dynLabel}
+                          disabled={disabled}
+                      required={dynReq}
                       options={companies.map((c) => {
                         const val = typeof c === "string" ? c : c.company_name || c.name || c.company;
                         return { value: val, label: val };
@@ -2212,11 +2433,15 @@ const CreateEmployee = () => {
                       onCreateNew={() => navigate("/companies/new")}
                       createNewText={` Create ${getDoctypeAlias("New")} Company`}
                     />
-                  </div>
+)}
+</CustomFormField>
 
-                  <div className="pl-field-group">
-                    <StatusStyleDropdown
-                      label="Designation"
+                  <CustomFormField fieldname="designation" section="company_details" customization={employeeCustom} label="Designation" required={false} showLabel={false} className="pl-field-group">
+{({ disabled, required: dynReq, label: dynLabel }) => (
+<StatusStyleDropdown
+                      label={dynLabel}
+                          disabled={disabled}
+                          required={dynReq}
                       options={Array.from(
                         new Set([
                           ...designations.map((d) => (typeof d === "string" ? d : d.designation_name || d.name || d.designation)),
@@ -2227,10 +2452,14 @@ const CreateEmployee = () => {
                       onChange={(val) => setFormData((prev) => ({ ...prev, designation: val }))}
                       placeholder="Select Designation"
                     />
-                  </div>
+)}
+</CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Branch</label>
+                  <CustomFormField fieldname="branch" section="company_details" customization={employeeCustom} label={"Branch"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("branch", "Branch") || "Branch"}
+  {employeeCustom?.isFieldRequired?.("branch", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2238,12 +2467,17 @@ const CreateEmployee = () => {
                       value={formData.branch}
                       onChange={handleChange}
                       placeholder="Enter Branch"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("branch", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <StatusStyleDropdown
-                      label="Department"
+                  <CustomFormField fieldname="department" section="company_details" customization={employeeCustom} label="Department" required={false} showLabel={false} className="pl-field-group">
+{({ disabled, required: dynReq, label: dynLabel }) => (
+<StatusStyleDropdown
+                      label={dynLabel}
+                          disabled={disabled}
+                          required={dynReq}
                       options={departments.map((d) => {
                         const val = typeof d === "string" ? d : d.department_name || d.name || d.department;
                         return { value: val, label: val };
@@ -2257,10 +2491,14 @@ const CreateEmployee = () => {
                       }}
                       createNewText={`+ Create ${getDoctypeAlias("New")} Department`}
                     />
-                  </div>
+)}
+</CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Reports to</label>
+                  <CustomFormField fieldname="reports_to" section="company_details" customization={employeeCustom} label={"Reports to"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("reports_to", "Reports to") || "Reports to"}
+  {employeeCustom?.isFieldRequired?.("reports_to", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2268,11 +2506,16 @@ const CreateEmployee = () => {
                       value={formData.reports_to}
                       onChange={handleChange}
                       placeholder="Enter Reports To"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("reports_to", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Grade</label>
+                  <CustomFormField fieldname="grade" section="company_details" customization={employeeCustom} label={"Grade"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("grade", "Grade") || "Grade"}
+  {employeeCustom?.isFieldRequired?.("grade", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2280,11 +2523,16 @@ const CreateEmployee = () => {
                       value={formData.grade}
                       onChange={handleChange}
                       placeholder="Enter Grade"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("grade", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Employment Type</label>
+                  <CustomFormField fieldname="employment_type" section="company_details" customization={employeeCustom} label={"Employment Type"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("employment_type", "Employment Type") || "Employment Type"}
+  {employeeCustom?.isFieldRequired?.("employment_type", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2292,24 +2540,38 @@ const CreateEmployee = () => {
                       value={formData.employment_type}
                       onChange={handleChange}
                       placeholder="e.g. Full-time, Contract"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("employment_type", false)}
                     />
-                  </div>
+                  </CustomFormField>
                 </div>
-              </form>
+              
+                {(employeeCustom?.getCustomFieldsForSection?.("company_details") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("company_details")}
+                  </div>
+                )}
+  </div>
+)}
+</form>
             )}
 
             {/* TAB 2: JOINING */}
             {activeSection === "Joining" && (
               <form id="employee-joining-form" onSubmit={handleSubmit}>
-                <div className="pl-section-title">
+
+                {!employeeCustom?.isSectionHidden?.("joining_details") && (
+  <div data-section="joining_details">
+<div className="pl-section-title">
                   <div className="clp-section-number-badge">01</div>
-                  {getDoctypeAlias("Joining")} Details
+                  {employeeCustom?.getSectionLabel?.("joining_details", `${getDoctypeAlias("Joining")} Details`) || `${getDoctypeAlias("Joining")} Details`}
                 </div>
                 <div className="pl-grid-3">
-                  <div className="pl-field-group">
+                  <CustomFormField fieldname="date_of_joining" section="joining_details" customization={employeeCustom} label={"Date of Joining"} required={true} showLabel={false} className="pl-field-group">
                     <label className="pl-field-label">
-                      Date of Joining <span className="req">*</span>
-                    </label>
+  {employeeCustom?.getFieldLabel?.("date_of_joining", "Date of Joining") || "Date of Joining"}
+  {employeeCustom?.isFieldRequired?.("date_of_joining", true) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -2318,13 +2580,16 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
                       required
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("date_of_joining", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
+                  <CustomFormField fieldname="confirmation_date" section="joining_details" customization={employeeCustom} label={"Confirmation Date"} required={true} showLabel={false} className="pl-field-group">
                     <label className="pl-field-label">
-                      Confirmation Date <span className="req">*</span>
-                    </label>
+  {employeeCustom?.getFieldLabel?.("confirmation_date", "Confirmation Date") || "Confirmation Date"}
+  {employeeCustom?.isFieldRequired?.("confirmation_date", true) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -2333,13 +2598,16 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
                       required
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("confirmation_date", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
+                  <CustomFormField fieldname="notice_days" section="joining_details" customization={employeeCustom} label={"Notice (days)"} required={true} showLabel={false} className="pl-field-group">
                     <label className="pl-field-label">
-                      Notice (days) <span className="req">*</span>
-                    </label>
+  {employeeCustom?.getFieldLabel?.("notice_days", "Notice (days)") || "Notice (days)"}
+  {employeeCustom?.isFieldRequired?.("notice_days", true) && <span className="req">*</span>}
+</label>
                     <input
                       type="number"
                       className="pl-input"
@@ -2348,11 +2616,16 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       placeholder="Enter Notice in Days"
                       required
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("notice_days", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Job Applicant</label>
+                  <CustomFormField fieldname="job_applicant" section="joining_details" customization={employeeCustom} label={"Job Applicant"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("job_applicant", "Job Applicant") || "Job Applicant"}
+  {employeeCustom?.isFieldRequired?.("job_applicant", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2360,13 +2633,16 @@ const CreateEmployee = () => {
                       value={formData.job_applicant}
                       onChange={handleChange}
                       placeholder="Enter Job Applicant"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("job_applicant", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
+                  <CustomFormField fieldname="contract_end_date" section="joining_details" customization={employeeCustom} label={"Contract End Date"} required={true} showLabel={false} className="pl-field-group">
                     <label className="pl-field-label">
-                      Contract End Date <span className="req">*</span>
-                    </label>
+  {employeeCustom?.getFieldLabel?.("contract_end_date", "Contract End Date") || "Contract End Date"}
+  {employeeCustom?.isFieldRequired?.("contract_end_date", true) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -2375,11 +2651,16 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
                       required
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("contract_end_date", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Date Of Retirement</label>
+                  <CustomFormField fieldname="date_of_retirement" section="joining_details" customization={employeeCustom} label={"Date Of Retirement"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("date_of_retirement", "Date Of Retirement") || "Date Of Retirement"}
+  {employeeCustom?.isFieldRequired?.("date_of_retirement", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -2387,11 +2668,16 @@ const CreateEmployee = () => {
                       value={formData.date_of_retirement}
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("date_of_retirement", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Offer Date</label>
+                  <CustomFormField fieldname="offer_date" section="joining_details" customization={employeeCustom} label={"Offer Date"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("offer_date", "Offer Date") || "Offer Date"}
+  {employeeCustom?.isFieldRequired?.("offer_date", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -2399,24 +2685,38 @@ const CreateEmployee = () => {
                       value={formData.offer_date}
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("offer_date", false)}
                     />
-                  </div>
+                  </CustomFormField>
                 </div>
-              </form>
+              
+                {(employeeCustom?.getCustomFieldsForSection?.("joining_details") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("joining_details")}
+                  </div>
+                )}
+  </div>
+)}
+</form>
             )}
 
             {/* TAB 3: ADDRESS & CONTACTS */}
             {activeSection === "Address & Contacts" && (
               <form id="employee-address-form" onSubmit={handleSubmit}>
-                <div className="pl-section-title">
+
+                {!employeeCustom?.isSectionHidden?.("contact_details") && (
+  <div data-section="contact_details">
+<div className="pl-section-title">
                   <div className="clp-section-number-badge">01</div>
-                  {getDoctypeAlias("Contact")} Details
+                  {employeeCustom?.getSectionLabel?.("contact_details", `${getDoctypeAlias("Contact")} Details`) || `${getDoctypeAlias("Contact")} Details`}
                 </div>
                 <div className="pl-grid-3">
-                  <div className="pl-field-group">
+                  <CustomFormField fieldname="mobile" section="contact_details" customization={employeeCustom} label={"Mobile"} required={true} showLabel={false} className="pl-field-group">
                     <label className="pl-field-label">
-                      Mobile <span className="req">*</span>
-                    </label>
+  {employeeCustom?.getFieldLabel?.("mobile", "Mobile") || "Mobile"}
+  {employeeCustom?.isFieldRequired?.("mobile", true) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2425,13 +2725,16 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       placeholder="Enter Mobile Number"
                       required
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("mobile", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
+                  <CustomFormField fieldname="personal_email" section="contact_details" customization={employeeCustom} label={"Personal Email"} required={true} showLabel={false} className="pl-field-group">
                     <label className="pl-field-label">
-                      Personal Email <span className="req">*</span>
-                    </label>
+  {employeeCustom?.getFieldLabel?.("personal_email", "Personal Email") || "Personal Email"}
+  {employeeCustom?.isFieldRequired?.("personal_email", true) && <span className="req">*</span>}
+</label>
                     <input
                       type="email"
                       className="pl-input"
@@ -2440,25 +2743,35 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       placeholder="personal@example.com"
                       required
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("personal_email", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Prefered Contact Email</label>
+                  <CustomFormField fieldname="prefered_contact_email" section="contact_details" customization={employeeCustom} label={"Prefered Contact Email"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("prefered_contact_email", "Prefered Contact Email") || "Prefered Contact Email"}
+  {employeeCustom?.isFieldRequired?.("prefered_contact_email", false) && <span className="req">*</span>}
+</label>
                     <select
                       className="pl-select"
                       name="prefered_contact_email"
                       value={formData.prefered_contact_email}
                       onChange={handleChange}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("prefered_contact_email", false)}
                     >
                       <option value="">Select...</option>
                       <option value="Company Email">Company Email</option>
                       <option value="Personal Email">Personal Email</option>
                     </select>
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Personal Mobile Number</label>
+                  <CustomFormField fieldname="personal_mobile_number" section="contact_details" customization={employeeCustom} label={"Personal Mobile Number"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("personal_mobile_number", "Personal Mobile Number") || "Personal Mobile Number"}
+  {employeeCustom?.isFieldRequired?.("personal_mobile_number", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2466,13 +2779,16 @@ const CreateEmployee = () => {
                       value={formData.personal_mobile_number}
                       onChange={handleChange}
                       placeholder="Enter Personal Mobile"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("personal_mobile_number", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
+                  <CustomFormField fieldname="company_email" section="contact_details" customization={employeeCustom} label={"Company Email"} required={true} showLabel={false} className="pl-field-group">
                     <label className="pl-field-label">
-                      Company Email <span className="req">*</span>
-                    </label>
+  {employeeCustom?.getFieldLabel?.("company_email", "Company Email") || "Company Email"}
+  {employeeCustom?.isFieldRequired?.("company_email", true) && <span className="req">*</span>}
+</label>
                     <input
                       type="email"
                       className="pl-input"
@@ -2481,12 +2797,17 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       placeholder="work@company.com"
                       required
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("company_email", false)}
                     />
                     <span className="pl-field-help">Provide Email Address registered in company</span>
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Reference Mobile Number</label>
+                  <CustomFormField fieldname="reference_mobile_number" section="contact_details" customization={employeeCustom} label={"Reference Mobile Number"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("reference_mobile_number", "Reference Mobile Number") || "Reference Mobile Number"}
+  {employeeCustom?.isFieldRequired?.("reference_mobile_number", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2494,19 +2815,34 @@ const CreateEmployee = () => {
                       value={formData.reference_mobile_number}
                       onChange={handleChange}
                       placeholder="Enter Reference Number"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("reference_mobile_number", false)}
                     />
-                  </div>
+                  </CustomFormField>
                 </div>
 
-                <div className="pl-section-divider" />
+                
+                {(employeeCustom?.getCustomFieldsForSection?.("contact_details") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("contact_details")}
+                  </div>
+                )}
+  </div>
+)}
+{!employeeCustom?.isSectionHidden?.("address") && (
+  <div data-section="address">
+<div className="pl-section-divider" />
 
                 <div className="pl-section-title">
                   <div className="clp-section-number-badge">02</div>
-                  Address
+                  {employeeCustom?.getSectionLabel?.("address", "Address") || "Address"}
                 </div>
                 <div className="pl-grid-2">
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Current Address</label>
+                  <CustomFormField fieldname="current_address" section="address" customization={employeeCustom} label={"Current Address"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("current_address", "Current Address") || "Current Address"}
+  {employeeCustom?.isFieldRequired?.("current_address", false) && <span className="req">*</span>}
+</label>
                     <textarea
                       className="pl-textarea"
                       name="current_address"
@@ -2514,11 +2850,16 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       placeholder="Enter Current Address"
                       rows={3}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("current_address", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Permanent Address</label>
+                  <CustomFormField fieldname="permanent_address" section="address" customization={employeeCustom} label={"Permanent Address"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("permanent_address", "Permanent Address") || "Permanent Address"}
+  {employeeCustom?.isFieldRequired?.("permanent_address", false) && <span className="req">*</span>}
+</label>
                     <textarea
                       className="pl-textarea"
                       name="permanent_address"
@@ -2526,49 +2867,72 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       placeholder="Enter Permanent Address"
                       rows={3}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("permanent_address", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Current Address Is</label>
+                  <CustomFormField fieldname="current_address_is" section="address" customization={employeeCustom} label={"Current Address Is"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("current_address_is", "Current Address Is") || "Current Address Is"}
+  {employeeCustom?.isFieldRequired?.("current_address_is", false) && <span className="req">*</span>}
+</label>
                     <select
                       className="pl-select"
                       name="current_address_is"
                       value={formData.current_address_is}
                       onChange={handleChange}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("current_address_is", false)}
                     >
                       <option value="">Select...</option>
                       <option value="Rented">Rented</option>
                       <option value="Owned">Owned</option>
                     </select>
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Permanent Address Is</label>
+                  <CustomFormField fieldname="permanent_address_is" section="address" customization={employeeCustom} label={"Permanent Address Is"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("permanent_address_is", "Permanent Address Is") || "Permanent Address Is"}
+  {employeeCustom?.isFieldRequired?.("permanent_address_is", false) && <span className="req">*</span>}
+</label>
                     <select
                       className="pl-select"
                       name="permanent_address_is"
                       value={formData.permanent_address_is}
                       onChange={handleChange}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("permanent_address_is", false)}
                     >
                       <option value="">Select...</option>
                       <option value="Rented">Rented</option>
                       <option value="Owned">Owned</option>
                     </select>
-                  </div>
+                  </CustomFormField>
                 </div>
 
-                <div className="pl-section-divider" />
+                
+                {(employeeCustom?.getCustomFieldsForSection?.("address") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("address")}
+                  </div>
+                )}
+  </div>
+)}
+{!employeeCustom?.isSectionHidden?.("emergency_contact") && (
+  <div data-section="emergency_contact">
+<div className="pl-section-divider" />
 
                 <div className="pl-section-title">
                   <div className="clp-section-number-badge">03</div>
-                  Emergency Contact
+                  {employeeCustom?.getSectionLabel?.("emergency_contact", "Emergency Contact") || "Emergency Contact"}
                 </div>
                 <div className="pl-grid-3">
-                  <div className="pl-field-group">
+                  <CustomFormField fieldname="emergency_contact_name" section="emergency_contact" customization={employeeCustom} label={"Emergency Contact Name"} required={true} showLabel={false} className="pl-field-group">
                     <label className="pl-field-label">
-                      Emergency Contact Name <span className="req">*</span>
-                    </label>
+  {employeeCustom?.getFieldLabel?.("emergency_contact_name", "Emergency Contact Name") || "Emergency Contact Name"}
+  {employeeCustom?.isFieldRequired?.("emergency_contact_name", true) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2577,13 +2941,16 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       placeholder="Contact Name"
                       required
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("emergency_contact_name", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
+                  <CustomFormField fieldname="emergency_phone" section="emergency_contact" customization={employeeCustom} label={"Emergency Phone"} required={true} showLabel={false} className="pl-field-group">
                     <label className="pl-field-label">
-                      Emergency Phone <span className="req">*</span>
-                    </label>
+  {employeeCustom?.getFieldLabel?.("emergency_phone", "Emergency Phone") || "Emergency Phone"}
+  {employeeCustom?.isFieldRequired?.("emergency_phone", true) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2592,13 +2959,16 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       placeholder="Emergency Phone Number"
                       required
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("emergency_phone", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
+                  <CustomFormField fieldname="relation" section="emergency_contact" customization={employeeCustom} label={"Relation"} required={true} showLabel={false} className="pl-field-group">
                     <label className="pl-field-label">
-                      Relation <span className="req">*</span>
-                    </label>
+  {employeeCustom?.getFieldLabel?.("relation", "Relation") || "Relation"}
+  {employeeCustom?.isFieldRequired?.("relation", true) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2607,22 +2977,38 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       placeholder="e.g. Spouse, Parent, Sibling"
                       required
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("relation", false)}
                     />
-                  </div>
+                  </CustomFormField>
                 </div>
-              </form>
+              
+                {(employeeCustom?.getCustomFieldsForSection?.("emergency_contact") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("emergency_contact")}
+                  </div>
+                )}
+  </div>
+)}
+</form>
             )}
 
             {/* TAB 4: ATTENDANCE & LEAVES */}
             {activeSection === "Attendance & Leaves" && (
               <form id="employee-attendance-form" onSubmit={handleSubmit}>
-                <div className="pl-section-title">
+
+                {!employeeCustom?.isSectionHidden?.("attendance_details") && (
+  <div data-section="attendance_details">
+<div className="pl-section-title">
                   <div className="clp-section-number-badge">01</div>
-                  {getDoctypeAlias("Attendance")} Details
+                  {employeeCustom?.getSectionLabel?.("attendance_details", `${getDoctypeAlias("Attendance")} Details`) || `${getDoctypeAlias("Attendance")} Details`}
                 </div>
                 <div className="pl-grid-2">
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Attendance Device ID (Biometric/RF tag ID)</label>
+                  <CustomFormField fieldname="attendance_device_id" section="attendance_details" customization={employeeCustom} label={"Attendance Device ID (Biometric/RF tag ID)"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("attendance_device_id", "Attendance Device ID (Biometric/RF tag ID)") || "Attendance Device ID (Biometric/RF tag ID)"}
+  {employeeCustom?.isFieldRequired?.("attendance_device_id", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2630,11 +3016,16 @@ const CreateEmployee = () => {
                       value={formData.attendance_device_id}
                       onChange={handleChange}
                       placeholder="Enter Device ID"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("attendance_device_id", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Holiday List</label>
+                  <CustomFormField fieldname="holiday_list" section="attendance_details" customization={employeeCustom} label={"Holiday List"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("holiday_list", "Holiday List") || "Holiday List"}
+  {employeeCustom?.isFieldRequired?.("holiday_list", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2642,12 +3033,17 @@ const CreateEmployee = () => {
                       value={formData.holiday_list}
                       onChange={handleChange}
                       placeholder="Applicable Holiday List"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("holiday_list", false)}
                     />
                     <span className="pl-field-help">Applicable Holiday List</span>
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Default Shift</label>
+                  <CustomFormField fieldname="default_shift" section="attendance_details" customization={employeeCustom} label={"Default Shift"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("default_shift", "Default Shift") || "Default Shift"}
+  {employeeCustom?.isFieldRequired?.("default_shift", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2655,20 +3051,35 @@ const CreateEmployee = () => {
                       value={formData.default_shift}
                       onChange={handleChange}
                       placeholder="Enter Shift"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("default_shift", false)}
                     />
-                  </div>
+                  </CustomFormField>
                 </div>
 
-                <div className="pl-section-divider" />
+                
+                {(employeeCustom?.getCustomFieldsForSection?.("attendance_details") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("attendance_details")}
+                  </div>
+                )}
+  </div>
+)}
+{!employeeCustom?.isSectionHidden?.("approvers") && (
+  <div data-section="approvers">
+<div className="pl-section-divider" />
 
                 <div className="pl-section-title">
                   <div className="clp-section-number-badge">02</div>
-                  Approvers
+                  {employeeCustom?.getSectionLabel?.("approvers", "Approvers") || "Approvers"}
                 </div>
                 <div className="pl-grid-3">
-                  <div className="pl-field-group">
-                    <StatusStyleDropdown
-                      label="Expense Approver"
+                  <CustomFormField fieldname="expense_approver" section="approvers" customization={employeeCustom} label="Expense Approver" required={false} showLabel={false} className="pl-field-group">
+{({ disabled, required: dynReq, label: dynLabel }) => (
+<StatusStyleDropdown
+                      label={dynLabel}
+                          disabled={disabled}
+                          required={dynReq}
                       options={users.map((u) => {
                         const email = typeof u === "string" ? u : u.email || u.username || u.name;
                         return { value: email, label: email };
@@ -2679,11 +3090,15 @@ const CreateEmployee = () => {
                       onCreateNew={() => navigate("/users/create")}
                       createNewText={` Create ${getDoctypeAlias("New")} User`}
                     />
-                  </div>
+)}
+</CustomFormField>
 
-                  <div className="pl-field-group">
-                    <StatusStyleDropdown
-                      label="Leave Approver"
+                  <CustomFormField fieldname="leave_approver" section="approvers" customization={employeeCustom} label="Leave Approver" required={false} showLabel={false} className="pl-field-group">
+{({ disabled, required: dynReq, label: dynLabel }) => (
+<StatusStyleDropdown
+                      label={dynLabel}
+                          disabled={disabled}
+                          required={dynReq}
                       options={users.map((u) => {
                         const email = typeof u === "string" ? u : u.email || u.username || u.name;
                         return { value: email, label: email };
@@ -2694,11 +3109,15 @@ const CreateEmployee = () => {
                       onCreateNew={() => navigate("/users/create")}
                       createNewText={` Create ${getDoctypeAlias("New")} User`}
                     />
-                  </div>
+)}
+</CustomFormField>
 
-                  <div className="pl-field-group">
-                    <StatusStyleDropdown
-                      label="Shift Request Approver"
+                  <CustomFormField fieldname="shift_request_approver" section="approvers" customization={employeeCustom} label="Shift Request Approver" required={false} showLabel={false} className="pl-field-group">
+{({ disabled, required: dynReq, label: dynLabel }) => (
+<StatusStyleDropdown
+                      label={dynLabel}
+                          disabled={disabled}
+                          required={dynReq}
                       options={users.map((u) => {
                         const email = typeof u === "string" ? u : u.email || u.username || u.name;
                         return { value: email, label: email };
@@ -2709,21 +3128,36 @@ const CreateEmployee = () => {
                       onCreateNew={() => navigate("/users/create")}
                       createNewText={` Create ${getDoctypeAlias("New")} User`}
                     />
-                  </div>
+)}
+</CustomFormField>
                 </div>
-              </form>
+              
+                {(employeeCustom?.getCustomFieldsForSection?.("approvers") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("approvers")}
+                  </div>
+                )}
+  </div>
+)}
+</form>
             )}
 
             {/* TAB 5: SALARY */}
             {activeSection === "Salary" && (
               <form id="employee-salary-form" onSubmit={handleSubmit}>
-                <div className="pl-section-title">
+
+                {!employeeCustom?.isSectionHidden?.("salary_details") && (
+  <div data-section="salary_details">
+<div className="pl-section-title">
                   <div className="clp-section-number-badge">01</div>
-                  {getDoctypeAlias("Salary")} Details
+                  {employeeCustom?.getSectionLabel?.("salary_details", `${getDoctypeAlias("Salary")} Details`) || `${getDoctypeAlias("Salary")} Details`}
                 </div>
                 <div className="pl-grid-2">
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Cost to Company (CTC)</label>
+                  <CustomFormField fieldname="ctc" section="salary_details" customization={employeeCustom} label={"Cost to Company (CTC)"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("ctc", "Cost to Company (CTC)") || "Cost to Company (CTC)"}
+  {employeeCustom?.isFieldRequired?.("ctc", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2731,12 +3165,17 @@ const CreateEmployee = () => {
                       value={formData.ctc}
                       onChange={handleChange}
                       placeholder="Enter CTC"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("ctc", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <StatusStyleDropdown
-                      label="Payroll Cost Center"
+                  <CustomFormField fieldname="payroll_cost_center" section="salary_details" customization={employeeCustom} label="Payroll Cost Center" required={false} showLabel={false} className="pl-field-group">
+{({ disabled, required: dynReq, label: dynLabel }) => (
+<StatusStyleDropdown
+                      label={dynLabel}
+                          disabled={disabled}
+                          required={dynReq}
                       options={costCenters.map((c) => {
                         const val = typeof c === "string" ? c : c.cost_center_name || c.costCenterName || c.name || c.id;
                         return { value: val, label: val };
@@ -2747,11 +3186,15 @@ const CreateEmployee = () => {
                       onCreateNew={() => navigate("/cost-centers/new")}
                       createNewText={` Create ${getDoctypeAlias("New")} Cost Center`}
                     />
-                  </div>
+)}
+</CustomFormField>
 
-                  <div className="pl-field-group">
-                    <StatusStyleDropdown
-                      label="Salary Currency"
+                  <CustomFormField fieldname="salary_currency" section="salary_details" customization={employeeCustom} label="Salary Currency" required={false} showLabel={false} className="pl-field-group">
+{({ disabled, required: dynReq, label: dynLabel }) => (
+<StatusStyleDropdown
+                      label={dynLabel}
+                          disabled={disabled}
+                          required={dynReq}
                       options={currencies.map((c) => {
                         const val = typeof c === "string" ? c : c.name || c.currency_name || c.id;
                         return { value: val, label: val };
@@ -2762,10 +3205,14 @@ const CreateEmployee = () => {
                       onCreateNew={() => navigate("/currencies/new")}
                       createNewText={` Create ${getDoctypeAlias("New")} Currency`}
                     />
-                  </div>
+)}
+</CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Basic Salary</label>
+                  <CustomFormField fieldname="basic_salary" section="salary_details" customization={employeeCustom} label={"Basic Salary"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("basic_salary", "Basic Salary") || "Basic Salary"}
+  {employeeCustom?.isFieldRequired?.("basic_salary", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2773,26 +3220,36 @@ const CreateEmployee = () => {
                       value={formData.basic_salary}
                       onChange={handleChange}
                       placeholder="Enter Basic Salary"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("basic_salary", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Salary Mode</label>
+                  <CustomFormField fieldname="salary_mode" section="salary_details" customization={employeeCustom} label={"Salary Mode"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("salary_mode", "Salary Mode") || "Salary Mode"}
+  {employeeCustom?.isFieldRequired?.("salary_mode", false) && <span className="req">*</span>}
+</label>
                     <select
                       className="pl-select"
                       name="salary_mode"
                       value={formData.salary_mode}
                       onChange={handleChange}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("salary_mode", false)}
                     >
                       <option value="">Select...</option>
                       <option value="Bank Transfer">Bank Transfer</option>
                       <option value="Cash">Cash</option>
                       <option value="Cheque">Cheque</option>
                     </select>
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">HRA</label>
+                  <CustomFormField fieldname="hra" section="salary_details" customization={employeeCustom} label={"HRA"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("hra", "HRA") || "HRA"}
+  {employeeCustom?.isFieldRequired?.("hra", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2800,12 +3257,17 @@ const CreateEmployee = () => {
                       value={formData.hra}
                       onChange={handleChange}
                       placeholder="House Rent Allowance"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("hra", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <StatusStyleDropdown
-                      label="Employee Advance Account"
+                  <CustomFormField fieldname="employee_advance_account" section="salary_details" customization={employeeCustom} label="Employee Advance Account" required={false} showLabel={false} className="pl-field-group">
+{({ disabled, required: dynReq, label: dynLabel }) => (
+<StatusStyleDropdown
+                      label={dynLabel}
+                          disabled={disabled}
+                          required={dynReq}
                       options={accounts.map((a) => {
                         const val = typeof a === "string" ? a : a.account_name || a.name || a.account_head || a.id;
                         return { value: val, label: val };
@@ -2816,10 +3278,14 @@ const CreateEmployee = () => {
                       onCreateNew={() => navigate("/accounts/new")}
                       createNewText={` Create ${getDoctypeAlias("New")} Account`}
                     />
-                  </div>
+)}
+</CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">TA</label>
+                  <CustomFormField fieldname="ta" section="salary_details" customization={employeeCustom} label={"TA"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("ta", "TA") || "TA"}
+  {employeeCustom?.isFieldRequired?.("ta", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2827,41 +3293,64 @@ const CreateEmployee = () => {
                       value={formData.ta}
                       onChange={handleChange}
                       placeholder="Travel Allowance"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("ta", false)}
                     />
-                  </div>
+                  </CustomFormField>
                 </div>
-              </form>
+              
+                {(employeeCustom?.getCustomFieldsForSection?.("salary_details") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("salary_details")}
+                  </div>
+                )}
+  </div>
+)}
+</form>
             )}
 
             {/* TAB 6: PERSONAL DETAILS */}
             {activeSection === "Personal Details" && (
               <form id="employee-personal-form" onSubmit={handleSubmit}>
-                <div className="pl-section-title">
+
+                {!employeeCustom?.isSectionHidden?.("personal_details") && (
+  <div data-section="personal_details">
+<div className="pl-section-title">
                   <div className="clp-section-number-badge">01</div>
-                  {getDoctypeAlias("Personal")} Details
+                  {employeeCustom?.getSectionLabel?.("personal_details", `${getDoctypeAlias("Personal")} Details`) || `${getDoctypeAlias("Personal")} Details`}
                 </div>
                 <div className="pl-grid-2">
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Marital Status</label>
+                  <CustomFormField fieldname="marital_status" section="personal_details" customization={employeeCustom} label={"Marital Status"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("marital_status", "Marital Status") || "Marital Status"}
+  {employeeCustom?.isFieldRequired?.("marital_status", false) && <span className="req">*</span>}
+</label>
                     <select
                       className="pl-select"
                       name="marital_status"
                       value={formData.marital_status}
                       onChange={handleChange}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("marital_status", false)}
                     >
                       <option value="">Select...</option>
                       <option value="Single">Single</option>
                       <option value="Married">Married</option>
                     </select>
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Blood Group</label>
+                  <CustomFormField fieldname="blood_group" section="personal_details" customization={employeeCustom} label={"Blood Group"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("blood_group", "Blood Group") || "Blood Group"}
+  {employeeCustom?.isFieldRequired?.("blood_group", false) && <span className="req">*</span>}
+</label>
                     <select
                       className="pl-select"
                       name="blood_group"
                       value={formData.blood_group}
                       onChange={handleChange}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("blood_group", false)}
                     >
                       <option value="">Select...</option>
                       <option value="A+">A+</option>
@@ -2873,10 +3362,13 @@ const CreateEmployee = () => {
                       <option value="B-">B-</option>
                       <option value="AB-">AB-</option>
                     </select>
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Family Background</label>
+                  <CustomFormField fieldname="family_background" section="personal_details" customization={employeeCustom} label={"Family Background"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("family_background", "Family Background") || "Family Background"}
+  {employeeCustom?.isFieldRequired?.("family_background", false) && <span className="req">*</span>}
+</label>
                     <textarea
                       className="pl-textarea"
                       name="family_background"
@@ -2884,14 +3376,17 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       placeholder="Family background notes..."
                       rows={3}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("family_background", false)}
                     />
                     <span className="pl-field-help">Here you can maintain family details like name and occupation of parent, spouse and children</span>
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
+                  <CustomFormField fieldname="health_details" section="personal_details" customization={employeeCustom} label={`${getDoctypeAlias("Health")} Details`} required={false} showLabel={false} className="pl-field-group">
                     <label className="pl-field-label">
-                      {getDoctypeAlias("Health")} Details
-                    </label>
+  {employeeCustom?.getFieldLabel?.("health_details", `${getDoctypeAlias("Health")} Details`) || `${getDoctypeAlias("Health")} Details`}
+  {employeeCustom?.isFieldRequired?.("health_details", false) && <span className="req">*</span>}
+</label>
                     <textarea
                       className="pl-textarea"
                       name="health_details"
@@ -2899,20 +3394,35 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       placeholder="Health details and concerns..."
                       rows={3}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("health_details", false)}
                     />
                     <span className="pl-field-help">Here you can maintain height, weight, allergies, medical concerns, etc</span>
-                  </div>
+                  </CustomFormField>
                 </div>
 
-                <div className="pl-section-divider" />
+                
+                {(employeeCustom?.getCustomFieldsForSection?.("personal_details") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("personal_details")}
+                  </div>
+                )}
+  </div>
+)}
+{!employeeCustom?.isSectionHidden?.("health_insurance") && (
+  <div data-section="health_insurance">
+<div className="pl-section-divider" />
 
                 <div className="pl-section-title">
                   <div className="clp-section-number-badge">02</div>
-                  Health Insurance
+                  {employeeCustom?.getSectionLabel?.("health_insurance", "Health Insurance") || "Health Insurance"}
                 </div>
                 <div className="pl-grid-2">
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Health Insurance Provider</label>
+                  <CustomFormField fieldname="health_insurance_provider" section="health_insurance" customization={employeeCustom} label={"Health Insurance Provider"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("health_insurance_provider", "Health Insurance Provider") || "Health Insurance Provider"}
+  {employeeCustom?.isFieldRequired?.("health_insurance_provider", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2920,19 +3430,34 @@ const CreateEmployee = () => {
                       value={formData.health_insurance_provider}
                       onChange={handleChange}
                       placeholder="Insurance Provider"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("health_insurance_provider", false)}
                     />
-                  </div>
+                  </CustomFormField>
                 </div>
 
-                <div className="pl-section-divider" />
+                
+                {(employeeCustom?.getCustomFieldsForSection?.("health_insurance") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("health_insurance")}
+                  </div>
+                )}
+  </div>
+)}
+{!employeeCustom?.isSectionHidden?.("passport_details") && (
+  <div data-section="passport_details">
+<div className="pl-section-divider" />
 
                 <div className="pl-section-title">
                   <div className="clp-section-number-badge">03</div>
-                  {getDoctypeAlias("Passport")} Details
+                  {employeeCustom?.getSectionLabel?.("passport_details", `${getDoctypeAlias("Passport")} Details`) || `${getDoctypeAlias("Passport")} Details`}
                 </div>
                 <div className="pl-grid-2">
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Passport Number</label>
+                  <CustomFormField fieldname="passport_number" section="passport_details" customization={employeeCustom} label={"Passport Number"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("passport_number", "Passport Number") || "Passport Number"}
+  {employeeCustom?.isFieldRequired?.("passport_number", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2940,11 +3465,16 @@ const CreateEmployee = () => {
                       value={formData.passport_number}
                       onChange={handleChange}
                       placeholder="Passport Number"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("passport_number", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Date of Issue</label>
+                  <CustomFormField fieldname="passport_date_of_issue" section="passport_details" customization={employeeCustom} label={"Date of Issue"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("passport_date_of_issue", "Date of Issue") || "Date of Issue"}
+  {employeeCustom?.isFieldRequired?.("passport_date_of_issue", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -2952,11 +3482,16 @@ const CreateEmployee = () => {
                       value={formData.passport_date_of_issue}
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("passport_date_of_issue", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Valid Upto</label>
+                  <CustomFormField fieldname="passport_valid_upto" section="passport_details" customization={employeeCustom} label={"Valid Upto"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("passport_valid_upto", "Valid Upto") || "Valid Upto"}
+  {employeeCustom?.isFieldRequired?.("passport_valid_upto", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -2964,11 +3499,16 @@ const CreateEmployee = () => {
                       value={formData.passport_valid_upto}
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("passport_valid_upto", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Place of Issue</label>
+                  <CustomFormField fieldname="passport_place_of_issue" section="passport_details" customization={employeeCustom} label={"Place of Issue"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("passport_place_of_issue", "Place of Issue") || "Place of Issue"}
+  {employeeCustom?.isFieldRequired?.("passport_place_of_issue", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2976,19 +3516,34 @@ const CreateEmployee = () => {
                       value={formData.passport_place_of_issue}
                       onChange={handleChange}
                       placeholder="Place of Issue"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("passport_place_of_issue", false)}
                     />
-                  </div>
+                  </CustomFormField>
                 </div>
 
-                <div className="pl-section-divider" />
+                
+                {(employeeCustom?.getCustomFieldsForSection?.("passport_details") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("passport_details")}
+                  </div>
+                )}
+  </div>
+)}
+{!employeeCustom?.isSectionHidden?.("visa") && (
+  <div data-section="visa">
+<div className="pl-section-divider" />
 
                 <div className="pl-section-title">
                   <div className="clp-section-number-badge">04</div>
-                  Visa Details
+                  {employeeCustom?.getSectionLabel?.("visa", "Visa Details") || "Visa Details"}
                 </div>
                 <div className="pl-grid-2">
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Visa Number</label>
+                  <CustomFormField fieldname="visa_number" section="visa" customization={employeeCustom} label={"Visa Number"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("visa_number", "Visa Number") || "Visa Number"}
+  {employeeCustom?.isFieldRequired?.("visa_number", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -2996,11 +3551,16 @@ const CreateEmployee = () => {
                       value={formData.visa_number}
                       onChange={handleChange}
                       placeholder="Visa Number"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("visa_number", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Visa Start Date</label>
+                  <CustomFormField fieldname="visa_start_date" section="visa" customization={employeeCustom} label={"Visa Start Date"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("visa_start_date", "Visa Start Date") || "Visa Start Date"}
+  {employeeCustom?.isFieldRequired?.("visa_start_date", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -3008,11 +3568,16 @@ const CreateEmployee = () => {
                       value={formData.visa_start_date}
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("visa_start_date", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Visa Valid Upto</label>
+                  <CustomFormField fieldname="visa_valid_upto" section="visa" customization={employeeCustom} label={"Visa Valid Upto"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("visa_valid_upto", "Visa Valid Upto") || "Visa Valid Upto"}
+  {employeeCustom?.isFieldRequired?.("visa_valid_upto", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -3020,11 +3585,16 @@ const CreateEmployee = () => {
                       value={formData.visa_valid_upto}
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("visa_valid_upto", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Visa Issuing Department</label>
+                  <CustomFormField fieldname="visa_issuing_department" section="visa" customization={employeeCustom} label={"Visa Issuing Department"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("visa_issuing_department", "Visa Issuing Department") || "Visa Issuing Department"}
+  {employeeCustom?.isFieldRequired?.("visa_issuing_department", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -3032,19 +3602,34 @@ const CreateEmployee = () => {
                       value={formData.visa_issuing_department}
                       onChange={handleChange}
                       placeholder="Issuing Authority"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("visa_issuing_department", false)}
                     />
-                  </div>
+                  </CustomFormField>
                 </div>
 
-                <div className="pl-section-divider" />
+                
+                {(employeeCustom?.getCustomFieldsForSection?.("visa") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("visa")}
+                  </div>
+                )}
+  </div>
+)}
+{!employeeCustom?.isSectionHidden?.("labour_card") && (
+  <div data-section="labour_card">
+<div className="pl-section-divider" />
 
                 <div className="pl-section-title">
                   <div className="clp-section-number-badge">05</div>
-                  Labour Card Details
+                  {employeeCustom?.getSectionLabel?.("labour_card", "Labour Card Details") || "Labour Card Details"}
                 </div>
                 <div className="pl-grid-2">
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Labour Card Number</label>
+                  <CustomFormField fieldname="labour_card_number" section="labour_card" customization={employeeCustom} label={"Labour Card Number"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("labour_card_number", "Labour Card Number") || "Labour Card Number"}
+  {employeeCustom?.isFieldRequired?.("labour_card_number", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -3052,11 +3637,16 @@ const CreateEmployee = () => {
                       value={formData.labour_card_number}
                       onChange={handleChange}
                       placeholder="Labour Card Number"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("labour_card_number", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Labour Card Starting Date</label>
+                  <CustomFormField fieldname="labour_card_starting_date" section="labour_card" customization={employeeCustom} label={"Labour Card Starting Date"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("labour_card_starting_date", "Labour Card Starting Date") || "Labour Card Starting Date"}
+  {employeeCustom?.isFieldRequired?.("labour_card_starting_date", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -3064,11 +3654,16 @@ const CreateEmployee = () => {
                       value={formData.labour_card_starting_date}
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("labour_card_starting_date", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Labour Card Valid Upto</label>
+                  <CustomFormField fieldname="labour_card_valid_upto" section="labour_card" customization={employeeCustom} label={"Labour Card Valid Upto"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("labour_card_valid_upto", "Labour Card Valid Upto") || "Labour Card Valid Upto"}
+  {employeeCustom?.isFieldRequired?.("labour_card_valid_upto", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -3076,11 +3671,16 @@ const CreateEmployee = () => {
                       value={formData.labour_card_valid_upto}
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("labour_card_valid_upto", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Labour Card Issuing Department</label>
+                  <CustomFormField fieldname="labour_card_issuing_department" section="labour_card" customization={employeeCustom} label={"Labour Card Issuing Department"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("labour_card_issuing_department", "Labour Card Issuing Department") || "Labour Card Issuing Department"}
+  {employeeCustom?.isFieldRequired?.("labour_card_issuing_department", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -3088,19 +3688,34 @@ const CreateEmployee = () => {
                       value={formData.labour_card_issuing_department}
                       onChange={handleChange}
                       placeholder="Issuing Department"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("labour_card_issuing_department", false)}
                     />
-                  </div>
+                  </CustomFormField>
                 </div>
 
-                <div className="pl-section-divider" />
+                
+                {(employeeCustom?.getCustomFieldsForSection?.("labour_card") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("labour_card")}
+                  </div>
+                )}
+  </div>
+)}
+{!employeeCustom?.isSectionHidden?.("driving_licence_details") && (
+  <div data-section="driving_licence_details">
+<div className="pl-section-divider" />
 
                 <div className="pl-section-title">
                   <div className="clp-section-number-badge">06</div>
-                  {getDoctypeAlias("Driving Licence")} Details
+                  {employeeCustom?.getSectionLabel?.("driving_licence_details", `${getDoctypeAlias("Driving Licence")} Details`) || `${getDoctypeAlias("Driving Licence")} Details`}
                 </div>
                 <div className="pl-grid-2">
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Driving Licence Number</label>
+                  <CustomFormField fieldname="driving_licence_number" section="driving_licence_details" customization={employeeCustom} label={"Driving Licence Number"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("driving_licence_number", "Driving Licence Number") || "Driving Licence Number"}
+  {employeeCustom?.isFieldRequired?.("driving_licence_number", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -3108,11 +3723,16 @@ const CreateEmployee = () => {
                       value={formData.driving_licence_number}
                       onChange={handleChange}
                       placeholder="Licence Number"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("driving_licence_number", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Driving Licence Issue Date</label>
+                  <CustomFormField fieldname="driving_licence_issue_date" section="driving_licence_details" customization={employeeCustom} label={"Driving Licence Issue Date"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("driving_licence_issue_date", "Driving Licence Issue Date") || "Driving Licence Issue Date"}
+  {employeeCustom?.isFieldRequired?.("driving_licence_issue_date", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -3120,11 +3740,16 @@ const CreateEmployee = () => {
                       value={formData.driving_licence_issue_date}
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("driving_licence_issue_date", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Driving Licence Expiry Date</label>
+                  <CustomFormField fieldname="driving_licence_expiry_date" section="driving_licence_details" customization={employeeCustom} label={"Driving Licence Expiry Date"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("driving_licence_expiry_date", "Driving Licence Expiry Date") || "Driving Licence Expiry Date"}
+  {employeeCustom?.isFieldRequired?.("driving_licence_expiry_date", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -3132,11 +3757,16 @@ const CreateEmployee = () => {
                       value={formData.driving_licence_expiry_date}
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("driving_licence_expiry_date", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Driving Licence Place Of Issue</label>
+                  <CustomFormField fieldname="driving_licence_place_of_issue" section="driving_licence_details" customization={employeeCustom} label={"Driving Licence Place Of Issue"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("driving_licence_place_of_issue", "Driving Licence Place Of Issue") || "Driving Licence Place Of Issue"}
+  {employeeCustom?.isFieldRequired?.("driving_licence_place_of_issue", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -3144,19 +3774,34 @@ const CreateEmployee = () => {
                       value={formData.driving_licence_place_of_issue}
                       onChange={handleChange}
                       placeholder="Place of Issue"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("driving_licence_place_of_issue", false)}
                     />
-                  </div>
+                  </CustomFormField>
                 </div>
 
-                <div className="pl-section-divider" />
+                
+                {(employeeCustom?.getCustomFieldsForSection?.("driving_licence_details") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("driving_licence_details")}
+                  </div>
+                )}
+  </div>
+)}
+{!employeeCustom?.isSectionHidden?.("emirates_id_details") && (
+  <div data-section="emirates_id_details">
+<div className="pl-section-divider" />
 
                 <div className="pl-section-title">
                   <div className="clp-section-number-badge">07</div>
-                  {getDoctypeAlias("Emirates ID")} Details
+                  {employeeCustom?.getSectionLabel?.("emirates_id_details", `${getDoctypeAlias("Emirates ID")} Details`) || `${getDoctypeAlias("Emirates ID")} Details`}
                 </div>
                 <div className="pl-grid-2">
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Emirates ID</label>
+                  <CustomFormField fieldname="emirates_id" section="emirates_id_details" customization={employeeCustom} label={"Emirates ID"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("emirates_id", "Emirates ID") || "Emirates ID"}
+  {employeeCustom?.isFieldRequired?.("emirates_id", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -3164,11 +3809,16 @@ const CreateEmployee = () => {
                       value={formData.emirates_id}
                       onChange={handleChange}
                       placeholder="Emirates ID Number"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("emirates_id", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Emirates ID Date Of Issue</label>
+                  <CustomFormField fieldname="emirates_id_date_of_issue" section="emirates_id_details" customization={employeeCustom} label={"Emirates ID Date Of Issue"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("emirates_id_date_of_issue", "Emirates ID Date Of Issue") || "Emirates ID Date Of Issue"}
+  {employeeCustom?.isFieldRequired?.("emirates_id_date_of_issue", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -3176,11 +3826,16 @@ const CreateEmployee = () => {
                       value={formData.emirates_id_date_of_issue}
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("emirates_id_date_of_issue", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Emirates ID Valid Upto</label>
+                  <CustomFormField fieldname="emirates_id_valid_upto" section="emirates_id_details" customization={employeeCustom} label={"Emirates ID Valid Upto"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("emirates_id_valid_upto", "Emirates ID Valid Upto") || "Emirates ID Valid Upto"}
+  {employeeCustom?.isFieldRequired?.("emirates_id_valid_upto", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -3188,11 +3843,16 @@ const CreateEmployee = () => {
                       value={formData.emirates_id_valid_upto}
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("emirates_id_valid_upto", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Department Of Issue</label>
+                  <CustomFormField fieldname="emirates_id_department_of_issue" section="emirates_id_details" customization={employeeCustom} label={"Department Of Issue"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("emirates_id_department_of_issue", "Department Of Issue") || "Department Of Issue"}
+  {employeeCustom?.isFieldRequired?.("emirates_id_department_of_issue", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -3200,15 +3860,27 @@ const CreateEmployee = () => {
                       value={formData.emirates_id_department_of_issue}
                       onChange={handleChange}
                       placeholder="Department of Issue"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("emirates_id_department_of_issue", false)}
                     />
-                  </div>
+                  </CustomFormField>
                 </div>
 
-                <div className="pl-section-divider" />
+                
+                {(employeeCustom?.getCustomFieldsForSection?.("emirates_id_details") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("emirates_id_details")}
+                  </div>
+                )}
+  </div>
+)}
+{!employeeCustom?.isSectionHidden?.("proofs") && (
+  <div data-section="proofs">
+<div className="pl-section-divider" />
 
                 <div className="pl-section-title">
                   <div className="clp-section-number-badge">08</div>
-                  Proofs & Attachments Checklist
+                  {employeeCustom?.getSectionLabel?.("proofs", "Proofs & Attachments Checklist") || "Proofs & Attachments Checklist"}
                 </div>
                 <div className="pl-grid-2">
                   <div className="pl-col">
@@ -3347,18 +4019,29 @@ const CreateEmployee = () => {
                     </label>
                   </div>
                 </div>
-              </form>
+              
+                {(employeeCustom?.getCustomFieldsForSection?.("proofs") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("proofs")}
+                  </div>
+                )}
+  </div>
+)}
+</form>
             )}
 
             {/* TAB 7: PROFILE */}
             {activeSection === "Profile" && (
               <form id="employee-profile-form" onSubmit={handleSubmit}>
+
                 {/* 1. Bio / Cover Letter */}
-                <div className="pl-section-title">
+                {!employeeCustom?.isSectionHidden?.("bio_cover_letter") && (
+  <div data-section="bio_cover_letter">
+<div className="pl-section-title">
                   <div className="clp-section-number-badge">01</div>
-                  Bio / Cover Letter
+                  {employeeCustom?.getSectionLabel?.("bio_cover_letter", "Bio / Cover Letter") || "Bio / Cover Letter"}
                 </div>
-                <div className="pl-field-group">
+                <CustomFormField fieldname="bio" section="bio_cover_letter" customization={employeeCustom} label={"Bio"} required={false} showLabel={false} className="pl-field-group">
                   <textarea
                     className="pl-textarea"
                     name="bio"
@@ -3366,16 +4049,28 @@ const CreateEmployee = () => {
                     onChange={handleChange}
                     placeholder="Write a brief bio or cover letter..."
                     rows={5}
-                  />
+                  
+                      disabled={employeeCustom?.isFieldReadOnly?.("bio", false)}
+                    />
                   <span className="pl-field-help">Short biography for website and other publications.</span>
-                </div>
+                </CustomFormField>
 
                 <div className="pl-section-divider" />
 
                 {/* 2. Educational Qualification */}
-                <div className="pl-section-title">
+                
+                {(employeeCustom?.getCustomFieldsForSection?.("bio_cover_letter") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("bio_cover_letter")}
+                  </div>
+                )}
+  </div>
+)}
+{!employeeCustom?.isSectionHidden?.("educational_qualification") && (
+  <div data-section="educational_qualification">
+<div className="pl-section-title">
                   <div className="clp-section-number-badge">02</div>
-                  Educational Qualification
+                  {employeeCustom?.getSectionLabel?.("educational_qualification", "Educational Qualification") || "Educational Qualification"}
                 </div>
                 <div className="pl-table-wrapper">
                   <table className="pl-table">
@@ -3501,9 +4196,19 @@ const CreateEmployee = () => {
                 <div className="pl-section-divider" />
 
                 {/* 3. Previous Work Experience */}
-                <div className="pl-section-title">
+                
+                {(employeeCustom?.getCustomFieldsForSection?.("educational_qualification") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("educational_qualification")}
+                  </div>
+                )}
+  </div>
+)}
+{!employeeCustom?.isSectionHidden?.("previous_work_experience") && (
+  <div data-section="previous_work_experience">
+<div className="pl-section-title">
                   <div className="clp-section-number-badge">03</div>
-                  Previous Work Experience
+                  {employeeCustom?.getSectionLabel?.("previous_work_experience", "Previous Work Experience") || "Previous Work Experience"}
                 </div>
                 <div className="pl-table-wrapper">
                   <table className="pl-table">
@@ -3629,9 +4334,19 @@ const CreateEmployee = () => {
                 <div className="pl-section-divider" />
 
                 {/* 4. History In Company */}
-                <div className="pl-section-title">
+                
+                {(employeeCustom?.getCustomFieldsForSection?.("previous_work_experience") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("previous_work_experience")}
+                  </div>
+                )}
+  </div>
+)}
+{!employeeCustom?.isSectionHidden?.("history_in_company") && (
+  <div data-section="history_in_company">
+<div className="pl-section-title">
                   <div className="clp-section-number-badge">04</div>
-                  History In Company
+                  {employeeCustom?.getSectionLabel?.("history_in_company", "History In Company") || "History In Company"}
                 </div>
                 <div className="pl-table-wrapper">
                   <table className="pl-table">
@@ -3767,19 +4482,33 @@ const CreateEmployee = () => {
                     + Add Row
                   </button>
                 </div>
-              </form>
+              
+                {(employeeCustom?.getCustomFieldsForSection?.("history_in_company") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("history_in_company")}
+                  </div>
+                )}
+  </div>
+)}
+</form>
             )}
 
             {/* TAB 8: EMPLOYEE EXIT */}
             {activeSection === "Employee Exit" && (
               <form id="employee-exit-form" onSubmit={handleSubmit}>
-                <div className="pl-section-title">
+
+                {!employeeCustom?.isSectionHidden?.("exit_details") && (
+  <div data-section="exit_details">
+<div className="pl-section-title">
                   <div className="clp-section-number-badge">01</div>
-                  {getDoctypeAlias("Exit")} Details
+                  {employeeCustom?.getSectionLabel?.("exit_details", `${getDoctypeAlias("Exit")} Details`) || `${getDoctypeAlias("Exit")} Details`}
                 </div>
                 <div className="pl-grid-3">
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Resignation Letter Date</label>
+                  <CustomFormField fieldname="resignation_letter_date" section="exit_details" customization={employeeCustom} label={"Resignation Letter Date"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("resignation_letter_date", "Resignation Letter Date") || "Resignation Letter Date"}
+  {employeeCustom?.isFieldRequired?.("resignation_letter_date", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -3787,11 +4516,16 @@ const CreateEmployee = () => {
                       value={formData.resignation_letter_date}
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("resignation_letter_date", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Exit Interview Held On</label>
+                  <CustomFormField fieldname="exit_interview_held_on" section="exit_details" customization={employeeCustom} label={"Exit Interview Held On"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("exit_interview_held_on", "Exit Interview Held On") || "Exit Interview Held On"}
+  {employeeCustom?.isFieldRequired?.("exit_interview_held_on", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -3799,25 +4533,35 @@ const CreateEmployee = () => {
                       value={formData.exit_interview_held_on}
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("exit_interview_held_on", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Leave Encashed?</label>
+                  <CustomFormField fieldname="leave_encashed" section="exit_details" customization={employeeCustom} label={"Leave Encashed?"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("leave_encashed", "Leave Encashed?") || "Leave Encashed?"}
+  {employeeCustom?.isFieldRequired?.("leave_encashed", false) && <span className="req">*</span>}
+</label>
                     <select
                       className="pl-select"
                       name="leave_encashed"
                       value={formData.leave_encashed}
                       onChange={handleChange}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("leave_encashed", false)}
                     >
                       <option value="">Select...</option>
                       <option value="Yes">Yes</option>
                       <option value="No">No</option>
                     </select>
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Relieving Date</label>
+                  <CustomFormField fieldname="relieving_date" section="exit_details" customization={employeeCustom} label={"Relieving Date"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("relieving_date", "Relieving Date") || "Relieving Date"}
+  {employeeCustom?.isFieldRequired?.("relieving_date", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="date"
                       className="pl-input"
@@ -3825,11 +4569,16 @@ const CreateEmployee = () => {
                       value={formData.relieving_date}
                       onChange={handleChange}
                       onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("relieving_date", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">New Workplace</label>
+                  <CustomFormField fieldname="new_workplace" section="exit_details" customization={employeeCustom} label={"New Workplace"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("new_workplace", "New Workplace") || "New Workplace"}
+  {employeeCustom?.isFieldRequired?.("new_workplace", false) && <span className="req">*</span>}
+</label>
                     <input
                       type="text"
                       className="pl-input"
@@ -3837,19 +4586,34 @@ const CreateEmployee = () => {
                       value={formData.new_workplace}
                       onChange={handleChange}
                       placeholder="New Company / Workplace"
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("new_workplace", false)}
                     />
-                  </div>
+                  </CustomFormField>
                 </div>
 
-                <div className="pl-section-divider" />
+                
+                {(employeeCustom?.getCustomFieldsForSection?.("exit_details") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("exit_details")}
+                  </div>
+                )}
+  </div>
+)}
+{!employeeCustom?.isSectionHidden?.("feedback") && (
+  <div data-section="feedback">
+<div className="pl-section-divider" />
 
                 <div className="pl-section-title">
                   <div className="clp-section-number-badge">02</div>
-                  Feedback
+                  {employeeCustom?.getSectionLabel?.("feedback", "Feedback") || "Feedback"}
                 </div>
                 <div className="pl-grid-2">
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Reason for Leaving</label>
+                  <CustomFormField fieldname="reason_for_leaving" section="feedback" customization={employeeCustom} label={"Reason for Leaving"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("reason_for_leaving", "Reason for Leaving") || "Reason for Leaving"}
+  {employeeCustom?.isFieldRequired?.("reason_for_leaving", false) && <span className="req">*</span>}
+</label>
                     <textarea
                       className="pl-textarea"
                       name="reason_for_leaving"
@@ -3857,11 +4621,16 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       placeholder="State reason for leaving..."
                       rows={4}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("reason_for_leaving", false)}
                     />
-                  </div>
+                  </CustomFormField>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Feedback</label>
+                  <CustomFormField fieldname="feedback" section="feedback" customization={employeeCustom} label={"Feedback"} required={false} showLabel={false} className="pl-field-group">
+                    <label className="pl-field-label">
+  {employeeCustom?.getFieldLabel?.("feedback", "Feedback") || "Feedback"}
+  {employeeCustom?.isFieldRequired?.("feedback", false) && <span className="req">*</span>}
+</label>
                     <textarea
                       className="pl-textarea"
                       name="feedback"
@@ -3869,11 +4638,23 @@ const CreateEmployee = () => {
                       onChange={handleChange}
                       placeholder="Employee feedback..."
                       rows={4}
+                    
+                      disabled={employeeCustom?.isFieldReadOnly?.("feedback", false)}
                     />
-                  </div>
+                  </CustomFormField>
                 </div>
-              </form>
+              
+                {(employeeCustom?.getCustomFieldsForSection?.("feedback") || []).length > 0 && (
+                  <div className="pl-grid-2" style={{ marginTop: "14px" }}>
+                    {renderSectionCustomFields("feedback")}
+                  </div>
+                )}
+  </div>
+)}
+</form>
             )}
+
+            {employeeCustom?.getCustomSections?.()?.map(renderCustomSection)}
           </div>
 
 
@@ -3995,6 +4776,13 @@ const CreateEmployee = () => {
           </div>
         </div>
       )}
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="Employee"
+        discoveredSections={discoveredSections}
+        onLayoutSaved={() => employeeCustom?.refresh?.()}
+      />
     </>
   );
 };

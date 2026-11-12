@@ -15,7 +15,8 @@ def to_response_dict(cc: models.CostCenter) -> dict:
         "parent_cost_center_id": int(cc.parentCostCenter) if cc.parentCostCenter and cc.parentCostCenter.isdigit() else None,
         "company_id": cc.company,
         "is_group": cc.isGroup,
-        "disabled": cc.disabled
+        "disabled": cc.disabled,
+        "custom_fields": getattr(cc, "custom_fields", {}) or {}
     }
 
 # POST API - Matches your CreateCostCenter handleSave function
@@ -37,7 +38,8 @@ def create_cost_center(cc: schemas.CostCenterCreate, db: Session = Depends(get_d
         parentCostCenter=str(cc.parent_cost_center_id) if cc.parent_cost_center_id is not None else None,
         company=cc.company_id,
         isGroup=cc.is_group,
-        disabled=cc.disabled
+        disabled=cc.disabled,
+        custom_fields=cc.custom_fields or {}
     )
     db.add(new_cc)
     db.commit()
@@ -82,6 +84,8 @@ def update_cost_center(cc_id: int, cc_data: schemas.CostCenterCreate, db: Sessio
     cc.company = cc_data.company_id
     cc.isGroup = cc_data.is_group
     cc.disabled = cc_data.disabled
+    if hasattr(cc_data, "custom_fields") and cc_data.custom_fields is not None:
+        cc.custom_fields = cc_data.custom_fields
     
     db.commit()
     db.refresh(cc)

@@ -657,20 +657,25 @@ async def get_leads(
 @router.get("/api/leads/{lead_id}", response_model=schemas.LeadResponse)
 async def get_lead(
     lead_id: str, 
+    company_schema: Optional[str] = None,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    db_lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if company_schema:
+        db.execute(text(f"SET search_path TO {company_schema}, public"))
+    db_lead = db.query(models.Lead).filter((models.Lead.id == lead_id) | (models.Lead.series == lead_id)).first()
     
     if not db_lead:
         raise HTTPException(status_code=404, detail="Lead not found")
     
     # Check permission
-    user_role = current_user.get("role")
+    user_role = (current_user.get("role") or "").lower()
     user_email = current_user.get("email")
+    admin_roles_lower = [r.lower() for r in ADMIN_ROLES]
     
-    if not has_permission(db, user_role, "Lead", "read", db_lead.assigned_to, user_email):
-        raise HTTPException(status_code=403, detail="Permission denied")
+    if user_role not in admin_roles_lower:
+        if not has_permission(db, current_user.get("role"), "Lead", "read", db_lead.assigned_to, user_email):
+            raise HTTPException(status_code=403, detail="Permission denied")
     
     return db_lead
 
@@ -680,10 +685,13 @@ async def get_lead(
 async def update_lead(
     lead_id: str,
     lead_update: schemas.LeadCreate,
+    company_schema: Optional[str] = None,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    db_lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if company_schema:
+        db.execute(text(f"SET search_path TO {company_schema}, public"))
+    db_lead = db.query(models.Lead).filter((models.Lead.id == lead_id) | (models.Lead.series == lead_id)).first()
     if not db_lead:
         raise HTTPException(404, "Lead not found")
 
@@ -863,7 +871,9 @@ async def get_all_leads_admin(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if current_user.get("role") not in ["super_admin", "admin"]:
+    user_role = (current_user.get("role") or "").lower()
+    admin_roles_lower = [r.lower() for r in ADMIN_ROLES]
+    if user_role not in admin_roles_lower:
         raise HTTPException(status_code=403, detail="Permission denied")
     leads = db.query(models.Lead).order_by(models.Lead.created_at.desc()).all()
     return leads
@@ -876,9 +886,13 @@ async def get_master_lead_admin(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if current_user.get("role") not in ["super_admin", "admin"]:
+    user_role = (current_user.get("role") or "").lower()
+    admin_roles_lower = [r.lower() for r in ADMIN_ROLES]
+    if user_role not in admin_roles_lower:
         raise HTTPException(status_code=403, detail="Permission denied")
-    db_lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if company_schema:
+        db.execute(text(f"SET search_path TO {company_schema}, public"))
+    db_lead = db.query(models.Lead).filter((models.Lead.id == lead_id) | (models.Lead.series == lead_id)).first()
     if not db_lead:
         raise HTTPException(status_code=404, detail="Lead not found")
     return db_lead
@@ -891,9 +905,13 @@ async def delete_master_lead_admin(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if current_user.get("role") not in ["super_admin", "admin"]:
+    user_role = (current_user.get("role") or "").lower()
+    admin_roles_lower = [r.lower() for r in ADMIN_ROLES]
+    if user_role not in admin_roles_lower:
         raise HTTPException(status_code=403, detail="Permission denied")
-    db_lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if company_schema:
+        db.execute(text(f"SET search_path TO {company_schema}, public"))
+    db_lead = db.query(models.Lead).filter((models.Lead.id == lead_id) | (models.Lead.series == lead_id)).first()
     if not db_lead:
         raise HTTPException(status_code=404, detail="Lead not found")
     

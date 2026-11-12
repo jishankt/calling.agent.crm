@@ -20,7 +20,8 @@ import RecordSidebar from "../common/RecordSidebar";
 import ClickToCopy from "../common/ClickToCopy";
 import SalesStageModal from "../salesStage/SalesStageModal";
 import NewSourcePage from "../subModals/NewSourcePage";
-import { useCustomFormLayout, resolveDocumentLayout } from "../../hooks/useCustomFormLayout";
+import { resolveDocumentLayout } from "../../utils/metaEngine";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
 
 /* ─────────────────────────────────────────────────────────────
@@ -2228,21 +2229,28 @@ export default function DetailOpportunityPage() {
   const [isDirty, setIsDirty] = useState(false);
   const [isOpportunityIdCopied, setIsOpportunityIdCopied] = useState(false);
 
-  // Universal Custom Form Layout Hook
-  const {
-    savedLayout,
-    customFields,
-    refresh: refreshCustomLayout,
-    getFieldProperty,
-    getSectionCustomFields,
-    getFieldOrder,
-    validateForm
-  } = useCustomFormLayout('Opportunity', {
+  // Central Global DocType Customisation Hook
+  const oppCustom = useDocTypeCustomization('Opportunity', {
     docstatus: formData?.docstatus || formData?.status,
     id,
     isSaved: true,
     custom_fields: formData?.custom_fields
   });
+  const {
+    savedLayout,
+    customFields,
+    refresh: refreshCustomLayout,
+    getFieldProperty,
+    isFieldHidden,
+    isFieldRequired,
+    isFieldReadOnly,
+    getFieldValue,
+    setFieldValue: setCustomFieldValue,
+    prepareCustomFieldsForSave,
+    getSectionCustomFields,
+    getFieldOrder,
+    validateForm
+  } = oppCustom;
 
   // Unified Detail Steps: standard steps aligned with doctypeLayouts and fallback
   const DEFAULT_DETAIL_STEPS = [
@@ -2478,7 +2486,7 @@ export default function DetailOpportunityPage() {
         products: updatedForm.products,
         tags: updatedForm.tags,
         notes: updatedForm.notes,
-        custom_fields: customValues,
+        custom_fields: prepareCustomFieldsForSave(customValues).custom_fields,
         items: items.map(item => ({
           item_code: item.item_code || item.itemCode,
           description: item.description || item.item_name || '',
@@ -5437,7 +5445,6 @@ export default function DetailOpportunityPage() {
         doctype="Opportunity"
         onSave={() => {
           refreshCustomLayout();
-          setIsCustomizeMode(false);
         }}
       />
 

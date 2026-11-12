@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ChevronLeft,
@@ -21,10 +21,15 @@ import {
   Calendar,
   FileText,
   Users,
-  CreditCard
+  CreditCard,
+  Settings
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import AccountModal from "./AccountModal";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 export default function AccountDetail() {
   const { id } = useParams();
@@ -42,6 +47,97 @@ export default function AccountDetail() {
   const [canDelete, setCanDelete] = useState(true);
   const [permissionsLoaded, setPermissionsLoaded] = useState(true);
   const [editData, setEditData] = useState(null);
+
+  // Customization
+  const accountCustom = useDocTypeCustomization("Account", {
+    entityType: "Account",
+    entityId: id,
+  });
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [actionMenuOpen, setActionMenuOpen] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState(null);
+  const actionMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target)) {
+        setActionMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleOpenCustomize = () => {
+    try {
+      const layout = discoverFormLayoutFromDOM();
+      if (layout && layout.length > 0) {
+        setDiscoveredSections(layout);
+      }
+    } catch (e) {
+      console.warn("Could not discover layout from DOM:", e);
+    }
+    setActionMenuOpen(false);
+    setShowCustomizeModal(true);
+  };
+
+  const renderCustomFieldsForSection = (sectionKey) => {
+    const fields = accountCustom?.getCustomFieldsForSection?.(sectionKey) || [];
+    if (!fields.length) return null;
+    const customVals = account?.custom_fields || {};
+    return fields.map((field) => {
+      const fieldVal = customVals[field.fieldname];
+      let displayVal = "—";
+      if (fieldVal !== undefined && fieldVal !== null && fieldVal !== "") {
+        if (field.fieldtype === "Check") {
+          displayVal = fieldVal ? "Yes" : "No";
+        } else {
+          displayVal = String(fieldVal);
+        }
+      }
+      return (
+        <div className="data-item" key={field.fieldname}>
+          <div className="item-label">{field.label || field.fieldname}</div>
+          <div className="item-value">{displayVal}</div>
+        </div>
+      );
+    });
+  };
+
+  const renderCustomSection = (section) => {
+    if (!section || section.is_visible === false) return null;
+    const fields = section.fields || [];
+    const customVals = account?.custom_fields || {};
+    return (
+      <div className="info-card" key={section.name || section.id} data-section={section.name}>
+        <div className="card-header">
+          <Tag size={18} color="#0e8a66" />
+          {section.label || section.title || section.name}
+        </div>
+        <div className="card-body">
+          <div className="data-grid">
+            {fields.map((field) => {
+              const fieldVal = customVals[field.fieldname];
+              let displayVal = "—";
+              if (fieldVal !== undefined && fieldVal !== null && fieldVal !== "") {
+                if (field.fieldtype === "Check") {
+                  displayVal = fieldVal ? "Yes" : "No";
+                } else {
+                  displayVal = String(fieldVal);
+                }
+              }
+              return (
+                <div className="data-item" key={field.fieldname}>
+                  <div className="item-label">{field.label || field.fieldname}</div>
+                  <div className="item-value">{displayVal}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
@@ -147,8 +243,8 @@ export default function AccountDetail() {
   }, [id]);
 
   const handleUpdate = () => {
-    console.log("handleUpdate called — refetching account");  // ? add this
     fetchAccount();
+    accountCustom?.refetch();
     setIsEditModalOpen(false);
   };
 
@@ -553,7 +649,55 @@ export default function AccountDetail() {
           </div>
           <div className="topbar-right">
             <button className="icon-btn"><Printer size={18} /></button>
-            <button className="icon-btn"><MoreVertical size={18} /></button>
+            <div style={{ position: "relative" }} ref={actionMenuRef}>
+              <button
+                className="icon-btn"
+                onClick={() => setActionMenuOpen(!actionMenuOpen)}
+                title="More Actions"
+              >
+                <MoreVertical size={18} />
+              </button>
+              {actionMenuOpen && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "calc(100% + 6px)",
+                    right: 0,
+                    backgroundColor: "#ffffff",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "8px",
+                    boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
+                    zIndex: 1000,
+                    minWidth: "180px",
+                    padding: "4px"
+                  }}
+                >
+                  <button
+                    onClick={handleOpenCustomize}
+                    style={{
+                      width: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      padding: "8px 12px",
+                      border: "none",
+                      background: "none",
+                      color: "#334155",
+                      fontSize: "13px",
+                      fontWeight: 500,
+                      borderRadius: "6px",
+                      cursor: "pointer",
+                      textAlign: "left"
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#f1f5f9"}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
+                  >
+                    <Settings size={15} color="#0e8a66" />
+                    Customize Form
+                  </button>
+                </div>
+              )}
+            </div>
             <button className="delete-btn" onClick={handleDelete}>
               <Trash2 size={18} /> Delete
             </button>
@@ -565,35 +709,47 @@ export default function AccountDetail() {
 
         <div className="scroll-area">
           {/* Basic Information */}
-          <div className="info-card">
+          {accountCustom?.isSectionVisible("basic_info") !== false && (
+          <div className="info-card" data-section="basic_info">
             <div className="card-header">
               <Building2 size={18} color="#0e8a66" />
-              Basic Information
+              {accountCustom?.getSectionLabel("basic_info", "Basic Information")}
             </div>
             <div className="card-body">
               <div className="data-grid">
+                {!accountCustom?.isFieldHidden("account_name") && (
                 <div className="data-item">
-                  <div className="item-label">Account Name</div>
+                  <div className="item-label">{accountCustom?.getFieldLabel("account_name", "Account Name")}</div>
                   <div className="item-value">{account.account_name}</div>
                 </div>
+                )}
+                {!accountCustom?.isFieldHidden("account_number") && (
                 <div className="data-item">
-                  <div className="item-label">Account Number</div>
+                  <div className="item-label">{accountCustom?.getFieldLabel("account_number", "Account Number")}</div>
                   <div className="item-value">{account.account_number || "—"}</div>
                 </div>
+                )}
+                {!accountCustom?.isFieldHidden("company") && (
                 <div className="data-item">
-                  <div className="item-label">Company</div>
+                  <div className="item-label">{accountCustom?.getFieldLabel("company", "Company")}</div>
                   <div className="item-value">{companyName}</div>
                 </div>
+                )}
+                {!accountCustom?.isFieldHidden("parent_account") && (
                 <div className="data-item">
-                  <div className="item-label">Parent Account</div>
+                  <div className="item-label">{accountCustom?.getFieldLabel("parent_account", "Parent Account")}</div>
                   <div className="item-value">{parentName !== "—" ? parentName : "Root Account"}</div>
                 </div>
+                )}
+                {!accountCustom?.isFieldHidden("account_currency") && (
                 <div className="data-item">
-                  <div className="item-label">Currency</div>
+                  <div className="item-label">{accountCustom?.getFieldLabel("account_currency", "Currency")}</div>
                   <div className="item-value">{currencyName !== "—" ? currencyName : ""}</div>
                 </div>
+                )}
+                {!accountCustom?.isFieldHidden("disabled") && (
                 <div className="data-item">
-                  <div className="item-label">Status</div>
+                  <div className="item-label">{accountCustom?.getFieldLabel("disabled", "Status")}</div>
                   <div className="item-value">
                     <span className={`status-badge ${!account.disabled ? 'status-active' : 'status-inactive'}`}>
                       {!account.disabled ? (
@@ -604,67 +760,87 @@ export default function AccountDetail() {
                     </span>
                   </div>
                 </div>
+                )}
+                {renderCustomFieldsForSection("basic_info")}
               </div>
             </div>
           </div>
+          )}
 
-          {/* Classification */}
-          <div className="info-card">
+          {/* Accounting Details */}
+          {accountCustom?.isSectionVisible("accounting_details") !== false && (
+          <div className="info-card" data-section="accounting_details">
             <div className="card-header">
-              <Tag size={18} color="#0e8a66" />
-              Classification
+              <ShieldCheck size={18} color="#0e8a66" />
+              {accountCustom?.getSectionLabel("accounting_details", "Accounting Details")}
             </div>
             <div className="card-body">
               <div className="data-grid">
-
+                {!accountCustom?.isFieldHidden("account_type") && (
                 <div className="data-item">
-                  <div className="item-label">Account Type</div>
+                  <div className="item-label">{accountCustom?.getFieldLabel("account_type", "Account Type")}</div>
                   <div className="item-value">{account.account_type || "—"}</div>
                 </div>
+                )}
 
+                {!accountCustom?.isFieldHidden("is_group") && (
                 <div className="data-item">
-                  <div className="item-label">Is Group Account</div>
+                  <div className="item-label">{accountCustom?.getFieldLabel("is_group", "Is Group Account")}</div>
                   <div className="item-value">
                     {account.is_group ? (
                       <span className="group-badge"><Layers size={14} /> Yes</span>
                     ) : "No"}
                   </div>
                 </div>
-              </div>
-            </div>
-          </div>
+                )}
 
-          {/* Accounting Controls */}
-          <div className="info-card">
-            <div className="card-header">
-              <ShieldCheck size={18} color="#0e8a66" />
-              Accounting Controls
-            </div>
-            <div className="card-body">
-              <div className="data-grid">
+                {!accountCustom?.isFieldHidden("tax_rate") && (
                 <div className="data-item">
-                  <div className="item-label">Tax Rate</div>
+                  <div className="item-label">{accountCustom?.getFieldLabel("tax_rate", "Tax Rate")}</div>
                   <div className="item-value">{account.tax_rate ? `${account.tax_rate}%` : "—"}</div>
                 </div>
+                )}
+                {!accountCustom?.isFieldHidden("balance_must_be") && (
                 <div className="data-item">
-                  <div className="item-label">Balance Must Be</div>
+                  <div className="item-label">{accountCustom?.getFieldLabel("balance_must_be", "Balance Must Be")}</div>
                   <div className="item-value">{account.balance_must_be || "No Restriction"}</div>
                 </div>
+                )}
+                {!accountCustom?.isFieldHidden("freeze_account") && (
                 <div className="data-item">
-                  <div className="item-label">Freeze Account</div>
+                  <div className="item-label">{accountCustom?.getFieldLabel("freeze_account", "Freeze Account")}</div>
                   <div className="item-value">{account.freeze_account === "Yes" ? "Yes" : "No"}</div>
                 </div>
+                )}
+                {!accountCustom?.isFieldHidden("include_in_gross") && (
                 <div className="data-item">
-                  <div className="item-label">Include in Gross</div>
+                  <div className="item-label">{accountCustom?.getFieldLabel("include_in_gross", "Include in Gross")}</div>
                   <div className="item-value">{account.include_in_gross ? "Yes" : "No"}</div>
                 </div>
+                )}
+                {renderCustomFieldsForSection("accounting_details")}
               </div>
             </div>
           </div>
+          )}
 
-
+          {/* Custom Sections */}
+          {accountCustom?.getCustomSections?.()?.map(renderCustomSection)}
         </div>
       </div>
+
+      {/* Customize Form Modal */}
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        onSave={() => {
+          setShowCustomizeModal(false);
+          accountCustom?.refetch();
+        }}
+        docType="Account"
+        initialSections={discoveredSections}
+        defaultSections={discoveredSections}
+      />
 
       {/* Edit Modal - Opens with prefilled data */}
       {isEditModalOpen && editData && (

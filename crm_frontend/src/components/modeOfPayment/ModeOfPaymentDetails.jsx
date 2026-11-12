@@ -12,11 +12,17 @@ import {
   Trash2,
   Plus,
   AlertCircle,
-  ChevronDown
+  ChevronDown,
+  MoreVertical,
+  Settings
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import CompanyCreateModal from "../company/CompanyCreateModal";
 import AccountModal from "../accounts/AccountModal";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 // Reusable SearchableSelect component for account mapping
 function SearchableSelect({
@@ -197,7 +203,8 @@ const INITIAL_FORM = {
   type: "",
   description: "",
   is_active: true,
-  account_mappings: [{ company_id: "", company_name: "", account_name: "" }]
+  account_mappings: [{ company_id: "", company_name: "", account_name: "" }],
+  custom_fields: {}
 };
 
 export default function ModeOfPaymentDetail({
@@ -224,7 +231,8 @@ export default function ModeOfPaymentDetail({
         is_active: initialData.is_active !== undefined ? initialData.is_active : true,
         account_mappings: initialData.account_mappings?.length
           ? initialData.account_mappings
-          : [{ company_id: "", company_name: "", account_name: "" }]
+          : [{ company_id: "", company_name: "", account_name: "" }],
+        custom_fields: initialData.custom_fields || {}
       }
       : INITIAL_FORM
   );
@@ -239,6 +247,127 @@ export default function ModeOfPaymentDetail({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  // Customization
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState(null);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef(null);
+
+  const modeOfPaymentCustom = useDocTypeCustomization("Mode of Payment", {
+    entityType: "Mode of Payment",
+    entityId: id !== 'new' ? id : null,
+    form: editForm,
+    setForm: setEditForm,
+    custom_fields: editForm.custom_fields,
+    onCustomFieldsChange: (nextCustom) => {
+      setEditForm(prev => ({
+        ...prev,
+        custom_fields: typeof nextCustom === 'function' ? nextCustom(prev.custom_fields || {}) : nextCustom
+      }));
+    }
+  });
+
+  useEffect(() => {
+    const handleMenuClickOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleMenuClickOutside);
+    return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+  }, []);
+
+  const handleOpenCustomize = () => {
+    try {
+      const formEl = document.querySelector(".clp-form-column") || document.querySelector(".clp-page") || document.querySelector("form");
+      if (formEl) {
+        const layout = discoverFormLayoutFromDOM(formEl, "Mode of Payment");
+        const sections = Array.isArray(layout) ? layout : (layout?.sections || []);
+        if (sections.length) {
+          setDiscoveredSections(sections);
+        }
+      }
+    } catch (e) {
+      console.warn("DOM layout discovery failed:", e);
+    }
+    setShowCustomizeModal(true);
+  };
+
+  const handleCustomFieldChange = (fieldname, value) => {
+    setEditForm(prev => ({
+      ...prev,
+      custom_fields: {
+        ...(prev.custom_fields || {}),
+        [fieldname]: value
+      }
+    }));
+  };
+
+  const renderCustomFieldsForSection = (sectionKey) => {
+    const fields = modeOfPaymentCustom?.getSectionCustomFields?.(sectionKey) || [];
+    if (!fields.length) return null;
+    return fields.map(cf => (
+      <div key={cf.fieldname} className="clp-form-group" data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
+        <label className={`clp-label ${cf.required ? 'clp-label-required' : ''}`}>
+          {cf.label || cf.fieldname} {cf.required && <span className="clp-required-star">*</span>}
+        </label>
+        {isEditing ? (
+          <DynamicCustomField
+            field={cf}
+            value={editForm?.custom_fields?.[cf.fieldname]}
+            onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+            disabled={Boolean(cf.read_only)}
+          />
+        ) : (
+          <div className="mop-readonly-val">
+            {String(mode?.custom_fields?.[cf.fieldname] ?? editForm?.custom_fields?.[cf.fieldname] ?? '—')}
+          </div>
+        )}
+      </div>
+    ));
+  };
+
+  const renderCustomSection = (sec) => {
+    if (!sec || sec.hidden) return null;
+    const customFields = (sec.fields || []).filter(f => f.is_custom || f.isCustom);
+    if (customFields.length === 0) return null;
+
+    return (
+      <div key={sec.key || sec._uid} className="clp-section-card" data-section={sec.key || sec._uid} data-custom-section="true">
+        <div className="clp-section-header">
+          <div className="clp-section-header-left">
+            <div className="clp-section-title-wrap">
+              <h3 className="clp-section-title">{sec.label || 'Custom Section'}</h3>
+            </div>
+          </div>
+        </div>
+        <div className="clp-section-body">
+          <div className="clp-grid-2">
+            {customFields.map((cf) => (
+              <div key={cf.fieldname} className="clp-form-group" data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
+                <label className={`clp-label ${cf.required ? 'clp-label-required' : ''}`}>
+                  {cf.label || cf.fieldname} {cf.required && <span className="clp-required-star">*</span>}
+                </label>
+                {isEditing ? (
+                  <DynamicCustomField
+                    field={cf}
+                    value={editForm?.custom_fields?.[cf.fieldname]}
+                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                    disabled={Boolean(cf.read_only)}
+                  />
+                ) : (
+                  <div className="mop-readonly-val">
+                    {String(mode?.custom_fields?.[cf.fieldname] ?? editForm?.custom_fields?.[cf.fieldname] ?? '—')}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
@@ -257,7 +386,8 @@ export default function ModeOfPaymentDetail({
           is_active: data.is_active !== undefined ? data.is_active : true,
           account_mappings: data.account_mappings?.length
             ? data.account_mappings
-            : [{ company_id: "", company_name: "", account_name: "" }]
+            : [{ company_id: "", company_name: "", account_name: "" }],
+          custom_fields: data.custom_fields || {}
         });
       }
     } catch (err) {
@@ -358,6 +488,13 @@ export default function ModeOfPaymentDetail({
       return;
     }
 
+    const customErrors = modeOfPaymentCustom?.validateRequiredFields?.(editForm.custom_fields);
+    if (customErrors && Object.keys(customErrors).length > 0) {
+      setError(Object.values(customErrors)[0]);
+      setSaving(false);
+      return;
+    }
+
     const filteredMappings = (editForm.account_mappings || [])
       .filter(mapping => mapping.company_id || mapping.account_name)
       .map(mapping => {
@@ -385,7 +522,8 @@ export default function ModeOfPaymentDetail({
           type: editForm.type || "",
           description: editForm.description || "",
           is_active: Boolean(editForm.is_active),
-          account_mappings: filteredMappings
+          account_mappings: filteredMappings,
+          custom_fields: editForm.custom_fields || {}
         })
       });
 
@@ -445,7 +583,8 @@ export default function ModeOfPaymentDetail({
         is_active: mode.is_active !== undefined ? mode.is_active : true,
         account_mappings: mode.account_mappings?.length
           ? mode.account_mappings
-          : [{ company_id: "", company_name: "", account_name: "" }]
+          : [{ company_id: "", company_name: "", account_name: "" }],
+        custom_fields: mode.custom_fields || {}
       });
     }
     setError("");
@@ -678,6 +817,60 @@ export default function ModeOfPaymentDetail({
             </button>
           </>
         )}
+        <div ref={moreMenuRef} style={{ position: "relative" }}>
+          <button
+            type="button"
+            className="clp-btn clp-btn-ghost"
+            style={{ padding: "8px", display: "flex", alignItems: "center", justifyContent: "center" }}
+            onClick={() => setIsMoreMenuOpen(prev => !prev)}
+            title="More Options"
+          >
+            <MoreVertical size={16} />
+          </button>
+          {isMoreMenuOpen && (
+            <div
+              style={{
+                position: "absolute",
+                right: 0,
+                top: "100%",
+                marginTop: "4px",
+                background: "var(--clp-card-bg, #fff)",
+                border: "1px solid var(--clp-border, #e2e8f0)",
+                borderRadius: "8px",
+                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+                zIndex: 50,
+                minWidth: "160px",
+                overflow: "hidden"
+              }}
+            >
+              <button
+                type="button"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  width: "100%",
+                  padding: "10px 14px",
+                  border: "none",
+                  background: "none",
+                  fontSize: "13px",
+                  color: "var(--clp-text, #1e293b)",
+                  cursor: "pointer",
+                  textAlign: "left"
+                }}
+                onClick={() => {
+                  setIsMoreMenuOpen(false);
+                  handleOpenCustomize();
+                }}
+                onMouseEnter={e => e.currentTarget.style.background = "var(--clp-card-hover, #f3f4f6)"}
+                onMouseLeave={e => e.currentTarget.style.background = "none"}
+              >
+                <Settings size={14} />
+                <span>Customize Form</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );
@@ -698,12 +891,15 @@ export default function ModeOfPaymentDetail({
       )}
 
       {/* Section 01: Basic Information */}
-      <div className="clp-section-card">
+      {!modeOfPaymentCustom?.isSectionHidden("basic_information") && (
+      <div className="clp-section-card" data-section="basic_information">
         <div className="clp-section-header">
           <div className="clp-section-header-left">
             <div className="clp-section-number-badge">01</div>
             <div className="clp-section-title-wrap">
-              <h3 className="clp-section-title">Basic Information</h3>
+              <h3 className="clp-section-title">
+                {modeOfPaymentCustom?.getSectionLabel("basic_information", "Basic Information")}
+              </h3>
               <p className="clp-section-desc">
                 Configure basic payment method information and status
               </p>
@@ -713,95 +909,116 @@ export default function ModeOfPaymentDetail({
         <div className="clp-section-body">
           <div className="clp-grid-2">
             {/* Field 1: Mode of Payment */}
-            <div className="clp-form-group">
-              <label className="clp-label">
-                Mode of Payment <span className="clp-required-star">*</span>
-              </label>
-              {isEditing ? (
-                <input
-                  type="text"
-                  className="clp-input"
-                  value={editForm.mode_name}
-                  onChange={(e) => setEditForm(prev => ({ ...prev, mode_name: e.target.value }))}
-                  placeholder="Enter mode name"
-                  required
-                />
-              ) : (
-                <div className="mop-readonly-val">{mode?.mode_name || '—'}</div>
-              )}
-            </div>
+            {!modeOfPaymentCustom?.isFieldHidden("mode_name") && (
+              <div className="clp-form-group" data-fieldname="mode_name" data-fieldtype="Data" data-original-label="Mode of Payment">
+                <label className="clp-label">
+                  {modeOfPaymentCustom?.getFieldLabel("mode_name", "Mode of Payment")} <span className="clp-required-star">*</span>
+                </label>
+                {isEditing ? (
+                  <input
+                    type="text"
+                    className="clp-input"
+                    value={editForm.mode_name}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, mode_name: e.target.value }))}
+                    placeholder="Enter mode name"
+                    required
+                  />
+                ) : (
+                  <div className="mop-readonly-val">{mode?.mode_name || '—'}</div>
+                )}
+              </div>
+            )}
 
             {/* Field 2: Type */}
-            <div className="clp-form-group">
-              <label className="clp-label">Type</label>
-              {isEditing ? (
-                <select
-                  className="clp-input"
-                  value={editForm.type}
-                  onChange={(e) => setEditForm(prev => ({ ...prev, type: e.target.value }))}
-                >
-                  <option value="">Select type</option>
-                  <option value="Cash">Cash</option>
-                  <option value="Bank">Bank</option>
-                  <option value="General">General</option>
-                  <option value="Phone">Phone</option>
-                </select>
-              ) : (
-                <div className="mop-readonly-val">{mode?.type || '—'}</div>
-              )}
-            </div>
+            {!modeOfPaymentCustom?.isFieldHidden("type") && (
+              <div className="clp-form-group" data-fieldname="type" data-fieldtype="Select" data-original-label="Type">
+                <label className="clp-label">
+                  {modeOfPaymentCustom?.getFieldLabel("type", "Type")}
+                </label>
+                {isEditing ? (
+                  <select
+                    className="clp-input"
+                    value={editForm.type}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, type: e.target.value }))}
+                  >
+                    <option value="">Select type</option>
+                    <option value="Cash">Cash</option>
+                    <option value="Bank">Bank</option>
+                    <option value="General">General</option>
+                    <option value="Phone">Phone</option>
+                  </select>
+                ) : (
+                  <div className="mop-readonly-val">{mode?.type || '—'}</div>
+                )}
+              </div>
+            )}
 
             {/* Field 3: Status */}
-            <div className="clp-form-group">
-              <label className="clp-label">Status</label>
-              {isEditing ? (
-                <select
-                  className="clp-input"
-                  value={editForm.is_active ? "true" : "false"}
-                  onChange={(e) => setEditForm(prev => ({ ...prev, is_active: e.target.value === "true" }))}
-                >
-                  <option value="true">Active</option>
-                  <option value="false">Inactive</option>
-                </select>
-              ) : (
-                <div className="mop-readonly-val">
-                  <span className={`clp-status-pill ${mode?.is_active ? 'clp-status-submitted' : 'clp-status-cancelled'}`}>
-                    <span className="clp-status-dot" />
-                    {mode?.is_active ? 'Active' : 'Inactive'}
-                  </span>
-                </div>
-              )}
-            </div>
+            {!modeOfPaymentCustom?.isFieldHidden("is_active") && (
+              <div className="clp-form-group" data-fieldname="is_active" data-fieldtype="Select" data-original-label="Status">
+                <label className="clp-label">
+                  {modeOfPaymentCustom?.getFieldLabel("is_active", "Status")}
+                </label>
+                {isEditing ? (
+                  <select
+                    className="clp-input"
+                    value={editForm.is_active ? "true" : "false"}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, is_active: e.target.value === "true" }))}
+                  >
+                    <option value="true">Active</option>
+                    <option value="false">Inactive</option>
+                  </select>
+                ) : (
+                  <div className="mop-readonly-val">
+                    <span className={`clp-status-pill ${mode?.is_active ? 'clp-status-submitted' : 'clp-status-cancelled'}`}>
+                      <span className="clp-status-dot" />
+                      {mode?.is_active ? 'Active' : 'Inactive'}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Field 4: Description */}
-            <div className="clp-form-group">
-              <label className="clp-label">Description</label>
-              {isEditing ? (
-                <textarea
-                  className="clp-input"
-                  style={{ height: '70px', padding: '8px 10px', resize: 'vertical' }}
-                  value={editForm.description}
-                  onChange={(e) => setEditForm(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder="Enter description"
-                  rows="3"
-                />
-              ) : (
-                <div className="mop-readonly-val" style={{ whiteSpace: 'pre-wrap' }}>
-                  {mode?.description || 'No description'}
-                </div>
-              )}
-            </div>
+            {!modeOfPaymentCustom?.isFieldHidden("description") && (
+              <div className="clp-form-group" data-fieldname="description" data-fieldtype="Small Text" data-original-label="Description">
+                <label className="clp-label">
+                  {modeOfPaymentCustom?.getFieldLabel("description", "Description")}
+                </label>
+                {isEditing ? (
+                  <textarea
+                    className="clp-input"
+                    style={{ height: '70px', padding: '8px 10px', resize: 'vertical' }}
+                    value={editForm.description}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, description: e.target.value }))}
+                    placeholder="Enter description"
+                    rows="3"
+                  />
+                ) : (
+                  <div className="mop-readonly-val" style={{ whiteSpace: 'pre-wrap' }}>
+                    {mode?.description || 'No description'}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="clp-grid-2" style={{ marginTop: '12px' }}>
+            {renderCustomFieldsForSection("basic_information")}
           </div>
         </div>
       </div>
+      )}
 
       {/* Section 02: Account Mapping */}
-      <div className="clp-section-card">
+      {!modeOfPaymentCustom?.isSectionHidden("account_mapping") && (
+      <div className="clp-section-card" data-section="account_mapping">
         <div className="clp-section-header">
           <div className="clp-section-header-left">
             <div className="clp-section-number-badge">02</div>
             <div className="clp-section-title-wrap">
-              <h3 className="clp-section-title">Account Mapping</h3>
+              <h3 className="clp-section-title">
+                {modeOfPaymentCustom?.getSectionLabel("account_mapping", "Account Mapping")}
+              </h3>
               <p className="clp-section-desc">
                 Map this payment mode to default accounts per company
               </p>
@@ -901,8 +1118,15 @@ export default function ModeOfPaymentDetail({
           <div style={{ marginTop: '12px', fontSize: '11.5px', color: 'var(--clp-text-muted)' }}>
             Optional: Map this payment mode to default accounts per company.
           </div>
+          <div className="clp-grid-2" style={{ marginTop: '12px' }}>
+            {renderCustomFieldsForSection("account_mapping")}
+          </div>
         </div>
       </div>
+      )}
+
+      {/* Custom Sections */}
+      {modeOfPaymentCustom?.getCustomSections?.()?.map(renderCustomSection)}
     </div>
   );
 
@@ -1200,6 +1424,20 @@ export default function ModeOfPaymentDetail({
           isEditing={false}
         />
       )}
+      {/* Customize Form Modal */}
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="Mode of Payment"
+        initialSections={discoveredSections}
+        onSave={() => {
+          setShowCustomizeModal(false);
+          modeOfPaymentCustom?.refetch?.();
+        }}
+        onLayoutSaved={() => {
+          modeOfPaymentCustom?.refresh?.();
+        }}
+      />
     </>
   );
 }

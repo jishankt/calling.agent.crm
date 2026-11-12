@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import WarehouseModal from '../warehouse/WarehouseModal';
 import { API_BASE_URL } from '../../config';
 import { ChevronDown, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
-import { useCustomFormLayout } from "../../hooks/useCustomFormLayout";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
 
 const ModalContext = createContext({ openSections: {}, toggleSection: () => {} });
@@ -75,7 +75,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave, parentDocT
     validateForm,
     savedLayout,
     customFields
-  } = useCustomFormLayout(itemDocTypeName);
+  } = useDocTypeCustomization(itemDocTypeName);
 
   useEffect(() => {
     if (isOpen) {

@@ -160,6 +160,7 @@ def create_uom(payload: UOMMasterCreate, db: Session = Depends(get_db)):
         allow_fraction=payload.allow_fraction,
         decimal_precision=payload.decimal_precision,
         packaging_level=payload.packaging_level,
+        custom_fields=payload.custom_fields or {},
     )
     db.add(uom)
     db.flush()

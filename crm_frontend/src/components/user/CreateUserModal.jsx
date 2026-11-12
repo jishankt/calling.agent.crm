@@ -1,7 +1,14 @@
 
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { MoreVertical, Settings } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import CustomizeFormModal from "../CustomizeFormModal";
+import CustomFormField from "../common/CustomFormField";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { toSnake } from "../../utils/metaEngine";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -96,6 +103,64 @@ const css = `
     border-radius: 6px;
     cursor: pointer;
     font-family: inherit;
+    transition: background 0.15s;
+  }
+
+  .fu-btn-dots:hover { background: #f4f5f7; }
+
+  /* Three dots More options dropdown */
+  .fu-more-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    background: white;
+    border: 1px solid #e2e6ea;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    z-index: 100;
+    min-width: 160px;
+    padding: 6px 0;
+  }
+
+  .fu-more-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #1f272e;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+
+  .fu-more-dropdown-item:hover {
+    background: #f4f5f7;
+    color: #000;
+  }
+
+  .fu-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 900px) {
+    .fu-fields-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 600px) {
+    .fu-fields-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .fu-field-wrapper {
+    display: flex;
+    flex-direction: column;
   }
 
   .fu-btn-save {
@@ -993,16 +1058,75 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
     firstName: "",
     lastName: "",
     middleName: "",
-    timezone: "UTC+05:30", // Fixed: now matches ALL_TIMEZONES format
+    timezone: "UTC+05:30",
     role: "user",
     employee_type: "Full-time",
     designation: "",
     password: "",
     confirmPassword: "",
     country: "",
+    region: "",
     location: "",
     sendWelcomeEmail: true,
+    custom_fields: {}
   });
+
+  useEffect(() => {
+    if (initialData) {
+      setFormData(prev => ({
+        ...prev,
+        ...initialData,
+        enabled: initialData.is_active !== undefined ? initialData.is_active : (initialData.enabled !== undefined ? initialData.enabled : true),
+        custom_fields: initialData.custom_fields || {}
+      }));
+    }
+  }, [initialData]);
+
+  // Customization
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const moreMenuRef = useRef(null);
+  const [discoveredSections, setDiscoveredSections] = useState([]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setShowMoreMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleOpenCustomize = () => {
+    const formEl = document.getElementById('user-form') || document.querySelector('.fu-page') || document.body;
+    if (formEl) {
+      const discovered = discoverFormLayoutFromDOM(formEl);
+      if (discovered && discovered.length > 0) {
+        setDiscoveredSections(discovered);
+      }
+    }
+    setShowCustomizeModal(true);
+  };
+
+  const userCustom = useDocTypeCustomization("User", {
+    form: formData,
+    setForm: setFormData,
+    custom_fields: formData?.custom_fields
+  });
+
+  const {
+    getFieldProperty = (fn, def = {}) => ({ ...def }),
+    isFieldHidden = () => false,
+    isFieldRequired = () => false,
+    isFieldReadOnly = () => false,
+    getFieldOrder = (fn, def = 0) => def,
+    isSectionHidden = () => false,
+    getSectionProperty = (sec, def = {}) => ({ ...def }),
+    getCustomSections = () => [],
+    getSectionCustomFields = () => [],
+    sections: customSectionsList = []
+  } = userCustom || {};
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -1115,15 +1239,25 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
 
   const validate = () => {
     const errs = {};
-    if (!formData.email?.trim()) errs.email = "Email is required";
-    else if (!/\S+@\S+\.\S+/.test(formData.email)) errs.email = "Enter a valid email";
-    if (!formData.firstName?.trim()) errs.firstName = "First name is required";
-    if (!formData.lastName?.trim()) errs.lastName = "Last name is required";
-    if (!formData.mobile?.trim()) errs.mobile = "Mobile number is required";
-    if (!formData.employee_type) errs.employee_type = "Employee type is required";
-    if (!isEditing) {
-      if (!formData.password?.trim()) errs.password = "Password is required";
-      else if (formData.password.length < 6) errs.password = "Minimum 6 characters";
+    if (!isFieldHidden('email')) {
+      if (!formData.email?.trim()) errs.email = "Email is required";
+      else if (!/\S+@\S+\.\S+/.test(formData.email)) errs.email = "Enter a valid email";
+    }
+    if (!isFieldHidden('firstName')) {
+      if ((isFieldRequired('firstName') || true) && !formData.firstName?.trim()) errs.firstName = "First name is required";
+    }
+    if (!isFieldHidden('lastName')) {
+      if (isFieldRequired('lastName') && !formData.lastName?.trim()) errs.lastName = "Last name is required";
+    }
+    if (!isFieldHidden('mobile')) {
+      if ((isFieldRequired('mobile') || true) && !formData.mobile?.trim()) errs.mobile = "Mobile number is required";
+    }
+    if (!isFieldHidden('employee_type')) {
+      if ((isFieldRequired('employee_type') || true) && !formData.employee_type) errs.employee_type = "Employee type is required";
+    }
+    if (!isEditing && !isFieldHidden('password')) {
+      if ((isFieldRequired('password') || true) && !formData.password?.trim()) errs.password = "Password is required";
+      else if (formData.password && formData.password.length < 6) errs.password = "Minimum 6 characters";
       if (formData.password !== formData.confirmPassword) errs.confirmPassword = "Passwords do not match";
     }
     setFieldErrors(errs);
@@ -1147,6 +1281,11 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
     }
 
     try {
+      const customFieldsToSave = {
+        ...(formData.custom_fields || {}),
+        ...(typeof userCustom?.prepareCustomFieldsForSave === 'function' ? userCustom.prepareCustomFieldsForSave() : {})
+      };
+
       const payload = {
         email: formData.email,
         password: formData.password,
@@ -1162,6 +1301,9 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
         country: formData.country || null,
         region: formData.region || null,
         location: formData.location || null,
+        enabled: formData.enabled !== false,
+        custom_fields: customFieldsToSave,
+        ...customFieldsToSave
       };
 
       Object.keys(payload).forEach(k => {
@@ -1202,6 +1344,550 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
     }
   };
 
+  const renderCustomFieldsForSection = (secKeyOrLabel, alreadyRenderedFields = []) => {
+    let fields = [];
+    if (userCustom && typeof userCustom.getSectionCustomFields === 'function') {
+      fields = userCustom.getSectionCustomFields(secKeyOrLabel);
+    }
+    if ((!fields || fields.length === 0) && userCustom?.customFields?.length > 0) {
+      fields = userCustom.customFields.filter(f => {
+        const fSec = toSnake(f.section || '');
+        const targetSec = toSnake(secKeyOrLabel || '');
+        return fSec === targetSec;
+      });
+    }
+    if (!fields || fields.length === 0) return null;
+
+    const renderedSet = new Set((alreadyRenderedFields || []).map(f => toSnake(f.fieldname)));
+    const unrendered = fields.filter(f => !renderedSet.has(toSnake(f.fieldname)));
+    if (unrendered.length === 0) return null;
+
+    return unrendered.map((f, i) => (
+      <CustomFormField
+        key={f.fieldname || i}
+        fieldname={f.fieldname}
+        section={secKeyOrLabel}
+        customization={userCustom}
+        label={f.label}
+        required={f.reqd || f.required}
+        readOnly={f.read_only}
+        defaultOrder={100 + i}
+        applyOrder={true}
+        showLabel={false}
+        className="fu-field-wrapper"
+      >
+        <div className="fu-field">
+          <label className={`fu-label ${(f.reqd || f.required || isFieldRequired(f.fieldname)) ? "req" : ""}`}>
+            {getFieldProperty(f.fieldname, { label: f.label || f.fieldname }).label}
+          </label>
+          <DynamicCustomField
+            field={f}
+            hideLabel={true}
+            inputClassName="fu-input"
+            value={formData.custom_fields?.[f.fieldname] !== undefined ? formData.custom_fields[f.fieldname] : ""}
+            onChange={(val) => setFormData(prev => ({
+              ...prev,
+              custom_fields: { ...(prev.custom_fields || {}), [f.fieldname]: val }
+            }))}
+            disabled={Boolean(f.read_only || isFieldReadOnly(f.fieldname))}
+          />
+        </div>
+      </CustomFormField>
+    ));
+  };
+
+  const renderCustomSection = (sec) => {
+    if (!sec || sec.hidden || isSectionHidden(sec.key)) return null;
+
+    return (
+      <div
+        key={sec.key}
+        className="fu-card"
+        style={{ marginTop: '24px' }}
+        data-section={sec.key}
+        data-section-key={sec.key}
+        data-section-label={sec.label || 'Custom Section'}
+        data-custom-section="true"
+      >
+        <div className="fu-section-title">
+          {sec.label || 'Custom Section'}
+          {sec.mandatory && <span style={{ color: '#e53e3e', marginLeft: 4 }}>*</span>}
+        </div>
+        <div className="fu-fields-grid">
+          <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+          <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+          {renderCustomFieldsForSection(sec.key, [])}
+        </div>
+      </div>
+    );
+  };
+
+  const renderBasicInformationCard = () => (
+    <div
+      key="basic_information"
+      className="fu-card"
+      data-section="basic_information"
+      data-section-key="basic_information"
+      data-section-label="Basic Information"
+      data-section-columns="3"
+    >
+      <CustomFormField fieldname="enabled" label="Enabled" section="basic_information" customization={userCustom} defaultOrder={0} showLabel={false} column="col_0">
+        {!isFieldHidden('enabled') && (
+          <div className="fu-enabled-row">
+            <input
+              type="checkbox"
+              id="fu-enabled"
+              name="enabled"
+              checked={formData.enabled}
+              onChange={handleChange}
+              disabled={isFieldReadOnly('enabled')}
+            />
+            <label htmlFor="fu-enabled">
+              {getFieldProperty('enabled', { label: 'Enabled' }).label}
+            </label>
+          </div>
+        )}
+      </CustomFormField>
+
+      <div className="fu-section-title">
+        {getSectionProperty('basic_information', { label: 'Basic Information' }).label}
+        {getSectionProperty('basic_information', {}).mandatory && <span style={{ color: '#e53e3e', marginLeft: 4 }}>*</span>}
+      </div>
+
+      <div className="fu-fields-grid" data-columns="3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '24px', marginBottom: '24px' }}>
+        <div id="slot-section-basic_information" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+        <div id={`slot-section-${toSnake('basic_information')}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+
+        {/* Row 1: Email, Mobile, Language */}
+        <CustomFormField fieldname="email" label="Email Address" section="basic_information" customization={userCustom} required={true} defaultOrder={1} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_0">
+          {!isFieldHidden('email') && (
+            <div className="fu-field">
+              <label className={`fu-label ${(isFieldRequired('email') || true) ? "req" : ""}`}>
+                {getFieldProperty('email', { label: 'Email Address' }).label}
+              </label>
+              <input
+                className={`fu-input ${fieldErrors.email ? "err" : ""}`}
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="user@company.com"
+                disabled={isFieldReadOnly('email')}
+                required={isFieldRequired('email') || true}
+              />
+              {fieldErrors.email && <div className="fu-err-msg">{fieldErrors.email}</div>}
+            </div>
+          )}
+        </CustomFormField>
+
+        <CustomFormField fieldname="mobile" label="Mobile Number" section="basic_information" customization={userCustom} required={true} defaultOrder={2} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_1">
+          {!isFieldHidden('mobile') && (
+            <div className="fu-field">
+              <label className={`fu-label ${(isFieldRequired('mobile') || true) ? "req" : ""}`}>
+                {getFieldProperty('mobile', { label: 'Mobile Number' }).label}
+              </label>
+              <input
+                className={`fu-input ${fieldErrors.mobile ? "err" : ""}`}
+                type="text"
+                name="mobile"
+                value={formData.mobile}
+                onChange={handleChange}
+                placeholder="+91 XXXXX XXXXX"
+                disabled={isFieldReadOnly('mobile')}
+                required={isFieldRequired('mobile') || true}
+              />
+              {fieldErrors.mobile && <div className="fu-err-msg">{fieldErrors.mobile}</div>}
+            </div>
+          )}
+        </CustomFormField>
+
+        <CustomFormField fieldname="language" label="Language" section="basic_information" customization={userCustom} defaultOrder={3} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_2">
+          {!isFieldHidden('language') && (
+            <div className="fu-field">
+              <label className={`fu-label ${isFieldRequired('language') ? "req" : ""}`}>
+                {getFieldProperty('language', { label: 'Language' }).label}
+              </label>
+              <LanguageSelector
+                value={formData.language}
+                onChange={val => !isFieldReadOnly('language') && setFormData(p => ({ ...p, language: val }))}
+                disabled={isFieldReadOnly('language')}
+              />
+            </div>
+          )}
+        </CustomFormField>
+
+        {/* Row 2: First Name, Middle Name, Last Name */}
+        <CustomFormField fieldname="firstName" label="First Name" section="basic_information" customization={userCustom} required={true} defaultOrder={4} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_0">
+          {!isFieldHidden('firstName') && (
+            <div className="fu-field">
+              <label className={`fu-label ${(isFieldRequired('firstName') || true) ? "req" : ""}`}>
+                {getFieldProperty('firstName', { label: 'First Name' }).label}
+              </label>
+              <input
+                className={`fu-input ${fieldErrors.firstName ? "err" : ""}`}
+                type="text"
+                name="firstName"
+                value={formData.firstName}
+                onChange={handleChange}
+                placeholder="John"
+                disabled={isFieldReadOnly('firstName')}
+                required={isFieldRequired('firstName') || true}
+              />
+              {fieldErrors.firstName && <div className="fu-err-msg">{fieldErrors.firstName}</div>}
+            </div>
+          )}
+        </CustomFormField>
+
+        <CustomFormField fieldname="middleName" label="Middle Name" section="basic_information" customization={userCustom} defaultOrder={5} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_1">
+          {!isFieldHidden('middleName') && (
+            <div className="fu-field">
+              <label className={`fu-label ${isFieldRequired('middleName') ? "req" : ""}`}>
+                {getFieldProperty('middleName', { label: 'Middle Name' }).label}
+              </label>
+              <input
+                className="fu-input"
+                type="text"
+                name="middleName"
+                value={formData.middleName || ""}
+                onChange={handleChange}
+                placeholder="Optional"
+                disabled={isFieldReadOnly('middleName')}
+                required={isFieldRequired('middleName')}
+              />
+            </div>
+          )}
+        </CustomFormField>
+
+        <CustomFormField fieldname="lastName" label="Last Name" section="basic_information" customization={userCustom} defaultOrder={6} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_2">
+          {!isFieldHidden('lastName') && (
+            <div className="fu-field">
+              <label className={`fu-label ${isFieldRequired('lastName') ? "req" : ""}`}>
+                {getFieldProperty('lastName', { label: 'Last Name' }).label}
+              </label>
+              <input
+                className={`fu-input ${fieldErrors.lastName ? "err" : ""}`}
+                type="text"
+                name="lastName"
+                value={formData.lastName || ""}
+                onChange={handleChange}
+                placeholder="Doe"
+                disabled={isFieldReadOnly('lastName')}
+                required={isFieldRequired('lastName')}
+              />
+              {fieldErrors.lastName && <div className="fu-err-msg">{fieldErrors.lastName}</div>}
+            </div>
+          )}
+        </CustomFormField>
+
+        {/* Row 3: Time Zone, Role, Employee Type */}
+        <CustomFormField fieldname="timezone" label="Time Zone" section="basic_information" customization={userCustom} defaultOrder={7} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_0">
+          {!isFieldHidden('timezone') && (
+            <div className="fu-field">
+              <label className={`fu-label ${isFieldRequired('timezone') ? "req" : ""}`}>
+                {getFieldProperty('timezone', { label: 'Time Zone' }).label}
+              </label>
+              <TimezoneSelector
+                value={formData.timezone}
+                onChange={val => !isFieldReadOnly('timezone') && setFormData(p => ({ ...p, timezone: val }))}
+                disabled={isFieldReadOnly('timezone')}
+              />
+            </div>
+          )}
+        </CustomFormField>
+
+        <CustomFormField fieldname="role" label="Role" section="basic_information" customization={userCustom} defaultOrder={8} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_1">
+          {!isFieldHidden('role') && (
+            <div className="fu-field">
+              <label className={`fu-label ${isFieldRequired('role') ? "req" : ""}`}>
+                {getFieldProperty('role', { label: 'Role' }).label}
+              </label>
+              <select
+                className="fu-select"
+                name="role"
+                value={formData.role}
+                onChange={handleChange}
+                disabled={isFieldReadOnly('role')}
+                required={isFieldRequired('role')}
+              >
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+                <option value="Administrator">Administrator</option>
+                <option value="manager">Manager</option>
+              </select>
+            </div>
+          )}
+        </CustomFormField>
+
+        <CustomFormField fieldname="employee_type" label="Employee Type" section="basic_information" customization={userCustom} required={true} defaultOrder={9} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_2">
+          {!isFieldHidden('employee_type') && (
+            <div className="fu-field">
+              <label className={`fu-label ${(isFieldRequired('employee_type') || true) ? "req" : ""}`}>
+                {getFieldProperty('employee_type', { label: 'Employee Type' }).label}
+              </label>
+              <select
+                className={`fu-select ${fieldErrors.employee_type ? "err" : ""}`}
+                name="employee_type"
+                value={formData.employee_type}
+                onChange={handleChange}
+                disabled={isFieldReadOnly('employee_type')}
+                required={isFieldRequired('employee_type') || true}
+              >
+                <option value="Full-time">Full-time</option>
+                <option value="Part-time">Part-time</option>
+                <option value="Contract">Contract</option>
+                <option value="Intern">Intern</option>
+                <option value="Freelancer">Freelancer</option>
+              </select>
+              {fieldErrors.employee_type && <div className="fu-err-msg">{fieldErrors.employee_type}</div>}
+            </div>
+          )}
+        </CustomFormField>
+
+        {/* Row 4: Region, Country, Location */}
+        <CustomFormField fieldname="region" label="Region" section="basic_information" customization={userCustom} defaultOrder={10} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_0">
+          {!isFieldHidden('region') && (
+            <div className="fu-field">
+              <label className={`fu-label ${isFieldRequired('region') ? "req" : ""}`}>
+                {getFieldProperty('region', { label: 'Region' }).label}
+              </label>
+              <input
+                className="fu-input"
+                type="text"
+                name="region"
+                value={formData.region || ""}
+                onChange={handleChange}
+                placeholder="e.g., North America, APAC"
+                disabled={isFieldReadOnly('region')}
+                required={isFieldRequired('region')}
+              />
+            </div>
+          )}
+        </CustomFormField>
+
+        <CustomFormField fieldname="country" label="Country" section="basic_information" customization={userCustom} defaultOrder={11} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_1">
+          {!isFieldHidden('country') && (
+            <div className="fu-field">
+              <label className={`fu-label ${isFieldRequired('country') ? "req" : ""}`}>
+                {getFieldProperty('country', { label: 'Country' }).label}
+              </label>
+              <CountrySelector
+                value={formData.country}
+                onChange={handleCountryChange}
+                countries={countryOptions}
+                loading={countriesLoading}
+                disabled={isFieldReadOnly('country')}
+              />
+            </div>
+          )}
+        </CustomFormField>
+
+        <CustomFormField fieldname="location" label="Location" section="basic_information" customization={userCustom} defaultOrder={12} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_2">
+          {!isFieldHidden('location') && (
+            <div className="fu-field">
+              <label className={`fu-label ${isFieldRequired('location') ? "req" : ""}`}>
+                {getFieldProperty('location', { label: 'Location' }).label}
+              </label>
+              <input
+                className="fu-input"
+                type="text"
+                name="location"
+                value={formData.location || ""}
+                onChange={handleChange}
+                placeholder="e.g., Dubai, Kerala"
+                disabled={isFieldReadOnly('location')}
+                required={isFieldRequired('location')}
+              />
+            </div>
+          )}
+        </CustomFormField>
+
+        {/* Row 5: Password fields (only on create) */}
+        {!isEditing && (
+          <>
+            <CustomFormField fieldname="password" label="Password" section="basic_information" customization={userCustom} required={true} defaultOrder={13} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_0">
+              {!isFieldHidden('password') && (
+                <div className="fu-field">
+                  <label className={`fu-label ${(isFieldRequired('password') || true) ? "req" : ""}`}>
+                    {getFieldProperty('password', { label: 'Password' }).label}
+                  </label>
+                  <div style={{ position: "relative", width: "100%" }}>
+                    <input
+                      className={`fu-input ${fieldErrors.password ? "err" : ""}`}
+                      type={showPassword ? "text" : "password"}
+                      name="password"
+                      value={formData.password}
+                      onChange={handleChange}
+                      placeholder="Minimum 6 characters"
+                      style={{ paddingRight: "44px" }}
+                      disabled={isFieldReadOnly('password')}
+                      required={isFieldRequired('password') || true}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      style={{
+                        position: "absolute",
+                        right: "12px",
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        background: "none",
+                        border: "none",
+                        cursor: "pointer",
+                        color: "#94a3b8",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        padding: "4px"
+                      }}
+                    >
+                      {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                    </button>
+                  </div>
+                  {fieldErrors.password && <div className="fu-err-msg">{fieldErrors.password}</div>}
+                </div>
+              )}
+            </CustomFormField>
+
+            <CustomFormField fieldname="confirmPassword" label="Confirm Password" section="basic_information" customization={userCustom} required={true} defaultOrder={14} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_1">
+              {!isFieldHidden('confirmPassword') && (
+                <div className="fu-field">
+                  <label className={`fu-label ${(isFieldRequired('confirmPassword') || true) ? "req" : ""}`}>
+                    {getFieldProperty('confirmPassword', { label: 'Confirm Password' }).label}
+                  </label>
+                  <div style={{ position: "relative", width: "100%" }}>
+                    <input
+                      className={`fu-input ${fieldErrors.confirmPassword ? "err" : ""}`}
+                      type={showConfirmPassword ? "text" : "password"}
+                      name="confirmPassword"
+                      value={formData.confirmPassword}
+                      onChange={handleChange}
+                      placeholder="Re-enter password"
+                      style={{ paddingRight: "44px" }}
+                      disabled={isFieldReadOnly('confirmPassword')}
+                      required={isFieldRequired('confirmPassword') || true}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      style={{
+                        position: "absolute",
+                        right: "12px",
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        background: "none",
+                        border: "none",
+                        cursor: "pointer",
+                        color: "#94a3b8",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        padding: "4px"
+                      }}
+                    >
+                      {showConfirmPassword ? <EyeOffIcon /> : <EyeIcon />}
+                    </button>
+                  </div>
+                  {fieldErrors.confirmPassword && <div className="fu-err-msg">{fieldErrors.confirmPassword}</div>}
+                </div>
+              )}
+            </CustomFormField>
+          </>
+        )}
+
+        <CustomFormField fieldname="designation" label="Designation" section="basic_information" customization={userCustom} defaultOrder={15} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_2">
+          {!isFieldHidden('designation') && (
+            <div className="fu-field">
+              <label className={`fu-label ${isFieldRequired('designation') ? "req" : ""}`}>
+                {getFieldProperty('designation', { label: 'Designation' }).label}
+              </label>
+              <input
+                className="fu-input"
+                type="text"
+                name="designation"
+                value={formData.designation || ""}
+                onChange={handleChange}
+                placeholder="e.g., Sales Manager, Software Engineer"
+                disabled={isFieldReadOnly('designation')}
+                required={isFieldRequired('designation')}
+              />
+            </div>
+          )}
+        </CustomFormField>
+
+        {/* Row 6: Send Welcome Email */}
+        <CustomFormField fieldname="sendWelcomeEmail" label="Send Welcome Email" section="basic_information" customization={userCustom} defaultOrder={16} applyOrder={true} showLabel={false} className="fu-field-wrapper" style={{ gridColumn: '1 / -1' }} column="col_0">
+          {!isFieldHidden('sendWelcomeEmail') && (
+            <div className="fu-check-field" style={{ margin: 0 }}>
+              <input
+                type="checkbox"
+                id="fu-swe"
+                name="sendWelcomeEmail"
+                checked={formData.sendWelcomeEmail}
+                onChange={handleChange}
+                disabled={isFieldReadOnly('sendWelcomeEmail')}
+              />
+              <label htmlFor="fu-swe">
+                {getFieldProperty('sendWelcomeEmail', { label: 'Send Welcome Email' }).label}
+              </label>
+            </div>
+          )}
+        </CustomFormField>
+
+        {renderCustomFieldsForSection('basic_information', [
+          { fieldname: 'email' },
+          { fieldname: 'mobile' },
+          { fieldname: 'language' },
+          { fieldname: 'firstName' },
+          { fieldname: 'middleName' },
+          { fieldname: 'lastName' },
+          { fieldname: 'timezone' },
+          { fieldname: 'role' },
+          { fieldname: 'employee_type' },
+          { fieldname: 'region' },
+          { fieldname: 'country' },
+          { fieldname: 'location' },
+          { fieldname: 'password' },
+          { fieldname: 'confirmPassword' },
+          { fieldname: 'designation' },
+          { fieldname: 'sendWelcomeEmail' },
+          { fieldname: 'enabled' }
+        ])}
+      </div>
+    </div>
+  );
+
+  const SECTION_MAP = {
+    basic_information: { id: 'basic_information', label: 'Basic Information', render: renderBasicInformationCard }
+  };
+
+  const DEFAULT_SECTIONS = [
+    { key: 'basic_information', label: 'Basic Information', columns: 3 }
+  ];
+
+  const allSections = [];
+  const renderedKeys = new Set();
+
+  if (userCustom?.sections && userCustom.sections.length > 0) {
+    userCustom.sections.forEach(s => {
+      const k = toSnake(s.key || s.id || s.label);
+      if (SECTION_MAP[k]) {
+        allSections.push({ ...SECTION_MAP[k], label: s.label || SECTION_MAP[k].label, custom: false, key: k });
+        renderedKeys.add(k);
+      } else {
+        allSections.push({ ...s, custom: true, key: k });
+      }
+    });
+  }
+
+  DEFAULT_SECTIONS.forEach(s => {
+    if (!renderedKeys.has(s.key)) {
+      allSections.push({ ...SECTION_MAP[s.key], custom: false, key: s.key });
+      renderedKeys.add(s.key);
+    }
+  });
+
+  const visibleSections = allSections.filter(sec => !sec.hidden && !isSectionHidden(sec.key));
+
   if (!isOpen) return null;
 
   return (
@@ -1221,7 +1907,41 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
           <div className="fu-topbar-right">
             <button className="fu-btn-ghost">Create User Email</button>
             <button className="fu-btn-ghost">Impersonate</button>
-            <button className="fu-btn-dots">———</button>
+
+            {/* 3-Dots Action Menu */}
+            <div style={{ position: 'relative' }} ref={moreMenuRef}>
+              <button
+                type="button"
+                className="fu-btn-dots"
+                onClick={() => setShowMoreMenu(!showMoreMenu)}
+                title="More Options"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '8px 12px',
+                  height: '38px',
+                  lineHeight: 1
+                }}
+              >
+                <MoreVertical size={16} />
+              </button>
+              {showMoreMenu && (
+                <div className="fu-more-dropdown-menu">
+                  <div
+                    className="fu-more-dropdown-item"
+                    onClick={() => {
+                      setShowMoreMenu(false);
+                      handleOpenCustomize();
+                    }}
+                  >
+                    <Settings size={14} />
+                    <span>Customize Form</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <button className="fu-btn-save" onClick={handleSubmit} disabled={loading}>
               {loading ? (isEditing ? "Updating..." : "Saving...") : "Save"}
             </button>
@@ -1240,204 +1960,22 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
           {error && <div className="fu-error"><strong>Error:</strong> {error}</div>}
 
           {activeTab === 'User Details' ? (
-            <div className="fu-card">
-              <div className="fu-enabled-row">
-                <input type="checkbox" id="fu-enabled" name="enabled" checked={formData.enabled} onChange={handleChange} />
-                <label htmlFor="fu-enabled">Enabled</label>
-              </div>
-
-              <div className="fu-section-title">Basic Information</div>
-
-              {/* Row 1: Email, Mobile, Language */}
-              <div className="fu-form-row">
-                <div className="fu-field">
-                  <label className="fu-label req">Email Address</label>
-                  <input className={`fu-input ${fieldErrors.email ? "err" : ""}`} type="email" name="email" value={formData.email} onChange={handleChange} placeholder="user@company.com" />
-                  {fieldErrors.email && <div className="fu-err-msg">{fieldErrors.email}</div>}
-                </div>
-                <div className="fu-field">
-                  <label className="fu-label req">Mobile Number</label>
-                  <input className={`fu-input ${fieldErrors.mobile ? "err" : ""}`} type="text" name="mobile" value={formData.mobile} onChange={handleChange} placeholder="+91 XXXXX XXXXX" />
-                  {fieldErrors.mobile && <div className="fu-err-msg">{fieldErrors.mobile}</div>}
-                </div>
-                <div className="fu-field">
-                  <label className="fu-label">Language</label>
-                  <LanguageSelector value={formData.language} onChange={val => setFormData(p => ({ ...p, language: val }))} />
-                </div>
-              </div>
-
-              {/* Row 2: First Name, Middle Name, Last Name */}
-              <div className="fu-form-row">
-                <div className="fu-field">
-                  <label className="fu-label req">First Name</label>
-                  <input className={`fu-input ${fieldErrors.firstName ? "err" : ""}`} type="text" name="firstName" value={formData.firstName} onChange={handleChange} placeholder="John" />
-                  {fieldErrors.firstName && <div className="fu-err-msg">{fieldErrors.firstName}</div>}
-                </div>
-                <div className="fu-field">
-                  <label className="fu-label">Middle Name</label>
-                  <input className="fu-input" type="text" name="middleName" value={formData.middleName} onChange={handleChange} placeholder="Optional" />
-                </div>
-                <div className="fu-field">
-                  <label className="fu-label">Last Name</label>
-                  <input
-                    className={`fu-input ${fieldErrors.lastName ? "err" : ""}`}
-                    type="text"
-                    name="lastName"
-                    value={formData.lastName || ""}
-                    onChange={handleChange}
-                    placeholder="Doe"
-                  />
-                  {fieldErrors.lastName && <div className="fu-err-msg">{fieldErrors.lastName}</div>}
-                </div>
-              </div>
-
-              {/* Row 3: Time Zone, Role, Employee Type */}
-              <div className="fu-form-row">
-                <div className="fu-field">
-                  <label className="fu-label">Time Zone</label>
-                  <TimezoneSelector
-                    value={formData.timezone}
-                    onChange={val => setFormData(p => ({ ...p, timezone: val }))}
-                  />
-                </div>
-                <div className="fu-field">
-                  <label className="fu-label">Role</label>
-                  <select className="fu-select" name="role" value={formData.role} onChange={handleChange}>
-                    <option value="user">User</option>
-                    <option value="admin">Admin</option>
-                    <option value="Administrator">Administrator</option>
-                    <option value="manager">Manager</option>
-                  </select>
-                </div>
-                <div className="fu-field">
-                  <label className="fu-label req">Employee Type</label>
-                  <select className={`fu-select ${fieldErrors.employee_type ? "err" : ""}`} name="employee_type" value={formData.employee_type} onChange={handleChange}>
-                    <option value="Full-time">Full-time</option>
-                    <option value="Part-time">Part-time</option>
-                    <option value="Contract">Contract</option>
-                    <option value="Intern">Intern</option>
-                    <option value="Freelancer">Freelancer</option>
-                  </select>
-                  {fieldErrors.employee_type && <div className="fu-err-msg">{fieldErrors.employee_type}</div>}
-                </div>
-              </div>
-
-              {/* Row 4: Country, Location, Designation */}
-              <div className="fu-form-row">
-
-                <div className="fu-field">
-                  <label className="fu-label">Region</label>
-                  <input className="fu-input" type="text" name="region" value={formData.region || ""} onChange={handleChange} placeholder="e.g., North America, APAC" />
-                </div>
-
-                <div className="fu-field">
-                  <label className="fu-label">Country</label>
-                  <CountrySelector
-                    value={formData.country}
-                    onChange={handleCountryChange}
-                    countries={countryOptions}
-                    loading={countriesLoading}
-                  />
-                </div>
-
-                <div className="fu-field">
-                  <label className="fu-label">Location</label>
-                  <input className="fu-input" type="text" name="location" value={formData.location || ""} onChange={handleChange} placeholder="e.g., Dubai, Kerala" />
-                </div>
-
-              </div>
-
-              {/* Row 5: Password fields (only on create) */}
-              {!isEditing && (
-                <div className="fu-form-row">
-                  <div className="fu-field">
-                    <label className="fu-label req">Password</label>
-                    <div style={{ position: "relative", width: "100%" }}>
-                      <input
-                        className={`fu-input ${fieldErrors.password ? "err" : ""}`}
-                        type={showPassword ? "text" : "password"}
-                        name="password"
-                        value={formData.password}
-                        onChange={handleChange}
-                        placeholder="Minimum 6 characters"
-                        style={{ paddingRight: "44px" }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        style={{
-                          position: "absolute",
-                          right: "12px",
-                          top: "50%",
-                          transform: "translateY(-50%)",
-                          background: "none",
-                          border: "none",
-                          cursor: "pointer",
-                          color: "#94a3b8",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          padding: "4px"
-                        }}
-                      >
-                        {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-                      </button>
-                    </div>
-                    {fieldErrors.password && <div className="fu-err-msg">{fieldErrors.password}</div>}
-                  </div>
-                  <div className="fu-field">
-                    <label className="fu-label req">Confirm Password</label>
-                    <div style={{ position: "relative", width: "100%" }}>
-                      <input
-                        className={`fu-input ${fieldErrors.confirmPassword ? "err" : ""}`}
-                        type={showConfirmPassword ? "text" : "password"}
-                        name="confirmPassword"
-                        value={formData.confirmPassword}
-                        onChange={handleChange}
-                        placeholder="Re-enter password"
-                        style={{ paddingRight: "44px" }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        style={{
-                          position: "absolute",
-                          right: "12px",
-                          top: "50%",
-                          transform: "translateY(-50%)",
-                          background: "none",
-                          border: "none",
-                          cursor: "pointer",
-                          color: "#94a3b8",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          padding: "4px"
-                        }}
-                      >
-                        {showConfirmPassword ? <EyeOffIcon /> : <EyeIcon />}
-                      </button>
-                    </div>
-                    {fieldErrors.confirmPassword && <div className="fu-err-msg">{fieldErrors.confirmPassword}</div>}
-                  </div>
-                  <div className="fu-field">
-                    <label className="fu-label">Designation</label>
-                    <input className="fu-input" type="text" name="designation" value={formData.designation || ""} onChange={handleChange} placeholder="e.g., Sales Manager, Software Engineer" />
-                  </div>
-
-                </div>
-              )}
-
-              {/* Send Welcome Email */}
-              <div className="fu-check-field">
-                <input type="checkbox" id="fu-swe" name="sendWelcomeEmail" checked={formData.sendWelcomeEmail} onChange={handleChange} />
-                <label htmlFor="fu-swe">Send Welcome Email</label>
-              </div>
+            <div id="user-form">
+              {visibleSections.map(sec => (sec.custom ? renderCustomSection(sec) : sec.render()))}
             </div>
           ) : (
             <div className="fu-card fu-placeholder">{activeTab} — Coming Soon</div>
           )}
         </div>
+
+        {/* Customize Form Modal */}
+        <CustomizeFormModal
+          isOpen={showCustomizeModal}
+          onClose={() => setShowCustomizeModal(false)}
+          doctype="User"
+          defaultSections={discoveredSections}
+          discoveredSections={discoveredSections}
+        />
       </div>
     </>
   );

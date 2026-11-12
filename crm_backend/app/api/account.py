@@ -1,6 +1,7 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm.attributes import flag_modified
 from app.database import get_db
 from app.models import Account
 from app.schemas import AccountCreate, AccountUpdate, AccountResponse, AccountTreeResponse
@@ -146,8 +147,12 @@ def update_account(account_id: str, payload: AccountUpdate, db: Session = Depend
         if has_children:
             raise HTTPException(400, "Cannot convert to ledger — child accounts exist")
 
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    update_dict = payload.model_dump(exclude_unset=True)
+    for field, value in update_dict.items():
         setattr(account, field, value)
+
+    if "custom_fields" in update_dict:
+        flag_modified(account, "custom_fields")
 
     if payload.root_type or payload.report_type:
         _propagate_root_type(account, db)

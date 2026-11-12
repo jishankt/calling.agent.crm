@@ -3,7 +3,7 @@ from pydantic import field_validator
 from pydantic import model_validator
 from pydantic import Field
 from pydantic import BaseModel, EmailStr
-from typing import Optional, List, Any, Union
+from typing import Optional, List, Any, Union, Dict
 import datetime as dt
 from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict 
@@ -447,6 +447,7 @@ class CompanyBase(BaseModel):
     industry: Optional[str] = None
     business_model: Optional[str] = None
     company_website: Optional[str] = None
+    custom_fields: Optional[Dict[str, Any]] = None
 
 
 class CompanyCreate(CompanyBase):
@@ -471,6 +472,7 @@ class CompanyUpdate(BaseModel):
     industry: Optional[str] = None
     business_model: Optional[str] = None
     company_website: Optional[str] = None
+    custom_fields: Optional[Dict[str, Any]] = None
 
 
 class CompanyResponse(CompanyBase):
@@ -571,6 +573,7 @@ class TerritoryCreate(BaseModel):
     territory_manager: Optional[str] = None
     country: str
     targets: Optional[list[TerritoryTargetCreate]] = []
+    custom_fields: Optional[Dict[str, Any]] = {}
 
 class TerritoryUpdate(BaseModel):
     territory_name: Optional[str] = None
@@ -579,6 +582,7 @@ class TerritoryUpdate(BaseModel):
     territory_manager: Optional[str] = None
     country: Optional[str] = None
     targets: Optional[list[TerritoryTargetCreate]] = None
+    custom_fields: Optional[Dict[str, Any]] = None
 
 class TerritoryResponse(BaseModel):
     id: int
@@ -588,6 +592,7 @@ class TerritoryResponse(BaseModel):
     territory_manager: Optional[str] = None
     country: Optional[str] = None
     targets: Optional[list[TerritoryTargetResponse]] = []
+    custom_fields: Optional[Dict[str, Any]] = {}
     created_at: datetime
     updated_at: Optional[datetime] = None
     
@@ -633,12 +638,14 @@ class CampaignBase(BaseModel):
     campaign_name: str
     description: Optional[str] = None
     status: Optional[str] = "Active"
+    custom_fields: Optional[Dict[str, Any]] = Field(default_factory=dict)
 
 class CampaignCreate(CampaignBase):
-    pass
+    custom_fields: Optional[Dict[str, Any]] = Field(default_factory=dict)
 
 class CampaignResponse(CampaignBase):
     id: int
+    custom_fields: Optional[Dict[str, Any]] = Field(default_factory=dict)
     created_at: datetime
 
     class Config:
@@ -807,6 +814,10 @@ class GoogleLoginRequest(BaseModel):
     code: str
     redirect_uri: Optional[str] = "postmessage"
 
+ALLOWED_FIELD_TYPES = {
+    "Data", "Select", "Date", "Check", "Checkbox", "Int", "Float", "Text", "Text Editor", "Link", "Currency", "Datetime"
+}
+
 class CustomFieldCreate(BaseModel):
     doctype: str
     section: str
@@ -817,12 +828,50 @@ class CustomFieldCreate(BaseModel):
     idx: Optional[int] = 0
     company_id: Optional[int] = None
 
-class PropertySetterCreate(BaseModel):
-    doctype: str
-    fieldname: str
-    property_name: str
-    property_value: str
-    company_id: Optional[int] = None
+    @field_validator("doctype")
+    @classmethod
+    def validate_doctype(cls, v: str) -> str:
+        v_clean = v.strip()
+        if not v_clean:
+            raise ValueError("DocType cannot be empty")
+        if len(v_clean) > 140:
+            raise ValueError("DocType must be at most 140 characters")
+        return v_clean
+
+    @field_validator("fieldname")
+    @classmethod
+    def validate_fieldname(cls, v: str) -> str:
+        v_clean = v.strip()
+        if not v_clean:
+            raise ValueError("Fieldname cannot be empty")
+        if len(v_clean) > 140:
+            raise ValueError("Fieldname must be at most 140 characters")
+        if not re.match(r'^[a-zA-Z0-9_]+$', v_clean):
+            raise ValueError("Fieldname must only contain letters, numbers, and underscores")
+        return v_clean
+
+    @field_validator("fieldtype")
+    @classmethod
+    def validate_fieldtype(cls, v: str) -> str:
+        v_clean = v.strip()
+        matched = next((ft for ft in ALLOWED_FIELD_TYPES if ft.lower() == v_clean.lower()), None)
+        if not matched:
+            raise ValueError(f"Invalid fieldtype '{v}'. Allowed types: {', '.join(sorted(ALLOWED_FIELD_TYPES))}")
+        return matched
+
+    @field_validator("idx")
+    @classmethod
+    def validate_idx(cls, v: Optional[int]) -> int:
+        if v is None or v < 0:
+            return 0
+        return v
+
+    @model_validator(mode='after')
+    def validate_select_options(self) -> 'CustomFieldCreate':
+        if self.fieldtype == 'Select' and not self.doctype.endswith('_form_layout'):
+            if not self.options or not self.options.strip():
+                raise ValueError("Options must be provided for 'Select' fieldtype.")
+        return self
 
 class FormLayoutCreate(BaseModel):
     doctype: str
@@ -859,6 +908,30 @@ class ClientScriptResponse(ClientScriptBase):
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
     model_config = ConfigDict(from_attributes=True)
+
+class CustomFieldUpdate(BaseModel):
+    doctype: Optional[str] = None
+    section: Optional[str] = None
+    label: Optional[str] = None
+    fieldname: Optional[str] = None
+    fieldtype: Optional[str] = None
+    options: Optional[str] = None
+    required: Optional[bool] = None
+    read_only: Optional[bool] = None
+    hidden: Optional[bool] = None
+    idx: Optional[int] = None
+    custom_column: Optional[str] = None
+
+    @field_validator("fieldtype")
+    @classmethod
+    def validate_fieldtype(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        v_clean = v.strip()
+        matched = next((ft for ft in ALLOWED_FIELD_TYPES if ft.lower() == v_clean.lower()), None)
+        if not matched:
+            raise ValueError(f"Invalid fieldtype '{v}'. Allowed types: {', '.join(sorted(ALLOWED_FIELD_TYPES))}")
+        return matched
 
 class OpportunityTypeBase(BaseModel):
     name: str
@@ -1120,6 +1193,7 @@ class CustomerUpdate(BaseModel):
     is_blacklisted: Optional[bool] = None
     is_internal_customer: Optional[bool] = None
     disabled: Optional[bool] = None
+    custom_fields: Optional[dict] = None
 
     addresses: Optional[List[CustomerAddressCreate]] = None
     contacts: Optional[List[CustomerContactCreate]] = None
@@ -1235,6 +1309,7 @@ class PriceListBase(BaseModel):
     selling: Optional[bool] = False
     price_not_uom_dependent: Optional[bool] = False
     applicable_for_countries: Optional[List[str]] = []
+    custom_fields: Optional[Dict[str, Any]] = Field(default_factory=dict)
 
 class PriceListCreate(PriceListBase):
     items: Optional[List[PriceListItemCreate]] = []
@@ -1308,6 +1383,7 @@ class ModeOfPaymentCreate(BaseModel):
     description: Optional[str] = None
     is_active: Optional[bool] = True
     account_mappings: Optional[List[AccountMapping]] = []
+    custom_fields: Optional[Dict[str, Any]] = Field(default_factory=dict)
 
 
 class ModeOfPaymentUpdate(BaseModel):
@@ -1316,6 +1392,7 @@ class ModeOfPaymentUpdate(BaseModel):
     description: Optional[str] = None
     is_active: Optional[bool] = None
     account_mappings: Optional[List[AccountMapping]] = None
+    custom_fields: Optional[Dict[str, Any]] = None
 
 
 class ModeOfPaymentResponse(BaseModel):
@@ -1325,6 +1402,7 @@ class ModeOfPaymentResponse(BaseModel):
     description: Optional[str] = None
     is_active: bool
     account_mappings: Optional[List[AccountMapping]] = []
+    custom_fields: Optional[Dict[str, Any]] = Field(default_factory=dict)
     created_at: datetime
     updated_at: datetime
     
@@ -1474,6 +1552,7 @@ class AddressBase(BaseModel):
     is_shipping_address:  Optional[bool] = False
     is_company_address:   Optional[bool] = False
     disabled:             Optional[bool] = False
+    custom_fields:        Optional[Dict[str, Any]] = Field(default_factory=dict)
  
  
 # ══════════════════════════════════════════════
@@ -1507,6 +1586,7 @@ class AddressUpdate(BaseModel):
     is_shipping_address:  Optional[bool] = None
     is_company_address:   Optional[bool] = None
     disabled:             Optional[bool] = None
+    custom_fields:        Optional[Dict[str, Any]] = None
     links:          Optional[List[AddressLinkCreate]] = None
  
  
@@ -1573,6 +1653,7 @@ class AccountBase(BaseModel):
     freeze_account:   Optional[str]  = "No"
     balance_must_be:  Optional[str]  = None
     include_in_gross: Optional[bool] = False
+    custom_fields:    Optional[Dict[str, Any]] = Field(default_factory=dict)
 
     @field_validator("account_type")
     @classmethod
@@ -1624,6 +1705,7 @@ class AccountUpdate(BaseModel):
     freeze_account:   Optional[str]  = None
     balance_must_be:  Optional[str]  = None
     include_in_gross: Optional[bool] = None
+    custom_fields:    Optional[Dict[str, Any]] = None
 
 
 class AccountResponse(AccountBase):
@@ -1679,6 +1761,7 @@ class WarehouseCreate(BaseModel):
     city:             Optional[str] = None
     state:            Optional[str] = None
     pin:              Optional[str] = None
+    custom_fields:    Optional[Dict[str, Any]] = None
 
 class WarehouseUpdate(BaseModel):
     warehouse_name:   Optional[str] = None
@@ -1699,6 +1782,7 @@ class WarehouseUpdate(BaseModel):
     city:             Optional[str] = None
     state:            Optional[str] = None
     pin:              Optional[str] = None
+    custom_fields:    Optional[Dict[str, Any]] = None
 
 class WarehouseResponse(BaseModel):
     id:               str
@@ -1720,6 +1804,7 @@ class WarehouseResponse(BaseModel):
     city:             Optional[str] = None
     state:            Optional[str] = None
     pin:              Optional[str] = None
+    custom_fields:    Optional[Dict[str, Any]] = Field(default_factory=dict)
     lft:              Optional[int] = None
     rgt:              Optional[int] = None
     created_at:       Optional[datetime] = None  # Change to datetime
@@ -1868,6 +1953,7 @@ class ItemGroupBase(BaseModel):
     is_group:        Optional[bool] = False
     is_active:       Optional[bool] = True
     parent_group_id: Optional[str]  = None
+    custom_fields:   Optional[Dict[str, Any]] = None
 
 class ItemGroupDefaultBase(BaseModel):
     company_id:    Optional[str] = None
@@ -1902,6 +1988,7 @@ class ItemGroupUpdate(BaseModel):
     is_group:        Optional[bool] = None
     is_active:       Optional[bool] = None
     parent_group_id: Optional[str]  = None
+    custom_fields:   Optional[Dict[str, Any]] = None
     defaults:        Optional[List[ItemGroupDefaultBase]] = None
     taxes:           Optional[List[ItemGroupTaxBase]]     = None
 
@@ -2624,7 +2711,7 @@ class TodoCreate(BaseModel):
 
 
 from pydantic import BaseModel
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from datetime import date
 
 # Child Schemas
@@ -2946,6 +3033,7 @@ class UOMMasterBase(BaseModel):
  
     # Hierarchy
     packaging_level: Optional[int] = 0
+    custom_fields:   Optional[Dict[str, Any]] = None
  
  
 class UOMConversionCreateNested(BaseModel):
@@ -2983,10 +3071,12 @@ class UOMMasterUpdate(BaseModel):
     decimal_precision:Optional[int]  = None
     packaging_level:  Optional[int]  = None
     barcodes:         Optional[List[UOMBarcodeCreate]] = None
+    custom_fields:    Optional[Dict[str, Any]] = None
  
  
 class UOMMasterResponse(UOMMasterBase):
     id:          str
+    custom_fields: Dict[str, Any] = Field(default_factory=dict)
     created_at:  datetime
     updated_at:  Optional[datetime] = None
     created_by:  Optional[str]      = None
@@ -3236,6 +3326,7 @@ class SupplierGroupBaseSchema(BaseModel):
     parent_supplier_group: Optional[str] = None
     is_group: Optional[bool] = False
     default_payment_terms: Optional[str] = Field(None, max_length=150)
+    custom_fields: Optional[Dict[str, Any]] = None
 
 class SupplierGroupCreateSchema(SupplierGroupBaseSchema):
     pass
@@ -3245,6 +3336,7 @@ class SupplierGroupUpdateSchema(BaseModel):
     parent_supplier_group: Optional[str] = None
     is_group: Optional[bool] = None
     default_payment_terms: Optional[str] = None
+    custom_fields: Optional[Dict[str, Any]] = None
 
 class SupplierGroupResponseSchema(SupplierGroupBaseSchema):
     id: int
@@ -3269,6 +3361,7 @@ class CostCenterBase(BaseModel):
     company_id: str 
     is_group: bool = False
     disabled: bool = False
+    custom_fields: Optional[Dict[str, Any]] = None
 # Schema for creating a new Cost Center
 class CostCenterCreate(CostCenterBase):
     pass
@@ -3282,6 +3375,7 @@ class CostCenterUpdate(BaseModel):
     company_id: Optional[str] = None
     is_group: Optional[bool] = None
     disabled: Optional[bool] = None
+    custom_fields: Optional[Dict[str, Any]] = None
 
 # Schema for returning a Cost Center (includes children for tree structure)
 class CostCenterResponse(CostCenterBase):
@@ -3373,8 +3467,7 @@ class SalesOrderCreate(BaseModel):
     letter_head: Optional[str] = None
     group_same_items: Optional[bool] = False
     doc_status: Optional[str] = "Draft"
-
-
+    custom_fields: Optional[dict] = {}
 
     
     # Nested Arrays
@@ -3445,6 +3538,7 @@ class ProjectCreate(BaseModel):
     toTime: Optional[time] = None
     subject: Optional[str] = None
     message: Optional[str] = None
+    custom_fields: Optional[Dict[str, Any]] = Field(default_factory=dict)
 
     class Config:
         populate_by_name = True
@@ -3799,7 +3893,7 @@ class ItemTableDetailsResponse(ItemTableDetailsBase):
     id: int
     sales_order_id: Optional[int] = None
 from pydantic import BaseModel
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from datetime import date
 
 # --- Child Schemas ---
@@ -3862,6 +3956,7 @@ class SalesPersonBase(BaseModel):
     enabled: bool = True
     user_id: Optional[str] = None
     company_id: Optional[str] = None
+    custom_fields: Optional[Dict[str, Any]] = {}
 
 class SalesPersonCreate(SalesPersonBase):
     sales_person_name: str = Field(..., min_length=1)
@@ -3880,7 +3975,7 @@ class SalesPerson(SalesPersonBase):
         from_attributes = True
 
         from pydantic import BaseModel
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from datetime import date
 
 # --- Child Schema ---
@@ -4048,6 +4143,7 @@ class SalesInvoiceCreate(BaseModel):
     sales_team: List[SalesInvoiceTeamSchema] = []
     advances: List[SalesInvoiceAdvanceSchema] = []
     addresses: Optional[List[dict]] = None
+    custom_fields: Optional[dict] = {}
     
 
 class SalesInvoice(SalesInvoiceCreate):
@@ -4293,11 +4389,36 @@ class SalesReturn(SalesReturnCreate):
     class Config:
         from_attributes = True
 
+ALLOWED_PROPERTY_SETTERS = {
+    "label", "hidden", "required", "read_only", "default_value", "placeholder", "options", "custom_column"
+}
+
 class PropertySetterBase(BaseModel):
     doctype: str
     fieldname: str
     property: str
     value: Optional[str] = None
+    company_id: Optional[int] = None
+
+    @model_validator(mode='before')
+    @classmethod
+    def handle_aliases(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            # Accept property_name as property if not provided
+            if 'property' not in data and 'property_name' in data:
+                data['property'] = data['property_name']
+            # Accept property_value as value if not provided
+            if 'value' not in data and 'property_value' in data:
+                data['value'] = data['property_value']
+        return data
+
+    @field_validator("property")
+    @classmethod
+    def validate_property(cls, v: str) -> str:
+        v_clean = v.strip().lower()
+        if v_clean not in ALLOWED_PROPERTY_SETTERS:
+            raise ValueError(f"Invalid property '{v}'. Allowed properties: {', '.join(sorted(ALLOWED_PROPERTY_SETTERS))}")
+        return v_clean
 
 class PropertySetterCreate(PropertySetterBase):
     pass
@@ -4469,6 +4590,7 @@ class PaymentEntryBase(BaseModel):
     docstatus: Optional[str] = 'Draft'
     sales_invoice_id: Optional[str] = None
     purchase_invoice_id: Optional[str] = None
+    custom_fields: Optional[Dict[str, Any]] = None
 
 
 
@@ -4782,6 +4904,7 @@ class EmployeeBase(BaseModel):
     new_workplace: Optional[str] = None
     reason_for_leaving: Optional[str] = None
     feedback: Optional[str] = None
+    custom_fields: Optional[Dict[str, Any]] = Field(default_factory=dict)
 
 
 
@@ -5036,6 +5159,7 @@ class JournalEntryBase(BaseModel):
     payment_type: Optional[str] = None
     paid_from: Optional[str] = None
     paid_to: Optional[str] = None
+    custom_fields: Optional[Dict[str, Any]] = Field(default_factory=dict)
 
 class JournalEntryCreate(JournalEntryBase):
     accounts: List[JournalEntryAccountCreate] = []
@@ -5959,6 +6083,7 @@ class StockEntryBase(BaseModel):
     cost_center: Optional[Union[str, int]] = None
     add_to_transit: Optional[bool] = False
     amended_from: Optional[str] = None
+    custom_fields: Optional[Dict[str, Any]] = None
 
 class StockEntryCreate(StockEntryBase):
     items: List[StockEntryItemCreate]
@@ -5971,6 +6096,7 @@ class StockEntryResponse(StockEntryBase):
     created_by: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
+    custom_fields: Dict[str, Any] = Field(default_factory=dict)
     items: List[StockEntryItemResponse] = []
 
     class Config:
@@ -6077,6 +6203,7 @@ class MaterialRequestBase(BaseModel):
     company: Optional[str] = None
     terms: Optional[str] = None
     terms_and_conditions_content: Optional[str] = None
+    custom_fields: Optional[Dict[str, Any]] = {}
 
 class MaterialRequestCreate(MaterialRequestBase):
     items: List[MaterialRequestItemCreate]
@@ -6091,6 +6218,7 @@ class MaterialRequestUpdate(BaseModel):
     terms: Optional[str] = None
     terms_and_conditions_content: Optional[str] = None
     items: Optional[List[MaterialRequestItemCreate]] = None
+    custom_fields: Optional[Dict[str, Any]] = None
 
 class MaterialRequestResponse(MaterialRequestBase):
     id: str
@@ -6135,6 +6263,7 @@ class StockReconciliationBase(BaseModel):
     project: Optional[str] = None
     status: Optional[str] = "Draft"
     amended_from: Optional[str] = None
+    custom_fields: Optional[Dict[str, Any]] = None
 
 class StockReconciliationCreate(StockReconciliationBase):
     items: List[StockReconciliationItemCreate]
@@ -6144,6 +6273,7 @@ class StockReconciliationUpdate(StockReconciliationBase):
 
 class StockReconciliationResponse(StockReconciliationBase):
     id: str
+    custom_fields: Dict[str, Any] = Field(default_factory=dict)
     created_by: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None

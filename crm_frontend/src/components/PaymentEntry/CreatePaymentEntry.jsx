@@ -1,10 +1,16 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { Settings } from "lucide-react";
 import SearchableSelect from "../common/SearchableSelect";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
 import TaxTableComponent from "../taxTable/TaxTableComponent";
 import { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import CustomFormField from "../common/CustomFormField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const CreatePaymentEntry = () => {
     const navigate = useNavigate();
@@ -47,7 +53,8 @@ const CreatePaymentEntry = () => {
             apply_tax_withholding: false,
 
             project: "",
-            cost_center: ""
+            cost_center: "",
+            custom_fields: {}
         };
 
         if (location.state && location.state.sourceData) {
@@ -121,6 +128,51 @@ const CreatePaymentEntry = () => {
     const [parties, setParties] = useState([]);
     const [bankAccounts, setBankAccounts] = useState([]);
     const [contacts, setContacts] = useState([]);
+
+    // --- Customization Engine ---
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState([]);
+    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+
+    const paymentEntryCustom = useDocTypeCustomization("Payment Entry", {
+        form: formData,
+        setForm: setFormData,
+        custom_fields: formData.custom_fields,
+    });
+
+    const handleOpenCustomize = () => {
+        const formEl = document.getElementById("payment-entry-form");
+        if (formEl) {
+            const discovered = discoverFormLayoutFromDOM(formEl);
+            setDiscoveredSections(discovered);
+        }
+        setShowCustomizeModal(true);
+    };
+
+    const handleCustomFieldChange = (fieldname, value) => {
+        setFormData(prev => ({
+            ...prev,
+            custom_fields: {
+                ...(prev.custom_fields || {}),
+                [fieldname]: value
+            }
+        }));
+        setIsDirty(true);
+    };
+
+    const renderCustomFieldsForSection = (sectionKey) => {
+        const fields = paymentEntryCustom?.getSectionCustomFields(sectionKey) || [];
+        return fields.map((cf, idx) => (
+            <div key={cf.fieldname} className="so-fg" style={{ order: paymentEntryCustom.getFieldOrder(cf.fieldname, 100 + idx) }}>
+                <DynamicCustomField
+                    field={cf}
+                    value={formData.custom_fields?.[cf.fieldname]}
+                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                    disabled={isReadOnly || cf.read_only}
+                />
+            </div>
+        ));
+    };
 
     // --- Fetch Options on Mount / Return ---
     useEffect(() => {
@@ -689,11 +741,21 @@ const CreatePaymentEntry = () => {
             account_balance_from: formData.account_balance ? Number(formData.account_balance) : 0,
             sales_invoice_id: formData.sales_invoice_id || null,
             purchase_invoice_id: formData.purchase_invoice_id || null,
+            custom_fields: formData.custom_fields || {},
             taxes: validTaxes
         };
     };
 
     const handleSave = async () => {
+        // Validate custom fields
+        if (paymentEntryCustom && typeof paymentEntryCustom.validateForm === 'function') {
+            const validation = paymentEntryCustom.validateForm(formData);
+            if (!validation.valid) {
+                alert(validation.error);
+                return;
+            }
+        }
+
         if (!formData.series || !formData.posting_date || !formData.payment_type) {
             alert("Please fill in all required fields (Series, Posting Date, Payment Type).");
             return;
@@ -964,7 +1026,41 @@ const CreatePaymentEntry = () => {
                             </button>
                         )}
 
-                        <button type="button" className="so-btn-icon">✕</button>
+                        <div style={{ position: 'relative' }}>
+                            <button
+                                type="button"
+                                className="so-btn-icon"
+                                onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                                title="More Actions"
+                            >
+                                ⋮
+                            </button>
+                            {isMoreMenuOpen && (
+                                <div style={{
+                                    position: 'absolute',
+                                    right: 0,
+                                    top: '42px',
+                                    background: '#fff',
+                                    border: '1px solid #e2e8f0',
+                                    borderRadius: '8px',
+                                    boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+                                    zIndex: 100,
+                                    minWidth: '160px',
+                                    padding: '4px'
+                                }}>
+                                    <div
+                                        onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
+                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#1e293b' }}
+                                        onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                    >
+                                        <Settings size={14} /> Customize Form
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <button type="button" className="so-btn-icon" onClick={() => navigate('/payment-entries')}>✕</button>
                     </div>
                 </div>
 
@@ -973,279 +1069,388 @@ const CreatePaymentEntry = () => {
 
                     {/* MAIN CONTENT */}
                     <main className="so-main">
-                        <form>
+                        <form id="payment-entry-form" style={{ display: 'flex', flexDirection: 'column' }}>
 
                             {/* 1. Type of Payment */}
-                            <div className="so-card">
-                                <div className="so-card-header">
-                                    <div className="so-section-badge">1</div>
-                                    <span className="so-card-title">Type of Payment</span>
-                                </div>
-                                <div className="so-two-col">
-                                    <div className="so-fg">
-                                        <label className="so-label">Series <span className="so-star">*</span></label>
-                                        {namingSeriesList.length > 0 ? (
-                                            <select className="so-select" name="series" value={formData.series} onChange={handleChange} required disabled={isReadOnly}>
-                                                <option value="">Select Series...</option>
-                                                {namingSeriesList.map((s, idx) => (
-                                                    <option key={idx} value={s}>{s}</option>
-                                                ))}
-                                                <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Naming Series</option>
-                                            </select>
-                                        ) : (
-                                            <input type="text" className="so-input" name="series" value={formData.series} onChange={handleChange} required disabled={isReadOnly} />
-                                        )}
-                                    </div>
-                                    <div className="so-fg">
-                                        <label className="so-label">Posting Date <span className="so-star">*</span></label>
-                                        <input type="date" className="so-input" name="posting_date" value={formData.posting_date} onChange={handleChange} required disabled={isReadOnly} />
-                                    </div>
-                                    <div className="so-fg">
-                                        <label className="so-label">Payment Type <span className="so-star">*</span></label>
-                                        <select className="so-select" name="payment_type" value={formData.payment_type} onChange={handleChange} required disabled={isReadOnly}>
-                                            <option value="Receive">Receive</option>
-                                            <option value="Pay">Pay</option>
-                                            <option value="Internal Transfer">Internal Transfer</option>
-                                        </select>
-                                    </div>
-                                    <div className="so-fg">
-                                        <label className="so-label">Mode of Payment</label>
-                                        <select className="so-select" name="mode_of_payment" value={formData.mode_of_payment} onChange={handleChange} disabled={isReadOnly}>
-                                            <option value="">Select Mode...</option>
-                                            {formData.mode_of_payment && formData.mode_of_payment !== "CREATE_NEW" && !paymentModes.some(m => (m.mode_name || m.name || m.mode_of_payment || m.id) === formData.mode_of_payment) && (
-                                                <option value={formData.mode_of_payment}>{formData.mode_of_payment}</option>
-                                            )}
-                                            {paymentModes.map((item, index) => (
-                                                <option key={item.id || index} value={item.mode_name || item.name || item.mode_of_payment || item.id}>
-                                                    {item.mode_name || item.name || item.mode_of_payment || item.id}
-                                                </option>
-                                            ))}
-                                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Mode of Payment</option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* 2. Payment From / To (Hidden for Internal Transfer) */}
-                            {formData.payment_type !== "Internal Transfer" && (
-                                <div className="so-card">
+                            {!paymentEntryCustom?.isSectionHidden('type_of_payment') && (
+                                <div className="so-card" data-section="type_of_payment" style={{ order: paymentEntryCustom?.getSectionOrder('type_of_payment', 1) }}>
                                     <div className="so-card-header">
-                                        <div className="so-section-badge">2</div>
-                                        <span className="so-card-title">Payment {formData.payment_type === "Receive" ? "From" : "To"}</span>
+                                        <div className="so-section-badge">1</div>
+                                        <span className="so-card-title">
+                                            {paymentEntryCustom?.getSectionProperty('type_of_payment', { label: 'Type of Payment' })?.label || 'Type of Payment'}
+                                        </span>
                                     </div>
                                     <div className="so-two-col">
-                                        <div className="so-fg">
-                                            <div style={{ marginBottom: '16px' }}>
-                                                <label className="so-label">Party Type</label>
-                                                <select className="so-select" name="party_type" value={formData.party_type} onChange={handleChange} disabled={isReadOnly}>
-                                                    <option value="Customer">Customer</option>
-                                                    <option value="Supplier">Supplier</option>
-                                                    <option value="Employee">Employee</option>
+                                        {!paymentEntryCustom?.isFieldHidden('series') && (
+                                            <div className="so-fg" data-fieldname="series" data-fieldtype="Data" data-original-label="Series" data-required="true">
+                                                <label className="so-label">
+                                                    {paymentEntryCustom?.getFieldProperty('series', { label: 'Series' })?.label || 'Series'}
+                                                    {paymentEntryCustom?.isFieldRequired('series', true) && <span className="so-star"> *</span>}
+                                                </label>
+                                                {namingSeriesList.length > 0 ? (
+                                                    <select className="so-select" name="series" value={formData.series} onChange={handleChange} required={paymentEntryCustom?.isFieldRequired('series', true)} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('series')}>
+                                                        <option value="">Select Series...</option>
+                                                        {namingSeriesList.map((s, idx) => (
+                                                             <option key={idx} value={s}>{s}</option>
+                                                        ))}
+                                                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Naming Series</option>
+                                                    </select>
+                                                ) : (
+                                                    <input type="text" className="so-input" name="series" value={formData.series} onChange={handleChange} required={paymentEntryCustom?.isFieldRequired('series', true)} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('series')} />
+                                                )}
+                                            </div>
+                                        )}
+                                        {!paymentEntryCustom?.isFieldHidden('posting_date') && (
+                                            <div className="so-fg" data-fieldname="posting_date" data-fieldtype="Date" data-original-label="Posting Date" data-required="true">
+                                                <label className="so-label">
+                                                    {paymentEntryCustom?.getFieldProperty('posting_date', { label: 'Posting Date' })?.label || 'Posting Date'}
+                                                    {paymentEntryCustom?.isFieldRequired('posting_date', true) && <span className="so-star"> *</span>}
+                                                </label>
+                                                <input type="date" className="so-input" name="posting_date" value={formData.posting_date} onChange={handleChange} required={paymentEntryCustom?.isFieldRequired('posting_date', true)} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('posting_date')} />
+                                            </div>
+                                        )}
+                                        {!paymentEntryCustom?.isFieldHidden('payment_type') && (
+                                            <div className="so-fg" data-fieldname="payment_type" data-fieldtype="Select" data-original-label="Payment Type" data-required="true">
+                                                <label className="so-label">
+                                                    {paymentEntryCustom?.getFieldProperty('payment_type', { label: 'Payment Type' })?.label || 'Payment Type'}
+                                                    {paymentEntryCustom?.isFieldRequired('payment_type', true) && <span className="so-star"> *</span>}
+                                                </label>
+                                                <select className="so-select" name="payment_type" value={formData.payment_type} onChange={handleChange} required={paymentEntryCustom?.isFieldRequired('payment_type', true)} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('payment_type')}>
+                                                    <option value="Receive">Receive</option>
+                                                    <option value="Pay">Pay</option>
+                                                    <option value="Internal Transfer">Internal Transfer</option>
                                                 </select>
                                             </div>
-                                        </div>
-                                        <div className="so-fg">
-                                            {formData.party && (
+                                        )}
+                                        {!paymentEntryCustom?.isFieldHidden('mode_of_payment') && (
+                                            <div className="so-fg" data-fieldname="mode_of_payment" data-fieldtype="Link" data-original-label="Mode of Payment">
+                                                <label className="so-label">
+                                                    {paymentEntryCustom?.getFieldProperty('mode_of_payment', { label: 'Mode of Payment' })?.label || 'Mode of Payment'}
+                                                    {paymentEntryCustom?.isFieldRequired('mode_of_payment', false) && <span className="so-star"> *</span>}
+                                                </label>
+                                                <select className="so-select" name="mode_of_payment" value={formData.mode_of_payment} onChange={handleChange} required={paymentEntryCustom?.isFieldRequired('mode_of_payment', false)} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('mode_of_payment')}>
+                                                    <option value="">Select Mode...</option>
+                                                    {formData.mode_of_payment && formData.mode_of_payment !== "CREATE_NEW" && !paymentModes.some(m => (m.mode_name || m.name || m.mode_of_payment || m.id) === formData.mode_of_payment) && (
+                                                        <option value={formData.mode_of_payment}>{formData.mode_of_payment}</option>
+                                                    )}
+                                                    {paymentModes.map((item, index) => (
+                                                        <option key={item.id || index} value={item.mode_name || item.name || item.mode_of_payment || item.id}>
+                                                            {item.mode_name || item.name || item.mode_of_payment || item.id}
+                                                        </option>
+                                                    ))}
+                                                    <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Mode of Payment</option>
+                                                </select>
+                                            </div>
+                                        )}
+                                        {renderCustomFieldsForSection('type_of_payment')}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* 2. Payment From / To (Hidden for Internal Transfer) */}
+                            {formData.payment_type !== "Internal Transfer" && !paymentEntryCustom?.isSectionHidden('payment_from_to') && (
+                                <div className="so-card" data-section="payment_from_to" style={{ order: paymentEntryCustom?.getSectionOrder('payment_from_to', 2) }}>
+                                    <div className="so-card-header">
+                                        <div className="so-section-badge">2</div>
+                                        <span className="so-card-title">
+                                            {(() => {
+                                                const customLabel = paymentEntryCustom?.getSectionProperty('payment_from_to')?.label;
+                                                if (customLabel && customLabel !== 'Payment From / To' && customLabel !== 'Payment From' && customLabel !== 'Payment To') {
+                                                    return customLabel;
+                                                }
+                                                return `Payment ${formData.payment_type === "Receive" ? "From" : "To"}`;
+                                            })()}
+                                        </span>
+                                    </div>
+                                    <div className="so-two-col">
+                                        {!paymentEntryCustom?.isFieldHidden('party_type') && (
+                                            <div className="so-fg" data-fieldname="party_type" data-fieldtype="Select" data-original-label="Party Type">
                                                 <div style={{ marginBottom: '16px' }}>
-                                                    <label className="so-label">Company Bank Account</label>
-                                                    <select className="so-select" name="company_bank_account" value={formData.company_bank_account || ""} onChange={handleChange} disabled={isReadOnly}>
-                                                        <option value="">Select Company Bank Account...</option>
-                                                        {formData.company_bank_account && formData.company_bank_account !== "CREATE_NEW" && !bankAccounts.some(acc => (acc.account_name || acc.name || acc.id) === formData.company_bank_account) && (
-                                                            <option value={formData.company_bank_account}>{formData.company_bank_account}</option>
-                                                        )}
-                                                        {bankAccounts.map(acc => (
-                                                            <option key={acc.id} value={acc.account_name || acc.name || acc.id}>
-                                                                {acc.account_name || acc.name || acc.id}
-                                                            </option>
-                                                        ))}
-                                                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Bank Account</option>
+                                                    <label className="so-label">
+                                                        {paymentEntryCustom?.getFieldProperty('party_type', { label: 'Party Type' })?.label || 'Party Type'}
+                                                        {paymentEntryCustom?.isFieldRequired('party_type', false) && <span className="so-star"> *</span>}
+                                                    </label>
+                                                    <select className="so-select" name="party_type" value={formData.party_type} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('party_type')}>
+                                                        <option value="Customer">Customer</option>
+                                                        <option value="Supplier">Supplier</option>
+                                                        <option value="Employee">Employee</option>
                                                     </select>
                                                 </div>
-                                            )}
-                                        </div>
-                                        <div className="so-fg">
-                                            <div style={{ marginBottom: '16px' }}>
-                                                <label className="so-label">Party</label>
-                                                <SearchableSelect
-                                                    value={formData.party || ""}
-                                                    onChange={(val) => {
-                                                        if (val === "CREATE_NEW") {
+                                            </div>
+                                        )}
+                                        {!paymentEntryCustom?.isFieldHidden('company_bank_account') && (
+                                            <div className="so-fg" data-fieldname="company_bank_account" data-fieldtype="Link" data-original-label="Company Bank Account">
+                                                {formData.party && (
+                                                    <div style={{ marginBottom: '16px' }}>
+                                                        <label className="so-label">
+                                                            {paymentEntryCustom?.getFieldProperty('company_bank_account', { label: 'Company Bank Account' })?.label || 'Company Bank Account'}
+                                                            {paymentEntryCustom?.isFieldRequired('company_bank_account', false) && <span className="so-star"> *</span>}
+                                                        </label>
+                                                        <select className="so-select" name="company_bank_account" value={formData.company_bank_account || ""} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('company_bank_account')}>
+                                                            <option value="">Select Company Bank Account...</option>
+                                                            {formData.company_bank_account && formData.company_bank_account !== "CREATE_NEW" && !bankAccounts.some(acc => (acc.account_name || acc.name || acc.id) === formData.company_bank_account) && (
+                                                                <option value={formData.company_bank_account}>{formData.company_bank_account}</option>
+                                                            )}
+                                                            {bankAccounts.map(acc => (
+                                                                <option key={acc.id} value={acc.account_name || acc.name || acc.id}>
+                                                                    {acc.account_name || acc.name || acc.id}
+                                                                </option>
+                                                            ))}
+                                                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Bank Account</option>
+                                                        </select>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                        {!paymentEntryCustom?.isFieldHidden('party') && (
+                                            <div className="so-fg" data-fieldname="party" data-fieldtype="Dynamic Link" data-original-label="Party">
+                                                <div style={{ marginBottom: '16px' }}>
+                                                    <label className="so-label">
+                                                        {paymentEntryCustom?.getFieldProperty('party', { label: 'Party' })?.label || 'Party'}
+                                                        {paymentEntryCustom?.isFieldRequired('party', false) && <span className="so-star"> *</span>}
+                                                    </label>
+                                                    <SearchableSelect
+                                                        name="party"
+                                                        value={formData.party || ""}
+                                                        onChange={(val) => {
+                                                            if (val === "CREATE_NEW") {
+                                                                let pType = formData.party_type;
+                                                                if (!pType) return;
+                                                                let pPath = pType.toLowerCase() === "customer" ? "/customers/new" : "/suppliers/new";
+                                                                navigate(pPath, { state: { returnUrl: "/payment-entries/new" } });
+                                                            } else {
+                                                                handleChange({ target: { name: "party", value: val } });
+                                                            }
+                                                        }}
+                                                        options={parties.map(p => ({ value: p.id, label: p.full_name || p.customer_name || p.supplier_name || p.name || p.id }))}
+                                                        placeholder="Select Party..."
+                                                        isReadOnly={isReadOnly || !formData.party_type || paymentEntryCustom?.isFieldReadOnly('party')}
+                                                        onCreateNew={formData.party_type ? () => {
                                                             let pType = formData.party_type;
-                                                            if (!pType) return;
                                                             let pPath = pType.toLowerCase() === "customer" ? "/customers/new" : "/suppliers/new";
                                                             navigate(pPath, { state: { returnUrl: "/payment-entries/new" } });
-                                                        } else {
-                                                            handleChange({ target: { name: "party", value: val } });
-                                                        }
-                                                    }}
-                                                    options={parties.map(p => ({ value: p.id, label: p.full_name || p.customer_name || p.supplier_name || p.name || p.id }))}
-                                                    placeholder="Select Party..."
-                                                    isReadOnly={isReadOnly || !formData.party_type}
-                                                    onCreateNew={formData.party_type ? () => {
-                                                        let pType = formData.party_type;
-                                                        let pPath = pType.toLowerCase() === "customer" ? "/customers/new" : "/suppliers/new";
-                                                        navigate(pPath, { state: { returnUrl: "/payment-entries/new" } });
-                                                    } : undefined}
-                                                    createNewText={formData.party_type ? `+ Create a new ${formData.party_type}` : ""}
-                                                />
+                                                        } : undefined}
+                                                        createNewText={formData.party_type ? `+ Create a new ${formData.party_type}` : ""}
+                                                    />
+                                                </div>
                                             </div>
-                                        </div>
-                                        <div className="so-fg">
-                                            {formData.party && (
-                                                <div style={{ marginBottom: '16px' }}>
-                                                    <label className="so-label">Party Bank Account</label>
-                                                    <SearchableSelect
-                                                        value={formData.party_bank_account || ""}
-                                                        onChange={(val) => {
-                                                            if (val === "CREATE_NEW") {
-                                                                navigate("/bank-accounts/new", { state: { returnUrl: "/payment-entries/new" } });
-                                                            } else {
-                                                                handleChange({ target: { name: "party_bank_account", value: val } });
-                                                            }
-                                                        }}
-                                                        options={bankAccounts.map(acc => ({ value: acc.account_name || acc.name || acc.id, label: acc.account_name || acc.name || acc.id }))}
-                                                        placeholder="Select Party Bank Account..."
-                                                        isReadOnly={isReadOnly}
-                                                        onCreateNew={() => navigate("/bank-accounts/new", { state: { returnUrl: "/payment-entries/new" } })}
-                                                        createNewText="+ Create a new Bank Account"
-                                                    />
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="so-fg">
-                                            {formData.party && (
-                                                <div style={{ marginBottom: '16px' }}>
-                                                    <label className="so-label">Party Name</label>
-                                                    <input type="text" className="so-input" name="party_name" value={formData.party_name} onChange={handleChange} readOnly style={{ background: "#f8fafc" }} />
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="so-fg">
-                                            {formData.party && (
-                                                <div>
-                                                    <label className="so-label">Contact</label>
-                                                    <SearchableSelect
-                                                        value={formData.contact || ""}
-                                                        onChange={(val) => {
-                                                            if (val === "CREATE_NEW") {
-                                                                navigate("/create-contact", { state: { returnUrl: "/payment-entries/new" } });
-                                                            } else {
-                                                                handleChange({ target: { name: "contact", value: val } });
-                                                            }
-                                                        }}
-                                                        options={contacts.map(c => ({ value: c.first_name ? `${c.first_name} ${c.last_name || ""}`.trim() : c.name || c.id, label: c.first_name ? `${c.first_name} ${c.last_name || ""}`.trim() : c.name || c.id }))}
-                                                        placeholder="Select Contact..."
-                                                        isReadOnly={isReadOnly}
-                                                        onCreateNew={() => navigate("/create-contact", { state: { returnUrl: "/payment-entries/new" } })}
-                                                        createNewText="+ Create a new Contact"
-                                                    />
-                                                </div>
-                                            )}
-                                        </div>
+                                        )}
+                                        {!paymentEntryCustom?.isFieldHidden('party_bank_account') && (
+                                            <div className="so-fg" data-fieldname="party_bank_account" data-fieldtype="Link" data-original-label="Party Bank Account">
+                                                {formData.party && (
+                                                    <div style={{ marginBottom: '16px' }}>
+                                                        <label className="so-label">
+                                                            {paymentEntryCustom?.getFieldProperty('party_bank_account', { label: 'Party Bank Account' })?.label || 'Party Bank Account'}
+                                                            {paymentEntryCustom?.isFieldRequired('party_bank_account', false) && <span className="so-star"> *</span>}
+                                                        </label>
+                                                        <SearchableSelect
+                                                            name="party_bank_account"
+                                                            value={formData.party_bank_account || ""}
+                                                            onChange={(val) => {
+                                                                if (val === "CREATE_NEW") {
+                                                                    navigate("/bank-accounts/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                                } else {
+                                                                    handleChange({ target: { name: "party_bank_account", value: val } });
+                                                                }
+                                                            }}
+                                                            options={bankAccounts.map(acc => ({ value: acc.account_name || acc.name || acc.id, label: acc.account_name || acc.name || acc.id }))}
+                                                            placeholder="Select Party Bank Account..."
+                                                            isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('party_bank_account')}
+                                                            onCreateNew={() => navigate("/bank-accounts/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                            createNewText="+ Create a new Bank Account"
+                                                        />
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                        {!paymentEntryCustom?.isFieldHidden('party_name') && (
+                                            <div className="so-fg" data-fieldname="party_name" data-fieldtype="Data" data-original-label="Party Name" data-readonly="true">
+                                                {formData.party && (
+                                                    <div style={{ marginBottom: '16px' }}>
+                                                        <label className="so-label">
+                                                            {paymentEntryCustom?.getFieldProperty('party_name', { label: 'Party Name' })?.label || 'Party Name'}
+                                                        </label>
+                                                        <input type="text" className="so-input" name="party_name" value={formData.party_name} onChange={handleChange} readOnly style={{ background: "#f8fafc" }} />
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                        {!paymentEntryCustom?.isFieldHidden('contact') && (
+                                            <div className="so-fg" data-fieldname="contact" data-fieldtype="Link" data-original-label="Contact">
+                                                {formData.party && (
+                                                    <div>
+                                                        <label className="so-label">
+                                                            {paymentEntryCustom?.getFieldProperty('contact', { label: 'Contact' })?.label || 'Contact'}
+                                                            {paymentEntryCustom?.isFieldRequired('contact', false) && <span className="so-star"> *</span>}
+                                                        </label>
+                                                        <SearchableSelect
+                                                            name="contact"
+                                                            value={formData.contact || ""}
+                                                            onChange={(val) => {
+                                                                if (val === "CREATE_NEW") {
+                                                                    navigate("/create-contact", { state: { returnUrl: "/payment-entries/new" } });
+                                                                } else {
+                                                                    handleChange({ target: { name: "contact", value: val } });
+                                                                }
+                                                            }}
+                                                            options={contacts.map(c => ({ value: c.first_name ? `${c.first_name} ${c.last_name || ""}`.trim() : c.name || c.id, label: c.first_name ? `${c.first_name} ${c.last_name || ""}`.trim() : c.name || c.id }))}
+                                                            placeholder="Select Contact..."
+                                                            isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('contact')}
+                                                            onCreateNew={() => navigate("/create-contact", { state: { returnUrl: "/payment-entries/new" } })}
+                                                            createNewText="+ Create a new Contact"
+                                                        />
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                        {renderCustomFieldsForSection('payment_from_to')}
                                     </div>
                                 </div>
                             )}
 
                             {/* 3. Accounts */}
-                            <div className="so-card">
-                                <div className="so-card-header">
-                                    <div className="so-section-badge">3</div>
-                                    <span className="so-card-title">Accounts</span>
-                                </div>
-                                <div className="so-two-col">
-                                    <div className="so-fg">
-                                        {/* Party Balance - Always Left if Party is selected */}
-                                        {formData.party && (
-                                            <div style={{ marginBottom: '16px' }}>
-                                                <label className="so-label">Party Balance</label>
-                                                <input type="text" className="so-input" name="party_balance" value={formData.party_balance || ""} onChange={handleChange} disabled={isReadOnly} />
-                                            </div>
-                                        )}
-
-                                        {/* Account Paid From - Always present */}
-                                        <div style={{ marginBottom: formData.party && formData.payment_type === "Receive" ? '16px' : '0' }}>
-                                            <label className="so-label">Account Paid From <span className="so-star">*</span></label>
-                                            <SearchableSelect
-                                                value={formData.account_paid_from || ""}
-                                                onChange={(val) => {
-                                                    if (val === "CREATE_NEW") {
-                                                        navigate("/accounts/new", { state: { returnUrl: "/payment-entries/new" } });
-                                                    } else {
-                                                        handleChange({ target: { name: "account_paid_from", value: val } });
-                                                    }
-                                                }}
-                                                options={accounts.map(acc => ({ value: acc.name || acc.account_name || acc.id, label: acc.name || acc.account_name || acc.id }))}
-                                                placeholder="Select Account..."
-                                                isReadOnly={isReadOnly}
-                                                onCreateNew={() => navigate("/accounts/new", { state: { returnUrl: "/payment-entries/new" } })}
-                                                createNewText="+ Create a new Account"
-                                            />
-                                        </div>
-
-                                        {/* Receive Specific fields on Left */}
-                                        {formData.party && formData.payment_type === "Receive" && (
-                                            <>
-                                                <div style={{ marginTop: '16px', marginBottom: '16px' }}>
-                                                    <label className="so-label">Account Currency (From) <span className="so-star">*</span></label>
-                                                    <input type="text" className="so-input" name="account_currency" value={formData.account_currency || ""} onChange={handleChange} disabled={isReadOnly} />
-                                                </div>
-                                                <div>
-                                                    <label className="so-label">Account Balance (From)</label>
-                                                    <input type="text" className="so-input" name="account_balance" value={formData.account_balance || ""} onChange={handleChange} disabled={isReadOnly} />
-                                                </div>
-                                            </>
-                                        )}
+                            {!paymentEntryCustom?.isSectionHidden('accounts') && (
+                                <div className="so-card" data-section="accounts" style={{ order: paymentEntryCustom?.getSectionOrder('accounts', 3) }}>
+                                    <div className="so-card-header">
+                                        <div className="so-section-badge">3</div>
+                                        <span className="so-card-title">
+                                            {paymentEntryCustom?.getSectionProperty('accounts', { label: 'Accounts' })?.label || 'Accounts'}
+                                        </span>
                                     </div>
-                                    <div className="so-fg">
-                                        {/* Account Paid To - Always present */}
-                                        <div style={{ marginBottom: formData.party && formData.payment_type === "Pay" ? '16px' : '0' }}>
-                                            <label className="so-label">Account Paid To <span className="so-star">*</span></label>
-                                            <SearchableSelect
-                                                value={formData.account_paid_to || ""}
-                                                onChange={(val) => {
-                                                    if (val === "CREATE_NEW") {
-                                                        navigate("/accounts/new", { state: { returnUrl: "/payment-entries/new" } });
-                                                    } else {
-                                                        handleChange({ target: { name: "account_paid_to", value: val } });
-                                                    }
-                                                }}
-                                                options={accounts.map(acc => ({ value: acc.name || acc.account_name || acc.id, label: acc.name || acc.account_name || acc.id }))}
-                                                placeholder="Select Account..."
-                                                isReadOnly={isReadOnly}
-                                                onCreateNew={() => navigate("/accounts/new", { state: { returnUrl: "/payment-entries/new" } })}
-                                                createNewText="+ Create a new Account"
-                                            />
-                                        </div>
+                                    <div className="so-two-col">
+                                        <div className="so-fg">
+                                            {/* Party Balance - Always Left if Party is selected */}
+                                            {formData.party && !paymentEntryCustom?.isFieldHidden('party_balance') && (
+                                                <div className="so-fg" data-fieldname="party_balance" data-fieldtype="Currency" data-original-label="Party Balance" style={{ marginBottom: '16px' }}>
+                                                    <label className="so-label">
+                                                        {paymentEntryCustom?.getFieldProperty('party_balance', { label: 'Party Balance' })?.label || 'Party Balance'}
+                                                    </label>
+                                                    <input type="text" className="so-input" name="party_balance" value={formData.party_balance || ""} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('party_balance')} />
+                                                </div>
+                                            )}
 
-                                        {/* Pay Specific fields on Right */}
-                                        {formData.party && formData.payment_type === "Pay" && (
-                                            <>
-                                                <div style={{ marginBottom: '16px' }}>
-                                                    <label className="so-label">Account Currency (To) <span className="so-star">*</span></label>
-                                                    <input type="text" className="so-input" name="account_currency" value={formData.account_currency || ""} onChange={handleChange} disabled={isReadOnly} />
+                                            {/* Account Paid From - Always present */}
+                                            {!paymentEntryCustom?.isFieldHidden('account_paid_from') && (
+                                                <div className="so-fg" data-fieldname="account_paid_from" data-fieldtype="Link" data-original-label="Account Paid From" data-required="true" style={{ marginBottom: formData.party && formData.payment_type === "Receive" ? '16px' : '0' }}>
+                                                    <label className="so-label">
+                                                        {paymentEntryCustom?.getFieldProperty('account_paid_from', { label: 'Account Paid From' })?.label || 'Account Paid From'}
+                                                        {paymentEntryCustom?.isFieldRequired('account_paid_from', true) && <span className="so-star"> *</span>}
+                                                    </label>
+                                                    <SearchableSelect
+                                                        name="account_paid_from"
+                                                        value={formData.account_paid_from || ""}
+                                                        onChange={(val) => {
+                                                            if (val === "CREATE_NEW") {
+                                                                navigate("/accounts/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                            } else {
+                                                                handleChange({ target: { name: "account_paid_from", value: val } });
+                                                            }
+                                                        }}
+                                                        options={accounts.map(acc => ({ value: acc.name || acc.account_name || acc.id, label: acc.name || acc.account_name || acc.id }))}
+                                                        placeholder="Select Account..."
+                                                        isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_paid_from')}
+                                                        onCreateNew={() => navigate("/accounts/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                        createNewText="+ Create a new Account"
+                                                    />
                                                 </div>
-                                                <div>
-                                                    <label className="so-label">Account Balance (To)</label>
-                                                    <input type="text" className="so-input" name="account_balance" value={formData.account_balance || ""} onChange={handleChange} disabled={isReadOnly} />
+                                            )}
+
+                                            {/* Receive Specific fields on Left */}
+                                            {formData.party && formData.payment_type === "Receive" && (
+                                                <>
+                                                    {!paymentEntryCustom?.isFieldHidden('account_currency') && (
+                                                        <div className="so-fg" data-fieldname="account_currency" data-fieldtype="Data" data-original-label="Account Currency" data-required="true" style={{ marginTop: '16px', marginBottom: '16px' }}>
+                                                            <label className="so-label">
+                                                                {paymentEntryCustom?.getFieldProperty('account_currency', { label: 'Account Currency (From)' })?.label || 'Account Currency (From)'}
+                                                                {paymentEntryCustom?.isFieldRequired('account_currency', true) && <span className="so-star"> *</span>}
+                                                            </label>
+                                                            <input type="text" className="so-input" name="account_currency" value={formData.account_currency || ""} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_currency')} />
+                                                        </div>
+                                                    )}
+                                                    {!paymentEntryCustom?.isFieldHidden('account_balance') && (
+                                                        <div className="so-fg" data-fieldname="account_balance" data-fieldtype="Currency" data-original-label="Account Balance">
+                                                            <label className="so-label">
+                                                                {paymentEntryCustom?.getFieldProperty('account_balance', { label: 'Account Balance (From)' })?.label || 'Account Balance (From)'}
+                                                            </label>
+                                                            <input type="text" className="so-input" name="account_balance" value={formData.account_balance || ""} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_balance')} />
+                                                        </div>
+                                                    )}
+                                                </>
+                                            )}
+                                        </div>
+                                        <div className="so-fg">
+                                            {/* Account Paid To - Always present */}
+                                            {!paymentEntryCustom?.isFieldHidden('account_paid_to') && (
+                                                <div className="so-fg" data-fieldname="account_paid_to" data-fieldtype="Link" data-original-label="Account Paid To" data-required="true" style={{ marginBottom: formData.party && formData.payment_type === "Pay" ? '16px' : '0' }}>
+                                                    <label className="so-label">
+                                                        {paymentEntryCustom?.getFieldProperty('account_paid_to', { label: 'Account Paid To' })?.label || 'Account Paid To'}
+                                                        {paymentEntryCustom?.isFieldRequired('account_paid_to', true) && <span className="so-star"> *</span>}
+                                                    </label>
+                                                    <SearchableSelect
+                                                        name="account_paid_to"
+                                                        value={formData.account_paid_to || ""}
+                                                        onChange={(val) => {
+                                                            if (val === "CREATE_NEW") {
+                                                                navigate("/accounts/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                            } else {
+                                                                handleChange({ target: { name: "account_paid_to", value: val } });
+                                                            }
+                                                        }}
+                                                        options={accounts.map(acc => ({ value: acc.name || acc.account_name || acc.id, label: acc.name || acc.account_name || acc.id }))}
+                                                        placeholder="Select Account..."
+                                                        isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_paid_to')}
+                                                        onCreateNew={() => navigate("/accounts/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                        createNewText="+ Create a new Account"
+                                                    />
                                                 </div>
-                                            </>
-                                        )}
+                                            )}
+
+                                            {/* Pay Specific fields on Right */}
+                                            {formData.party && formData.payment_type === "Pay" && (
+                                                <>
+                                                    {!paymentEntryCustom?.isFieldHidden('account_currency') && (
+                                                        <div className="so-fg" data-fieldname="account_currency" data-fieldtype="Data" data-original-label="Account Currency" data-required="true" style={{ marginBottom: '16px' }}>
+                                                            <label className="so-label">
+                                                                {paymentEntryCustom?.getFieldProperty('account_currency', { label: 'Account Currency (To)' })?.label || 'Account Currency (To)'}
+                                                                {paymentEntryCustom?.isFieldRequired('account_currency', true) && <span className="so-star"> *</span>}
+                                                            </label>
+                                                            <input type="text" className="so-input" name="account_currency" value={formData.account_currency || ""} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_currency')} />
+                                                        </div>
+                                                    )}
+                                                    {!paymentEntryCustom?.isFieldHidden('account_balance') && (
+                                                        <div className="so-fg" data-fieldname="account_balance" data-fieldtype="Currency" data-original-label="Account Balance">
+                                                            <label className="so-label">
+                                                                {paymentEntryCustom?.getFieldProperty('account_balance', { label: 'Account Balance (To)' })?.label || 'Account Balance (To)'}
+                                                            </label>
+                                                            <input type="text" className="so-input" name="account_balance" value={formData.account_balance || ""} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_balance')} />
+                                                        </div>
+                                                    )}
+                                                </>
+                                            )}
+                                        </div>
+                                        {renderCustomFieldsForSection('accounts')}
                                     </div>
                                 </div>
-                            </div>
+                            )}
 
                             {/* 4. Taxes and Charges */}
-                            {formData.payment_type !== "Internal Transfer" && (
-                                <div className="so-card">
+                            {formData.payment_type !== "Internal Transfer" && !paymentEntryCustom?.isSectionHidden('taxes_and_charges') && (
+                                <div className="so-card" data-section="taxes_and_charges" style={{ order: paymentEntryCustom?.getSectionOrder('taxes_and_charges', 4) }}>
                                     <div className="so-card-header">
                                         <div className="so-section-badge">4</div>
-                                        <span className="so-card-title">Taxes and Charges</span>
+                                        <span className="so-card-title">
+                                            {paymentEntryCustom?.getSectionProperty('taxes_and_charges', { label: 'Taxes and Charges' })?.label || 'Taxes and Charges'}
+                                        </span>
                                     </div>
                                     <div className="so-two-col" style={{ marginBottom: "20px" }}>
-                                        {formData.payment_type === "Receive" && (
-                                            <div className="so-fg">
-                                                <label className="so-label">Sales Taxes and Charges Template</label>
+                                        {formData.payment_type === "Receive" && !paymentEntryCustom?.isFieldHidden('sales_taxes_template') && (
+                                            <div className="so-fg" data-fieldname="sales_taxes_template" data-fieldtype="Link" data-original-label="Sales Taxes and Charges Template">
+                                                <label className="so-label">
+                                                    {paymentEntryCustom?.getFieldProperty('sales_taxes_template', { label: 'Sales Taxes and Charges Template' })?.label || 'Sales Taxes and Charges Template'}
+                                                    {paymentEntryCustom?.isFieldRequired('sales_taxes_template', false) && <span className="so-star"> *</span>}
+                                                </label>
                                                 <SearchableSelect
+                                                    name="sales_taxes_template"
                                                     value={formData.sales_taxes_template || ""}
                                                     onChange={(val) => {
                                                         if (val === "CREATE_NEW") {
@@ -1257,7 +1462,7 @@ const CreatePaymentEntry = () => {
                                                     }}
                                                     options={salesTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
                                                     placeholder="Select Sales Taxes Template..."
-                                                    isReadOnly={isReadOnly}
+                                                    isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('sales_taxes_template')}
                                                     onCreateNew={() => navigate("/sales-taxes-templates/new", { state: { returnUrl: "/payment-entries/new" } })}
                                                     createNewText="+ Create a new Sales Taxes Template"
                                                 />
@@ -1265,114 +1470,186 @@ const CreatePaymentEntry = () => {
                                         )}
                                         {formData.payment_type === "Pay" && (
                                             <>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Purchase Taxes and Charges Template</label>
-                                                    <SearchableSelect
-                                                        value={formData.purchase_taxes_template || ""}
-                                                        onChange={(val) => {
-                                                            if (val === "CREATE_NEW") {
-                                                                navigate("/purchase-taxes-templates/new", { state: { returnUrl: "/payment-entries/new" } });
-                                                            } else {
-                                                                handleChange({ target: { name: "purchase_taxes_template", value: val } });
-                                                                fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setAdvanceTaxes, true);
-                                                            }
-                                                        }}
-                                                        options={purchaseTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
-                                                        placeholder="Select Purchase Taxes Template..."
-                                                        isReadOnly={isReadOnly}
-                                                        onCreateNew={() => navigate("/purchase-taxes-templates/new", { state: { returnUrl: "/payment-entries/new" } })}
-                                                        createNewText="+ Create a new Purchase Taxes Template"
-                                                    />
-                                                </div>
-                                                <div className="so-fg">
-                                                    <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", marginTop: "20px", color: "#475569" }}>
-                                                        <input type="checkbox" name="apply_tax_withholding" checked={formData.apply_tax_withholding} onChange={handleChange} disabled={isReadOnly} />
-                                                        Apply Tax Withholding Amount
-                                                    </label>
-                                                </div>
+                                                {!paymentEntryCustom?.isFieldHidden('purchase_taxes_template') && (
+                                                    <div className="so-fg" data-fieldname="purchase_taxes_template" data-fieldtype="Link" data-original-label="Purchase Taxes and Charges Template">
+                                                        <label className="so-label">
+                                                            {paymentEntryCustom?.getFieldProperty('purchase_taxes_template', { label: 'Purchase Taxes and Charges Template' })?.label || 'Purchase Taxes and Charges Template'}
+                                                            {paymentEntryCustom?.isFieldRequired('purchase_taxes_template', false) && <span className="so-star"> *</span>}
+                                                        </label>
+                                                        <SearchableSelect
+                                                            name="purchase_taxes_template"
+                                                            value={formData.purchase_taxes_template || ""}
+                                                            onChange={(val) => {
+                                                                if (val === "CREATE_NEW") {
+                                                                    navigate("/purchase-taxes-templates/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                                } else {
+                                                                    handleChange({ target: { name: "purchase_taxes_template", value: val } });
+                                                                    fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setAdvanceTaxes, true);
+                                                                }
+                                                            }}
+                                                            options={purchaseTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
+                                                            placeholder="Select Purchase Taxes Template..."
+                                                            isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('purchase_taxes_template')}
+                                                            onCreateNew={() => navigate("/purchase-taxes-templates/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                            createNewText="+ Create a new Purchase Taxes Template"
+                                                        />
+                                                    </div>
+                                                )}
+                                                {!paymentEntryCustom?.isFieldHidden('apply_tax_withholding') && (
+                                                    <div className="so-fg" data-fieldname="apply_tax_withholding" data-fieldtype="Check" data-original-label="Apply Tax Withholding Amount">
+                                                        <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", marginTop: "20px", color: "#475569" }}>
+                                                            <input type="checkbox" name="apply_tax_withholding" checked={formData.apply_tax_withholding} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('apply_tax_withholding')} />
+                                                            {paymentEntryCustom?.getFieldProperty('apply_tax_withholding', { label: 'Apply Tax Withholding Amount' })?.label || 'Apply Tax Withholding Amount'}
+                                                        </label>
+                                                    </div>
+                                                )}
                                             </>
                                         )}
+                                        {renderCustomFieldsForSection('taxes_and_charges')}
                                     </div>
 
                                     {/* Advance Taxes Table */}
-                                    <label className="so-label" style={{ display: "block", marginBottom: "10px", textTransform: "none" }}>Advance Taxes and Charges</label>
-                                    <TaxTableComponent
-                                        // title="Purchase Taxes and Charges"
-                                        taxes={advanceTaxes}
-                                        accounts={accounts}
-                                        navigate={navigate}
-                                        onTableChange={handleTaxChange}
-                                        onAddRow={handleAddTaxRow}
-                                        onRemoveRow={handleRemoveTaxRow}
-                                        isReadOnly={isReadOnly}
-                                    />
-                                    <hr className="so-divider" />
-                                    <div className="so-totals-row">
-                                        <div className="so-totals-panel">
-                                            <div>
-                                                <span className="so-sum-label">Total Taxes and Charges ({(formData?.account_currency || companyCurrency || '')})</span>
-                                                <input
-                                                    className="so-sum-input"
-                                                    value={`${(formData?.account_currency || companyCurrency || '')} ${advanceTaxes.reduce((sum, t) => sum + (Number(t.total) || 0), 0).toFixed(2)}`}
-                                                    readOnly
-                                                    disabled={isReadOnly}
-                                                />
+                                    {!paymentEntryCustom?.isFieldHidden('advance_taxes') && (
+                                        <div data-fieldname="advance_taxes" data-fieldtype="Table" data-original-label="Advance Taxes and Charges">
+                                            <label className="so-label" style={{ display: "block", marginBottom: "10px", textTransform: "none" }}>
+                                                {paymentEntryCustom?.getFieldProperty('advance_taxes', { label: 'Advance Taxes and Charges' })?.label || 'Advance Taxes and Charges'}
+                                            </label>
+                                            <TaxTableComponent
+                                                taxes={advanceTaxes}
+                                                accounts={accounts}
+                                                navigate={navigate}
+                                                onTableChange={handleTaxChange}
+                                                onAddRow={handleAddTaxRow}
+                                                onRemoveRow={handleRemoveTaxRow}
+                                                isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('advance_taxes')}
+                                            />
+                                            <hr className="so-divider" />
+                                            <div className="so-totals-row">
+                                                <div className="so-totals-panel">
+                                                    <div>
+                                                        <span className="so-sum-label">Total Taxes and Charges ({(formData?.account_currency || companyCurrency || '')})</span>
+                                                        <input
+                                                            className="so-sum-input"
+                                                            value={`${(formData?.account_currency || companyCurrency || '')} ${advanceTaxes.reduce((sum, t) => sum + (Number(t.total) || 0), 0).toFixed(2)}`}
+                                                            readOnly
+                                                            disabled={isReadOnly}
+                                                        />
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    )}
                                 </div>
                             )}
 
                             {/* 5. Accounting Dimensions */}
-                            <div className="so-card">
-                                <div className="so-card-header">
-                                    <div className="so-section-badge">5</div>
-                                    <span className="so-card-title">Accounting Dimensions</span>
-                                </div>
-                                <div className="so-two-col">
-                                    <div className="so-fg">
-                                        <label className="so-label">Project</label>
-                                        <SearchableSelect
-                                            value={formData.project || ""}
-                                            onChange={(val) => {
-                                                if (val === "CREATE_NEW") {
-                                                    navigate("/projects/new", { state: { returnUrl: "/payment-entries/new" } });
-                                                } else {
-                                                    handleChange({ target: { name: "project", value: val } });
-                                                }
-                                            }}
-                                            options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
-                                            placeholder="Select Project..."
-                                            isReadOnly={isReadOnly}
-                                            onCreateNew={() => navigate("/projects/new", { state: { returnUrl: "/payment-entries/new" } })}
-                                            createNewText="+ Create a new Project"
-                                        />
+                            {!paymentEntryCustom?.isSectionHidden('accounting_dimensions') && (
+                                <div className="so-card" data-section="accounting_dimensions" style={{ order: paymentEntryCustom?.getSectionOrder('accounting_dimensions', 5) }}>
+                                    <div className="so-card-header">
+                                        <div className="so-section-badge">5</div>
+                                        <span className="so-card-title">
+                                            {paymentEntryCustom?.getSectionProperty('accounting_dimensions', { label: 'Accounting Dimensions' })?.label || 'Accounting Dimensions'}
+                                        </span>
                                     </div>
-                                    <div className="so-fg">
-                                        <label className="so-label">Cost Center</label>
-                                        <SearchableSelect
-                                            value={formData.cost_center || ""}
-                                            onChange={(val) => {
-                                                if (val === "CREATE_NEW") {
-                                                    navigate("/cost-centers/new", { state: { returnUrl: "/payment-entries/new" } });
-                                                } else {
-                                                    handleChange({ target: { name: "cost_center", value: val } });
-                                                }
-                                            }}
-                                            options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.name || c.id, label: c.cost_center_name || c.costCenterName || c.name }))}
-                                            placeholder="Select Cost Center..."
-                                            isReadOnly={isReadOnly}
-                                            onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: "/payment-entries/new" } })}
-                                            createNewText="+ Create a new Cost Center"
-                                        />
+                                    <div className="so-two-col">
+                                        {!paymentEntryCustom?.isFieldHidden('project') && (
+                                            <div className="so-fg" data-fieldname="project" data-fieldtype="Link" data-original-label="Project">
+                                                <label className="so-label">
+                                                    {paymentEntryCustom?.getFieldProperty('project', { label: 'Project' })?.label || 'Project'}
+                                                    {paymentEntryCustom?.isFieldRequired('project', false) && <span className="so-star"> *</span>}
+                                                </label>
+                                                <SearchableSelect
+                                                    name="project"
+                                                    value={formData.project || ""}
+                                                    onChange={(val) => {
+                                                        if (val === "CREATE_NEW") {
+                                                            navigate("/projects/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                        } else {
+                                                            handleChange({ target: { name: "project", value: val } });
+                                                        }
+                                                    }}
+                                                    options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
+                                                    placeholder="Select Project..."
+                                                    isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('project')}
+                                                    onCreateNew={() => navigate("/projects/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                    createNewText="+ Create a new Project"
+                                                />
+                                            </div>
+                                        )}
+                                        {!paymentEntryCustom?.isFieldHidden('cost_center') && (
+                                            <div className="so-fg" data-fieldname="cost_center" data-fieldtype="Link" data-original-label="Cost Center">
+                                                <label className="so-label">
+                                                    {paymentEntryCustom?.getFieldProperty('cost_center', { label: 'Cost Center' })?.label || 'Cost Center'}
+                                                    {paymentEntryCustom?.isFieldRequired('cost_center', false) && <span className="so-star"> *</span>}
+                                                </label>
+                                                <SearchableSelect
+                                                    name="cost_center"
+                                                    value={formData.cost_center || ""}
+                                                    onChange={(val) => {
+                                                        if (val === "CREATE_NEW") {
+                                                            navigate("/cost-centers/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                        } else {
+                                                            handleChange({ target: { name: "cost_center", value: val } });
+                                                        }
+                                                    }}
+                                                    options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.name || c.id, label: c.cost_center_name || c.costCenterName || c.name }))}
+                                                    placeholder="Select Cost Center..."
+                                                    isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('cost_center')}
+                                                    onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                    createNewText="+ Create a new Cost Center"
+                                                />
+                                            </div>
+                                        )}
+                                        {renderCustomFieldsForSection('accounting_dimensions')}
                                     </div>
                                 </div>
-                            </div>
+                            )}
+
+                            {/* Dynamic Custom Sections */}
+                            {paymentEntryCustom?.getCustomSections()?.map((sec, sIdx) => {
+                                if (paymentEntryCustom.isSectionHidden(sec.key)) return null;
+                                const secCustomFields = paymentEntryCustom.getSectionCustomFields(sec.key) || [];
+                                return (
+                                    <div key={sec.key} className="so-card" data-section={sec.key} style={{ order: paymentEntryCustom.getSectionOrder(sec.key, 10 + sIdx) }}>
+                                        <div className="so-card-header">
+                                            <div className="so-section-badge">{String(6 + sIdx)}</div>
+                                            <span className="so-card-title">{sec.label}</span>
+                                        </div>
+                                        <div className="so-two-col">
+                                            {secCustomFields.map((cf, idx) => (
+                                                <div key={cf.fieldname} className="so-fg" style={{ order: paymentEntryCustom.getFieldOrder(cf.fieldname, 100 + idx) }}>
+                                                    <DynamicCustomField
+                                                        field={cf}
+                                                        value={formData.custom_fields?.[cf.fieldname]}
+                                                        onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                        disabled={isReadOnly || cf.read_only}
+                                                    />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                );
+                            })}
 
                         </form>
                     </main>
                 </div>
             </div>
+
+            {/* Customization Modal */}
+            {showCustomizeModal && (
+                <CustomizeFormModal
+                    isOpen={showCustomizeModal}
+                    onClose={() => setShowCustomizeModal(false)}
+                    doctype="Payment Entry"
+                    discoveredSections={discoveredSections}
+                    onSave={() => {
+                        if (paymentEntryCustom && typeof paymentEntryCustom.refresh === 'function') {
+                            paymentEntryCustom.refresh();
+                        }
+                    }}
+                />
+            )}
         </>
     );
 };

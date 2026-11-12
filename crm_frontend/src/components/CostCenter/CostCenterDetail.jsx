@@ -15,6 +15,7 @@ import {
   X
 } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
+import CustomizeFormModal from '../CustomizeFormModal';
 
 // =============================================
 // CSS
@@ -294,6 +295,7 @@ export default function CostCenterDetail() {
   const [costCenter, setCostCenter] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const [activeTab, setActiveTab] = useState("Details");
 
   // Per-field editing state
@@ -520,7 +522,7 @@ export default function CostCenterDetail() {
                         boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px",
                         zIndex: 99999, overflow: "hidden", display: "flex", flexDirection: "column"
                       }}>
-                        <div onClick={() => { setIsMoreMenuOpen(false); alert("Customize Form clicked"); }}
+                        <div onClick={() => { setIsMoreMenuOpen(false); setShowCustomizeModal(true); }}
                           style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
                           onMouseEnter={e => e.target.style.background = "#f8fafc"}
                           onMouseLeave={e => e.target.style.background = "transparent"}
@@ -797,6 +799,15 @@ export default function CostCenterDetail() {
           </div>
         </div>
       </div>
+
+      {showCustomizeModal && (
+        <CustomizeFormModal
+          isOpen={showCustomizeModal}
+          onClose={() => setShowCustomizeModal(false)}
+          doctype="Cost Center"
+          docType="Cost Center"
+        />
+      )}
     </>
   );
 }

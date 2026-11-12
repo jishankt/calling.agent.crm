@@ -69,7 +69,8 @@ def create_payment_entry(payload: schemas.PaymentEntryCreate, db: Session = Depe
         account_currency_from=payload.account_currency_from,
         account_balance_from=payload.account_balance_from,
         sales_invoice_id=payload.sales_invoice_id,
-        purchase_invoice_id=payload.purchase_invoice_id
+        purchase_invoice_id=payload.purchase_invoice_id,
+        custom_fields=payload.custom_fields or {}
     )
 
     for tax in payload.taxes:
@@ -138,6 +139,7 @@ def update_payment_entry(payment_entry_id: int, payload: schemas.PaymentEntryCre
     db_payment_entry.account_balance_from = payload.account_balance_from
     db_payment_entry.sales_invoice_id = payload.sales_invoice_id
     db_payment_entry.purchase_invoice_id = payload.purchase_invoice_id
+    db_payment_entry.custom_fields = payload.custom_fields or {}
 
     db.query(models.PaymentEntryTax).filter(models.PaymentEntryTax.payment_entry_id == payment_entry_id).delete()
     db.commit()

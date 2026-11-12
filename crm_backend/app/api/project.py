@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 from app.database import get_db
 from app.models import DBProject, DBProjectUser
 from app.schemas import ProjectCreate
@@ -37,6 +38,7 @@ async def create_project(payload: ProjectCreate, db: Session = Depends(get_db), 
             to_time=payload.toTime if payload.collectProgress else None,
             subject=payload.subject if payload.collectProgress else None,
             message=payload.message if payload.collectProgress else None,
+            custom_fields=payload.custom_fields or {},
         )
         
         db.add(new_project)
@@ -118,6 +120,7 @@ async def get_project_by_id(project_id: int, db: Session = Depends(get_db), curr
         "toTime": project.to_time,
         "subject": project.subject,
         "message": project.message,
+        "custom_fields": project.custom_fields or {},
         "users": [
             {
                 "id": u.id, 
@@ -164,6 +167,8 @@ async def update_project(project_id: int, payload: ProjectCreate, db: Session = 
         project.to_time = payload.toTime if payload.collectProgress else None
         project.subject = payload.subject if payload.collectProgress else None
         project.message = payload.message if payload.collectProgress else None
+        project.custom_fields = payload.custom_fields or {}
+        flag_modified(project, "custom_fields")
 
 
         db.query(DBProjectUser).filter(DBProjectUser.project_id == project_id).delete()

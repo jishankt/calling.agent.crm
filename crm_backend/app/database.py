@@ -7,6 +7,11 @@ from fastapi import Request
 from jose import jwt
 import os
 import re
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
 
 SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:1234@localhost:5432/KyleCrm")
 database = Database(SQLALCHEMY_DATABASE_URL)
@@ -45,6 +50,15 @@ def create_all_tables_in_all_schemas():
             
             # Ensure Google OAuth columns exist in users table safely
             alter_queries = [
+                "ALTER TABLE payment_entries ADD COLUMN IF NOT EXISTS custom_fields JSONB DEFAULT '{}'::jsonb",
+                "ALTER TABLE cost_centers_new ADD COLUMN IF NOT EXISTS custom_fields JSONB DEFAULT '{}'::jsonb",
+                f'ALTER TABLE "{schema}".addresses ADD COLUMN IF NOT EXISTS custom_fields JSON DEFAULT \'{{}}\'',
+                f'ALTER TABLE "{schema}".mode_of_payment ADD COLUMN IF NOT EXISTS custom_fields JSON DEFAULT \'{{}}\'',
+                f'ALTER TABLE "{schema}".campaigns ADD COLUMN IF NOT EXISTS custom_fields JSON DEFAULT \'{{}}\'',
+                f'ALTER TABLE "{schema}".territories ADD COLUMN IF NOT EXISTS custom_fields JSON DEFAULT \'{{}}\'',
+                f'ALTER TABLE "{schema}".custom_fields ADD COLUMN IF NOT EXISTS company_id INTEGER',
+                f'ALTER TABLE "{schema}".property_setters ADD COLUMN IF NOT EXISTS company_id INTEGER',
+                f'ALTER TABLE "{schema}".form_layouts ADD COLUMN IF NOT EXISTS company_id INTEGER',
                 "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub VARCHAR",
                 "ALTER TABLE users ADD COLUMN IF NOT EXISTS gcal_email VARCHAR",
                 "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_refresh_token TEXT",

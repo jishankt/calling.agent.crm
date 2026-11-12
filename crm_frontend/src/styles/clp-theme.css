@@ -3912,3 +3912,38 @@
           gap: 12px !important;
       }
   }
+
+  /* Universal Disabled and Read-Only Field Styling */
+  .clp-input:disabled,
+  .clp-input[readonly],
+  .customer-input:disabled,
+  .customer-input[readonly],
+  .field-input:disabled,
+  .field-input[readonly],
+  .clp-select:disabled,
+  .customer-select:disabled,
+  .field-select:disabled,
+  .searchable-input:disabled,
+  .searchable-input[readonly] {
+      background-color: var(--clp-bg-subtle, #f1f5f9) !important;
+      color: var(--clp-text-muted, #94a3b8) !important;
+      cursor: not-allowed !important;
+      opacity: 0.8 !important;
+  }
+
+  [data-theme="dark"] .clp-input:disabled,
+  [data-theme="dark"] .clp-input[readonly],
+  [data-theme="dark"] .customer-input:disabled,
+  [data-theme="dark"] .customer-input[readonly],
+  [data-theme="dark"] .field-input:disabled,
+  [data-theme="dark"] .field-input[readonly],
+  [data-theme="dark"] .clp-select:disabled,
+  [data-theme="dark"] .customer-select:disabled,
+  [data-theme="dark"] .field-select:disabled,
+  [data-theme="dark"] .searchable-input:disabled,
+  [data-theme="dark"] .searchable-input[readonly] {
+      background-color: #1e293b !important;
+      color: #64748b !important;
+      cursor: not-allowed !important;
+      opacity: 0.8 !important;
+  }

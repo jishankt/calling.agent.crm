@@ -1986,7 +1986,6 @@ const ListSalesOrder = () => {
           onClose={() => setShowCustomizeModal(false)}
           doctype="Sales Order"
           onSave={() => {
-            setShowCustomizeModal(false);
             fetchOrders();
           }}
         />

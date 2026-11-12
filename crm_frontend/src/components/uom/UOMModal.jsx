@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
     X,
     Package,
@@ -14,10 +14,16 @@ import {
     Globe,
     Ruler,
     Clock,
-    FlaskConical
+    FlaskConical,
+    MoreVertical,
+    Settings
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import SearchableSelect from "../common/SearchableSelect";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const INITIAL_FORM = {
     uom_name: "",
@@ -36,7 +42,8 @@ const INITIAL_FORM = {
     decimal_precision: 2,
     packaging_level: 0,
     barcodes: [],
-    conversions: []
+    conversions: [],
+    custom_fields: {}
 };
 
 const INITIAL_BARCODE_ROW = {
@@ -59,6 +66,102 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
     const [barcodeInput, setBarcodeInput] = useState("");
+
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState(null);
+    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+    const moreMenuRef = useRef(null);
+
+    const uomCustom = useDocTypeCustomization("UOM", {
+        form: formData,
+        setForm: setFormData,
+        custom_fields: formData.custom_fields,
+    });
+
+    useEffect(() => {
+        const handleMenuClickOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setIsMoreMenuOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleMenuClickOutside);
+        return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+    }, []);
+
+    const handleOpenCustomize = () => {
+        try {
+            const formEl = document.querySelector(".uom-modal") || document.querySelector(".uom-body") || document.querySelector("form");
+            if (formEl) {
+                const layout = discoverFormLayoutFromDOM(formEl, "UOM");
+                const sections = Array.isArray(layout) ? layout : (layout?.sections || []);
+                if (sections.length) {
+                    setDiscoveredSections(sections);
+                }
+            }
+        } catch (e) {
+            console.warn("DOM layout discovery failed:", e);
+        }
+        setShowCustomizeModal(true);
+    };
+
+    const handleCustomFieldChange = (fieldname, value) => {
+        setFormData(prev => ({
+            ...prev,
+            custom_fields: {
+                ...(prev.custom_fields || {}),
+                [fieldname]: value
+            }
+        }));
+    };
+
+    const renderCustomFieldsForSection = (sectionKey) => {
+        const fields = uomCustom?.getSectionCustomFields?.(sectionKey) || [];
+        if (!fields.length) return null;
+        return fields.map(cf => (
+            <div key={cf.fieldname} className="uom-group" data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
+                <label className={`uom-label ${cf.required ? 'uom-label-required' : ''}`}>
+                    {cf.label || cf.fieldname}
+                </label>
+                <DynamicCustomField
+                    field={cf}
+                    value={formData?.custom_fields?.[cf.fieldname]}
+                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                    disabled={Boolean(cf.read_only)}
+                />
+            </div>
+        ));
+    };
+
+    const renderCustomSection = (sec) => {
+        if (!sec || sec.hidden) return null;
+        const customFields = (sec.fields || []).filter(f => f.is_custom || f.isCustom);
+        if (customFields.length === 0) return null;
+
+        return (
+            <div key={sec.key || sec._uid} className="uom-card" style={{ marginTop: '20px' }} data-section={sec.key || sec._uid} data-custom-section="true">
+                <div className="uom-card-header">
+                    <div className="uom-card-title">{sec.label || 'Custom Section'}</div>
+                </div>
+                <div className="uom-card-body">
+                    <div className="uom-grid">
+                        {customFields.map((cf) => (
+                            <div key={cf.fieldname} className="uom-group" data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
+                                <label className={`uom-label ${cf.required ? 'uom-label-required' : ''}`}>
+                                    {cf.label || cf.fieldname}
+                                </label>
+                                <DynamicCustomField
+                                    field={cf}
+                                    value={formData?.custom_fields?.[cf.fieldname]}
+                                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                    disabled={Boolean(cf.read_only)}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+    };
 
     const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
@@ -104,13 +207,15 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
                     decimal_precision: initialData.decimal_precision || 2,
                     packaging_level: initialData.packaging_level || 0,
                     barcodes: initialData.barcodes || [],
-                    conversions: initialData.conversions || []
+                    conversions: initialData.conversions || [],
+                    custom_fields: initialData.custom_fields || {}
                 });
             } else {
                 setFormData({
                     ...INITIAL_FORM,
                     barcodes: [],
-                    conversions: []
+                    conversions: [],
+                    custom_fields: {}
                 });
             }
             setError("");
@@ -173,6 +278,13 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
             return;
         }
 
+        const customValErr = uomCustom?.validateRequiredFields?.();
+        if (customValErr) {
+            setError(customValErr);
+            setLoading(false);
+            return;
+        }
+
         if (allUOMs.length > 0 && formData.conversions.length > 0) {
             const hasNonEmptyConversion = formData.conversions.some(c => c.to_uom_id);
             if (hasNonEmptyConversion) {
@@ -213,7 +325,8 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
                 decimal_precision: formData.decimal_precision,
                 packaging_level: formData.packaging_level,
                 barcodes: filteredBarcodes,
-                conversions: filteredConversions
+                conversions: filteredConversions,
+                custom_fields: formData.custom_fields || {}
             };
 
             const response = await fetch(url, {
@@ -841,7 +954,72 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
                                 <span className="uom-subtitle">— {isEditing ? "Modify unit of measurement" : "Create new unit of measurement"}</span>
                             </h2>
                         </div>
-                        <button className="uom-close" onClick={onClose}>—</button>
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                            <div style={{ position: "relative" }} ref={moreMenuRef}>
+                                <button
+                                    type="button"
+                                    style={{
+                                        padding: "6px 8px",
+                                        borderRadius: "6px",
+                                        border: "1px solid #d1d5db",
+                                        background: "#fff",
+                                        cursor: "pointer",
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        color: "#374151"
+                                    }}
+                                    onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                                    title="More Options"
+                                >
+                                    <MoreVertical size={16} />
+                                </button>
+                                {isMoreMenuOpen && (
+                                    <div
+                                        style={{
+                                            position: "absolute",
+                                            right: 0,
+                                            top: "100%",
+                                            marginTop: "4px",
+                                            background: "#fff",
+                                            border: "1px solid #e5e7eb",
+                                            borderRadius: "8px",
+                                            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
+                                            zIndex: 50,
+                                            minWidth: "160px",
+                                            overflow: "hidden"
+                                        }}
+                                    >
+                                        <button
+                                            type="button"
+                                            style={{
+                                                display: "flex",
+                                                alignItems: "center",
+                                                gap: "8px",
+                                                width: "100%",
+                                                padding: "10px 14px",
+                                                border: "none",
+                                                background: "none",
+                                                cursor: "pointer",
+                                                fontSize: "13px",
+                                                color: "#374151",
+                                                textAlign: "left"
+                                            }}
+                                            onClick={() => {
+                                                setIsMoreMenuOpen(false);
+                                                handleOpenCustomize();
+                                            }}
+                                            onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
+                                            onMouseLeave={e => e.currentTarget.style.background = "none"}
+                                        >
+                                            <Settings size={14} />
+                                            <span>Customize Form</span>
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                            <button className="uom-close" onClick={onClose}>×</button>
+                        </div>
                     </div>
 
                     {/* body */}
@@ -850,48 +1028,67 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
                             {/* Left Column - Basic Info */}
                             <div>
                                 {/* Card 1: Basic Information */}
-                                <div className="uom-card">
+                                {uomCustom?.isSectionVisible("basic_info") && (
+                                <div className="uom-card" data-section="basic_info">
                                     <div className="uom-card-header">
                                         <div className="uom-card-number">1</div>
-                                        <div className="uom-card-title">Basic Information</div>
+                                        <div className="uom-card-title">{uomCustom?.getSectionLabel("basic_info", "Basic Information")}</div>
                                     </div>
                                     <div className="uom-card-body">
                                         <div className="uom-grid">
-                                            <div className="uom-group">
-                                                <label className="uom-label uom-label-required">UOM Name</label>
+                                            {!uomCustom?.isFieldHidden("uom_name") && (
+                                            <div className="uom-group" data-fieldname="uom_name" data-fieldtype="Data" data-original-label="UOM Name">
+                                                <label className={`uom-label ${uomCustom?.isFieldRequired("uom_name") !== false ? 'uom-label-required' : ''}`}>
+                                                    {uomCustom?.getFieldLabel("uom_name", "UOM Name")}
+                                                </label>
                                                 <input
                                                     type="text"
                                                     className="uom-input"
-                                                    required
+                                                    required={uomCustom?.isFieldRequired("uom_name") !== false}
                                                     value={formData.uom_name}
                                                     onChange={e => handleChange("uom_name", e.target.value)}
                                                     placeholder="e.g., Box, Carton, Kilogram"
                                                 />
                                             </div>
-                                            <div className="uom-group">
-                                                <label className="uom-label">Short Name</label>
+                                            )}
+                                            {!uomCustom?.isFieldHidden("uom_short_name") && (
+                                            <div className="uom-group" data-fieldname="uom_short_name" data-fieldtype="Data" data-original-label="Short Name">
+                                                <label className={`uom-label ${uomCustom?.isFieldRequired("uom_short_name") ? 'uom-label-required' : ''}`}>
+                                                    {uomCustom?.getFieldLabel("uom_short_name", "Short Name")}
+                                                </label>
                                                 <input
                                                     type="text"
                                                     className="uom-input"
+                                                    required={Boolean(uomCustom?.isFieldRequired("uom_short_name"))}
                                                     value={formData.uom_short_name}
                                                     onChange={e => handleChange("uom_short_name", e.target.value)}
                                                     placeholder="e.g., Bx, Ct, kg"
                                                 />
                                             </div>
-                                            <div className="uom-group">
-                                                <label className="uom-label">UOM Code</label>
+                                            )}
+                                            {!uomCustom?.isFieldHidden("uom_code") && (
+                                            <div className="uom-group" data-fieldname="uom_code" data-fieldtype="Data" data-original-label="UOM Code">
+                                                <label className={`uom-label ${uomCustom?.isFieldRequired("uom_code") ? 'uom-label-required' : ''}`}>
+                                                    {uomCustom?.getFieldLabel("uom_code", "UOM Code")}
+                                                </label>
                                                 <input
                                                     type="text"
                                                     className="uom-input"
+                                                    required={Boolean(uomCustom?.isFieldRequired("uom_code"))}
                                                     value={formData.uom_code}
                                                     onChange={e => handleChange("uom_code", e.target.value)}
                                                     placeholder="e.g., BOX, KG, LTR"
                                                 />
                                             </div>
-                                            <div className="uom-group">
-                                                <label className="uom-label">UOM Type</label>
+                                            )}
+                                            {!uomCustom?.isFieldHidden("uom_type") && (
+                                            <div className="uom-group" data-fieldname="uom_type" data-fieldtype="Select" data-original-label="UOM Type">
+                                                <label className={`uom-label ${uomCustom?.isFieldRequired("uom_type") ? 'uom-label-required' : ''}`}>
+                                                    {uomCustom?.getFieldLabel("uom_type", "UOM Type")}
+                                                </label>
                                                 <select
                                                     className="uom-select"
+                                                    required={Boolean(uomCustom?.isFieldRequired("uom_type"))}
                                                     value={formData.uom_type}
                                                     onChange={e => handleChange('uom_type', e.target.value)}
                                                 >
@@ -903,30 +1100,41 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
                                                     ))}
                                                 </select>
                                             </div>
-                                            <div className="uom-group">
-                                                <label className="uom-label">Description</label>
+                                            )}
+                                            {!uomCustom?.isFieldHidden("description") && (
+                                            <div className="uom-group" data-fieldname="description" data-fieldtype="Text" data-original-label="Description">
+                                                <label className={`uom-label ${uomCustom?.isFieldRequired("description") ? 'uom-label-required' : ''}`}>
+                                                    {uomCustom?.getFieldLabel("description", "Description")}
+                                                </label>
                                                 <textarea
                                                     className="uom-textarea"
                                                     rows="3"
+                                                    required={Boolean(uomCustom?.isFieldRequired("description"))}
                                                     value={formData.description}
                                                     onChange={e => handleChange("description", e.target.value)}
                                                     placeholder="Brief description of this UOM..."
                                                 />
                                             </div>
+                                            )}
+                                            {renderCustomFieldsForSection("basic_info")}
                                         </div>
                                     </div>
                                 </div>
+                                )}
 
                                 {/* Card 2: Decimal Control */}
-                                <div className="uom-card">
+                                {uomCustom?.isSectionVisible("decimal_control") && (
+                                <>
+                                <div className="uom-card" data-section="decimal_control">
                                     <div className="uom-card-header">
                                         <div className="uom-card-number">2</div>
-                                        <div className="uom-card-title">Decimal Control</div>
+                                        <div className="uom-card-title">{uomCustom?.getSectionLabel("decimal_control", "Decimal Control")}</div>
                                     </div>
                                     <div className="uom-card-body">
                                         <div className="uom-grid">
-                                            <div className="uom-group">
-                                                <label className="uom-label">Decimal Precision</label>
+                                            {!uomCustom?.isFieldHidden("decimal_precision") && (
+                                            <div className="uom-group" data-fieldname="decimal_precision" data-fieldtype="Select" data-original-label="Decimal Precision">
+                                                <label className="uom-label">{uomCustom?.getFieldLabel("decimal_precision", "Decimal Precision")}</label>
                                                 <select
                                                     className="uom-select"
                                                     value={formData.decimal_precision}
@@ -939,30 +1147,35 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
                                                     ))}
                                                 </select>
                                             </div>
-                                            <div className="uom-group">
+                                            )}
+                                            {!uomCustom?.isFieldHidden("allow_fraction") && (
+                                            <div className="uom-group" data-fieldname="allow_fraction" data-fieldtype="Check" data-original-label="Allow Fractional Quantities">
                                                 <label className="uom-checkbox">
                                                     <input
                                                         type="checkbox"
                                                         checked={formData.allow_fraction}
                                                         onChange={e => handleChange("allow_fraction", e.target.checked)}
                                                     />
-                                                    <span>Allow fractional quantities</span>
+                                                    <span>{uomCustom?.getFieldLabel("allow_fraction", "Allow fractional quantities")}</span>
                                                 </label>
                                             </div>
+                                            )}
+                                            {renderCustomFieldsForSection("decimal_control")}
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* Card 3: Packaging Level */}
-                                <div className="uom-card">
+                                {!uomCustom?.isFieldHidden("packaging_level") && (
+                                <div className="uom-card" data-section="decimal_control">
                                     <div className="uom-card-header">
                                         <div className="uom-card-number">3</div>
                                         <div className="uom-card-title">Packaging Level</div>
                                     </div>
                                     <div className="uom-card-body">
                                         <div className="uom-grid">
-                                            <div className="uom-group">
-                                                <label className="uom-label">Packaging Level</label>
+                                            <div className="uom-group" data-fieldname="packaging_level" data-fieldtype="Select" data-original-label="Packaging Level">
+                                                <label className="uom-label">{uomCustom?.getFieldLabel("packaging_level", "Packaging Level")}</label>
                                                 <select
                                                     className="uom-select"
                                                     value={formData.packaging_level}
@@ -978,91 +1191,111 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
                                         </div>
                                     </div>
                                 </div>
+                                )}
+                                </>
+                                )}
                             </div>
 
                             {/* Right Column - Classification, Barcodes, Conversions */}
                             <div>
                                 {/* Card 4: Classification */}
-                                <div className="uom-card">
+                                {uomCustom?.isSectionVisible("roles") && (
+                                <div className="uom-card" data-section="roles">
                                     <div className="uom-card-header">
                                         <div className="uom-card-number">4</div>
-                                        <div className="uom-card-title">Classification</div>
+                                        <div className="uom-card-title">{uomCustom?.getSectionLabel("roles", "Roles & Classifications")}</div>
                                     </div>
                                     <div className="uom-card-body">
                                         <div className="uom-grid">
-                                            <div className="uom-group">
+                                            {!uomCustom?.isFieldHidden("is_inventory_uom") && (
+                                            <div className="uom-group" data-fieldname="is_inventory_uom" data-fieldtype="Check" data-original-label="Inventory UOM">
                                                 <label className="uom-checkbox">
                                                     <input
                                                         type="checkbox"
                                                         checked={formData.is_inventory_uom}
                                                         onChange={e => handleChange("is_inventory_uom", e.target.checked)}
                                                     />
-                                                    <span>Inventory UOM</span>
+                                                    <span>{uomCustom?.getFieldLabel("is_inventory_uom", "Inventory UOM")}</span>
                                                 </label>
                                             </div>
-                                            <div className="uom-group">
+                                            )}
+                                            {!uomCustom?.isFieldHidden("is_packaging_uom") && (
+                                            <div className="uom-group" data-fieldname="is_packaging_uom" data-fieldtype="Check" data-original-label="Packaging UOM">
                                                 <label className="uom-checkbox">
                                                     <input
                                                         type="checkbox"
                                                         checked={formData.is_packaging_uom}
                                                         onChange={e => handleChange("is_packaging_uom", e.target.checked)}
                                                     />
-                                                    <span>Packaging UOM</span>
+                                                    <span>{uomCustom?.getFieldLabel("is_packaging_uom", "Packaging UOM")}</span>
                                                 </label>
                                             </div>
-                                            <div className="uom-group">
+                                            )}
+                                            {!uomCustom?.isFieldHidden("is_weight_uom") && (
+                                            <div className="uom-group" data-fieldname="is_weight_uom" data-fieldtype="Check" data-original-label="Weight UOM">
                                                 <label className="uom-checkbox">
                                                     <input
                                                         type="checkbox"
                                                         checked={formData.is_weight_uom}
                                                         onChange={e => handleChange("is_weight_uom", e.target.checked)}
                                                     />
-                                                    <span>Weight UOM</span>
+                                                    <span>{uomCustom?.getFieldLabel("is_weight_uom", "Weight UOM")}</span>
                                                 </label>
                                             </div>
-                                            <div className="uom-group">
+                                            )}
+                                            {!uomCustom?.isFieldHidden("is_volume_uom") && (
+                                            <div className="uom-group" data-fieldname="is_volume_uom" data-fieldtype="Check" data-original-label="Volume UOM">
                                                 <label className="uom-checkbox">
                                                     <input
                                                         type="checkbox"
                                                         checked={formData.is_volume_uom}
                                                         onChange={e => handleChange("is_volume_uom", e.target.checked)}
                                                     />
-                                                    <span>Volume UOM</span>
+                                                    <span>{uomCustom?.getFieldLabel("is_volume_uom", "Volume UOM")}</span>
                                                 </label>
                                             </div>
-                                            <div className="uom-group">
+                                            )}
+                                            {!uomCustom?.isFieldHidden("is_sales_uom") && (
+                                            <div className="uom-group" data-fieldname="is_sales_uom" data-fieldtype="Check" data-original-label="Sales UOM">
                                                 <label className="uom-checkbox">
                                                     <input
                                                         type="checkbox"
                                                         checked={formData.is_sales_uom}
                                                         onChange={e => handleChange("is_sales_uom", e.target.checked)}
                                                     />
-                                                    <span>Sales UOM</span>
+                                                    <span>{uomCustom?.getFieldLabel("is_sales_uom", "Sales UOM")}</span>
                                                 </label>
                                             </div>
-                                            <div className="uom-group">
+                                            )}
+                                            {!uomCustom?.isFieldHidden("is_purchase_uom") && (
+                                            <div className="uom-group" data-fieldname="is_purchase_uom" data-fieldtype="Check" data-original-label="Purchase UOM">
                                                 <label className="uom-checkbox">
                                                     <input
                                                         type="checkbox"
                                                         checked={formData.is_purchase_uom}
                                                         onChange={e => handleChange("is_purchase_uom", e.target.checked)}
                                                     />
-                                                    <span>Purchase UOM</span>
+                                                    <span>{uomCustom?.getFieldLabel("is_purchase_uom", "Purchase UOM")}</span>
                                                 </label>
                                             </div>
-                                            <div className="uom-group">
+                                            )}
+                                            {!uomCustom?.isFieldHidden("is_active") && (
+                                            <div className="uom-group" data-fieldname="is_active" data-fieldtype="Check" data-original-label="Enabled (Active)">
                                                 <label className="uom-checkbox">
                                                     <input
                                                         type="checkbox"
                                                         checked={formData.is_active}
                                                         onChange={e => handleChange("is_active", e.target.checked)}
                                                     />
-                                                    <span>Enabled (Active)</span>
+                                                    <span>{uomCustom?.getFieldLabel("is_active", "Enabled (Active)")}</span>
                                                 </label>
                                             </div>
+                                            )}
+                                            {renderCustomFieldsForSection("roles")}
                                         </div>
                                     </div>
                                 </div>
+                                )}
 
                                 {/* Card 5: Barcodes */}
                                 <div className="uom-card">
@@ -1227,6 +1460,9 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
                             </div>
                         </div>
 
+                        {/* Custom Sections */}
+                        {uomCustom?.getCustomSections?.()?.map(renderCustomSection)}
+
                         {/* Alerts */}
                         {error && (
                             <div className="uom-alert uom-alert-error" style={{ marginTop: '20px' }}>
@@ -1272,6 +1508,20 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
                     </div>
                 </div>
             </div>
+
+            {showCustomizeModal && (
+                <CustomizeFormModal
+                    isOpen={showCustomizeModal}
+                    onClose={() => setShowCustomizeModal(false)}
+                    onSave={() => {
+                        setShowCustomizeModal(false);
+                        uomCustom?.refetch();
+                    }}
+                    docType="UOM"
+                    initialSections={discoveredSections}
+                    defaultSections={discoveredSections}
+                />
+            )}
         </>
     );
 }

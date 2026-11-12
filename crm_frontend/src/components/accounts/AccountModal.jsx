@@ -8,10 +8,16 @@ import {
     CheckCircle2,
     Eye,
     ChevronDown,
+    MoreVertical,
+    Settings,
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import CompanyCreateModal from "../company/CompanyCreateModal";
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 // ---------------------------------------------
 //  SearchableSelect with CLP-compatible styling
@@ -273,6 +279,7 @@ const INITIAL_FORM = {
     account_currency: "",
     tax_rate: "",
     balance_must_be: "",
+    custom_fields: {},
 };
 
 const ACCOUNT_TYPE_OPTIONS = [
@@ -350,6 +357,103 @@ export default function AccountModal({
             isMounted.current = false;
         };
     }, []);
+
+    // Customization Hook & State
+    const accountCustom = useDocTypeCustomization("Account", {
+        entityType: "Account",
+        entityId: isEditing ? (initialData?.id || initialData?.name) : null,
+    });
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [actionMenuOpen, setActionMenuOpen] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState(null);
+    const actionMenuRef = useRef(null);
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (actionMenuRef.current && !actionMenuRef.current.contains(e.target)) {
+                setActionMenuOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const handleOpenCustomize = () => {
+        try {
+            const formEl = document.querySelector('.clp-modal-content') || document.querySelector('.clp-workspace');
+            if (formEl) {
+                const layout = discoverFormLayoutFromDOM(formEl, "Account");
+                if (layout && layout.length > 0) {
+                    setDiscoveredSections(layout);
+                }
+            }
+        } catch (e) {
+            console.warn("Could not discover layout from DOM:", e);
+        }
+        setActionMenuOpen(false);
+        setShowCustomizeModal(true);
+    };
+
+    const renderCustomFieldsForSection = (sectionKey) => {
+        const fields = accountCustom?.getCustomFieldsForSection?.(sectionKey) || [];
+        if (!fields.length) return null;
+        return fields.map((field) => (
+            <div className="clp-form-group" key={field.fieldname}>
+                <DynamicCustomField
+                    field={field}
+                    value={formData.custom_fields?.[field.fieldname]}
+                    onChange={(val) => {
+                        setFormData((prev) => ({
+                            ...prev,
+                            custom_fields: {
+                                ...(prev.custom_fields || {}),
+                                [field.fieldname]: val,
+                            },
+                        }));
+                    }}
+                    disabled={saving}
+                />
+            </div>
+        ));
+    };
+
+    const renderCustomSection = (section) => {
+        if (!section || section.is_visible === false) return null;
+        const fields = section.fields || [];
+        return (
+            <div className="clp-section-card" key={section.name || section.id} data-section={section.name}>
+                <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                        <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">{section.label || section.title || section.name}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div className="clp-section-body">
+                    <div className="clp-grid-2">
+                        {fields.map((field) => (
+                            <div className="clp-form-group" key={field.fieldname}>
+                                <DynamicCustomField
+                                    field={field}
+                                    value={formData.custom_fields?.[field.fieldname]}
+                                    onChange={(val) => {
+                                        setFormData((prev) => ({
+                                            ...prev,
+                                            custom_fields: {
+                                                ...(prev.custom_fields || {}),
+                                                [field.fieldname]: val,
+                                            },
+                                        }));
+                                    }}
+                                    disabled={saving}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+    };
 
     // -- Resolve Helpers ------
     const getCompanyDisplayName = (id) => {
@@ -595,6 +699,7 @@ export default function AccountModal({
                     account_currency: initialData.account_currency || "",
                     tax_rate: initialData.tax_rate ?? "",
                     balance_must_be: initialData.balance_must_be || "",
+                    custom_fields: initialData.custom_fields || {},
                 });
             } else {
                 setFormData(INITIAL_FORM);
@@ -637,6 +742,13 @@ export default function AccountModal({
         }
         if (!formData.company) {
             setError("Company is required");
+            setSaving(false);
+            return;
+        }
+
+        const customValErr = accountCustom?.validateRequiredFields?.();
+        if (customValErr) {
+            setError(customValErr);
             setSaving(false);
             return;
         }
@@ -697,6 +809,7 @@ export default function AccountModal({
                     ? parseFloat(formData.tax_rate)
                     : null,
             balance_must_be: formData.balance_must_be || null,
+            custom_fields: formData.custom_fields || {},
         };
 
         try {
@@ -847,6 +960,59 @@ export default function AccountModal({
                         className="clp-header-actions"
                         style={{ display: "flex", alignItems: "center", gap: "8px" }}
                     >
+                        <div style={{ position: "relative" }} ref={actionMenuRef}>
+                            <button
+                                type="button"
+                                className="clp-btn clp-btn-ghost"
+                                onClick={() => setActionMenuOpen(!actionMenuOpen)}
+                                title="More Actions"
+                                style={{ padding: "0 8px", height: "32px", display: "flex", alignItems: "center", justifyContent: "center" }}
+                            >
+                                <MoreVertical size={16} />
+                            </button>
+                            {actionMenuOpen && (
+                                <div
+                                    style={{
+                                        position: "absolute",
+                                        top: "calc(100% + 6px)",
+                                        right: 0,
+                                        backgroundColor: "var(--clp-surface, #ffffff)",
+                                        border: "1px solid var(--clp-border, #e2e8f0)",
+                                        borderRadius: "8px",
+                                        boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
+                                        zIndex: 1000,
+                                        minWidth: "180px",
+                                        padding: "4px"
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={handleOpenCustomize}
+                                        style={{
+                                            width: "100%",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "8px",
+                                            padding: "8px 12px",
+                                            border: "none",
+                                            background: "none",
+                                            color: "var(--clp-text-primary, #334155)",
+                                            fontSize: "13px",
+                                            fontWeight: 500,
+                                            borderRadius: "6px",
+                                            cursor: "pointer",
+                                            textAlign: "left"
+                                        }}
+                                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "var(--clp-hover, #f1f5f9)"}
+                                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
+                                    >
+                                        <Settings size={15} color="#00A878" />
+                                        Customize Form
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+
                         <button
                             type="button"
                             className="clp-btn clp-btn-ghost"
@@ -974,13 +1140,14 @@ export default function AccountModal({
                                     }}
                                 >
                                     {/* ── SECTION 01: BASIC INFORMATION ── */}
-                                    <div className="clp-section-card">
+                                    {accountCustom?.isSectionVisible("basic_info") !== false && (
+                                    <div className="clp-section-card" data-section="basic_info">
                                         <div className="clp-section-header">
                                             <div className="clp-section-header-left">
                                                 <div className="clp-section-number-badge">01</div>
                                                 <div className="clp-section-title-wrap">
                                                     <h3 className="clp-section-title">
-                                                        Basic Information
+                                                        {accountCustom?.getSectionLabel("basic_info", "Basic Information")}
                                                     </h3>
                                                     <p className="clp-section-desc">
                                                         Set up account identity, company association, currency, and grouping hierarchy
@@ -992,9 +1159,10 @@ export default function AccountModal({
                                         <div className="clp-section-body">
                                             <div className="clp-grid-2">
                                                 {/* Account Name */}
+                                                {!accountCustom?.isFieldHidden("account_name") && (
                                                 <div className="clp-form-group">
                                                     <label className="clp-label">
-                                                        Account Name <span className="clp-required-star">*</span>
+                                                        {accountCustom?.getFieldLabel("account_name", "Account Name")} {accountCustom?.isFieldRequired("account_name") !== false && <span className="clp-required-star">*</span>}
                                                     </label>
                                                     <input
                                                         type="text"
@@ -1004,13 +1172,17 @@ export default function AccountModal({
                                                             handleChange("account_name", e.target.value)
                                                         }
                                                         placeholder="e.g., Cash, Bank, Tax Payable, Office Equipment"
-                                                        required
+                                                        required={accountCustom?.isFieldRequired("account_name") !== false}
                                                     />
                                                 </div>
+                                                )}
 
                                                 {/* Account Number */}
+                                                {!accountCustom?.isFieldHidden("account_number") && (
                                                 <div className="clp-form-group">
-                                                    <label className="clp-label">Account Number</label>
+                                                    <label className="clp-label">
+                                                        {accountCustom?.getFieldLabel("account_number", "Account Number")} {accountCustom?.isFieldRequired("account_number") && <span className="clp-required-star">*</span>}
+                                                    </label>
                                                     <input
                                                         type="text"
                                                         className="clp-input"
@@ -1019,10 +1191,13 @@ export default function AccountModal({
                                                             handleChange("account_number", e.target.value)
                                                         }
                                                         placeholder="e.g., 1010, 2100"
+                                                        required={accountCustom?.isFieldRequired("account_number") || false}
                                                     />
                                                 </div>
+                                                )}
 
                                                 {/* Company */}
+                                                {!accountCustom?.isFieldHidden("company") && (
                                                 <SearchableSelect
                                                     options={companyNames}
                                                     value={companyDisplay}
@@ -1038,11 +1213,13 @@ export default function AccountModal({
                                                         formData.company &&
                                                         handleNavigateToDetail(`/company/${formData.company}`)
                                                     }
-                                                    label="Company"
-                                                    required={true}
+                                                    label={accountCustom?.getFieldLabel("company", "Company")}
+                                                    required={accountCustom?.isFieldRequired("company") !== false}
                                                 />
+                                                )}
 
                                                 {/* Currency */}
+                                                {!accountCustom?.isFieldHidden("account_currency") && (
                                                 <SearchableSelect
                                                     options={currencyNames}
                                                     value={currencyDisplay}
@@ -1063,10 +1240,13 @@ export default function AccountModal({
                                                             `/currencies/${formData.account_currency}`
                                                         )
                                                     }
-                                                    label="Currency"
+                                                    label={accountCustom?.getFieldLabel("account_currency", "Currency")}
+                                                    required={accountCustom?.isFieldRequired("account_currency") || false}
                                                 />
+                                                )}
 
                                                 {/* Parent Account */}
+                                                {!accountCustom?.isFieldHidden("parent_account") && (
                                                 <div style={{ gridColumn: "1 / -1" }}>
                                                     <SearchableSelect
                                                         options={parentAccountNames}
@@ -1087,17 +1267,21 @@ export default function AccountModal({
                                                                 `/accounts/${formData.parent_account}`
                                                             )
                                                         }
-                                                        label="Parent Account"
+                                                        label={accountCustom?.getFieldLabel("parent_account", "Parent Account")}
+                                                        required={accountCustom?.isFieldRequired("parent_account") || false}
                                                     />
                                                 </div>
+                                                )}
 
                                                 {/* Settings Checkboxes */}
+                                                {(!accountCustom?.isFieldHidden("is_group") || !accountCustom?.isFieldHidden("disabled")) && (
                                                 <div
                                                     className="clp-form-group"
                                                     style={{ gridColumn: "1 / -1", marginTop: "4px" }}
                                                 >
                                                     <label className="clp-label">Settings & Flags</label>
                                                     <div className="clp-checkbox-group">
+                                                        {!accountCustom?.isFieldHidden("is_group") && (
                                                         <label className="clp-checkbox-label">
                                                             <input
                                                                 type="checkbox"
@@ -1121,7 +1305,7 @@ export default function AccountModal({
                                                                     formData.parent_account === ""
                                                                 }
                                                             />
-                                                            <span>Is Group (can have child accounts)</span>
+                                                            <span>{accountCustom?.getFieldLabel("is_group", "Is Group (can have child accounts)")}</span>
                                                             {(!formData.parent_account ||
                                                                 formData.parent_account === "") && (
                                                                     <span
@@ -1135,7 +1319,9 @@ export default function AccountModal({
                                                                     </span>
                                                                 )}
                                                         </label>
+                                                        )}
 
+                                                        {!accountCustom?.isFieldHidden("disabled") && (
                                                         <label className="clp-checkbox-label">
                                                             <input
                                                                 type="checkbox"
@@ -1145,22 +1331,28 @@ export default function AccountModal({
                                                                     handleChange("disabled", e.target.checked)
                                                                 }
                                                             />
-                                                            <span>Disable Account</span>
+                                                            <span>{accountCustom?.getFieldLabel("disabled", "Disable Account")}</span>
                                                         </label>
+                                                        )}
                                                     </div>
                                                 </div>
+                                                )}
+
+                                                {renderCustomFieldsForSection("basic_info")}
                                             </div>
                                         </div>
                                     </div>
+                                    )}
 
                                     {/* ── SECTION 02: ACCOUNTING DETAILS ── */}
-                                    <div className="clp-section-card">
+                                    {accountCustom?.isSectionVisible("accounting_details") !== false && (
+                                    <div className="clp-section-card" data-section="accounting_details">
                                         <div className="clp-section-header">
                                             <div className="clp-section-header-left">
                                                 <div className="clp-section-number-badge">02</div>
                                                 <div className="clp-section-title-wrap">
                                                     <h3 className="clp-section-title">
-                                                        {getDoctypeAlias("Accounting")} Details
+                                                        {accountCustom?.getSectionLabel("accounting_details", `${getDoctypeAlias("Accounting")} Details`)}
                                                     </h3>
                                                     <p className="clp-section-desc">
                                                         Configure account classification, tax rate applicability, and balance restrictions
@@ -1172,14 +1364,18 @@ export default function AccountModal({
                                         <div className="clp-section-body">
                                             <div className="clp-grid-2">
                                                 {/* Account Type */}
+                                                {!accountCustom?.isFieldHidden("account_type") && (
                                                 <div className="clp-form-group">
-                                                    <label className="clp-label">Account Type</label>
+                                                    <label className="clp-label">
+                                                        {accountCustom?.getFieldLabel("account_type", "Account Type")} {accountCustom?.isFieldRequired("account_type") && <span className="clp-required-star">*</span>}
+                                                    </label>
                                                     <select
                                                         className="clp-input"
                                                         value={formData.account_type}
                                                         onChange={(e) =>
                                                             handleChange("account_type", e.target.value)
                                                         }
+                                                        required={accountCustom?.isFieldRequired("account_type") || false}
                                                     >
                                                         <option value="">— Select Account Type —</option>
                                                         {ACCOUNT_TYPE_OPTIONS.map((opt) => (
@@ -1189,30 +1385,37 @@ export default function AccountModal({
                                                         ))}
                                                     </select>
                                                 </div>
+                                                )}
 
                                                 {/* Balance Must Be */}
+                                                {!accountCustom?.isFieldHidden("balance_must_be") && (
                                                 <div className="clp-form-group">
-                                                    <label className="clp-label">Balance Must Be</label>
+                                                    <label className="clp-label">
+                                                        {accountCustom?.getFieldLabel("balance_must_be", "Balance Must Be")} {accountCustom?.isFieldRequired("balance_must_be") && <span className="clp-required-star">*</span>}
+                                                    </label>
                                                     <select
                                                         className="clp-input"
                                                         value={formData.balance_must_be}
                                                         onChange={(e) =>
                                                             handleChange("balance_must_be", e.target.value)
                                                         }
+                                                        required={accountCustom?.isFieldRequired("balance_must_be") || false}
                                                     >
                                                         <option value="">— No Restriction —</option>
                                                         <option value="Debit">Debit</option>
                                                         <option value="Credit">Credit</option>
                                                     </select>
                                                 </div>
+                                                )}
 
                                                 {/* Tax Rate (%) */}
+                                                {!accountCustom?.isFieldHidden("tax_rate") && (
                                                 <div
                                                     className="clp-form-group"
                                                     style={{ gridColumn: "1 / -1" }}
                                                 >
                                                     <label className="clp-label">
-                                                        Tax Rate (%)
+                                                        {accountCustom?.getFieldLabel("tax_rate", "Tax Rate (%)")} {accountCustom?.isFieldRequired("tax_rate") && <span className="clp-required-star">*</span>}
                                                         {formData.account_type !== "Tax" && (
                                                             <span
                                                                 style={{
@@ -1237,6 +1440,7 @@ export default function AccountModal({
                                                         }
                                                         placeholder="e.g., 18"
                                                         disabled={formData.account_type !== "Tax"}
+                                                        required={accountCustom?.isFieldRequired("tax_rate") || false}
                                                         style={
                                                             formData.account_type !== "Tax"
                                                                 ? { opacity: 0.5, cursor: "not-allowed" }
@@ -1244,9 +1448,16 @@ export default function AccountModal({
                                                         }
                                                     />
                                                 </div>
+                                                )}
+
+                                                {renderCustomFieldsForSection("accounting_details")}
                                             </div>
                                         </div>
                                     </div>
+                                    )}
+
+                                    {/* Custom Sections */}
+                                    {accountCustom?.getCustomSections?.()?.map(renderCustomSection)}
                                 </form>
                             </div>
                         </div>
@@ -1308,6 +1519,19 @@ export default function AccountModal({
                     }}
                 />
             )}
+
+            {/* Customize Form Modal */}
+            <CustomizeFormModal
+                isOpen={showCustomizeModal}
+                onClose={() => setShowCustomizeModal(false)}
+                onSave={() => {
+                    setShowCustomizeModal(false);
+                    accountCustom?.refetch();
+                }}
+                docType="Account"
+                initialSections={discoveredSections}
+                defaultSections={discoveredSections}
+            />
         </>
     );
 }
