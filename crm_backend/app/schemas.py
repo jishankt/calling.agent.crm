@@ -829,6 +829,37 @@ class FormLayoutCreate(BaseModel):
     layout_json: Any
     company_id: Optional[int] = None
 
+class ClientScriptBase(BaseModel):
+    name: str
+    dt: str
+    script_type: Optional[str] = "DocType Event"
+    script: str
+    enabled: Optional[bool] = True
+    view: Optional[str] = "Form"
+    description: Optional[str] = None
+    idx: Optional[int] = 0
+    company_id: Optional[int] = None
+
+class ClientScriptCreate(ClientScriptBase):
+    pass
+
+class ClientScriptUpdate(BaseModel):
+    name: Optional[str] = None
+    dt: Optional[str] = None
+    script_type: Optional[str] = None
+    script: Optional[str] = None
+    enabled: Optional[bool] = None
+    view: Optional[str] = None
+    description: Optional[str] = None
+    idx: Optional[int] = None
+
+class ClientScriptResponse(ClientScriptBase):
+    id: int
+    created_by: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    model_config = ConfigDict(from_attributes=True)
+
 class OpportunityTypeBase(BaseModel):
     name: str
     description: Optional[str] = None

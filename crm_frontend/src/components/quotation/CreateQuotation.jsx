@@ -1721,6 +1721,7 @@ const CreateQuotation = () => {
   // ---------- Submit ----------
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     const token = localStorage.getItem('access_token');
     const cleanedItems = items.map(({ selected, ...rest }) => rest).filter(item => item.item_code && item.item_code.trim() !== '');
     const cleanedTaxes = taxes.map(({ selected, ...rest }) => rest);
@@ -2122,6 +2123,9 @@ const CreateQuotation = () => {
                                 }}
                               >
                                 {colItems.map((item) => {
+                                  if (item.hidden) {
+                                    return null;
+                                  }
                                   if (item.render) {
                                     return item.render();
                                   }

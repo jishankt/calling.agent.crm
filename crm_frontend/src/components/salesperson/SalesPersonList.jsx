@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
@@ -299,8 +299,8 @@ const SalesPersonList = () => {
     setSelected(selected.length === filtered.length ? [] : filtered.map(p => p.id));
 
   const SortIcon = ({ field }) => {
-    if (sortField !== field) return <span style={{ color: "#cbd5e1", fontSize: 10 }}> ?</span>;
-    return <span style={{ color: "#099268", fontSize: 10 }}>{sortDir === "asc" ? " ?" : " ?"}</span>;
+    if (sortField !== field) return <span style={{ color: "#94a3b8", fontSize: 10, marginLeft: 4 }}>↕</span>;
+    return <span style={{ color: "#099268", fontSize: 11, marginLeft: 4, fontWeight: 700 }}>{sortDir === "asc" ? "▲" : "▼"}</span>;
   };
 
   const handleDelete = (id, e) => {

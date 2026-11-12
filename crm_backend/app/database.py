@@ -8,7 +8,7 @@ from jose import jwt
 import os
 import re
 
-SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:1234@localhost:5432/KyleCrm")
+SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:admin@localhost:5432/KyleCrm")
 database = Database(SQLALCHEMY_DATABASE_URL)
 
 SECRET_KEY = "your-secret-key-keep-it-hidden"
@@ -167,6 +167,16 @@ def get_db(request: Request = None):
                             schema_name = f"comp_{creator[0]}"
 
                     
+                    company_id_val = payload.get("company_id")
+                    if not schema_name and company_id_val:
+                        db.execute(text("SET search_path TO public"))
+                        owner_row = db.execute(
+                            text("SELECT owner_id FROM companies WHERE id::text = :cid ORDER BY created_at ASC LIMIT 1"),
+                            {"cid": str(company_id_val)}
+                        ).first()
+                        if owner_row and owner_row[0]:
+                            schema_name = f"comp_{owner_row[0]}"
+
                     if not schema_name and company_name:
                         db.execute(text("SET search_path TO public"))
                         creator = db.execute(

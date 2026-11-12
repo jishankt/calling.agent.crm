@@ -3,6 +3,7 @@ import { GoogleOAuthProvider } from "@react-oauth/google"
 import UserRouter from "./Routes/UserRouter"
 import UniversalPrintView from './components/PrintFormat/UniversalPrintView';
 import { ConfirmDialogProvider } from './components/context/ConfirmDialogContext';
+import { GlobalClientScriptProvider } from './clientScriptEngine';
 
 // ✅ Only client_id used here — client_secret stays in backend (secure)
 const GOOGLE_CLIENT_ID = "60408562669-n7he1i1njmee8733kpclhrjv285ak9lo.apps.googleusercontent.com";
@@ -12,9 +13,11 @@ function App() {
     <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
       <ConfirmDialogProvider>
         <BrowserRouter>
-          <Routes>
-            <Route path="/*" element={<UserRouter />} />
-          </Routes>
+          <GlobalClientScriptProvider>
+            <Routes>
+              <Route path="/*" element={<UserRouter />} />
+            </Routes>
+          </GlobalClientScriptProvider>
         </BrowserRouter>
       </ConfirmDialogProvider>
     </GoogleOAuthProvider>

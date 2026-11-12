@@ -136,6 +136,8 @@ import ShippingRuleDetail from '../components/ShippingRule/ShippingRuleDetail';
 import IncotermList from '../components/Incoterm/IncotermList';
 import CreateIncoterm from '../components/Incoterm/CreateIncoterm';
 import IncotermDetail from '../components/Incoterm/IncotermDetail';
+import ClientScriptList from '../components/ClientScript/ClientScriptList';
+import ClientScriptEditor from '../components/ClientScript/ClientScriptEditor';
 
 const LandedCostVoucherFormWrapper = (props) => {
     const docId = props.docId;
@@ -334,6 +336,12 @@ export const ComponentRegistry = {
     "IncotermForm": CreateIncoterm,
     "IncotermDetail": IncotermDetail,
     "Incoterms": IncotermList,
+
+    "ClientScript": ClientScriptList,
+    "ClientScripts": ClientScriptList,
+    "ClientScriptList": ClientScriptList,
+    "ClientScriptForm": ClientScriptEditor,
+    "ClientScriptEditor": ClientScriptEditor,
 };
 
 // Fallback component if a DocType is clicked but not yet registered in this file

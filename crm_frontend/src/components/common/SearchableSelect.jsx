@@ -16,8 +16,11 @@ const SearchableSelect = ({
   onAdvancedSearch,
   advancedSearchText = "Advanced Search",
   label,
-  required
+  required,
+  name,
+  fieldname
 }) => {
+  const actualFieldName = fieldname || name;
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState(
     value != null ? String(value) : ""
@@ -195,6 +198,11 @@ const SearchableSelect = ({
 
     setSearch(String(optLabel));
 
+    if (inputRef.current) {
+      inputRef.current.dispatchEvent(new Event("change", { bubbles: true }));
+      inputRef.current.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
     setIsOpen(false);
   };
 
@@ -291,6 +299,8 @@ const SearchableSelect = ({
         <input
           ref={inputRef}
           type="text"
+          name={actualFieldName || undefined}
+          data-fieldname={actualFieldName || undefined}
           className={className}
           placeholder={placeholder}
           value={search || ""}

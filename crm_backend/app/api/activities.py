@@ -4,7 +4,7 @@ from fastapi_mail import MessageType
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Request, Response, Form, BackgroundTasks
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
-from sqlalchemy import func, text, create_engine
+from sqlalchemy import func, text, create_engine, or_
 from typing import Optional, List, Annotated
 from uuid import UUID
 from datetime import datetime, timezone, timedelta
@@ -317,12 +317,12 @@ def update_task_status(
 
 @router.get("/api/leads/{lead_id}/events")
 def get_lead_events(lead_id: str, db: Session = Depends(get_db)):
-    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    lead = db.query(Lead).filter(or_(Lead.id == lead_id, Lead.series == lead_id)).first()
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
     
     events = db.query(LeadEvent).filter(
-        LeadEvent.lead_id == lead_id
+        or_(LeadEvent.lead_id == lead.id, LeadEvent.lead_id == lead_id)
     ).order_by(LeadEvent.date.desc()).all()
     
     result = []
@@ -359,10 +359,11 @@ def create_lead_event(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    # Verify lead exists
-    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    # Verify lead exists (support both UUID id and naming series like CRM-LEAD-2026-07835)
+    lead = db.query(Lead).filter(or_(Lead.id == lead_id, Lead.series == lead_id)).first()
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
+    real_lead_id = lead.id
     
     # Priority 1: Use timezone from request (browser timezone)
     user_timezone = None
@@ -416,7 +417,7 @@ def create_lead_event(
     
     # Create new event with proper datetime objects
     new_event = LeadEvent(
-        lead_id=lead_id,
+        lead_id=real_lead_id,
         category=event_data.category or "Event",
         summary=event_data.summary,
         description=event_data.description,
@@ -437,7 +438,7 @@ def create_lead_event(
     log_activity(
         db=db,
         entity_type="Lead",
-        entity_id=lead_id,
+        entity_id=real_lead_id,
         action="EVENT",
         description=f"scheduled {assigned_to_name} for an event: {event_data.summary}",
         user_email=current_user.get("email")

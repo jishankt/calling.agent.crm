@@ -134,6 +134,7 @@ from app.api import universal_notifications
 
 from app.api import shipping_rules
 from app.api import incoterms
+from app.api import client_script
 
 def get_utc_now():
     """Return current UTC datetime"""
@@ -777,6 +778,7 @@ app.include_router(universal_list_preferences.router)
 app.include_router(universal_notifications.router)
 
 app.include_router(shipping_rules.router)
+app.include_router(client_script.router)
 create_all_tables_in_all_schemas()
 
 models.Base.metadata.create_all(bind=engine)

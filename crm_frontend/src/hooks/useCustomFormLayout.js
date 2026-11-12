@@ -195,29 +195,83 @@ export function useCustomFormLayout(doctype, options = {}) {
     }
   }, [docLayoutSnapshot]);
 
+  const [fieldOverrides, setFieldOverrides] = useState({});
+
+  /**
+   * Listen to global frm.set_df_property / frm.toggle_display events across all forms
+   */
+  useEffect(() => {
+    const handleFieldOverride = (e) => {
+      const { doctype: targetDt, fieldname, property, value } = e.detail || {};
+      if (
+        !targetDt ||
+        targetDt.toLowerCase() === String(doctype || '').toLowerCase()
+      ) {
+        if (fieldname && property) {
+          setFieldOverrides(prev => ({
+            ...prev,
+            [fieldname]: {
+              ...(prev[fieldname] || {}),
+              [property]: value
+            }
+          }));
+        }
+      }
+    };
+
+    window.addEventListener('crm:field_override', handleFieldOverride);
+    return () => window.removeEventListener('crm:field_override', handleFieldOverride);
+  }, [doctype]);
+
+  /**
+   * Dynamically override field properties at runtime (used by Client Scripts / frm.set_df_property)
+   */
+  const setFieldProperty = useCallback((fieldname, property, value) => {
+    if (!fieldname || !property) return;
+    setFieldOverrides(prev => ({
+      ...prev,
+      [fieldname]: {
+        ...(prev[fieldname] || {}),
+        [property]: value
+      }
+    }));
+  }, []);
+
   /**
    * Check field properties (hidden, required, read_only, label, custom_column)
    */
   const getFieldProperty = useCallback((fieldname, defaultVal = {}) => {
-    if (!savedLayout || !Array.isArray(savedLayout)) return defaultVal;
-    for (const sec of savedLayout) {
-      if (Array.isArray(sec.fields)) {
-        const found = sec.fields.find(f => matchesFieldname(f.fieldname, fieldname));
-        if (found) {
-          const isTermsMismatch = (fieldname === 'terms' && found.label === 'Payment Terms Template');
-          const resolvedLabel = isTermsMismatch ? (defaultVal.label || 'Terms') : (found.label || defaultVal.label);
-          return {
-            hidden: found.hidden !== undefined ? found.hidden : defaultVal.hidden,
-            required: found.required !== undefined ? found.required : defaultVal.required,
-            read_only: isSubmitted ? true : (found.read_only !== undefined ? found.read_only : defaultVal.read_only),
-            label: resolvedLabel,
-            custom_column: found.custom_column
-          };
+    const override = fieldOverrides[fieldname] || {};
+    let base = defaultVal;
+
+    if (savedLayout && Array.isArray(savedLayout)) {
+      for (const sec of savedLayout) {
+        if (Array.isArray(sec.fields)) {
+          const found = sec.fields.find(f => matchesFieldname(f.fieldname, fieldname));
+          if (found) {
+            const isTermsMismatch = (fieldname === 'terms' && found.label === 'Payment Terms Template');
+            const resolvedLabel = isTermsMismatch ? (defaultVal.label || 'Terms') : (found.label || defaultVal.label);
+            base = {
+              hidden: found.hidden !== undefined ? found.hidden : defaultVal.hidden,
+              required: found.required !== undefined ? found.required : defaultVal.required,
+              read_only: isSubmitted ? true : (found.read_only !== undefined ? found.read_only : defaultVal.read_only),
+              label: resolvedLabel,
+              custom_column: found.custom_column
+            };
+            break;
+          }
         }
       }
     }
-    return defaultVal;
-  }, [savedLayout, isSubmitted]);
+
+    return {
+      hidden: override.hidden !== undefined ? override.hidden : base.hidden,
+      required: override.required !== undefined ? override.required : base.required,
+      read_only: override.read_only !== undefined ? override.read_only : (isSubmitted ? true : base.read_only),
+      label: override.label !== undefined ? override.label : base.label,
+      custom_column: override.custom_column !== undefined ? override.custom_column : base.custom_column
+    };
+  }, [savedLayout, isSubmitted, fieldOverrides]);
 
   /**
    * Check if an entire section is hidden in savedLayout
@@ -555,13 +609,13 @@ export function useCustomFormLayout(doctype, options = {}) {
         const std = stdMap.get(snk) || stdMap.get(fn);
         if (std) {
           const fProp = getFieldProperty(fn, { hidden: false });
-          if (fProp.hidden) return;
           allItems.push({
             ...std,
             fieldname: fn,
             order: layoutIdx + 1,
             custom_column: layoutField.custom_column,
-            is_custom: false
+            is_custom: false,
+            hidden: Boolean(layoutField.hidden || fProp.hidden)
           });
           addedKeys.add(snk);
           addedKeys.add(fn);
@@ -575,7 +629,8 @@ export function useCustomFormLayout(doctype, options = {}) {
             order: layoutIdx + 1,
             custom_column: layoutField.custom_column,
             is_custom: true,
-            field: cf
+            field: cf,
+            hidden: Boolean(layoutField.hidden)
           });
           addedKeys.add(snk);
           addedKeys.add(fn);
@@ -589,13 +644,13 @@ export function useCustomFormLayout(doctype, options = {}) {
       const snk = toSnake(fn);
       if (!addedKeys.has(snk) && !addedKeys.has(fn)) {
         const fProp = getFieldProperty(fn, { hidden: false });
-        if (fProp.hidden) return;
         allItems.push({
           ...std,
           fieldname: fn,
           order: 100 + stdIdx,
           custom_column: null,
-          is_custom: false
+          is_custom: false,
+          hidden: Boolean(fProp.hidden)
         });
         addedKeys.add(snk);
         addedKeys.add(fn);
@@ -613,14 +668,15 @@ export function useCustomFormLayout(doctype, options = {}) {
           order: 200 + cfIdx,
           custom_column: cf.custom_column,
           is_custom: true,
-          field: cf
+          field: cf,
+          hidden: false
         });
         addedKeys.add(snk);
         addedKeys.add(cf.fieldname);
       }
     });
 
-    // Distribute into column buckets exactly matching CustomizeFormModal
+    // Distribute into column buckets preserving original design slots
     const columnBuckets = Array.from({ length: numCols }, () => []);
     allItems.forEach((item, flatIdx) => {
       let cIdx = -1;
@@ -628,7 +684,6 @@ export function useCustomFormLayout(doctype, options = {}) {
         cIdx = parseInt(item.custom_column.replace("col_", ""), 10);
       }
       if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
-        // Standard/unassigned field: keep preserved in original 2-column distribution matching CustomizeFormModal
         cIdx = flatIdx % Math.min(2, numCols);
       }
       columnBuckets[cIdx].push(item);
@@ -718,6 +773,7 @@ export function useCustomFormLayout(doctype, options = {}) {
     loading,
     refresh,
     getFieldProperty,
+    setFieldProperty,
     isSectionHidden,
     getSectionProperty,
     getSectionCustomFields,

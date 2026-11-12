@@ -1067,7 +1067,10 @@ function resolveDocTypeFromPath(pathname) {
         "user-documentation",
         "documentation",
         "notifications",
-        "onboarding"
+        "onboarding",
+        "client-scripts",
+        "client scripts",
+        "client_scripts"
     ];
     if (ignoredSlugs.includes(parts[0].toLowerCase())) {
         return null;

@@ -5513,6 +5513,9 @@ const QuotationDetail = () => {
                                         }}
                                       >
                                         {colItems.map((item) => {
+                                          if (item.hidden) {
+                                            return null;
+                                          }
                                           if (item.render) {
                                             return item.render();
                                           }

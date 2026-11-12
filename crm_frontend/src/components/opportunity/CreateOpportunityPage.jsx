@@ -3053,6 +3053,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                   }}
                                 >
                                   {colItems.map((item) => {
+                                    if (item.hidden) {
+                                      return null;
+                                    }
                                     if (item.render) {
                                       return item.render();
                                     }

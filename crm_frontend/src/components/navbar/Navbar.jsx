@@ -1986,6 +1986,7 @@ export const PAGES = [
   { title: "New Incoterm", path: "/incoterms/new", icon: "IC", keywords: ["create incoterm", "new incoterm"] },
   { title: "Shipping Rules", path: "/shipping-rules", icon: "SR", keywords: ["shipping rule", "shipping rules", "shipping", "freight"] },
   { title: "Create Shipping Rule", path: "/shipping-rules/new", icon: "SR", keywords: ["create shipping rule", "new shipping rule"] },
+  { title: "Client Scripts", path: "/client-scripts", icon: "CS", keywords: ["client script", "client scripts", "custom script", "javascript", "automation", "erpnext"] },
 ];
 
 // getPages() is called at render time so getDoctypeAlias() values reflect the loaded aliases
@@ -2093,6 +2094,7 @@ const getPages = () => [
   { title: "New Incoterm", path: "/incoterms/new", icon: "IC", keywords: ["create incoterm", "new incoterm"] },
   { title: "Shipping Rules", path: "/shipping-rules", icon: "SR", keywords: ["shipping rule", "shipping rules", "shipping", "freight"] },
   { title: "Create Shipping Rule", path: "/shipping-rules/new", icon: "SR", keywords: ["create shipping rule", "new shipping rule"] },
+  { title: "Client Scripts", path: "/client-scripts", icon: "CS", keywords: ["client script", "client scripts", "custom script", "javascript", "automation", "erpnext"] },
 ];
 
 const STORAGE_KEY = "search_history";
@@ -2108,6 +2110,10 @@ const getPageTitle = (pathname) => {
   if (pathname === "/incoterms/new") return "New Incoterm";
   if (pathname.startsWith("/incoterms/edit/")) return "Edit Incoterm";
   if (pathname.includes("/incoterms/") && !pathname.endsWith("/new")) return "Incoterm Details";
+  if (pathname === "/client-scripts" || pathname === "/client_scripts") return "Client Scripts";
+  if (pathname === "/client-scripts/new" || pathname === "/client_scripts/new") return "New Client Script";
+  if (pathname.startsWith("/client-scripts/edit/") || pathname.startsWith("/client_scripts/edit/")) return "Edit Client Script";
+  if ((pathname.includes("/client-scripts/") || pathname.includes("/client_scripts/")) && !pathname.endsWith("/new")) return "Client Script Details";
   if (pathname === "/dashboard") return "Dashboard";
   if (pathname === "/integrations") return "Integrations";
   if (pathname === "/leadlist") return pluralize(getDoctypeAlias('Lead'));
@@ -2167,6 +2173,8 @@ const getPageTitle = (pathname) => {
   if (pathname === "/estimation-based-on") return "Estimation Based On";
   if (pathname === "/item-attributes") return getDoctypeAlias('Item') + " Attributes";
   if (pathname === "/cost-centers") return "Cost Centers";
+  if (pathname === "/cost-centers/new") return "Create " + getDoctypeAlias('Cost Center');
+  if (pathname.includes("/cost-centers/") && pathname !== "/cost-centers" && pathname !== "/cost-centers/new") return `${getDoctypeAlias('Cost Center')} Details`;
   if (pathname === "/delivery-notes") return pluralize(getDoctypeAlias('Delivery Note'));
   if (pathname === "/delivery-notes/new") return "Create " + getDoctypeAlias('Delivery Note');
   if (pathname === "/sales-orders") return pluralize(getDoctypeAlias('Sales Order'));
@@ -2264,7 +2272,7 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/uom/") && pathname !== "/uom") return "Unit of Measure Details";
   if (pathname.includes("/uom/conversions/") && pathname !== "/uom/conversions") return "UOM Conversion Details";
   if (pathname.includes("/item-attributes/") && pathname !== "/item-attributes") return `${getDoctypeAlias('Item Attribute')} Details`;
-  if (pathname.includes("/cost-centers/") && pathname !== "/cost-centers") return `${getDoctypeAlias('Cost Center')} Details`;
+  if (pathname.includes("/cost-centers/") && pathname !== "/cost-centers" && pathname !== "/cost-centers/new") return `${getDoctypeAlias('Cost Center')} Details`;
   if (pathname.includes("/sales-orders/") && pathname !== "/sales-orders" && pathname !== "/sales-orders/new") return `${getDoctypeAlias('Sales Order')} Details`;
   if (pathname.includes("/salesperson/") && pathname !== "/salesperson" && pathname !== "/salesperson/new") return `${getDoctypeAlias('Sales Person')} Details`;
   if (pathname.includes("/journal-entries/") && pathname !== "/journal-entries" && pathname !== "/journal-entries/new") return `${getDoctypeAlias('Journal Entry')} Details`;
@@ -2376,6 +2384,7 @@ const getParentBreadcrumb = (pageTitle) => {
     "UOM Conversion Details": { title: "UOM Conversion List", path: "/uom/conversions" },
     [`${a('Item Attribute')} Details`]: { title: a('Item') + " Attributes", path: "/item-attributes" },
     [`${a('Cost Center')} Details`]: { title: "Cost Centers", path: "/cost-centers" },
+    ["Create " + a('Cost Center')]: { title: "Cost Centers", path: "/cost-centers" },
     [`${a('Sales Order')} Details`]: { title: a('Sales Order') + "s", path: "/sales-orders" },
     ["Create " + a('Sales Order')]: { title: a('Sales Order') + "s", path: "/sales-orders" },
     [`${a('Sales Invoice')} Details`]: { title: a('Sales Invoice') + "s", path: "/sales-invoices" },
@@ -2465,6 +2474,9 @@ const getParentBreadcrumb = (pageTitle) => {
     "Create Stock Reconciliation": { title: "Stock Reconciliation", path: "/stock-reconciliation" },
     "Coupon Details": { title: "Coupons", path: "/coupons" },
     "Create Coupon": { title: "Coupons", path: "/coupons" },
+    "New Client Script": { title: "Client Scripts", path: "/client-scripts" },
+    "Edit Client Script": { title: "Client Scripts", path: "/client-scripts" },
+    "Client Script Details": { title: "Client Scripts", path: "/client-scripts" },
     "Notifications & Reminders": { title: "Dashboard", path: "/dashboard" },
     "Reminders": { title: "Notifications & Reminders", path: "/notifications" },
   };

@@ -273,6 +273,7 @@ def create_customer(
     
     # Create customer
     customer_dict = customer_data.dict(exclude={'addresses', 'contacts', 'documents', 'bank_accounts'})
+    customer_country = customer_dict.pop('country', None)
     
     # Auto-create Price List based on customer name (only if separate pricing)
     auto_create = customer_dict.pop('auto_create_price_list', True)
@@ -346,7 +347,7 @@ def create_customer(
         "customer_type": customer_dict.get('customer_type'),
         "customer_group": customer_dict.get('customer_group'),
         "territory": customer_dict.get('territory'),
-        "country": customer_dict.get('country', 'India'),
+        "country": customer_country or 'India',
         "salutation": customer_dict.get('salutation'),
         "gender": customer_dict.get('gender'),
         "customer_since": customer_dict.get('customer_since'),

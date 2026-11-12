@@ -468,6 +468,27 @@ class FormLayout(Base):
     layout_json = Column(JSON, nullable=False) # Complete JSON of sections, columns, ordering
     company_id = Column(Integer, nullable=True, index=True)
 
+class ClientScript(Base):
+    __tablename__ = "client_scripts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(140), index=True, nullable=False)
+    dt = Column(String(140), index=True, nullable=False)  # DocType e.g., "Lead", "Quotation"
+    script_type = Column(String(50), default="DocType Event")  # "DocType Event", "List View"
+    script = Column(Text, nullable=False)
+    enabled = Column(Boolean, default=True, index=True)
+    view = Column(String(50), default="Form")  # "Form", "List"
+    description = Column(Text, nullable=True)
+    idx = Column(Integer, default=0)
+    company_id = Column(Integer, nullable=True, index=True)
+    created_by = Column(String(255), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    __table_args__ = (
+        UniqueConstraint("name", "company_id", name="uq_client_script_name_company"),
+    )
+
 class ActivityLog(Base):
     __tablename__ = "activity_logs"
     id = Column(Integer, primary_key=True, index=True)

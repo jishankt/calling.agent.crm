@@ -438,11 +438,14 @@ const SalesPersonDetail = () => {
                 return target;
             });
 
+            const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+            const config = { headers: { Authorization: `Bearer ${token}` } };
+
             if (id) {
-                await axios.put(`${API_BASE_URL}/sales-persons/${id}`, payload);
+                await axios.put(`${API_BASE_URL}/sales-persons/${id}`, payload, config);
                 alert("Sales Person updated successfully!");
             } else {
-                await axios.post(`${API_BASE_URL}/sales-persons/`, payload);
+                await axios.post(`${API_BASE_URL}/sales-persons/`, payload, config);
                 alert("Sales Person created successfully!");
             }
             navigate(-1);

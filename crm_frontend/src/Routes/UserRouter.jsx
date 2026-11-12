@@ -325,6 +325,8 @@ import ShippingRuleDetail from '../components/ShippingRule/ShippingRuleDetail'
 import IncotermList from '../components/Incoterm/IncotermList'
 import CreateIncoterm from '../components/Incoterm/CreateIncoterm'
 import IncotermDetail from '../components/Incoterm/IncotermDetail'
+import ClientScriptList from '../components/ClientScript/ClientScriptList'
+import ClientScriptEditor from '../components/ClientScript/ClientScriptEditor'
 
 // 1. Create a simple Layout wrapper for pages that NEED the Navbar
 function CrmLayout() {
@@ -1058,6 +1060,20 @@ function UserRouter() {
         <Route path="/boms/new" element={<CreateBOM />} />
         <Route path="/boms/edit/:id" element={<CreateBOM />} />
         <Route path="/boms/:id" element={<BOMDetail />} />
+
+        {/* Client Script Routes */}
+        <Route path="/client-scripts" element={<ClientScriptList />} />
+        <Route path="/client scripts" element={<ClientScriptList />} />
+        <Route path="/client-scripts/new" element={<ClientScriptEditor />} />
+        <Route path="/client scripts/new" element={<ClientScriptEditor />} />
+        <Route path="/client-scripts/edit/:id" element={<ClientScriptEditor />} />
+        <Route path="/client scripts/edit/:id" element={<ClientScriptEditor />} />
+        <Route path="/client-scripts/:id" element={<ClientScriptEditor />} />
+        <Route path="/client scripts/:id" element={<ClientScriptEditor />} />
+        <Route path="/client_scripts" element={<ClientScriptList />} />
+        <Route path="/client_scripts/new" element={<ClientScriptEditor />} />
+        <Route path="/client_scripts/edit/:id" element={<ClientScriptEditor />} />
+        <Route path="/client_scripts/:id" element={<ClientScriptEditor />} />
 
       </Route>
     </Routes>
