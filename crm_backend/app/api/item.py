@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
-from sqlalchemy import text
+from sqlalchemy import func, text
 from fastapi import HTTPException
 import uuid
 
@@ -282,9 +282,15 @@ def _enrich_item(item: ItemMaster) -> dict:
     return d
 
 
-def _validate_uom_exists(uom_id: Optional[str], label: str, db: Session):
-    if uom_id and not db.query(UOMMaster).filter(UOMMaster.id == uom_id).first():
+def _validate_uom_exists(uom_id: Optional[str], label: str, db: Session) -> Optional[str]:
+    if not uom_id:
+        return None
+    row = db.query(UOMMaster).filter(UOMMaster.id == uom_id).first()
+    if not row:
+        row = db.query(UOMMaster).filter(func.lower(UOMMaster.uom_name) == uom_id.strip().lower()).first()
+    if not row:
         raise HTTPException(status_code=404, detail=f"{label} UOM '{uom_id}' not found")
+    return row.id
 
 
 def _has_stock_transactions(item_code: str, db: Session) -> bool:
@@ -325,13 +331,14 @@ def _sync_uom_conversions(item_code: str, stock_uom_id: str, rows, db: Session):
     seen = {}
     for r in (rows or []):
         if not r.uom_id: continue
-        seen[r.uom_id] = ItemUOMConversion(
+        resolved_uom_id = _validate_uom_exists(r.uom_id, "Conversion", db)
+        seen[resolved_uom_id] = ItemUOMConversion(
             item_id=item_code,
-            uom_id=r.uom_id,
+            uom_id=resolved_uom_id,
             conversion_factor=r.conversion_factor or 1.0,
             is_default_purchase_uom=r.is_default_purchase or False,
             is_default_sales_uom=r.is_default_sales or False,
-            is_default_stock_uom=(r.uom_id == stock_uom_id),
+            is_default_stock_uom=(resolved_uom_id == stock_uom_id),
         )
     if stock_uom_id not in seen:
         seen[stock_uom_id] = ItemUOMConversion(
@@ -678,12 +685,12 @@ def create_item(
             raise HTTPException(400, f"Item '{payload.item_code}' already exists")
 
         get_group_or_404(payload.item_group_id, db)
-        _validate_uom_exists(payload.stock_uom_id, "Stock", db)
-        _validate_uom_exists(payload.purchase_uom_id, "Purchase", db)
-        _validate_uom_exists(payload.sales_uom_id, "Sales", db)
-        _validate_uom_exists(payload.weight_uom_id, "Weight", db)
-        _validate_uom_exists(payload.manufacturing_uom_id, "Manufacturing", db)
-        _validate_uom_exists(payload.production_uom_id, "Production", db)
+        payload.stock_uom_id = _validate_uom_exists(payload.stock_uom_id, "Stock", db)
+        payload.purchase_uom_id = _validate_uom_exists(payload.purchase_uom_id, "Purchase", db)
+        payload.sales_uom_id = _validate_uom_exists(payload.sales_uom_id, "Sales", db)
+        payload.weight_uom_id = _validate_uom_exists(payload.weight_uom_id, "Weight", db)
+        payload.manufacturing_uom_id = _validate_uom_exists(payload.manufacturing_uom_id, "Manufacturing", db)
+        payload.production_uom_id = _validate_uom_exists(payload.production_uom_id, "Production", db)
 
         if payload.variant_of:
             template = db.query(ItemMaster).filter(ItemMaster.item_code == payload.variant_of).first()
@@ -882,11 +889,11 @@ def update_item(
     try:
         item = get_item_or_404(item_code, db)
         if payload.item_group_id: get_group_or_404(payload.item_group_id, db)
-        if payload.purchase_uom_id: _validate_uom_exists(payload.purchase_uom_id, "Purchase", db)
-        if payload.sales_uom_id: _validate_uom_exists(payload.sales_uom_id, "Sales", db)
-        if payload.weight_uom_id: _validate_uom_exists(payload.weight_uom_id, "Weight", db)
-        if payload.manufacturing_uom_id: _validate_uom_exists(payload.manufacturing_uom_id, "Manufacturing", db)
-        if payload.production_uom_id: _validate_uom_exists(payload.production_uom_id, "Production", db)
+        if payload.purchase_uom_id: payload.purchase_uom_id = _validate_uom_exists(payload.purchase_uom_id, "Purchase", db)
+        if payload.sales_uom_id: payload.sales_uom_id = _validate_uom_exists(payload.sales_uom_id, "Sales", db)
+        if payload.weight_uom_id: payload.weight_uom_id = _validate_uom_exists(payload.weight_uom_id, "Weight", db)
+        if payload.manufacturing_uom_id: payload.manufacturing_uom_id = _validate_uom_exists(payload.manufacturing_uom_id, "Manufacturing", db)
+        if payload.production_uom_id: payload.production_uom_id = _validate_uom_exists(payload.production_uom_id, "Production", db)
 
         restricted = {"has_serial_no": item.has_serial_no, "has_batch_no": item.has_batch_no, "valuation_method": item.valuation_method}
         has_txns = _has_stock_transactions(item_code, db)
@@ -973,12 +980,12 @@ def delete_item(item_code: str, db: Session = Depends(get_db)):
 @router.post("/{item_code}/change-stock-uom", response_model=ItemMasterResponse)
 def change_stock_uom(item_code: str, payload: ChangeStockUOMRequest, db: Session = Depends(get_db)):
     item = get_item_or_404(item_code, db)
-    if item.stock_uom_id == payload.new_stock_uom_id: raise HTTPException(400, "New stock UOM is the same as the current stock UOM.")
-    _validate_uom_exists(payload.new_stock_uom_id, "New stock", db)
+    resolved_uom_id = _validate_uom_exists(payload.new_stock_uom_id, "New stock", db)
+    if item.stock_uom_id == resolved_uom_id: raise HTTPException(400, "New stock UOM is the same as the current stock UOM.")
     if _has_stock_transactions(item_code, db): raise HTTPException(400, "Cannot change stock UOM after transactions exist. Create a new item and transfer stock instead.")
     db.query(ItemUOMConversion).filter(ItemUOMConversion.item_id == item_code).delete()
-    item.stock_uom_id = payload.new_stock_uom_id
-    _ensure_stock_uom_in_conversions(item_code, payload.new_stock_uom_id, db)
+    item.stock_uom_id = resolved_uom_id
+    _ensure_stock_uom_in_conversions(item_code, resolved_uom_id, db)
     db.commit()
     db.refresh(item)
     return _enrich_item(item)

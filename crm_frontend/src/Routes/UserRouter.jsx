@@ -493,10 +493,14 @@ const UOMModalWrapper = () => {
     }
   };
   const handleSuccess = (newUom) => {
-    const uomName = typeof newUom === 'string' ? newUom : (newUom?.uom_name || newUom?.name);
-    if (uomName) {
-      sessionStorage.setItem('newlyCreatedUom', uomName);
-      sessionStorage.setItem('newlyCreatedUOM', uomName);
+    const serialized = typeof newUom === 'string'
+      ? newUom
+      : (newUom && (newUom.id || newUom.uom_name || newUom.name))
+        ? JSON.stringify(newUom)
+        : null;
+    if (serialized) {
+      sessionStorage.setItem('newlyCreatedUom', serialized);
+      sessionStorage.setItem('newlyCreatedUOM', serialized);
     }
     handleClose();
   };

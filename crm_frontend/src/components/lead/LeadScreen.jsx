@@ -12710,7 +12710,7 @@ export default function LeadScreen() {
 
     const renderField = (fieldname, label, value, type = "text", options = null, isRequired = false) => {
       return (
-        <div className="details-field" key={fieldname}>
+        <div className="details-field" key={fieldname} data-fieldname={fieldname}>
           <div className="details-field-label">
             {label}
             {isRequired && <span style={{ color: '#ef4444', marginLeft: '2px' }}>*</span>}
@@ -12732,7 +12732,7 @@ export default function LeadScreen() {
     const renderCustomField = (fieldname, label, fieldtype, options) => {
       const value = form.custom_fields?.[fieldname];
       return (
-        <div className="details-field" key={fieldname}>
+        <div className="details-field" key={fieldname} data-fieldname={fieldname}>
           <div className="details-field-label">{label}</div>
           <InlineEditableField
             fieldName={fieldname}

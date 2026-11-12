@@ -142,6 +142,92 @@ def process_import_file(id: int, payload: ProcessDataImport, background_tasks: B
     
     return data_import
 
+def _coerce_value_for_column(value, col_type_obj):
+    """Coerce a raw CSV/Excel cell value to match the target SQLAlchemy/DB column type."""
+    if value is None:
+        return None
+
+    import json
+    from datetime import date
+
+    type_name = str(col_type_obj).lower()
+
+    if 'bool' in type_name:
+        if isinstance(value, bool):
+            return value
+        s = str(value).strip().lower()
+        if s in ('1', 'true', 'yes', 'y', 't'):
+            return True
+        if s in ('0', 'false', 'no', 'n', 'f'):
+            return False
+        return value
+
+    if 'json' in type_name:
+        if isinstance(value, (dict, list)):
+            return value
+        if isinstance(value, str):
+            s = value.strip()
+            if s:
+                try:
+                    return json.loads(s)
+                except Exception:
+                    return value
+        return value
+
+    if 'int' in type_name and 'interval' not in type_name:
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value
+        try:
+            return int(float(str(value).strip()))
+        except Exception:
+            return value
+
+    if any(t in type_name for t in ('float', 'double', 'numeric', 'decimal', 'real')):
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return float(value)
+        try:
+            return float(str(value).strip())
+        except Exception:
+            return value
+
+    if 'datetime' in type_name or 'timestamp' in type_name:
+        if isinstance(value, datetime):
+            return value
+        s = str(value).strip()
+        if s:
+            try:
+                return datetime.fromisoformat(s)
+            except Exception:
+                try:
+                    return pd.to_datetime(s).to_pydatetime()
+                except Exception:
+                    return value
+        return value
+
+    if type_name == 'date' or type_name.startswith('date('):
+        if isinstance(value, date) and not isinstance(value, datetime):
+            return value
+        if isinstance(value, datetime):
+            return value.date()
+        s = str(value).strip()
+        if s:
+            try:
+                return datetime.fromisoformat(s).date()
+            except Exception:
+                try:
+                    return pd.to_datetime(s).date()
+                except Exception:
+                    return value
+        return value
+
+    if any(t in type_name for t in ('char', 'text', 'string', 'uuid')):
+        if isinstance(value, float) and value.is_integer():
+            return str(int(value))
+        return str(value)
+
+    return value
+
+
 def _run_import_task(import_id: int, payload_mapping: dict, company_id: str, schema_name: str):
     db = SessionLocal()
     try:
@@ -160,9 +246,9 @@ def _run_import_task(import_id: int, payload_mapping: dict, company_id: str, sch
         start_time = datetime.now()
         
         if file_ext.lower() in ['.xlsx', '.xls']:
-            df = pd.read_excel(data_import.file_path)
+            df = pd.read_excel(data_import.file_path, dtype=str)
         else:
-            df = pd.read_csv(data_import.file_path)
+            df = pd.read_csv(data_import.file_path, dtype=str)
             
         df = df.dropna(how='all', axis=0).dropna(how='all', axis=1)
         
@@ -173,10 +259,10 @@ def _run_import_task(import_id: int, payload_mapping: dict, company_id: str, sch
         first_error_msg = None
         field_mapping = payload_mapping
 
-        
-        import sqlite3
+        import logging
         from sqlalchemy import inspect
         from app import models
+        logger = logging.getLogger(__name__)
         
         # Resolve model class for ORM insertions
         model_class = None
@@ -196,10 +282,19 @@ def _run_import_task(import_id: int, payload_mapping: dict, company_id: str, sch
         engine = db.get_bind()
         inspector = inspect(engine)
         schema_name = getattr(db, "active_schema", "public")
+        col_types = {}
         try:
-            valid_columns = [col['name'] for col in inspector.get_columns(target_table, schema=schema_name)]
+            inspected_cols = inspector.get_columns(target_table, schema=schema_name)
+            valid_columns = [col['name'] for col in inspected_cols]
+            col_types = {col['name']: col['type'] for col in inspected_cols}
         except Exception:
             valid_columns = None # Fallback if inspection fails
+
+        if not col_types and model_class:
+            from sqlalchemy.inspection import inspect as sa_inspect_cols
+            col_types = {col.name: col.type for col in sa_inspect_cols(model_class).columns}
+
+        json_columns = {k for k, t in col_types.items() if 'json' in str(t).lower()}
             
         # Identify Foreign Keys for dynamic resolution
         fk_metadata = {}
@@ -257,16 +352,17 @@ def _run_import_task(import_id: int, payload_mapping: dict, company_id: str, sch
                         
                     if not is_uuid:
                         try:
-                            query = f'SELECT id FROM "{fk_info["table"]}" WHERE "{fk_info["name_col"]}" = :val'
-                            params = {'val': value}
-                            if fk_info['has_company']:
-                                query += ' AND company_id = :cid'
-                                params['cid'] = company_id
-                            query += ' LIMIT 1'
-                            
-                            resolved_id = db.execute(text(query), params).scalar()
-                            if resolved_id:
-                                mapped_row[col_name] = resolved_id
+                            with db.begin_nested():
+                                query = f'SELECT id FROM "{fk_info["table"]}" WHERE "{fk_info["name_col"]}" = :val'
+                                params = {'val': value}
+                                if fk_info['has_company']:
+                                    query += ' AND company_id = :cid'
+                                    params['cid'] = company_id
+                                query += ' LIMIT 1'
+                                
+                                resolved_id = db.execute(text(query), params).scalar()
+                                if resolved_id:
+                                    mapped_row[col_name] = resolved_id
                         except Exception:
                             pass
             
@@ -278,13 +374,10 @@ def _run_import_task(import_id: int, payload_mapping: dict, company_id: str, sch
                 
                         if 'id' not in mapped_row and 'id' in valid_columns:
                             # Auto-generate UUID for string ID columns if missing
-                            try:
-                                id_col = next((col for col in inspector.get_columns(target_table, schema=schema_name) if col['name'] == 'id'), None)
-                                if id_col and ('varchar' in str(id_col['type']).lower() or 'string' in str(id_col['type']).lower()):
-                                    import uuid
-                                    mapped_row['id'] = str(uuid.uuid4())
-                            except Exception:
-                                pass
+                            id_col_type = col_types.get('id')
+                            if id_col_type and ('varchar' in str(id_col_type).lower() or 'string' in str(id_col_type).lower()):
+                                import uuid
+                                mapped_row['id'] = str(uuid.uuid4())
                 
                         if target_table == 'customers' and 'customer_code' not in mapped_row and 'customer_code' in valid_columns:
                             from app.api.customer import generate_customer_code
@@ -301,27 +394,22 @@ def _run_import_task(import_id: int, payload_mapping: dict, company_id: str, sch
                                 mapped_row['company_id'] = company_id
                             elif not model_class:
                                 mapped_row['company_id'] = company_id
+
+                    # Coerce mapped values to match target DB/SQLAlchemy column types
+                    if col_types:
+                        for k, v in list(mapped_row.items()):
+                            if k in col_types:
+                                mapped_row[k] = _coerce_value_for_column(v, col_types[k])
                 
                     columns = ", ".join([f'"{k}"' for k in mapped_row.keys()])
                     placeholders = ", ".join([f":{k}" for k in mapped_row.keys()])
             
                     if data_import.import_type.lower() == "insert new records" or "insert" in data_import.import_type.lower():
                         # --- Duplicate row check: skip if matching record already exists ---
-                        skip_cols = {'id', 'company_id', 'customer_code', 'current_date'}
+                        # Exclude JSON/JSONB columns because PostgreSQL does not support '=' on json
+                        skip_cols = {'id', 'company_id', 'customer_code', 'current_date', 'created_at', 'updated_at'} | json_columns
                         check_fields = {k: v for k, v in mapped_row.items() if k not in skip_cols and v is not None}
                         if check_fields and valid_columns:
-                            # Coerce types based on database schema to avoid Postgres type errors
-                            try:
-                                col_types = {col['name']: col['type'] for col in inspector.get_columns(target_table, schema=schema_name)}
-                                for k, v in list(check_fields.items()):
-                                    if k in col_types and str(col_types[k]).lower() == 'boolean':
-                                        if v in (0, '0', 'false', 'False', False):
-                                            check_fields[k] = False
-                                        elif v in (1, '1', 'true', 'True', True):
-                                            check_fields[k] = True
-                            except Exception:
-                                pass
-                                
                             existing_row = None
                             try:
                                 with db.begin_nested():
@@ -341,9 +429,7 @@ def _run_import_task(import_id: int, payload_mapping: dict, company_id: str, sch
                                             check_params
                                         ).fetchone()
                             except Exception as dup_check_err:
-                                with open(r"C:\Users\sradh\.gemini\antigravity-ide\brain\202434e2-23a1-4a05-9c0f-02ad73d456e9\scratch\dup_error.txt", "a") as f:
-                                    f.write(f"Error for {target_table}: {dup_check_err}\n")
-                                pass  # if check fails, proceed with insert
+                                logger.warning(f"Duplicate check skipped for {target_table}: {dup_check_err}")
                                 
                             if existing_row:
                                 records_skipped_duplicate += 1

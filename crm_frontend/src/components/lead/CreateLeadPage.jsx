@@ -3595,7 +3595,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
 
       case "nextFollowUp":
         return (
-          <div className="clp-form-group" key="nextFollowUp">
+          <div className="clp-form-group" key="nextFollowUp" data-fieldname="nextFollowUp">
             <label className="clp-label">{label}</label>
             <div className="clp-input-prefix-wrapper">
               <DatePicker

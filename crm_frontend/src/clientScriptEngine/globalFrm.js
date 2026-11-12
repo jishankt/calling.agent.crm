@@ -1,5 +1,30 @@
 import axios from 'axios';
 import { API_BASE_URL } from '../config.js';
+import { DOCTYPE_DEFAULT_LAYOUTS } from '../utils/doctypeLayouts.js';
+
+const DOCTYPE_FIELD_LABEL_MAP = (() => {
+  const map = new Map();
+  Object.entries(DOCTYPE_DEFAULT_LAYOUTS || {}).forEach(([dt, sections]) => {
+    const dtMap = new Map();
+    (sections || []).forEach((sec) => {
+      (sec.fields || []).forEach((f) => {
+        if (f && f.fieldname && f.label) {
+          dtMap.set(String(f.fieldname).toLowerCase(), String(f.label).toLowerCase().trim());
+        }
+      });
+    });
+    map.set(dt.toLowerCase(), dtMap);
+  });
+  return map;
+})();
+
+function getLayoutFieldLabel(doctype, fieldname) {
+  if (!doctype || !fieldname) return null;
+  const dtMap = DOCTYPE_FIELD_LABEL_MAP.get(String(doctype).trim().toLowerCase());
+  if (!dtMap) return null;
+  const lower = String(fieldname).trim().toLowerCase();
+  return dtMap.get(lower) || dtMap.get(lower.replace(/\s+/g, '_')) || null;
+}
 
 // Global map of active field property overrides by DocType
 // doctype.toLowerCase() -> { [fieldname]: { hidden, read_only, required, label } }
@@ -93,8 +118,8 @@ export function applyActiveOverridesToDOM(doctype = null) {
     if (!overrides) continue;
 
     for (const [fn, props] of Object.entries(overrides)) {
-      const container = findFieldContainerGlobal(fn);
-      const input = findInputElementGlobal(fn, container);
+      const container = findFieldContainerGlobal(fn, dt);
+      const input = findInputElementGlobal(fn, container, dt);
 
       if (props.hidden !== undefined) {
         const isHidden = Boolean(props.hidden);
@@ -156,12 +181,15 @@ export function applyActiveOverridesToDOM(doctype = null) {
 /**
  * Universal finder for field containers across ANY DocType form in the CRM.
  */
-function findFieldContainerGlobal(fieldname) {
+function findFieldContainerGlobal(fieldname, doctype = null) {
   if (!fieldname) return null;
   const lower = fieldname.toLowerCase().trim();
   const snake = lower.replace(/\s+/g, '_');
   const camel = lower.replace(/_([a-z])/g, (_, g) => g.toUpperCase());
   const spaced = lower.replace(/_/g, ' ');
+  const normTarget = lower.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const layoutLabel = getLayoutFieldLabel(doctype, fieldname);
+  const normLayoutLabel = layoutLabel ? layoutLabel.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim() : null;
 
   // 1. Exact attribute matches
   const selectors = [
@@ -193,10 +221,13 @@ function findFieldContainerGlobal(fieldname) {
   for (const lbl of labels) {
     const raw = (lbl.innerText || lbl.textContent || '').trim().toLowerCase();
     const clean = raw.replace(/\*/g, '').replace(/:/g, '').trim();
+    const normLabel = clean.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
     if (
       clean === lower ||
       clean === snake ||
       clean === spaced ||
+      normLabel === normTarget ||
+      (layoutLabel && (clean === layoutLabel || normLabel === normLayoutLabel)) ||
       raw === lower ||
       raw === spaced ||
       raw.startsWith(lower + ' *') ||
@@ -240,12 +271,12 @@ function findFieldContainerGlobal(fieldname) {
   return null;
 }
 
-function findInputElementGlobal(fieldname, knownContainer = null) {
+function findInputElementGlobal(fieldname, knownContainer = null, doctype = null) {
   if (knownContainer) {
     const inp = knownContainer.querySelector('input, select, textarea');
     if (inp) return inp;
   }
-  const container = findFieldContainerGlobal(fieldname);
+  const container = findFieldContainerGlobal(fieldname, doctype);
   return container ? container.querySelector('input, select, textarea') : null;
 }
 
@@ -297,71 +328,7 @@ export function createGlobalFrm(doctype, options = {}) {
   let validationMessage = null;
 
   // Helper to find a field container in DOM
-  const findFieldContainer = (fieldname) => {
-    if (!fieldname) return null;
-    const lower = fieldname.toLowerCase();
-    const snake = lower.replace(/\s+/g, '_');
-    const camel = lower.replace(/_([a-z])/g, (_, g) => g.toUpperCase());
-    const spaced = lower.replace(/_/g, ' ');
-
-    // 1. Selector by exact name, data-fieldname, or react key attribute
-    const selectors = [
-      `[name="${fieldname}"]`,
-      `[name="${snake}"]`,
-      `[name="${camel}"]`,
-      `[data-fieldname="${fieldname}"]`,
-      `[data-fieldname="${snake}"]`,
-      `[data-fieldname="${camel}"]`,
-      `[data-field="${fieldname}"]`,
-      `[data-field="${snake}"]`,
-      `[id="${fieldname}"]`,
-      `[id="${snake}"]`
-    ];
-
-    for (const sel of selectors) {
-      const el = document.querySelector(sel);
-      if (el) {
-        // Return parent form-group or input wrapper
-        const group = el.closest('.clp-form-group, .form-group, .input-group, div[class*="form-group"]');
-        return group || el.parentElement;
-      }
-    }
-
-    // 2. Search by label text (handles labels with or without asterisks, spaces, colons)
-    const labels = Array.from(document.querySelectorAll('label, .clp-label, span.clp-label'));
-    for (const lbl of labels) {
-      const raw = (lbl.innerText || lbl.textContent || '').trim().toLowerCase();
-      const txt = raw.replace(/\*/g, '').trim();
-      if (
-        txt === lower ||
-        txt === snake ||
-        txt === spaced ||
-        raw === lower ||
-        raw === snake ||
-        raw === spaced ||
-        raw.startsWith(lower + ' *') ||
-        raw.startsWith(spaced + ' *') ||
-        raw.startsWith(snake + ' *') ||
-        raw.startsWith(lower + '*') ||
-        raw.startsWith(spaced + '*')
-      ) {
-        const group = lbl.closest('.clp-form-group, .form-group, .input-group, div[class*="form-group"]');
-        if (group) return group;
-      }
-    }
-
-    // 3. Search by input placeholder text
-    const inputs = Array.from(document.querySelectorAll('input, select, textarea'));
-    for (const inp of inputs) {
-      const ph = (inp.getAttribute('placeholder') || '').toLowerCase().trim();
-      if (ph && (ph.includes(lower) || ph.includes(spaced))) {
-        const group = inp.closest('.clp-form-group, .form-group, .input-group, div[class*="form-group"]');
-        if (group) return group;
-      }
-    }
-
-    return null;
-  };
+  const findFieldContainer = (fieldname) => findFieldContainerGlobal(fieldname, doctype);
 
   // Helper to find the input element itself
   const findInputElement = (fieldname) => {
@@ -387,7 +354,7 @@ export function createGlobalFrm(doctype, options = {}) {
       if (el) return el;
     }
 
-    const container = findFieldContainer(fieldname) || findFieldContainerGlobal(fieldname);
+    const container = findFieldContainer(fieldname);
     if (container) {
       return container.querySelector('input, select, textarea');
     }
@@ -474,7 +441,7 @@ export function createGlobalFrm(doctype, options = {}) {
         el.dispatchEvent(new Event('change', { bubbles: true }));
 
         // If field is a SearchableSelect, select matching option directly if dropdown items exist
-        const container = findFieldContainer(fieldname) || findFieldContainerGlobal(fieldname);
+        const container = findFieldContainer(fieldname);
         if (container) {
           const matchingOption = Array.from(container.querySelectorAll('.searchable-select-item')).find(item => {
             const t = (item.textContent || '').trim().toLowerCase();
