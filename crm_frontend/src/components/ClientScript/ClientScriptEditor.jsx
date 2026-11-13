@@ -83,7 +83,9 @@ export default function ClientScriptEditor() {
           setLoading(true);
           const data = await getClientScript(id);
           setName(data.name || '');
-          setDt(data.dt || 'Lead');
+          const currentDt = data.dt || 'Lead';
+          setDt(currentDt);
+          setDocTypes((prev) => (prev.includes(currentDt) ? prev : [currentDt, ...prev].sort((a, b) => a.localeCompare(b))));
           setScriptType(data.script_type || 'DocType Event');
           setView(data.view || 'Form');
           setEnabled(data.enabled !== undefined ? data.enabled : true);
@@ -709,7 +711,7 @@ export default function ClientScriptEditor() {
                     <input
                       type="text"
                       autoFocus
-                      placeholder="Search among 224 DocTypes..."
+                      placeholder={`Search among ${docTypes.length || 224} DocTypes or enter new...`}
                       value={docTypeSearch}
                       onChange={(e) => setDocTypeSearch(e.target.value)}
                       onClick={(e) => e.stopPropagation()}
@@ -738,6 +740,41 @@ export default function ClientScriptEditor() {
 
                   {/* Filtered DocType List */}
                   <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
+                    {/* Quick-add row if user types a new / custom DocType */}
+                    {docTypeSearch.trim() &&
+                      !docTypes.some(
+                        (d) => d.toLowerCase() === docTypeSearch.trim().toLowerCase()
+                      ) && (
+                        <div
+                          onClick={() => {
+                            const newDt = docTypeSearch.trim();
+                            setDocTypes((prev) =>
+                              Array.from(new Set([newDt, ...prev])).sort((a, b) =>
+                                a.localeCompare(b)
+                              )
+                            );
+                            handleDocTypeChange(newDt);
+                            setIsDocTypeOpen(false);
+                            setDocTypeSearch('');
+                          }}
+                          style={{
+                            padding: '10px 12px',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            color: '#2563eb',
+                            background: '#eff6ff',
+                            borderBottom: '1px solid #dbeafe',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px'
+                          }}
+                        >
+                          <Plus size={14} color="#2563eb" />
+                          <span>Use "<strong>{docTypeSearch.trim()}</strong>" as Target DocType</span>
+                        </div>
+                      )}
+
                     {docTypes
                       .filter((d) => d.toLowerCase().includes(docTypeSearch.toLowerCase().trim()))
                       .map((d) => (

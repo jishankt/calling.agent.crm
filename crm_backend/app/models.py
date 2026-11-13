@@ -5100,6 +5100,8 @@ class StockSettings(Base):
     auto_reserve_stock = Column(Boolean, default=False)
     allow_partial_reservation = Column(Boolean, default=False)
     auto_reserve_stock_on_purchase = Column(Boolean, default=False)
+    stock_reservation_validity_based_on = Column(String, default="Days")
+    stock_reservation_validity_duration = Column(Integer, default=7)
     allow_quality_inspection_after_purchase_delivery = Column(Boolean, default=False)
     quality_inspection_rejected_action = Column(String, default="Stop")
     quality_inspection_not_submitted_action = Column(String, default="Stop")

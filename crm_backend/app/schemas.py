@@ -6691,6 +6691,8 @@ class StockSettingsBase(BaseModel):
     auto_reserve_stock: Optional[bool] = False
     allow_partial_reservation: Optional[bool] = False
     auto_reserve_stock_on_purchase: Optional[bool] = False
+    stock_reservation_validity_based_on: Optional[str] = "Days"
+    stock_reservation_validity_duration: Optional[int] = Field(7, ge=0)
     allow_quality_inspection_after_purchase_delivery: Optional[bool] = False
     quality_inspection_rejected_action: Optional[Literal["Stop", "Warn"]] = "Stop"
     quality_inspection_not_submitted_action: Optional[Literal["Stop", "Warn"]] = "Stop"

@@ -82,6 +82,24 @@ def list_available_doctypes(
     except Exception as e:
         logger.warning(f"Error querying DocType table: {e}")
 
+    # 3. Query existing client scripts target doctypes
+    try:
+        cs_dts = db.query(models.ClientScript.dt).distinct().all()
+        for r in cs_dts:
+            if r[0] and r[0].strip():
+                doctype_set.add(r[0].strip())
+    except Exception:
+        pass
+
+    # 4. Integrate registered DocTypes from role permissions and tenant models
+    try:
+        from app.api.role_permissions import get_all_registered_doctypes, get_active_schema
+        schema = get_active_schema(db)
+        registered = get_all_registered_doctypes(db, schema)
+        doctype_set.update(registered)
+    except Exception:
+        pass
+
     return sorted(list(doctype_set))
 
 

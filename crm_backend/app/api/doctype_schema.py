@@ -37,9 +37,19 @@ def get_all_doctypes(fetch_type: Optional[str] = "all", db: Session = Depends(ge
     try:
         dynamic_doctypes = db.query(DocType).all()
         for dt in dynamic_doctypes:
-            doctype_set.add(dt.name)
+            if dt.name:
+                doctype_set.add(dt.name)
     except Exception:
         # Table might not exist yet during migrations, ignore
+        pass
+
+    # 3. Add registered DocTypes from role permissions and tenant models
+    try:
+        from app.api.role_permissions import get_all_registered_doctypes, get_active_schema
+        schema = get_active_schema(db)
+        registered = get_all_registered_doctypes(db, schema)
+        doctype_set.update(registered)
+    except Exception:
         pass
         
     aliases_dict = {}

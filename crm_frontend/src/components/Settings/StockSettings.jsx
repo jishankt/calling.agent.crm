@@ -62,6 +62,8 @@ const StockSettings = () => {
     auto_reserve_stock: false,
     allow_partial_reservation: false,
     auto_reserve_stock_on_purchase: false,
+    stock_reservation_validity_based_on: "Days",
+    stock_reservation_validity_duration: 7,
 
     allow_quality_inspection_after_purchase_delivery: false,
     quality_inspection_rejected_action: "Stop",
@@ -117,7 +119,7 @@ const StockSettings = () => {
         try {
           const parsed = JSON.parse(newlyCreatedWh);
           whVal = parsed.warehouse_name || parsed.name || parsed.id || newlyCreatedWh;
-        } catch (_) {}
+        } catch (_) { }
         if (whVal) {
           setFormData(prev => ({ ...prev, [whTarget]: whVal }));
         }
@@ -132,7 +134,7 @@ const StockSettings = () => {
         try {
           const parsed = JSON.parse(newlyCreatedIg);
           igVal = parsed.name || parsed.id || newlyCreatedIg;
-        } catch (_) {}
+        } catch (_) { }
         if (igVal) {
           setFormData(prev => ({ ...prev, default_item_group: igVal }));
         }
@@ -146,7 +148,7 @@ const StockSettings = () => {
         try {
           const parsed = JSON.parse(newlyCreatedUom);
           uomVal = parsed.uom_name || parsed.name || parsed.id || newlyCreatedUom;
-        } catch (_) {}
+        } catch (_) { }
         if (uomVal) {
           setFormData(prev => ({ ...prev, default_stock_uom: uomVal }));
         }
@@ -167,7 +169,7 @@ const StockSettings = () => {
       try {
         preservedForm = JSON.parse(savedForm);
         setFormData(prev => ({ ...prev, ...preservedForm }));
-      } catch (_) {}
+      } catch (_) { }
       sessionStorage.removeItem('stockSettingsFormData');
     }
     const savedTab = sessionStorage.getItem('stockSettingsActiveTab');
@@ -261,8 +263,8 @@ const StockSettings = () => {
         const errData = await response.json();
         let errMsg = "Failed to save settings";
         if (errData.detail) {
-          errMsg = Array.isArray(errData.detail) 
-            ? errData.detail.map(e => `${e.loc[e.loc.length - 1]}: ${e.msg}`).join(', ') 
+          errMsg = Array.isArray(errData.detail)
+            ? errData.detail.map(e => `${e.loc[e.loc.length - 1]}: ${e.msg}`).join(', ')
             : errData.detail;
         }
         throw new Error(errMsg);
@@ -413,6 +415,7 @@ const StockSettings = () => {
     .ss-help-text { font-size: 11px; color: #64748b; margin-top: 4px; display: block; line-height: 1.4; }
     .ss-input, .ss-select { height: 32px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
     .ss-input:focus, .ss-select:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.08); }
+    .ss-input:disabled, .ss-select:disabled { background: #f1f5f9; cursor: not-allowed; opacity: 0.65; }
     .ss-action-btn { height: 32px; padding: 0 10px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; background: #f8fafc; border: 1px solid #cbd5e1; color: #2563eb; display: inline-flex; align-items: center; justify-content: center; gap: 4px; transition: all 0.15s ease; flex-shrink: 0; outline: none; }
     .ss-action-btn:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
     .ss-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; margin-bottom: 16px; }
@@ -643,6 +646,13 @@ const StockSettings = () => {
     [data-theme="dark"] .ss-input:focus, [data-theme="dark"] .ss-select:focus {
       border-color: #00A878 !important;
       box-shadow: 0 0 0 3px rgba(0,168,120,0.2) !important;
+    }
+    html[data-theme="dark"] .ss-input:disabled, html[data-theme="dark"] .ss-select:disabled,
+    [data-theme="dark"] .ss-input:disabled, [data-theme="dark"] .ss-select:disabled {
+      background: #111a24 !important;
+      border-color: #1e293b !important;
+      color: #64748b !important;
+      opacity: 0.65;
     }
     html[data-theme="dark"] .ss-input::placeholder, [data-theme="dark"] .ss-input::placeholder { color: #475569 !important; }
     html[data-theme="dark"] .ss-select option, [data-theme="dark"] .ss-select option {
@@ -1020,6 +1030,50 @@ const StockSettings = () => {
                     <Switch label="Allow Partial Reservation" name="allow_partial_reservation" help="Allow only the available quantity to be reserved when the full required quantity is not available." disabled={!formData.enable_stock_reservation} />
                     <Switch label="Auto Reserve Stock for Sales Order on Purchase" name="auto_reserve_stock_on_purchase" help="Automatically reserve stock for Sales Orders when the ordered stock is received through Purchase." disabled={!formData.enable_stock_reservation} />
                     <Switch label="Auto Reserve Serial and Batch" name="auto_reserve_serial_batch" help="Automatically reserve available Serial and Batch quantities when stock reservation is created." disabled={!formData.enable_stock_reservation} />
+
+                    <div className="ss-two-col" style={{ marginTop: '20px' }}>
+                      <div className="ss-fg">
+                        <label className="ss-label">Reservation Validity Based On</label>
+                        <select
+                          className="ss-select"
+                          name="stock_reservation_validity_based_on"
+                          value={formData.stock_reservation_validity_based_on || "Days"}
+                          onChange={handleChange}
+                          disabled={!formData.enable_stock_reservation}
+                        >
+                          <option value="Days">Day-wise (Days)</option>
+                          <option value="Hours">Hour-wise (Hours)</option>
+                        </select>
+                        <small className="ss-help-text">
+                          {formData.stock_reservation_validity_based_on === "Hours"
+                            ? "Stock reservation validity will be calculated and tracked in hours."
+                            : "Stock reservation validity will be calculated and tracked in days."}
+                        </small>
+                      </div>
+
+                      <div className="ss-fg">
+                        <label className="ss-label">
+                          {formData.stock_reservation_validity_based_on === "Hours"
+                            ? "Stock Reservation Validity (in Hours)"
+                            : "Stock Reservation Validity (in Days)"}
+                        </label>
+                        <input
+                          type="number"
+                          className="ss-input"
+                          name="stock_reservation_validity_duration"
+                          value={formData.stock_reservation_validity_duration ?? 7}
+                          min="0"
+                          onChange={handleChange}
+                          disabled={!formData.enable_stock_reservation}
+                          placeholder={formData.stock_reservation_validity_based_on === "Hours" ? "e.g. 24" : "e.g. 7"}
+                        />
+                        <small className="ss-help-text">
+                          {formData.stock_reservation_validity_based_on === "Hours"
+                            ? "Number of hours reserved stock remains locked before expiring."
+                            : "Number of days reserved stock remains locked before expiring."}
+                        </small>
+                      </div>
+                    </div>
                   </div>
                 )}
 
@@ -1053,7 +1107,7 @@ const StockSettings = () => {
                     <h4 className="ss-section-header" style={{ marginTop: 0 }}>Auto Material Request</h4>
                     <Switch label="Raise Material Request When Stock Reaches Re-order Level" name="auto_create_material_request_on_reorder" help="Automatically create Material Requests for items below their re-order level." />
                     <Switch label="Notify by Email on Creation of Automatic Material Request" name="notify_on_automatic_material_request" />
-                    
+
                     <h4 className="ss-section-header" style={{ marginTop: '24px' }}>Inter Warehouse Transfer Settings</h4>
                     <Switch label="Allow Material Transfer from Delivery Note to Sales Invoice" name="allow_material_transfer_from_delivery_note_to_sales_invoice" />
                     <Switch label="Allow Material Transfer from Purchase Receipt to Purchase Invoice" name="allow_material_transfer_from_purchase_receipt_to_purchase_invoice" />

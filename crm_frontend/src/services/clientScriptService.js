@@ -98,17 +98,21 @@ export const getAvailableDocTypes = async () => {
     ...(token && { Authorization: `Bearer ${token}` })
   };
 
+  const collected = new Set();
+
   // 1. Fetch directly from System DocTypes registry (/api/system/doctypes)
   try {
     const response = await fetch(`${API_BASE_URL}/system/doctypes`, { headers });
     if (response.ok) {
       const data = await response.json();
-      if (Array.isArray(data.doctypes) && data.doctypes.length > 0) {
-        return data.doctypes;
+      if (Array.isArray(data.doctypes)) {
+        data.doctypes.forEach(d => {
+          if (typeof d === 'string' && d.trim()) collected.add(d.trim());
+        });
       }
     }
   } catch (err) {
-    console.warn('Failed to fetch from /system/doctypes, trying /client-scripts/doctypes-list:', err);
+    console.warn('Failed to fetch from /system/doctypes:', err);
   }
 
   // 2. Fetch from client-scripts doctypes-list endpoint
@@ -116,13 +120,43 @@ export const getAvailableDocTypes = async () => {
     const response = await fetch(`${API_BASE_URL}/client-scripts/doctypes-list`, { headers });
     if (response.ok) {
       const data = await response.json();
-      if (Array.isArray(data) && data.length > 0) return data;
+      if (Array.isArray(data)) {
+        data.forEach(d => {
+          if (typeof d === 'string' && d.trim()) collected.add(d.trim());
+        });
+      }
     }
   } catch (err) {
     console.warn('Failed to fetch from /client-scripts/doctypes-list:', err);
   }
 
-  return [];
+  // 3. Fetch from /api/doctypes/
+  try {
+    const response = await fetch(`${API_BASE_URL}/doctypes/`, { headers });
+    if (response.ok) {
+      const data = await response.json();
+      const list = Array.isArray(data) ? data : (data?.doctypes || []);
+      list.forEach(d => {
+        const name = typeof d === 'string' ? d : (d?.name || d?.label);
+        if (typeof name === 'string' && name.trim()) collected.add(name.trim());
+      });
+    }
+  } catch (err) {
+    // optional fallback
+  }
+
+  // 4. Fallback to bundled doctypes if nothing was collected
+  if (collected.size === 0) {
+    try {
+      const bundled = await import('../clientScriptEngine/all_doctypes.json');
+      const list = bundled.default || bundled;
+      if (Array.isArray(list)) {
+        list.forEach(d => d && collected.add(d.trim()));
+      }
+    } catch (e) {}
+  }
+
+  return Array.from(collected).sort((a, b) => a.localeCompare(b));
 };
 
 /**
