@@ -2542,8 +2542,8 @@ export default function LeadListScreen({ currentModule }) {
                       {filteredLeads.map(lead => (
                         <tr key={lead.id} onClick={() => handleLeadClick(lead)} style={{ cursor: 'pointer' }}>
                           <td><span className="lead-id-code">{lead.series || lead.id}</span></td>
-                          <td style={{ color: '#fff', fontWeight: 600 }}>{lead.name || '—'}</td>
-                          <td>{lead.organization_name || '—'}</td>
+                          <td style={{ color: '#0f172a', fontWeight: 600 }}>{lead.name || '—'}</td>
+                          <td>{lead.organization_name || lead.company || '—'}</td>
                           <td>
                             <span className={`status-badge ${getStatusClass(lead.status)}`}>
                               {lead.status}

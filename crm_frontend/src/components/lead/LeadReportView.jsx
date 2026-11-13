@@ -166,13 +166,15 @@ export default function LeadReportView() {
           const initials = (firstInitial + lastInitial).toUpperCase() || '?';
           const validStatuses = ['Lead', 'Open', 'Replied', 'Opportunity', 'Quotation', 'Lost Quotation', 'Interested', 'Converted', 'Do Not Contact'];
           const status = raw.status && validStatuses.includes(raw.status) ? raw.status : 'Lead';
+          const companyName = raw.organization_name || raw.organizationName || raw.company || '';
           return {
             ...raw,
-            id: raw.id || raw.name,
-            name: raw.full_name || (raw.first_name + ' ' + (raw.last_name||'')).trim() || 'Unknown',
+            id: raw.series || raw.id || raw.name,
+            name: raw.full_name || (raw.first_name + ' ' + (raw.last_name||'')).trim() || companyName || 'Unknown',
             initials,
             status,
-            company: raw.company || 'N/A',
+            company: companyName || '—',
+            organization_name: companyName || '—',
             title: raw.job_title || ''
           };
         });
@@ -330,7 +332,7 @@ export default function LeadReportView() {
                           {lead.status}
                         </span>
                       </td>
-                      <td>{lead.company || ''}</td>
+                      <td>{lead.organization_name || lead.company || '—'}</td>
                       <td>{lead.territory || ''}</td>
                     </tr>
                   ))}
