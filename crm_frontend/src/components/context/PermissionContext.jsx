@@ -58,6 +58,36 @@ const DEFAULT_STATE = {
   loaded: false,
 };
 
+function getInitialState() {
+  if (typeof window === "undefined") return DEFAULT_STATE;
+  try {
+    const token =
+      localStorage.getItem("access_token") || localStorage.getItem("token");
+    if (!token) {
+      return { ...DEFAULT_STATE, loaded: true, loading: false };
+    }
+    const decoded = decodeJwtPayload(token);
+    if (!decoded) {
+      return { ...DEFAULT_STATE, loaded: true, loading: false };
+    }
+    const jwtRoles = normalizeRoleList(decoded?.roles, decoded?.role);
+    const jwtIsAdmin = isAdminRoleList(jwtRoles);
+
+    return {
+      role: decoded?.role || jwtRoles[0] || "",
+      roles: jwtRoles,
+      email: decoded?.email || decoded?.sub || "",
+      userId: decoded?.user_id ?? null,
+      isAdmin: jwtIsAdmin,
+      permissions: {},
+      loading: !jwtIsAdmin,
+      loaded: jwtIsAdmin,
+    };
+  } catch {
+    return DEFAULT_STATE;
+  }
+}
+
 const PermissionContext = createContext({
   ...DEFAULT_STATE,
   hasPermission: () => false,
@@ -65,7 +95,7 @@ const PermissionContext = createContext({
 });
 
 export function PermissionProvider({ children }) {
-  const [state, setState] = useState(DEFAULT_STATE);
+  const [state, setState] = useState(getInitialState);
 
   const refreshPermissions = useCallback(async () => {
     const token =
@@ -86,16 +116,24 @@ export function PermissionProvider({ children }) {
       roles: jwtRoles.length > 0 ? jwtRoles : prev.roles,
       email: decoded?.email || decoded?.sub || prev.email,
       userId: decoded?.user_id ?? prev.userId,
-      isAdmin: jwtIsAdmin,
-      loading: true,
+      isAdmin: jwtIsAdmin || prev.isAdmin,
+      loading: !jwtIsAdmin,
+      loaded: jwtIsAdmin ? true : prev.loaded,
     }));
 
+    // If already confirmed admin from token, fetch in background without blocking
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+
       const res = await fetch(`${API_BASE_URL}/users/me`, {
         headers: { Authorization: `Bearer ${token}` },
-      });
+        signal: controller.signal,
+      }).catch(() => null);
 
-      if (res.ok) {
+      clearTimeout(timeoutId);
+
+      if (res && res.ok) {
         const data = await res.json();
         const user = data?.user || data || {};
         const resolvedRoles = normalizeRoleList(user.roles, user.role);
@@ -109,7 +147,7 @@ export function PermissionProvider({ children }) {
           roles: resolvedRoles,
           email: user.email || decoded?.email || decoded?.sub || "",
           userId: user.id ?? decoded?.user_id ?? null,
-          isAdmin: resolvedIsAdmin,
+          isAdmin: resolvedIsAdmin || jwtIsAdmin,
           permissions: user.permissions || {},
           loading: false,
           loaded: true,
@@ -118,13 +156,20 @@ export function PermissionProvider({ children }) {
       }
 
       // Secondary fallback endpoint if /users/me didn't succeed
+      const permController = new AbortController();
+      const permTimeoutId = setTimeout(() => permController.abort(), 3000);
+
       const permRes = await fetch(
         `${API_BASE_URL}/role-permissions/my-permissions`,
         {
           headers: { Authorization: `Bearer ${token}` },
+          signal: permController.signal,
         }
-      );
-      if (permRes.ok) {
+      ).catch(() => null);
+
+      clearTimeout(permTimeoutId);
+
+      if (permRes && permRes.ok) {
         const permData = await permRes.json();
         const resolvedRoles = normalizeRoleList(permData.roles, permData.role);
         setState({
@@ -132,7 +177,7 @@ export function PermissionProvider({ children }) {
           roles: resolvedRoles,
           email: permData.email || decoded?.email || decoded?.sub || "",
           userId: decoded?.user_id ?? null,
-          isAdmin: Boolean(permData.is_admin) || isAdminRoleList(resolvedRoles),
+          isAdmin: Boolean(permData.is_admin) || isAdminRoleList(resolvedRoles) || jwtIsAdmin,
           permissions: permData.permissions || {},
           loading: false,
           loaded: true,

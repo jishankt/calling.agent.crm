@@ -22,6 +22,11 @@ export function PermissionGuard({
     canViewReports,
   } = usePermissions();
 
+  // Admin bypass - administrators have full access to all routes and doctypes immediately
+  if (isAdmin) {
+    return children;
+  }
+
   // If permissions are still loading and this is a route, render a clean loading spinner
   // to avoid briefly flashing unauthorized content or forms.
   if (!loaded || loading) {
@@ -34,11 +39,6 @@ export function PermissionGuard({
       );
     }
     return fallback;
-  }
-
-  // Admin bypass
-  if (isAdmin) {
-    return children;
   }
 
   // DocType permission check
