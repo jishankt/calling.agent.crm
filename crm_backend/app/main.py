@@ -1048,7 +1048,9 @@ try:
                     ('auto_reserve_stock', 'BOOLEAN DEFAULT FALSE'),
                     ('allow_partial_reservation', 'BOOLEAN DEFAULT FALSE'),
                     ('auto_reserve_stock_on_purchase', 'BOOLEAN DEFAULT FALSE'),
-                    ('auto_reserve_serial_batch', 'BOOLEAN DEFAULT FALSE')
+                    ('auto_reserve_serial_batch', 'BOOLEAN DEFAULT FALSE'),
+                    ('stock_reservation_validity_based_on', "VARCHAR DEFAULT 'Days'"),
+                    ('stock_reservation_validity_duration', 'INTEGER DEFAULT 7')
                 ]:
                     col_exists = conn.execute(text("""
                         SELECT EXISTS (

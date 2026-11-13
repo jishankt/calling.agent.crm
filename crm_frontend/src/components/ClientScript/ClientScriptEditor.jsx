@@ -11,7 +11,8 @@ import {
   Sparkles,
   Search,
   ChevronDown,
-  X
+  X,
+  Plus
 } from 'lucide-react';
 import {
   getClientScript,

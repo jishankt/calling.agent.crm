@@ -51,7 +51,16 @@ def update_stock_settings(
         raise HTTPException(status_code=400, detail="Invalid quality_inspection_not_submitted_action")
     if 'item_naming_by' in settings_data and settings_data['item_naming_by'] is not None and settings_data['item_naming_by'] not in ["item_code", "naming_series", "item_name", "Item Code", "Naming Series", "Item Name"]:
         raise HTTPException(status_code=400, detail="Invalid item_naming_by")
-        
+    if 'stock_reservation_validity_based_on' in settings_data and settings_data['stock_reservation_validity_based_on'] is not None:
+        val = str(settings_data['stock_reservation_validity_based_on']).strip()
+        if val in ["Hour-wise", "hour-wise", "Hours", "hours", "hour"]:
+            settings_data['stock_reservation_validity_based_on'] = "Hours"
+        elif val in ["Day-wise", "day-wise", "Days", "days", "day"]:
+            settings_data['stock_reservation_validity_based_on'] = "Days"
+        else:
+            raise HTTPException(status_code=400, detail="Invalid stock_reservation_validity_based_on. Must be 'Days' or 'Hours'")
+    if 'stock_reservation_validity_duration' in settings_data and settings_data['stock_reservation_validity_duration'] is not None and settings_data['stock_reservation_validity_duration'] < 0:
+        raise HTTPException(status_code=400, detail="stock_reservation_validity_duration cannot be negative")   
     for field in ['over_delivery_receipt_allowance', 'over_transfer_allowance', 'over_picking_allowance']:
         val = settings_data.get(field)
         if val is not None and val < 0:
@@ -147,6 +156,8 @@ def reset_stock_settings(
         allow_partial_reservation=False,
         auto_reserve_stock_on_purchase=False,
         auto_reserve_serial_batch=False,
+        stock_reservation_validity_based_on="Days",
+        stock_reservation_validity_duration=7,
         quality_inspection_not_submitted_action="Stop",
         quality_inspection_rejected_action="Stop",
         allow_quality_inspection_after_purchase_delivery=False,

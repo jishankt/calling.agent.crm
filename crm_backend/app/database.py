@@ -120,6 +120,8 @@ def create_all_tables_in_all_schemas():
                 f'ALTER TABLE "{schema}".stock_settings ADD COLUMN IF NOT EXISTS allow_partial_reservation BOOLEAN DEFAULT FALSE',
                 f'ALTER TABLE "{schema}".stock_settings ADD COLUMN IF NOT EXISTS auto_reserve_stock_on_purchase BOOLEAN DEFAULT FALSE',
                 f'ALTER TABLE "{schema}".stock_settings ADD COLUMN IF NOT EXISTS auto_reserve_serial_batch BOOLEAN DEFAULT FALSE',
+                f'ALTER TABLE "{schema}".stock_settings ADD COLUMN IF NOT EXISTS stock_reservation_validity_based_on VARCHAR DEFAULT \'Days\'',
+                f'ALTER TABLE "{schema}".stock_settings ADD COLUMN IF NOT EXISTS stock_reservation_validity_duration INTEGER DEFAULT 7',
             ]
             for query in alter_queries:
                 try:
