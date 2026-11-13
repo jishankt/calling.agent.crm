@@ -225,12 +225,19 @@ async def create_user(
             is_managed_role = db.query(models.Role).filter(
                 func.lower(models.Role.role_name) == role_name.lower()
             ).first() is not None
+            if not is_managed_role and role_name.strip():
+                try:
+                    db.add(models.Role(role_name=role_name.strip()))
+                    db.commit()
+                except Exception:
+                    db.rollback()
+
             has_any_perm = db.query(RolePermission).filter(
                 func.lower(RolePermission.role_name) == role_name.lower()
             ).first() is not None
             is_admin_role = is_admin_user([role_name])
 
-            if is_managed_role or has_any_perm:
+            if has_any_perm:
                 continue
 
             for doctype in DOCTYPES:

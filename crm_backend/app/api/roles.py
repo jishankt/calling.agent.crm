@@ -108,10 +108,38 @@ def list_roles(
 ):
     """
     List all Role records in the active tenant schema.
+    Auto-discovers and syncs any roles present in role_permissions or user records.
     Requires authentication.
     """
     if company_id:
         resolve_tenant_schema(db, current_user, company_id)
+
+    # Auto-discover any roles present in role_permissions or users that are missing from Role Master
+    try:
+        existing_names = {r.role_name.strip().lower() for r in db.query(models.Role).all() if r.role_name}
+        
+        # 1. Discover from role_permissions
+        perm_roles = db.query(models.RolePermission.role_name).distinct().all()
+        # 2. Discover from users.role
+        user_roles = db.query(models.User.role).distinct().all()
+        
+        candidate_names = set()
+        for r in perm_roles:
+            if r[0] and str(r[0]).strip():
+                candidate_names.add(str(r[0]).strip())
+        for r in user_roles:
+            if r[0] and str(r[0]).strip():
+                candidate_names.add(str(r[0]).strip())
+                
+        for name in candidate_names:
+            if name.lower() not in existing_names:
+                new_role = models.Role(role_name=name)
+                db.add(new_role)
+                existing_names.add(name.lower())
+        db.commit()
+    except Exception as ex:
+        db.rollback()
+
     roles = db.query(models.Role).order_by(models.Role.role_name.asc()).all()
     return roles
 

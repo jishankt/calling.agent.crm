@@ -824,9 +824,25 @@ export default function UserDetailPage({ currentModule }) {
                 if (rmRes.ok) {
                     const rmData = await rmRes.json();
                     if (Array.isArray(rmData)) {
-                        roleNames = rmData.map(r => (typeof r === "string" ? r : r?.role_name)).filter(Boolean);
+                        roleNames = rmData.map(r => (typeof r === "string" ? r : r?.role_name || r?.name)).filter(Boolean);
                     }
                 }
+                
+                // Also query role-permissions for all configured tenant roles
+                try {
+                    const rpRes = await fetch(`${API_BASE_URL}/role-permissions/`, {
+                        headers: { Authorization: `Bearer ${t}` }
+                    });
+                    if (rpRes.ok) {
+                        const rpData = await rpRes.json();
+                        if (Array.isArray(rpData?.all_roles)) {
+                            roleNames = [...roleNames, ...rpData.all_roles];
+                        }
+                    }
+                } catch (rpErr) {
+                    // silently fall back
+                }
+
                 if (roleNames.length === 0) {
                     const legacyRes = await fetch(`${API_BASE_URL}/roles/`, {
                         headers: { Authorization: `Bearer ${t}` }
@@ -834,7 +850,7 @@ export default function UserDetailPage({ currentModule }) {
                     if (legacyRes.ok) {
                         const legacyData = await legacyRes.json();
                         if (Array.isArray(legacyData)) {
-                            roleNames = legacyData.filter(Boolean);
+                            roleNames = legacyData.map(r => (typeof r === "string" ? r : r?.role_name || r?.name)).filter(Boolean);
                         }
                     }
                 }
