@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { usePermissions } from "../../hooks/usePermissions";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1687,28 +1688,32 @@ const QuotationList = () => {
 
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                 {selectedQuotations.length > 0 && viewMode === 'table' && (
-                  <button
-                    className="btn-primary-pill"
-                    style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
-                    onClick={handleBulkDelete}
-                    disabled={deleteLoading}
-                  >
-                    Delete ({selectedQuotations.length})
-                  </button>
+                  <PermissionGuard doctype="Quotation" action="delete">
+                    <button
+                      className="btn-primary-pill"
+                      style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
+                      onClick={handleBulkDelete}
+                      disabled={deleteLoading}
+                    >
+                      Delete ({selectedQuotations.length})
+                    </button>
+                  </PermissionGuard>
                 )}
-                <button
-                  className="primary-btn-3d"
-                  onClick={() => {
-                    sessionStorage.removeItem('quotationCreateFormState');
-                    navigate('/quotations/new');
-                  }}
-                >
-                  <div className="button-outer">
-                    <div className="button-inner">
-                      <span><PlusIcon /> Add {getDoctypeAlias('Quotation')}</span>
+                <PermissionGuard doctype="Quotation" action="create">
+                  <button
+                    className="primary-btn-3d"
+                    onClick={() => {
+                      sessionStorage.removeItem('quotationCreateFormState');
+                      navigate('/quotations/new');
+                    }}
+                  >
+                    <div className="button-outer">
+                      <div className="button-inner">
+                        <span><PlusIcon /> Add {getDoctypeAlias('Quotation')}</span>
+                      </div>
                     </div>
-                  </div>
-                </button>
+                  </button>
+                </PermissionGuard>
               </div>
             </div>
           </div>

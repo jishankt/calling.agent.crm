@@ -3,6 +3,8 @@ from sqlalchemy.orm import Session
 from typing import List
 from app import models, schemas
 from app.database import get_db
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 
 router = APIRouter(
     prefix="/api/terms",
@@ -11,8 +13,13 @@ router = APIRouter(
 
 # 1. Create a new Term
 @router.post("", response_model=schemas.TermsResponse, status_code=status.HTTP_201_CREATED)
-def create_term(term: schemas.TermsCreate, db: Session = Depends(get_db)):
+def create_term(
+    term: schemas.TermsCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
+        check_doc_permission(db, current_user, "TermsAndConditions", "create")
         # Strip whitespace from inputs
         title = term.title.strip()
         content = term.terms_and_conditions.strip()
@@ -52,17 +59,12 @@ def create_term(term: schemas.TermsCreate, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(new_term)
         
-        print(f"✅ Term created successfully! ID: {new_term.id}, Title: {new_term.title}")
         return new_term
         
     except HTTPException:
-        # Re-raise HTTP exceptions
         raise
     except Exception as e:
-        # Rollback on any other error
         db.rollback()
-        print(f"❌ Error creating term: {str(e)}")
-        print(f"📝 Data received: title={term.title}, content length={len(term.terms_and_conditions)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to create term: {str(e)}"
@@ -72,40 +74,79 @@ def create_term(term: schemas.TermsCreate, db: Session = Depends(get_db)):
 
 # 2. Get all Terms
 @router.get("", response_model=List[schemas.TermsResponse])
-def get_terms(db: Session = Depends(get_db)):
-    return db.query(models.TermsAndConditions).all()
+def get_terms(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    try:
+        check_doc_permission(db, current_user, "TermsAndConditions", "read")
+        query = db.query(models.TermsAndConditions)
+        query = filter_query_by_owner(db, current_user, "TermsAndConditions", query, models.TermsAndConditions)
+        return query.all()
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Database Error")
 
 # 3. Get Term by ID
 @router.get("/{term_id}", response_model=schemas.TermsResponse)
-def get_term(term_id: int, db: Session = Depends(get_db)):
+def get_term(
+    term_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     term = db.query(models.TermsAndConditions).filter(models.TermsAndConditions.id == term_id).first()
     if not term:
         raise HTTPException(status_code=404, detail="Term not found")
+    check_doc_permission(db, current_user, "TermsAndConditions", "read", record=term)
     return term
 
 # 4. Update Term
 @router.put("/{term_id}", response_model=schemas.TermsResponse)
-def update_term(term_id: int, term_update: schemas.TermsUpdate, db: Session = Depends(get_db)):
-    term = db.query(models.TermsAndConditions).filter(models.TermsAndConditions.id == term_id).first()
-    if not term:
-        raise HTTPException(status_code=404, detail="Term not found")
-    
-    # Update only provided fields
-    update_data = term_update.model_dump(exclude_unset=True)
-    for key, value in update_data.items():
-        setattr(term, key, value)
+def update_term(
+    term_id: int,
+    term_update: schemas.TermsUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    try:
+        term = db.query(models.TermsAndConditions).filter(models.TermsAndConditions.id == term_id).first()
+        if not term:
+            raise HTTPException(status_code=404, detail="Term not found")
+        check_doc_permission(db, current_user, "TermsAndConditions", "write", record=term)
         
-    db.commit()
-    db.refresh(term)
-    return term
+        # Update only provided fields
+        update_data = term_update.model_dump(exclude_unset=True)
+        for key, value in update_data.items():
+            setattr(term, key, value)
+            
+        db.commit()
+        db.refresh(term)
+        return term
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
 
 # 5. Delete Term
 @router.delete("/{term_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_term(term_id: int, db: Session = Depends(get_db)):
-    term = db.query(models.TermsAndConditions).filter(models.TermsAndConditions.id == term_id).first()
-    if not term:
-        raise HTTPException(status_code=404, detail="Term not found")
-    
-    db.delete(term)
-    db.commit()
-    return None
+def delete_term(
+    term_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    try:
+        term = db.query(models.TermsAndConditions).filter(models.TermsAndConditions.id == term_id).first()
+        if not term:
+            raise HTTPException(status_code=404, detail="Term not found")
+        check_doc_permission(db, current_user, "TermsAndConditions", "delete", record=term)
+        
+        db.delete(term)
+        db.commit()
+        return None
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))

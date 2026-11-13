@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session
 
 from app import models, schemas
 from app.database import get_db
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.api.naming_series import make_autoname
 from app.services.stock_service import make_stock_ledger_entry, cancel_stock_ledger_entries
 from app.services.tracking_service import TrackingValidationError
@@ -150,7 +152,19 @@ def _delete_children(db: Session, note_id: int):
 # ──────────────────────────────────────────────────────────────
 
 @router.post("/api/delivery-notes/", response_model=dict, status_code=201)
-def create_delivery_note(note: schemas.DeliveryNoteCreate, db: Session = Depends(get_db)):
+def create_delivery_note(
+    note: schemas.DeliveryNoteCreate, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "DeliveryNote", "create")
+    if note.doc_status == "Submitted":
+        check_doc_permission(db, current_user, "DeliveryNote", "submit")
+
+    user_email = current_user.get("email") or current_user.get("sub")
+    if not getattr(note, "assigned_to", None) and user_email:
+        note.assigned_to = user_email
+
     try:
         from app.models import Customer
         customer_record = db.query(Customer).filter(
@@ -220,18 +234,27 @@ def create_delivery_note(note: schemas.DeliveryNoteCreate, db: Session = Depends
 @router.get("/api/delivery-notes/", response_model=List[schemas.DeliveryNote])
 def list_delivery_notes(
     sales_order_id: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
 ):
     try:
-        query = db.query(models.DeliveryNote)
+        query = filter_query_by_owner(db.query(models.DeliveryNote), models.DeliveryNote, db, current_user, "DeliveryNote", "read")
         if sales_order_id:
             query = query.filter(models.DeliveryNote.sales_order == sales_order_id)
         return query.order_by(models.DeliveryNote.id.desc()).all()
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Error fetching delivery notes: {str(e)}")
 
 @router.get("/api/delivery-notes/count-by-sales-order/{sales_order_id}")
-def count_delivery_notes_by_sales_order(sales_order_id: str, request: Request = None, db: Session = Depends(get_db)):
+def count_delivery_notes_by_sales_order(
+    sales_order_id: str, 
+    request: Request = None, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "DeliveryNote", "read")
     from sqlalchemy import text
     schema = getattr(db, 'active_schema', 'public')
     query_str = f"""
@@ -244,7 +267,13 @@ def count_delivery_notes_by_sales_order(sales_order_id: str, request: Request = 
     return {"count": result or 0}
 
 @router.get("/api/delivery-notes/count-by-sales-invoice/{sales_invoice_id}")
-def count_delivery_notes_by_sales_invoice(sales_invoice_id: str, request: Request = None, db: Session = Depends(get_db)):
+def count_delivery_notes_by_sales_invoice(
+    sales_invoice_id: str, 
+    request: Request = None, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "DeliveryNote", "read")
     # Placeholder for avoiding 404
     return {"count": 0}
 
@@ -254,13 +283,18 @@ def count_delivery_notes_by_sales_invoice(sales_invoice_id: str, request: Reques
 # ──────────────────────────────────────────────────────────────
 
 @router.get("/api/delivery-notes/{note_id}", response_model=schemas.DeliveryNote)
-def get_delivery_note(note_id: str, db: Session = Depends(get_db)):
-    if note_id.isdigit():
+def get_delivery_note(
+    note_id: str, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if str(note_id).isdigit():
         note = db.query(models.DeliveryNote).filter(models.DeliveryNote.id == int(note_id)).first()
     else:
         note = db.query(models.DeliveryNote).filter(models.DeliveryNote.series == note_id).first()
     if not note:
         raise HTTPException(status_code=404, detail="Delivery Note not found")
+    check_doc_permission(db, current_user, "DeliveryNote", "read", record=note)
     return note
 
 
@@ -269,11 +303,18 @@ def get_delivery_note(note_id: str, db: Session = Depends(get_db)):
 # ──────────────────────────────────────────────────────────────
 
 @router.put("/api/delivery-notes/{note_id}", response_model=dict)
-def update_delivery_note(note_id: int, note: schemas.DeliveryNoteCreate, db: Session = Depends(get_db)):
+def update_delivery_note(
+    note_id: int, 
+    note: schemas.DeliveryNoteCreate, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
         db_note = db.query(models.DeliveryNote).filter(models.DeliveryNote.id == note_id).first()
         if not db_note:
             raise HTTPException(status_code=404, detail="Delivery Note not found")
+
+        check_doc_permission(db, current_user, "DeliveryNote", "write", record=db_note)
 
         from app.models import Customer
         customer_record = db.query(Customer).filter(
@@ -291,6 +332,11 @@ def update_delivery_note(note_id: int, note: schemas.DeliveryNoteCreate, db: Ses
 
         is_submitting = note.doc_status == "Submitted" and db_note.doc_status != "Submitted"
         is_cancelling = note.doc_status == "Cancelled" and db_note.doc_status == "Submitted"
+
+        if is_submitting:
+            check_doc_permission(db, current_user, "DeliveryNote", "submit", record=db_note)
+        if is_cancelling:
+            check_doc_permission(db, current_user, "DeliveryNote", "cancel", record=db_note)
 
         # Update scalar fields
         update_data = note.dict(exclude={"items", "sales_taxes", "sales_team"})
@@ -382,10 +428,16 @@ def update_delivery_note(note_id: int, note: schemas.DeliveryNoteCreate, db: Ses
 # ──────────────────────────────────────────────────────────────
 
 @router.delete("/api/delivery-notes/{note_id}", response_model=dict)
-def delete_delivery_note(note_id: int, db: Session = Depends(get_db)):
+def delete_delivery_note(
+    note_id: int, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     db_note = db.query(models.DeliveryNote).filter(models.DeliveryNote.id == note_id).first()
     if not db_note:
         raise HTTPException(status_code=404, detail="Delivery Note not found")
+
+    check_doc_permission(db, current_user, "DeliveryNote", "delete", record=db_note)
 
     if db_note.doc_status == "Submitted":
         raise HTTPException(status_code=400, detail="Cannot delete a Submitted delivery note. Cancel it first.")
@@ -405,12 +457,18 @@ def delete_delivery_note(note_id: int, db: Session = Depends(get_db)):
 # ──────────────────────────────────────────────────────────────
 
 @router.post("/api/delivery-notes/{note_id}/amend")
-def amend_delivery_note(note_id: int, db: Session = Depends(get_db)):
+def amend_delivery_note(
+    note_id: int, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     """Amend a Cancelled delivery note - makes the existing document editable again (reverts to Draft)"""
     db_note = db.query(models.DeliveryNote).filter(models.DeliveryNote.id == note_id).first()
     if not db_note:
         raise HTTPException(status_code=404, detail="Delivery Note not found")
         
+    check_doc_permission(db, current_user, "DeliveryNote", "write", record=db_note)
+
     if db_note.doc_status != "Cancelled":
         raise HTTPException(status_code=400, detail="Only Cancelled delivery notes can be amended")
         

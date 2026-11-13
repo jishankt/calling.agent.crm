@@ -25,6 +25,7 @@ import DynamicCustomField from "../common/DynamicCustomField";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import { toSnake } from "../../utils/metaEngine";
+import PermissionGuard from "../PermissionGuard";
 
 const DetailsSalesOrder = () => {
   const { id } = useParams();
@@ -234,9 +235,12 @@ const DetailsSalesOrder = () => {
   const [orderId, setOrderId] = useState(null);
   const justSaved = useRef(false);
 
-  const [docStatus, setDocStatus] = useState(0);
+  const [docStatus, setDocStatus] = useState("Draft");
   const [isOrderIdCopied, setIsOrderIdCopied] = useState(false);
-  const isReadOnly = String(docStatus) === "Submitted" || String(docStatus) === "Cancelled";
+  const isSubmitted = String(docStatus).toLowerCase() === "submitted" || String(docStatus) === "1";
+  const isCancelled = String(docStatus).toLowerCase() === "cancelled" || String(docStatus) === "2";
+  const isDraft = !isSubmitted && !isCancelled;
+  const isReadOnly = isSubmitted || isCancelled;
 
 
 
@@ -861,12 +865,16 @@ const DetailsSalesOrder = () => {
           if (data.tc_details) setTcDetails(data.tc_details);
           if (data.assigned_to) setAssignedTo(data.assigned_to);
           if (data.tags) setTags(Array.isArray(data.tags) ? data.tags : [data.tags]);
-          if (data.doc_status) {
-            let statusStr = data.doc_status;
-            if (String(statusStr) === "0") statusStr = "Draft";
-            if (String(statusStr) === "1") statusStr = "Submitted";
-            if (String(statusStr) === "2") statusStr = "Cancelled";
+          const rawStatus = data.doc_status ?? data.docstatus ?? data.status;
+          if (rawStatus !== undefined && rawStatus !== null) {
+            const s = String(rawStatus).trim().toLowerCase();
+            let statusStr = "Draft";
+            if (s === "1" || s === "submitted") statusStr = "Submitted";
+            else if (s === "2" || s === "cancelled") statusStr = "Cancelled";
+            else statusStr = "Draft";
             setDocStatus(statusStr);
+          } else {
+            setDocStatus("Draft");
           }
 
           setOrderId(data.id || data.name);
@@ -2126,20 +2134,24 @@ const DetailsSalesOrder = () => {
 
           <div className="clp-header-actions">
 
-            {docStatus === "Draft" && (!isSaved || isDirty) && (
-              <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSubmit}>
-                <div className="button-outer"><div className="button-inner"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><polyline points="20 6 9 17 4 12" /></svg> Save</span></div></div>
-              </button>
+            {isDraft && (!isSaved || isDirty) && (
+              <PermissionGuard doctype="Sales Order" action="write">
+                <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSubmit}>
+                  <div className="button-outer"><div className="button-inner"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><polyline points="20 6 9 17 4 12" /></svg> Save</span></div></div>
+                </button>
+              </PermissionGuard>
             )}
 
-            {docStatus === "Draft" && isSaved && !isDirty && (
-              <button type="button" className="clp-btn-action clp-btn-submit" onClick={handleSubmitDocument}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
-                <span>Submit</span>
-              </button>
+            {isDraft && isSaved && !isDirty && (
+              <PermissionGuard doctype="Sales Order" action="submit">
+                <button type="button" className="clp-btn-action clp-btn-submit" onClick={handleSubmitDocument}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                  <span>Submit</span>
+                </button>
+              </PermissionGuard>
             )}
 
-            {(docStatus === "Submitted" || docStatus === "Cancelled") && (
+            {(isSubmitted || isCancelled) && (
               <div style={{ position: "relative" }}>
                 <button
                   type="button"
@@ -2192,16 +2204,20 @@ const DetailsSalesOrder = () => {
               </div>
             )}
 
-            {docStatus === "Submitted" && (
-              <button type="button" className="clp-btn-action clp-btn-cancel" onClick={handleCancelDocument}>
-                <span>Cancel</span>
-              </button>
+            {isSubmitted && (
+              <PermissionGuard doctype="Sales Order" action="cancel">
+                <button type="button" className="clp-btn-action clp-btn-cancel" onClick={handleCancelDocument}>
+                  <span>Cancel</span>
+                </button>
+              </PermissionGuard>
             )}
 
-            {docStatus === "Cancelled" && (
-              <button type="button" className="clp-btn-action clp-btn-amend" onClick={handleAmendDocument}>
-                <span>Amend</span>
-              </button>
+            {isCancelled && (
+              <PermissionGuard doctype="Sales Order" action="amend">
+                <button type="button" className="clp-btn-action clp-btn-amend" onClick={handleAmendDocument}>
+                  <span>Amend</span>
+                </button>
+              </PermissionGuard>
             )}
 
             {/* 3-Dots Action Menu */}
@@ -3037,29 +3053,33 @@ const DetailsSalesOrder = () => {
                       </span>
                       <span className="clp-summary-action-label">Email</span>
                     </button>
-                    <button
-                      type="button"
-                      className="clp-summary-action-btn"
-                      title="Edit Sales Order Details"
-                      onClick={() => setActiveSection("details")}
-                    >
-                      <span className="clp-summary-action-icon edit">
-                        <Edit3 size={15} />
-                      </span>
-                      <span className="clp-summary-action-label">Edit</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="clp-summary-action-btn"
-                      title={docStatus === "Draft" ? "Delete Sales Order" : "Only draft sales orders can be deleted"}
-                      style={{ pointerEvents: docStatus === "Draft" ? "auto" : "none", opacity: docStatus === "Draft" ? 1 : 0.45 }}
-                      onClick={() => { }}
-                    >
-                      <span className="clp-summary-action-icon delete">
-                        <Trash2 size={15} />
-                      </span>
-                      <span className="clp-summary-action-label">Delete</span>
-                    </button>
+                    <PermissionGuard doctype="Sales Order" action="write">
+                      <button
+                        type="button"
+                        className="clp-summary-action-btn"
+                        title="Edit Sales Order Details"
+                        onClick={() => setActiveSection("details")}
+                      >
+                        <span className="clp-summary-action-icon edit">
+                          <Edit3 size={15} />
+                        </span>
+                        <span className="clp-summary-action-label">Edit</span>
+                      </button>
+                    </PermissionGuard>
+                    <PermissionGuard doctype="Sales Order" action="delete">
+                      <button
+                        type="button"
+                        className="clp-summary-action-btn"
+                        title={docStatus === "Draft" ? "Delete Sales Order" : "Only draft sales orders can be deleted"}
+                        style={{ pointerEvents: docStatus === "Draft" ? "auto" : "none", opacity: docStatus === "Draft" ? 1 : 0.45 }}
+                        onClick={() => { }}
+                      >
+                        <span className="clp-summary-action-icon delete">
+                          <Trash2 size={15} />
+                        </span>
+                        <span className="clp-summary-action-label">Delete</span>
+                      </button>
+                    </PermissionGuard>
                   </div>
 
                   {/* Identity Header */}

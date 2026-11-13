@@ -1,5 +1,5 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import {
@@ -33,6 +33,7 @@ import SalesStageModal from "../salesStage/SalesStageModal";
 import PriceListModal from "../priceList/PriceListModal";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { usePermissions } from "../../hooks/usePermissions";
 import DynamicCustomField from "../common/DynamicCustomField";
 import { Settings } from "lucide-react";
 
@@ -895,6 +896,9 @@ export default function CustomerDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const { hasPermission, loaded: permissionsLoaded } = usePermissions();
+  const canEditCustomer = permissionsLoaded && hasPermission("Customer", "write");
+  const canDeleteCustomer = permissionsLoaded && hasPermission("Customer", "delete");
   const [form, setForm] = useState({});
   const [isDirty, setIsDirty] = useState(false);
   const [activeTab, setActiveTab] = useState("Details");
@@ -907,13 +911,22 @@ export default function CustomerDetailScreen() {
     getFieldProperty,
     isFieldHidden,
     isFieldRequired,
-    isFieldReadOnly,
+    isFieldReadOnly: rawIsFieldReadOnly,
     getFieldValue,
     setFieldValue,
     prepareCustomFieldsForSave,
     getSectionCustomFields,
     getCustomSections
   } = customerCustom;
+
+  // Combine permission write check with field-level customization rules
+  const isFieldReadOnly = useCallback(
+    (fieldname) => {
+      if (permissionsLoaded && !canEditCustomer) return true;
+      return typeof rawIsFieldReadOnly === "function" ? rawIsFieldReadOnly(fieldname) : false;
+    },
+    [permissionsLoaded, canEditCustomer, rawIsFieldReadOnly]
+  );
 
   const customSections = getCustomSections();
   const assignedFieldnames = useMemo(() => {
@@ -1225,12 +1238,19 @@ export default function CustomerDetailScreen() {
 
   const fetchCustomerDetails = async () => {
     setLoading(true);
+    setError("");
     try {
-      const token = localStorage.getItem("access_token");
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/customers/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      if (!response.ok) throw new Error("Customer not found");
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        if (response.status === 403) {
+          throw new Error(errData.detail || "You do not have permission to view this customer.");
+        }
+        throw new Error(errData.detail || "Customer not found");
+      }
       const data = await response.json();
       setCustomer(data);
       setForm({
@@ -1314,12 +1334,14 @@ export default function CustomerDetailScreen() {
   };
 
   const handleChange = (field, value) => {
+    if (permissionsLoaded && !canEditCustomer) return;
     setForm(prev => ({ ...prev, [field]: value }));
     setIsDirty(true);
   };
 
   // Document Handlers
   const handleFileUpload = async (event) => {
+    if (permissionsLoaded && !canEditCustomer) return;
     const file = event.target.files[0];
     if (!file) return;
 
@@ -1410,10 +1432,14 @@ export default function CustomerDetailScreen() {
   };
 
   const handleDeleteCustomer = async () => {
+    if (!canDeleteCustomer) {
+      setError("You do not have permission to delete customers.");
+      return;
+    }
     if (!window.confirm("Are you sure you want to delete this customer? This action cannot be undone.")) return;
     
     try {
-      const token = localStorage.getItem("access_token");
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/customers/${id}`, {
         method: 'DELETE',
         headers: {
@@ -1423,8 +1449,10 @@ export default function CustomerDetailScreen() {
       if (response.ok) {
         navigate('/customers');
       } else {
-        const errorData = await response.json();
-        alert(`Failed to delete customer: ${errorData.detail || 'Unknown error'}`);
+        const errorData = await response.json().catch(() => ({}));
+        const msg = errorData.detail || (response.status === 403 ? "Permission denied" : "Unknown error");
+        setError(msg);
+        alert(`Failed to delete customer: ${msg}`);
       }
     } catch (error) {
       console.error("Error deleting customer:", error);
@@ -1847,32 +1875,51 @@ export default function CustomerDetailScreen() {
           {isDirty && <span className="not-saved-badge">Not Saved</span>}
         </div>
         <div className="topbar-right">
-          <div style={{ position: 'relative' }}>
-            <button className="tb-btn" onClick={() => setShowActionDropdown(!showActionDropdown)}>
-              Action <ChevronDown size={16} />
-            </button>
-            {showActionDropdown && (
-              <div style={{
-                position: 'absolute', top: '100%', right: 0, background: 'white',
-                border: '1px solid #e2e8f0', borderRadius: '10px',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100,
-                minWidth: '150px', padding: '8px 0', marginTop: '6px'
-              }}>
-                <div style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', color: 'red' }} onClick={handleDeleteCustomer}>
-                  Delete
+          {canDeleteCustomer && (
+            <div style={{ position: 'relative' }}>
+              <button className="tb-btn" onClick={() => setShowActionDropdown(!showActionDropdown)}>
+                Action <ChevronDown size={16} />
+              </button>
+              {showActionDropdown && (
+                <div style={{
+                  position: 'absolute', top: '100%', right: 0, background: 'white',
+                  border: '1px solid #e2e8f0', borderRadius: '10px',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100,
+                  minWidth: '150px', padding: '8px 0', marginTop: '6px'
+                }}>
+                  <div style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', color: 'red' }} onClick={handleDeleteCustomer}>
+                    Delete
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
           <button className="tb-btn-icon" onClick={() => navigate(-1)}><ChevronLeft size={18} /></button>
           <button className="tb-btn-icon" onClick={() => window.print()}><Printer size={18} /></button>
           <button className="tb-btn-icon" onClick={() => setShowCustomizeModal(true)} title="Customize Customer Form"><Settings size={18} /></button>
           <button className="tb-btn-icon"><MoreVertical size={18} /></button>
-          <button className="save-btn" onClick={handleSave} disabled={saving}>
-            {saving ? "Saving..." : "Save"}
-          </button>
+          {canEditCustomer && (
+            <button className="save-btn" onClick={handleSave} disabled={saving}>
+              {saving ? "Saving..." : "Save"}
+            </button>
+          )}
         </div>
       </div>
+
+      {error && (
+        <div style={{
+          margin: '12px 24px 0',
+          padding: '12px 16px',
+          background: '#fef2f2',
+          color: '#b91c1c',
+          border: '1px solid #fecaca',
+          borderRadius: '10px',
+          fontSize: '14px',
+          fontWeight: 500
+        }}>
+          {error}
+        </div>
+      )}
 
       {/* body */}
       <div className="body-wrap">
@@ -2555,12 +2602,14 @@ export default function CustomerDetailScreen() {
                   <GlobalAddressSection 
                     addresses={form.addresses || []} 
                     setAddresses={(updater) => {
+                      if (permissionsLoaded && !canEditCustomer) return;
                       setForm(prev => ({
                         ...prev,
                         addresses: typeof updater === 'function' ? updater(prev.addresses || []) : updater
                       }));
                       setIsDirty(true);
                     }} 
+                    isReadOnly={!canEditCustomer}
                   />
                 </div>
               </div>
@@ -2624,6 +2673,8 @@ export default function CustomerDetailScreen() {
                     }}
                     loading={loadingContacts}
                     label="Link Existing Contact"
+                    disabled={!canEditCustomer}
+                    isReadOnly={!canEditCustomer}
                   />
 
                   {/* List of linked contacts */}
@@ -2636,10 +2687,12 @@ export default function CustomerDetailScreen() {
                         <div key={idx} className="contact-card">
                           <div className="card-header-mini">
                             <span className="badge">{contact.is_primary_contact ? 'Primary Contact' : 'Contact'}</span>
-                            <div className="action-buttons">
-                              <button onClick={() => openContactModal(contact, idx)}><Edit3 size={14} /></button>
-                              <button onClick={() => handleDeleteContact(idx)}><Trash2 size={14} /></button>
-                            </div>
+                            {canEditCustomer && (
+                              <div className="action-buttons">
+                                <button onClick={() => openContactModal(contact, idx)}><Edit3 size={14} /></button>
+                                <button onClick={() => handleDeleteContact(idx)}><Trash2 size={14} /></button>
+                              </div>
+                            )}
                           </div>
                           <div className="info-grid">
                             <div><span className="info-label">Name</span><div>{contact.first_name} {contact.last_name || ''}</div></div>
@@ -2663,15 +2716,17 @@ export default function CustomerDetailScreen() {
                     <FileText size={20} color="#099268" />
                     <h3>Documents & Attachments</h3>
                   </div>
-                  <label className="add-btn" style={{ cursor: 'pointer' }}>
-                    <Plus size={14} /> Upload Document
-                    <input
-                      type="file"
-                      style={{ display: 'none' }}
-                      onChange={handleFileUpload}
-                      accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
-                    />
-                  </label>
+                  {canEditCustomer && (
+                    <label className="add-btn" style={{ cursor: 'pointer' }}>
+                      <Plus size={14} /> Upload Document
+                      <input
+                        type="file"
+                        style={{ display: 'none' }}
+                        onChange={handleFileUpload}
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
+                      />
+                    </label>
+                  )}
                 </div>
                 <div className="card-body">
                   {attachmentsLoading ? (
@@ -2801,12 +2856,16 @@ export default function CustomerDetailScreen() {
                                         <Download size={14} />
                                       </button>
                                     )}
-                                    <button className="child-btn" onClick={() => { setEditingDocIndex(idx); setEditingDoc({ ...doc }); }} title="Edit">
-                                      <Edit3 size={13} />
-                                    </button>
-                                    <button className="child-btn child-btn-delete" onClick={() => handleDeleteDocument(idx)} title="Delete">
-                                      <Trash2 size={14} />
-                                    </button>
+                                    {canEditCustomer && (
+                                      <>
+                                        <button className="child-btn" onClick={() => { setEditingDocIndex(idx); setEditingDoc({ ...doc }); }} title="Edit">
+                                          <Edit3 size={13} />
+                                        </button>
+                                        <button className="child-btn child-btn-delete" onClick={() => handleDeleteDocument(idx)} title="Delete">
+                                          <Trash2 size={14} />
+                                        </button>
+                                      </>
+                                    )}
                                   </div>
                                 </td>
                               </tr>
@@ -2884,15 +2943,17 @@ export default function CustomerDetailScreen() {
                                   <td>{bank.iban || '—'}</td>
                                   <td>{bank.is_primary_account ? '?' : ''}</td>
                                   <td>
-                                    <div className="child-table-actions">
-                                      <button className="child-btn" title="Edit"
-                                        onClick={() => { setEditingBankIndex(idx); setEditingBank({ ...bank }); }}>
-                                        <Edit3 size={13} />
-                                      </button>
-                                      <button className="child-btn child-btn-delete" onClick={() => removeBankAccount(idx)}>
-                                        <Trash2 size={14} />
-                                      </button>
-                                    </div>
+                                    {canEditCustomer && (
+                                      <div className="child-table-actions">
+                                        <button className="child-btn" title="Edit"
+                                          onClick={() => { setEditingBankIndex(idx); setEditingBank({ ...bank }); }}>
+                                          <Edit3 size={13} />
+                                        </button>
+                                        <button className="child-btn child-btn-delete" onClick={() => removeBankAccount(idx)}>
+                                          <Trash2 size={14} />
+                                        </button>
+                                      </div>
+                                    )}
                                   </td>
                                 </>
                               )}
@@ -2909,7 +2970,7 @@ export default function CustomerDetailScreen() {
                     </table>
                   </div>
 
-                  {!showAddBankAccount ? (
+                  {canEditCustomer && (!showAddBankAccount ? (
                     <div className="add-row-btn" onClick={() => setShowAddBankAccount(true)}>
                       <Plus size={14} /> Add Bank Account
                     </div>
@@ -2979,7 +3040,7 @@ export default function CustomerDetailScreen() {
                         </button>
                       </div>
                     </div>
-                  )}
+                  ))}
                 </div>
               </div>
             )}

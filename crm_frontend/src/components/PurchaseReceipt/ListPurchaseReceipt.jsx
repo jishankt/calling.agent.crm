@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
     /* --- KyleCRM Dark Theme Default --- */
@@ -1963,16 +1964,19 @@ export default function ListPurchaseReceipt() {
             </select>
 
             {selectedOrders.length > 0 && (
-              <button
-                title="Delete Selected"
-                onClick={handleDeleteSelected}
-                className="bulk-delete-btn"
-              >
-                Delete ({selectedOrders.length})
-              </button>
+              <PermissionGuard doctype="Purchase Receipt" action="delete">
+                <button
+                  title="Delete Selected"
+                  onClick={handleDeleteSelected}
+                  className="bulk-delete-btn"
+                >
+                  Delete ({selectedOrders.length})
+                </button>
+              </PermissionGuard>
             )}
 
-            <button className="primary-btn-3d" onClick={handleCreateNew}>
+            <PermissionGuard doctype="Purchase Receipt" action="create">
+              <button className="primary-btn-3d" onClick={handleCreateNew}>
               <div className="button-outer">
                 <div className="button-inner">
                   <span>
@@ -1985,6 +1989,7 @@ export default function ListPurchaseReceipt() {
                 </div>
               </div>
             </button>
+            </PermissionGuard>
           </div>
         </div>
 
@@ -2432,4 +2437,4 @@ export default function ListPurchaseReceipt() {
       </div>
     </div>
   );
-}
+}

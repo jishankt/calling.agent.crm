@@ -28,6 +28,7 @@ import CustomizeFormModal from "../CustomizeFormModal";
 import CustomFormField from "../common/CustomFormField";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import DynamicCustomField from "../common/DynamicCustomField";
+import PermissionGuard from "../PermissionGuard";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { toSnake } from "../../utils/metaEngine";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
@@ -2498,19 +2499,33 @@ const DetailsPurchaseReceipt = () => {
 
                     <div className="clp-header-actions pl-header-actions">
                         {form.status !== "Submitted" && form.status !== "Cancelled" && (
-                            <button
-                                type="button"
-                                className="pl-btn-secondary"
-                                onClick={() => handleSave("Submitted")}
-                                style={{
-                                    color: "#059669",
-                                    borderColor: "rgba(16, 185, 129, 0.3)",
-                                    background: "rgba(16, 185, 129, 0.08)"
-                                }}
-                                title="Submit Purchase Receipt"
-                            >
-                                Submit
-                            </button>
+                            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                                <PermissionGuard doctype="Purchase Receipt" action="write">
+                                    <button
+                                        type="button"
+                                        className="pl-btn-secondary"
+                                        onClick={() => handleSave()}
+                                        title="Save Purchase Receipt"
+                                    >
+                                        Save
+                                    </button>
+                                </PermissionGuard>
+                                <PermissionGuard doctype="Purchase Receipt" action="submit">
+                                    <button
+                                        type="button"
+                                        className="pl-btn-secondary"
+                                        onClick={() => handleSave("Submitted")}
+                                        style={{
+                                            color: "#059669",
+                                            borderColor: "rgba(16, 185, 129, 0.3)",
+                                            background: "rgba(16, 185, 129, 0.08)"
+                                        }}
+                                        title="Submit Purchase Receipt"
+                                    >
+                                        Submit
+                                    </button>
+                                </PermissionGuard>
+                            </div>
                         )}
 
                         {form.status === "Submitted" && (
@@ -2555,6 +2570,7 @@ const DetailsPurchaseReceipt = () => {
                                         </div>
                                     )}
                                 </div>
+                                <PermissionGuard doctype="Purchase Receipt" action="cancel">
                                 <button
                                     type="button"
                                     className="pl-btn-secondary"
@@ -2567,22 +2583,25 @@ const DetailsPurchaseReceipt = () => {
                                 >
                                     Cancel
                                 </button>
+                                </PermissionGuard>
                             </div>
                         )}
 
                         {form.status === "Cancelled" && (
-                            <button
-                                type="button"
-                                className="pl-btn-secondary"
-                                onClick={handleAmendDocument}
-                                style={{
-                                    color: "#2563eb",
-                                    borderColor: "rgba(37, 99, 235, 0.3)",
-                                    background: "rgba(37, 99, 235, 0.08)"
-                                }}
-                            >
-                                Amend
-                            </button>
+                            <PermissionGuard doctype="Purchase Receipt" action="amend">
+                                <button
+                                    type="button"
+                                    className="pl-btn-secondary"
+                                    onClick={handleAmendDocument}
+                                    style={{
+                                        color: "#2563eb",
+                                        borderColor: "rgba(37, 99, 235, 0.3)",
+                                        background: "rgba(37, 99, 235, 0.08)"
+                                    }}
+                                >
+                                    Amend
+                                </button>
+                            </PermissionGuard>
                         )}
 
                         <div style={{ position: "relative" }} ref={moreMenuRef}>
@@ -4561,4 +4580,4 @@ const DetailsPurchaseReceipt = () => {
     );
 };
 
-export default DetailsPurchaseReceipt;
+export default DetailsPurchaseReceipt;

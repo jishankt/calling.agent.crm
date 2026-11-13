@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from app import models, schemas
 from app.database import SessionLocal, get_db
 from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 
 router = APIRouter(prefix="/api/sales-persons", tags=["Sales Persons"])
 
@@ -11,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 
 @router.post("/", response_model=schemas.SalesPerson)
 def create_sales_person(sales_person: schemas.SalesPersonCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "SalesPerson", "create")
     parent_id = sales_person.parent_sales_person_id
     if sales_person.parent_sales_person_name:
         parent = db.query(models.SalesPersonDB).filter(models.SalesPersonDB.sales_person_name == sales_person.parent_sales_person_name).first()
@@ -72,11 +74,13 @@ def read_sales_person(sales_person_id: int, db: Session = Depends(get_db), curre
     sales_person = query.first()
     if sales_person is None:
         raise HTTPException(status_code=404, detail="Sales Person not found")
+    check_doc_permission(db, current_user, "SalesPerson", "read", record=sales_person)
     return sales_person
 
 
 @router.get("/", response_model=list[schemas.SalesPerson])
 def list_sales_persons(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "SalesPerson", "read")
     company_id = current_user.get("company_id")
     
     query = db.query(models.SalesPersonDB)
@@ -84,6 +88,7 @@ def list_sales_persons(skip: int = 0, limit: int = 100, db: Session = Depends(ge
     if company_id:
         query = query.filter(models.SalesPersonDB.company_id == company_id)
         
+    query = filter_query_by_owner(db, current_user, "SalesPerson", query, models.SalesPersonDB)
     return query.offset(skip).limit(limit).all()
 
 @router.put("/{sales_person_id}", response_model=schemas.SalesPerson)
@@ -97,6 +102,7 @@ def update_sales_person(sales_person_id: int, sales_person: schemas.SalesPersonC
     db_sales_person = query.first()
     if db_sales_person is None:
         raise HTTPException(status_code=404, detail="Sales Person not found")
+    check_doc_permission(db, current_user, "SalesPerson", "write", record=db_sales_person)
 
     parent_id = sales_person.parent_sales_person_id
     if sales_person.parent_sales_person_name:
@@ -165,6 +171,7 @@ def delete_sales_person(sales_person_id: int, db: Session = Depends(get_db), cur
     db_sales_person = query.first()
     if not db_sales_person:
         raise HTTPException(status_code=404, detail="Sales Person not found")
+    check_doc_permission(db, current_user, "SalesPerson", "delete", record=db_sales_person)
     
     # Delete child rows first to avoid foreign key constraints
     db.query(models.SalesPersonTargetDB).filter(models.SalesPersonTargetDB.sales_person_id == sales_person_id).delete()

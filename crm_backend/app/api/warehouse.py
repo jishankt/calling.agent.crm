@@ -2,6 +2,8 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from app.database import get_db
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.models import Warehouse
 from app.schemas import WarehouseCreate, WarehouseUpdate, WarehouseResponse
 
@@ -26,7 +28,12 @@ def _validate_parent(parent_id: str, company: str, db: Session):
 
 @router.post("", response_model=WarehouseResponse, status_code=201)
 @router.post("/", response_model=WarehouseResponse, status_code=201)
-def create_warehouse(payload: WarehouseCreate, db: Session = Depends(get_db)):
+def create_warehouse(
+    payload: WarehouseCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, "Warehouse", "create")
     if payload.parent_warehouse:
         _validate_parent(payload.parent_warehouse, payload.company, db)
     else:
@@ -58,8 +65,11 @@ def list_warehouses(
     skip:  int = Query(0,   ge=0),
     limit: int = Query(200, ge=1, le=1000),
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
+    check_doc_permission(db, current_user, "Warehouse", "read")
     q = db.query(Warehouse)
+    q = filter_query_by_owner(db, current_user, "Warehouse", q, Warehouse)
     if company:              q = q.filter(Warehouse.company        == company)
     if is_group is not None: q = q.filter(Warehouse.is_group       == is_group)
     if disabled is not None: q = q.filter(Warehouse.disabled       == disabled)
@@ -69,13 +79,25 @@ def list_warehouses(
 
 
 @router.get("/{wh_id}", response_model=WarehouseResponse)
-def get_warehouse(wh_id: str, db: Session = Depends(get_db)):
-    return get_wh_or_404(wh_id, db)
+def get_warehouse(
+    wh_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    wh = get_wh_or_404(wh_id, db)
+    check_doc_permission(db, current_user, "Warehouse", "read", record=wh)
+    return wh
 
 
 @router.put("/{wh_id}", response_model=WarehouseResponse)
-def update_warehouse(wh_id: str, payload: WarehouseUpdate, db: Session = Depends(get_db)):
+def update_warehouse(
+    wh_id: str,
+    payload: WarehouseUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     wh = get_wh_or_404(wh_id, db)
+    check_doc_permission(db, current_user, "Warehouse", "write", record=wh)
 
     if payload.parent_warehouse and payload.parent_warehouse != wh.parent_warehouse:
         if payload.parent_warehouse == wh_id:
@@ -96,8 +118,13 @@ def update_warehouse(wh_id: str, payload: WarehouseUpdate, db: Session = Depends
 
 
 @router.delete("/{wh_id}", status_code=204)
-def delete_warehouse(wh_id: str, db: Session = Depends(get_db)):
+def delete_warehouse(
+    wh_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     wh = get_wh_or_404(wh_id, db)
+    check_doc_permission(db, current_user, "Warehouse", "delete", record=wh)
     if not wh.parent_warehouse:
         raise HTTPException(400, "Root warehouse cannot be deleted")
     has_children = db.query(Warehouse).filter(Warehouse.parent_warehouse == wh_id).first()

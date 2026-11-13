@@ -6,6 +6,7 @@ import { MoreVertical, Settings } from "lucide-react";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import PermissionGuard from "../PermissionGuard";
 
 export default function StockReconciliationDetails() {
     const { id } = useParams();
@@ -397,19 +398,25 @@ export default function StockReconciliationDetails() {
 
                     <div className="clp-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         {docStatus === 'Draft' && (
-                            <button type="button" className="so-btn so-btn-secondary" onClick={() => navigate(`/stock-reconciliation/edit/${entry.id}`)}>
-                                Edit
-                            </button>
+                            <PermissionGuard doctype="Stock Reconciliation" action="write">
+                                <button type="button" className="so-btn so-btn-secondary" onClick={() => navigate(`/stock-reconciliation/edit/${entry.id}`)}>
+                                    Edit
+                                </button>
+                            </PermissionGuard>
                         )}
                         {docStatus === 'Submitted' && (
-                            <button type="button" className="so-btn so-btn-danger" onClick={() => handleAction('cancel')}>
-                                Cancel
-                            </button>
+                            <PermissionGuard doctype="Stock Reconciliation" action="cancel">
+                                <button type="button" className="so-btn so-btn-danger" onClick={() => handleAction('cancel')}>
+                                    Cancel
+                                </button>
+                            </PermissionGuard>
                         )}
                         {docStatus === 'Cancelled' && (
-                            <button type="button" className="so-btn so-btn-primary" onClick={handleAmend}>
-                                Amend
-                            </button>
+                            <PermissionGuard doctype="Stock Reconciliation" action="amend">
+                                <button type="button" className="so-btn so-btn-primary" onClick={handleAmend}>
+                                    Amend
+                                </button>
+                            </PermissionGuard>
                         )}
                         <div style={{ position: 'relative' }} ref={moreMenuRef}>
                             <button

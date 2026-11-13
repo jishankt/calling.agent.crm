@@ -3,12 +3,23 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from app import models, schemas
 from app.database import get_db
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.api.naming_series import make_autoname
 
 router = APIRouter()
 
 @router.post("/api/supplier-quotations/", response_model=dict, status_code=201)
-def create_supplier_quotation(quotation: schemas.SupplierQuotationCreate, request: Request, db: Session = Depends(get_db)):
+def create_supplier_quotation(
+    quotation: schemas.SupplierQuotationCreate, 
+    request: Request, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "SupplierQuotation", "create")
+    if getattr(quotation, "status", None) == "Submitted":
+        check_doc_permission(db, current_user, "SupplierQuotation", "submit")
+
     try:
         generated_series = make_autoname(quotation.series, db) if quotation.series and '#' in quotation.series else quotation.series
         
@@ -56,24 +67,50 @@ def create_supplier_quotation(quotation: schemas.SupplierQuotationCreate, reques
 
 
 @router.get("/api/supplier-quotations/", response_model=list[schemas.SupplierQuotationResponse])
-def get_supplier_quotations(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    quotations = db.query(models.SupplierQuotation).order_by(models.SupplierQuotation.id.desc()).offset(skip).limit(limit).all()
+def get_supplier_quotations(
+    skip: int = 0, 
+    limit: int = 100, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    query = filter_query_by_owner(db.query(models.SupplierQuotation), models.SupplierQuotation, db, current_user, "SupplierQuotation", "read")
+    quotations = query.order_by(models.SupplierQuotation.id.desc()).offset(skip).limit(limit).all()
     return quotations
 
 
 @router.get("/api/supplier-quotations/{id}", response_model=schemas.SupplierQuotationResponse)
-def get_supplier_quotation(id: int, db: Session = Depends(get_db)):
+def get_supplier_quotation(
+    id: int, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     quotation = db.query(models.SupplierQuotation).filter(models.SupplierQuotation.id == id).first()
     if not quotation:
         raise HTTPException(status_code=404, detail="Supplier Quotation not found")
+    check_doc_permission(db, current_user, "SupplierQuotation", "read", record=quotation)
     return quotation
 
 
 @router.put("/api/supplier-quotations/{id}", response_model=dict)
-def update_supplier_quotation(id: int, quotation: schemas.SupplierQuotationCreate, db: Session = Depends(get_db)):
+def update_supplier_quotation(
+    id: int, 
+    quotation: schemas.SupplierQuotationCreate, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     db_quotation = db.query(models.SupplierQuotation).filter(models.SupplierQuotation.id == id).first()
     if not db_quotation:
         raise HTTPException(status_code=404, detail="Supplier Quotation not found")
+
+    check_doc_permission(db, current_user, "SupplierQuotation", "write", record=db_quotation)
+
+    is_submitting = quotation.status == "Submitted" and db_quotation.status != "Submitted"
+    is_cancelling = quotation.status == "Cancelled" and db_quotation.status == "Submitted"
+
+    if is_submitting:
+        check_doc_permission(db, current_user, "SupplierQuotation", "submit", record=db_quotation)
+    if is_cancelling:
+        check_doc_permission(db, current_user, "SupplierQuotation", "cancel", record=db_quotation)
 
     try:
         update_data = quotation.dict(exclude_unset=True)
@@ -102,30 +139,49 @@ def update_supplier_quotation(id: int, quotation: schemas.SupplierQuotationCreat
         db.commit()
         return {"message": "Supplier Quotation updated successfully"}
 
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
 
 @router.delete("/api/supplier-quotations/{id}")
-def delete_supplier_quotation(id: int, db: Session = Depends(get_db)):
+def delete_supplier_quotation(
+    id: int, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     db_quotation = db.query(models.SupplierQuotation).filter(models.SupplierQuotation.id == id).first()
     if not db_quotation:
         raise HTTPException(status_code=404, detail="Supplier Quotation not found")
     
+    check_doc_permission(db, current_user, "SupplierQuotation", "delete", record=db_quotation)
+
     try:
         db.delete(db_quotation)
         db.commit()
         return {"message": "Supplier Quotation deleted successfully"}
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.post("/api/supplier-quotations/{id}/amend")
-def amend_supplier_quotation(id: int, db: Session = Depends(get_db)):
+def amend_supplier_quotation(
+    id: int, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     db_quotation = db.query(models.SupplierQuotation).filter(models.SupplierQuotation.id == id).first()
     if not db_quotation:
         raise HTTPException(status_code=404, detail="Supplier Quotation not found")
+        
+    check_doc_permission(db, current_user, "SupplierQuotation", "write", record=db_quotation)
+
     if db_quotation.status != "Cancelled":
         raise HTTPException(status_code=400, detail="Only Cancelled supplier quotations can be amended")
     

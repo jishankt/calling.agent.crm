@@ -2,13 +2,20 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app import models, schemas
-from app.database import get_db # Assuming standard db dependency
+from app.database import get_db
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 
 router = APIRouter(prefix="/api/departments", tags=["Departments"])
 
 @router.post("/", response_model=schemas.DepartmentResponse)
-def create_department(dept: schemas.DepartmentCreate, db: Session = Depends(get_db)):
+def create_department(
+    dept: schemas.DepartmentCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
+        check_doc_permission(db, current_user, "Department", "create")
         # 1. Create Parent Record
         new_dept = models.Department(
             department_name=dept.department_name,
@@ -36,20 +43,35 @@ def create_department(dept: schemas.DepartmentCreate, db: Session = Depends(get_
         db.refresh(new_dept)
         return new_dept
 
+    except HTTPException:
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
 
 @router.get("/", response_model=List[schemas.DepartmentResponse])
-def get_all_departments(db: Session = Depends(get_db)):
+def get_all_departments(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
-        return db.query(models.Department).all()
+        check_doc_permission(db, current_user, "Department", "read")
+        query = db.query(models.Department)
+        query = filter_query_by_owner(db, current_user, "Department", query, models.Department)
+        return query.all()
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail="Database Error")
 
 @router.get("/{dept_id}", response_model=schemas.DepartmentResponse)
-def get_department(dept_id: int, db: Session = Depends(get_db)):
+def get_department(
+    dept_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     dept = db.query(models.Department).filter(models.Department.id == dept_id).first()
     if not dept:
         raise HTTPException(status_code=404, detail="Department not found")
+    check_doc_permission(db, current_user, "Department", "read", record=dept)
     return dept

@@ -12,6 +12,7 @@ from app.models import (
 )
 from app.schemas import StockReconciliationCreate, StockReconciliationUpdate, StockReconciliationResponse
 from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.services.stock_service import make_stock_ledger_entry, cancel_stock_ledger_entries
 from app.services.tracking_service import (
     TrackingValidationError,
@@ -80,6 +81,7 @@ def _calculate_item_system_qty(db: Session, item_code: str, warehouse: str, comp
 
 @router.post("/", response_model=StockReconciliationResponse, status_code=status.HTTP_201_CREATED)
 def create_stock_reconciliation(entry: StockReconciliationCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "StockReconciliation", "create")
     user_email, user_company = _get_user_info(current_user)
 
     if entry.series:
@@ -159,7 +161,10 @@ def create_stock_reconciliation(entry: StockReconciliationCreate, db: Session = 
 
 @router.get("/", response_model=List[StockReconciliationResponse])
 def list_stock_reconciliations(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    return db.query(StockReconciliation).order_by(StockReconciliation.created_at.desc()).offset(skip).limit(limit).all()
+    check_doc_permission(db, current_user, "StockReconciliation", "read")
+    q = db.query(StockReconciliation)
+    q = filter_query_by_owner(db, current_user, "StockReconciliation", q, StockReconciliation)
+    return q.order_by(StockReconciliation.created_at.desc()).offset(skip).limit(limit).all()
 
 
 @router.get("/{id}", response_model=StockReconciliationResponse)
@@ -167,6 +172,7 @@ def get_stock_reconciliation(id: str, db: Session = Depends(get_db), current_use
     entry = db.query(StockReconciliation).filter(StockReconciliation.id == id).first()
     if not entry:
         raise HTTPException(status_code=404, detail="Stock Reconciliation not found")
+    check_doc_permission(db, current_user, "StockReconciliation", "read", record=entry)
     return entry
 
 
@@ -175,6 +181,7 @@ def update_stock_reconciliation(id: str, entry_update: StockReconciliationUpdate
     db_entry = db.query(StockReconciliation).filter(StockReconciliation.id == id).first()
     if not db_entry:
         raise HTTPException(status_code=404, detail="Stock Reconciliation not found")
+    check_doc_permission(db, current_user, "StockReconciliation", "write", record=db_entry)
     
     if db_entry.status != "Draft":
         raise HTTPException(status_code=400, detail="Only Draft entries can be updated")
@@ -234,6 +241,7 @@ def submit_stock_reconciliation(id: str, db: Session = Depends(get_db), current_
     db_entry = db.query(StockReconciliation).filter(StockReconciliation.id == id).first()
     if not db_entry:
         raise HTTPException(status_code=404, detail="Stock Reconciliation not found")
+    check_doc_permission(db, current_user, "StockReconciliation", "submit", record=db_entry)
     
     if db_entry.status != "Draft":
         raise HTTPException(status_code=400, detail="Only Draft entries can be submitted")
@@ -534,6 +542,7 @@ def cancel_stock_reconciliation(id: str, db: Session = Depends(get_db), current_
     db_entry = db.query(StockReconciliation).filter(StockReconciliation.id == id).first()
     if not db_entry:
         raise HTTPException(status_code=404, detail="Stock Reconciliation not found")
+    check_doc_permission(db, current_user, "StockReconciliation", "cancel", record=db_entry)
     
     if db_entry.status != "Submitted":
         raise HTTPException(status_code=400, detail="Only Submitted entries can be cancelled")
@@ -551,6 +560,9 @@ def cancel_stock_reconciliation(id: str, db: Session = Depends(get_db), current_
         db.commit()
         db.refresh(db_entry)
         return db_entry
+    except HTTPException:
+        db.rollback()
+        raise
     except (ValueError, TrackingValidationError) as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
@@ -564,6 +576,7 @@ def delete_stock_reconciliation(id: str, db: Session = Depends(get_db), current_
     db_entry = db.query(StockReconciliation).filter(StockReconciliation.id == id).first()
     if not db_entry:
         raise HTTPException(status_code=404, detail="Stock Reconciliation not found")
+    check_doc_permission(db, current_user, "StockReconciliation", "delete", record=db_entry)
         
     if db_entry.status not in ["Draft", "Cancelled"]:
         raise HTTPException(status_code=400, detail="Only Draft or Cancelled entries can be deleted")

@@ -26,7 +26,7 @@ from app.schemas import (
     BOMScrapItemCreate,
 )
 from app.auth import get_current_user
-from app.permissions import has_permission
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.api.naming_series import make_autoname
 from app.api.uom import _resolve_conversion_factor
 
@@ -292,16 +292,14 @@ def get_boms(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    user_role = _get_user_role(current_user)
-    user_email = _get_user_email(current_user)
-    if user_role and not has_permission(db, user_role, "BOM", "read", None, user_email):
-        pass
+    check_doc_permission(db, current_user, "BOM", "read")
 
     query = db.query(BOM).options(
         joinedload(BOM.items),
         joinedload(BOM.operations),
         joinedload(BOM.scrap_items)
     )
+    query = filter_query_by_owner(db, current_user, "BOM", query, BOM)
 
     if item:
         query = query.filter(BOM.item == item.strip())
@@ -349,11 +347,6 @@ def get_bom(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    user_role = _get_user_role(current_user)
-    user_email = _get_user_email(current_user)
-    if user_role and not has_permission(db, user_role, "BOM", "read", None, user_email):
-        pass
-
     bom = db.query(BOM).options(
         joinedload(BOM.items),
         joinedload(BOM.operations),
@@ -365,6 +358,7 @@ def get_bom(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"BOM '{bom_id}' not found",
         )
+    check_doc_permission(db, current_user, "BOM", "read", record=bom)
     return bom
 
 
@@ -379,10 +373,8 @@ def create_bom(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    user_role = _get_user_role(current_user)
+    check_doc_permission(db, current_user, "BOM", "create")
     user_email = _get_user_email(current_user)
-    if user_role and not has_permission(db, user_role, "BOM", "create", None, user_email):
-        pass
 
     item_code = str(data.item).strip() if data.item else ""
     item_master = None
@@ -578,11 +570,6 @@ def create_bom(
 # ──────────────────────────────────────────────────────────────
 
 def _apply_bom_update(bom_id: str, data: BOMUpdate, db: Session, current_user) -> BOM:
-    user_role = _get_user_role(current_user)
-    user_email = _get_user_email(current_user)
-    if user_role and not has_permission(db, user_role, "BOM", "write", None, user_email):
-        pass
-
     bom = db.query(BOM).options(
         joinedload(BOM.items),
         joinedload(BOM.operations),
@@ -594,6 +581,7 @@ def _apply_bom_update(bom_id: str, data: BOMUpdate, db: Session, current_user) -
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"BOM '{bom_id}' not found",
         )
+    check_doc_permission(db, current_user, "BOM", "write", record=bom)
 
     # If the BOM was cancelled, updating it resets status to Draft so it can be edited and re-submitted in-place
     if bom.docstatus == 2 or bom.status == "Cancelled":
@@ -852,11 +840,6 @@ def submit_bom(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    user_role = _get_user_role(current_user)
-    user_email = _get_user_email(current_user)
-    if user_role and not has_permission(db, user_role, "BOM", "submit", None, user_email):
-        pass
-
     bom = db.query(BOM).options(
         joinedload(BOM.items),
         joinedload(BOM.operations),
@@ -868,6 +851,7 @@ def submit_bom(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"BOM '{bom_id}' not found",
         )
+    check_doc_permission(db, current_user, "BOM", "submit", record=bom)
 
     if bom.docstatus == 1 or bom.status == "Submitted":
         raise HTTPException(
@@ -890,6 +874,9 @@ def submit_bom(
         db.commit()
         db.refresh(bom)
         return bom
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(
@@ -908,17 +895,13 @@ def cancel_bom(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    user_role = _get_user_role(current_user)
-    user_email = _get_user_email(current_user)
-    if user_role and not has_permission(db, user_role, "BOM", "cancel", None, user_email):
-        pass
-
     bom = db.query(BOM).filter(BOM.id == bom_id).first()
     if not bom:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"BOM '{bom_id}' not found",
         )
+    check_doc_permission(db, current_user, "BOM", "cancel", record=bom)
 
     if bom.docstatus != 1 or bom.status != "Submitted":
         raise HTTPException(
@@ -939,6 +922,9 @@ def cancel_bom(
         db.commit()
         db.refresh(bom)
         return bom
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(
@@ -957,17 +943,13 @@ def delete_bom(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    user_role = _get_user_role(current_user)
-    user_email = _get_user_email(current_user)
-    if user_role and not has_permission(db, user_role, "BOM", "delete", None, user_email):
-        pass
-
     bom = db.query(BOM).filter(BOM.id == bom_id).first()
     if not bom:
         return {
             "message": f"BOM '{bom_id}' already deleted or not found",
             "id": bom_id,
         }
+    check_doc_permission(db, current_user, "BOM", "delete", record=bom)
 
     if bom.docstatus == 1 or bom.status == "Submitted":
         raise HTTPException(
@@ -998,6 +980,9 @@ def delete_bom(
             "message": "BOM deleted successfully",
             "id": bom_id,
         }
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(
@@ -1018,6 +1003,7 @@ def get_default_bom_for_item(
     current_user=Depends(get_current_user),
 ):
     """Retrieves the active default submitted BOM for an item."""
+    check_doc_permission(db, current_user, "BOM", "read")
     query = db.query(BOM).options(
         joinedload(BOM.items),
         joinedload(BOM.operations),
@@ -1057,6 +1043,7 @@ def get_boms_for_item(
     current_user=Depends(get_current_user),
 ):
     """Retrieves all active BOMs for a specific item code."""
+    check_doc_permission(db, current_user, "BOM", "read")
     return db.query(BOM).options(
         joinedload(BOM.items),
         joinedload(BOM.operations),

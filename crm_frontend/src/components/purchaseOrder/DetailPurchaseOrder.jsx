@@ -20,6 +20,7 @@ import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import CustomizeFormModal from "../CustomizeFormModal";
 import CustomFormField from "../common/CustomFormField";
 import DynamicCustomField from "../common/DynamicCustomField";
+import PermissionGuard from "../PermissionGuard";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { toSnake } from "../../utils/metaEngine";
@@ -3395,19 +3396,33 @@ const DetailPurchaseOrder = () => {
 
           <div className="clp-header-actions pl-header-actions">
             {form.status !== "Submitted" && form.status !== "Cancelled" && (
-              <button
-                type="button"
-                className="pl-btn-secondary pl-btn-submit"
-                onClick={() => handleSave("Submitted")}
-                style={{
-                  color: "#059669",
-                  borderColor: "rgba(16, 185, 129, 0.3)",
-                  background: "rgba(16, 185, 129, 0.08)"
-                }}
-                title="Submit Purchase Order"
-              >
-                Submit
-              </button>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <PermissionGuard doctype="Purchase Order" action="write">
+                  <button
+                    type="button"
+                    className="pl-btn-secondary"
+                    onClick={() => handleSave()}
+                    title="Save Purchase Order"
+                  >
+                    Save
+                  </button>
+                </PermissionGuard>
+                <PermissionGuard doctype="Purchase Order" action="submit">
+                  <button
+                    type="button"
+                    className="pl-btn-secondary pl-btn-submit"
+                    onClick={() => handleSave("Submitted")}
+                    style={{
+                      color: "#059669",
+                      borderColor: "rgba(16, 185, 129, 0.3)",
+                      background: "rgba(16, 185, 129, 0.08)"
+                    }}
+                    title="Submit Purchase Order"
+                  >
+                    Submit
+                  </button>
+                </PermissionGuard>
+              </div>
             )}
 
             {form.status === "Submitted" && (
@@ -3449,7 +3464,8 @@ const DetailPurchaseOrder = () => {
                   )}
                 </div>
 
-                <button
+                <PermissionGuard doctype="Purchase Order" action="cancel">
+                  <button
                   type="button"
                   className="pl-btn-secondary pl-btn-cancel"
                   onClick={() => handleSave("Cancelled")}
@@ -3461,22 +3477,25 @@ const DetailPurchaseOrder = () => {
                 >
                   Cancel
                 </button>
+                </PermissionGuard>
               </div>
             )}
 
             {form.status === "Cancelled" && (
-              <button
-                type="button"
-                className="pl-btn-secondary pl-btn-amend"
-                onClick={handleAmendDocument}
-                style={{
-                  color: "#2563eb",
-                  borderColor: "rgba(37, 99, 235, 0.3)",
-                  background: "rgba(37, 99, 235, 0.08)"
-                }}
-              >
-                Amend
-              </button>
+              <PermissionGuard doctype="Purchase Order" action="amend">
+                <button
+                  type="button"
+                  className="pl-btn-secondary pl-btn-amend"
+                  onClick={handleAmendDocument}
+                  style={{
+                    color: "#2563eb",
+                    borderColor: "rgba(37, 99, 235, 0.3)",
+                    background: "rgba(37, 99, 235, 0.08)"
+                  }}
+                >
+                  Amend
+                </button>
+              </PermissionGuard>
             )}
 
             <div style={{ position: "relative" }} ref={actionMenuRef}>
@@ -4883,4 +4902,4 @@ const DetailPurchaseOrder = () => {
   );
 };
 
-export default DetailPurchaseOrder;
+export default DetailPurchaseOrder;

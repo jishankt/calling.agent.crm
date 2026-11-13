@@ -2,6 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app import models, schemas
 from app.database import get_db 
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from typing import List
 from sqlalchemy import text
 
@@ -21,7 +23,8 @@ def to_response_dict(cc: models.CostCenter) -> dict:
 
 # POST API - Matches your CreateCostCenter handleSave function
 @router.post("", response_model=schemas.CostCenterResponse, status_code=status.HTTP_201_CREATED)
-def create_cost_center(cc: schemas.CostCenterCreate, db: Session = Depends(get_db)):
+def create_cost_center(cc: schemas.CostCenterCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "CostCenter", "create")
     """
     Creates a new cost center from the React form payload.
     """
@@ -49,14 +52,19 @@ def create_cost_center(cc: schemas.CostCenterCreate, db: Session = Depends(get_d
 
 
 @router.get("", response_model=List[schemas.CostCenterResponse])
-def list_cost_centers(db: Session = Depends(get_db)):
+def list_cost_centers(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Fetches all cost centers to populate the list table.
     """
+    check_doc_permission(db, current_user, "CostCenter", "read")
     try:
         print("DEBUG: Active Schema in list_cost_centers:", getattr(db, 'active_schema', 'public'))
-        ccs = db.query(models.CostCenter).all()
+        query = db.query(models.CostCenter)
+        query = filter_query_by_owner(db, current_user, "CostCenter", query, models.CostCenter)
+        ccs = query.all()
         return [to_response_dict(cc) for cc in ccs]
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -65,18 +73,20 @@ def list_cost_centers(db: Session = Depends(get_db)):
 
 
 @router.get("/{cc_id}", response_model=schemas.CostCenterResponse)
-def get_cost_center(cc_id: int, db: Session = Depends(get_db)):
+def get_cost_center(cc_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     cc = db.query(models.CostCenter).filter(models.CostCenter.id == cc_id).first()
     if not cc:
         raise HTTPException(status_code=404, detail="Cost Center not found")
+    check_doc_permission(db, current_user, "CostCenter", "read", record=cc)
     return to_response_dict(cc)
 
 
 @router.put("/{cc_id}", response_model=schemas.CostCenterResponse)
-def update_cost_center(cc_id: int, cc_data: schemas.CostCenterCreate, db: Session = Depends(get_db)):
+def update_cost_center(cc_id: int, cc_data: schemas.CostCenterCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     cc = db.query(models.CostCenter).filter(models.CostCenter.id == cc_id).first()
     if not cc:
         raise HTTPException(status_code=404, detail="Cost Center not found")
+    check_doc_permission(db, current_user, "CostCenter", "write", record=cc)
     
     cc.costCenterName = cc_data.cost_center_name
     cc.costCenterNumber = cc_data.cost_center_number
@@ -93,11 +103,12 @@ def update_cost_center(cc_id: int, cc_data: schemas.CostCenterCreate, db: Sessio
 
 
 @router.delete("/{cc_id}")
-def delete_cost_center(cc_id: int, db: Session = Depends(get_db)):
+def delete_cost_center(cc_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     cc = db.query(models.CostCenter).filter(models.CostCenter.id == cc_id).first()
     
     if not cc:
         raise HTTPException(status_code=404, detail="Cost Center not found")
+    check_doc_permission(db, current_user, "CostCenter", "delete", record=cc)
     
     db.delete(cc)
     db.commit()

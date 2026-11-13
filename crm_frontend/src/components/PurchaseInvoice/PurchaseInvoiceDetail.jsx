@@ -22,6 +22,7 @@ import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import DynamicCustomField from "../common/DynamicCustomField";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { toSnake } from "../../utils/metaEngine";
+import PermissionGuard from "../PermissionGuard";
 
 const PurchaseInvoiceDetail = () => {
     const companyCurrency = useCompanyCurrency();
@@ -920,15 +921,19 @@ const PurchaseInvoiceDetail = () => {
 
                         {form.status !== "Submitted" && form.status !== "Cancelled" && (
                             <div style={{ display: "flex", gap: "10px" }}>
-                                <button className="so-btn" style={{ background: '#cbd5e1', color: '#1e293b' }} onClick={() => handleSave()}>
-                                    Save
-                                </button>
-                                <button className="so-btn so-btn-primary" onClick={() => handleSave("Submitted")}>
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                        <polyline points="20 6 9 17 4 12" />
-                                    </svg>
-                                    Submit
-                                </button>
+                                <PermissionGuard doctype="Purchase Invoice" action="write">
+                                    <button className="so-btn" style={{ background: '#cbd5e1', color: '#1e293b' }} onClick={() => handleSave()}>
+                                        Save
+                                    </button>
+                                </PermissionGuard>
+                                <PermissionGuard doctype="Purchase Invoice" action="submit">
+                                    <button className="so-btn so-btn-primary" onClick={() => handleSave("Submitted")}>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                                            <polyline points="20 6 9 17 4 12" />
+                                        </svg>
+                                        Submit
+                                    </button>
+                                </PermissionGuard>
                             </div>
                         )}
                         {form.status === "Submitted" && (
@@ -968,15 +973,19 @@ const PurchaseInvoiceDetail = () => {
                                         </div>
                                     </div>
                                 )}
-                                <button className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={() => handleSave("Cancelled")}>
-                                    Cancel
-                                </button>
+                                <PermissionGuard doctype="Purchase Invoice" action="cancel">
+                                    <button className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={() => handleSave("Cancelled")}>
+                                        Cancel
+                                    </button>
+                                </PermissionGuard>
                             </div>
                         )}
                         {form.status === "Cancelled" && (
-                            <button className="so-btn so-btn-primary" style={{ background: "#3b82f6" }} onClick={handleAmendDocument}>
-                                Amend
-                            </button>
+                            <PermissionGuard doctype="Purchase Invoice" action="amend">
+                                <button className="so-btn so-btn-primary" style={{ background: "#3b82f6" }} onClick={handleAmendDocument}>
+                                    Amend
+                                </button>
+                            </PermissionGuard>
                         )}
                     </div>
                 </div>

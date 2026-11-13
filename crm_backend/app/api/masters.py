@@ -1,5 +1,5 @@
 from app.utils import log_activity
-from app.permissions import has_permission
+from app.permissions import has_permission, check_doc_permission, filter_query_by_owner
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Request, Response, Form, BackgroundTasks
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
@@ -35,8 +35,8 @@ def get_genders(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Gender", "read"):
-        raise HTTPException(403, "No permission to view genders")
+    check_doc_permission(db, current_user, "Gender", "read")
+    # Permission verified above
     genders = db.query(GenderMaster).filter(
         GenderMaster.is_active == is_active
     ).order_by(GenderMaster.sort_order, GenderMaster.id).all()
@@ -51,8 +51,8 @@ def get_genders_details(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Gender", "read"):
-        raise HTTPException(403, "No permission to view genders")
+    check_doc_permission(db, current_user, "Gender", "read")
+    # Permission verified above
     query = db.query(GenderMaster)
 
     if is_active is not None:
@@ -68,8 +68,8 @@ def get_gender(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Gender", "read"):
-        raise HTTPException(403, "No permission to view genders")
+    check_doc_permission(db, current_user, "Gender", "read")
+    # Permission verified above
     gender = db.query(GenderMaster).filter(GenderMaster.id == gender_id).first()
     if not gender:
         raise HTTPException(status_code=404, detail="Gender not found")
@@ -83,8 +83,8 @@ def create_gender(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Gender", "create"):
-        raise HTTPException(403, "No permission to create genders")
+    check_doc_permission(db, current_user, "Gender", "create")
+    # Permission verified above
     
     existing = db.query(GenderMaster).filter(
         GenderMaster.name == gender_data.name
@@ -122,8 +122,8 @@ def update_gender(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Gender", "write"):
-        raise HTTPException(403, "No permission to edit genders")
+    check_doc_permission(db, current_user, "Gender", "write")
+    # Permission verified above
     gender = db.query(GenderMaster).filter(GenderMaster.id == gender_id).first()
 
     if not gender:
@@ -147,8 +147,8 @@ def delete_gender(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Gender", "delete"):
-        raise HTTPException(403, "No permission to delete genders")
+    check_doc_permission(db, current_user, "Gender", "delete")
+    # Permission verified above
     gender = db.query(GenderMaster).filter(GenderMaster.id == gender_id).first()
 
     if not gender:
@@ -183,8 +183,8 @@ def get_salutations(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Salutation", "read"):
-        raise HTTPException(403, "No permission to view salutations")
+    check_doc_permission(db, current_user, "Salutation", "read")
+    # Permission verified above
     query = db.query(SalutationMaster)
     if is_active is not None:
         query = query.filter(SalutationMaster.is_active == is_active)
@@ -199,8 +199,8 @@ def get_salutation(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Salutation", "read"):
-        raise HTTPException(403, "No permission to view salutations")
+    check_doc_permission(db, current_user, "Salutation", "read")
+    # Permission verified above
     salutation = db.query(SalutationMaster).filter(SalutationMaster.id == salutation_id).first()
     if not salutation:
         raise HTTPException(status_code=404, detail="Salutation not found")
@@ -211,8 +211,8 @@ def get_salutation(
 @router.post("/api/salutations", response_model=SalutationResponse)
 @router.post("/api/salutations/", response_model=SalutationResponse, include_in_schema=False)
 def create_salutation(salutation: SalutationCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    if not has_permission(db, current_user["role"], "Salutation", "create"):
-        raise HTTPException(403, "No permission to create salutations")
+    check_doc_permission(db, current_user, "Salutation", "create")
+    # Permission verified above
     existing = db.query(SalutationMaster).filter(SalutationMaster.name == salutation.name).first()
     if existing:
         raise HTTPException(400, "Salutation already exists")
@@ -238,8 +238,8 @@ def update_salutation(
     current_user: dict = Depends(get_current_user)
 
 ):
-    if not has_permission(db, current_user["role"], "Salutation", "write"):
-        raise HTTPException(403, "No permission to edit salutations")
+    check_doc_permission(db, current_user, "Salutation", "write")
+    # Permission verified above
     db_salutation = db.query(SalutationMaster).filter(SalutationMaster.id == salutation_id).first()
     
     if not db_salutation:
@@ -277,8 +277,8 @@ def delete_salutation(
     current_user: dict = Depends(get_current_user)
 
 ):
-    if not has_permission(db, current_user["role"], "Salutation", "delete"):
-        raise HTTPException(403, "No permission to delete salutations")
+    check_doc_permission(db, current_user, "Salutation", "delete")
+    # Permission verified above
     salutation = db.query(SalutationMaster).filter(SalutationMaster.id == salutation_id).first()
     
     if not salutation:
@@ -299,8 +299,8 @@ async def get_sources(
 ):
     from app.models import SourceMaster
     
-    if not has_permission(db, current_user["role"], "Source", "read"):
-        raise HTTPException(403, "No permission to view sources")
+    check_doc_permission(db, current_user, "Source", "read")
+    # Permission verified above
     
     sources = db.query(SourceMaster).filter(
         SourceMaster.is_active == is_active
@@ -318,8 +318,8 @@ async def get_sources_details(
 ):
     from app.models import SourceMaster
     
-    if not has_permission(db, current_user["role"], "Source", "read"):
-        raise HTTPException(403, "No permission to view sources")
+    check_doc_permission(db, current_user, "Source", "read")
+    # Permission verified above
     
     query = db.query(SourceMaster)
     if is_active is not None:
@@ -336,8 +336,8 @@ def get_source(
     current_user: dict = Depends(get_current_user)
 ):
     from app.models import SourceMaster
-    if not has_permission(db, current_user["role"], "Source", "read"):
-        raise HTTPException(403, "No permission to view sources")
+    check_doc_permission(db, current_user, "Source", "read")
+    # Permission verified above
     source = db.query(SourceMaster).filter(SourceMaster.name == source_name).first()
     if not source:
         raise HTTPException(status_code=404, detail="Source not found")
@@ -353,8 +353,8 @@ def update_source(
     current_user: dict = Depends(get_current_user)
 ):
     from app.models import SourceMaster
-    if not has_permission(db, current_user["role"], "Source", "write"):
-        raise HTTPException(403, "No permission to edit sources")
+    check_doc_permission(db, current_user, "Source", "write")
+    # Permission verified above
     source = db.query(SourceMaster).filter(SourceMaster.name == source_name).first()
     if not source:
         raise HTTPException(status_code=404, detail="Source not found")
@@ -374,8 +374,8 @@ def delete_source(
     current_user: dict = Depends(get_current_user)
 ):
     from app.models import SourceMaster
-    if not has_permission(db, current_user["role"], "Source", "delete"):
-        raise HTTPException(403, "No permission to delete sources")
+    check_doc_permission(db, current_user, "Source", "delete")
+    # Permission verified above
     source = db.query(SourceMaster).filter(SourceMaster.name == source_name).first()
     if not source:
         raise HTTPException(status_code=404, detail="Source not found")
@@ -394,8 +394,8 @@ async def create_source(
 ):
     from app.models import SourceMaster
     
-    if not has_permission(db, current_user["role"], "Source", "create"):
-        raise HTTPException(403, "No permission to create sources")
+    check_doc_permission(db, current_user, "Source", "create")
+    # Permission verified above
     
     existing = db.query(SourceMaster).filter(SourceMaster.name == source_data.name).first()
     if existing:
@@ -427,8 +427,8 @@ def create_country(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user) 
 ):
-    if not has_permission(db, current_user["role"], "Country", "create"):
-        raise HTTPException(403, "No permission to create countries")
+    check_doc_permission(db, current_user, "Country", "create")
+    # Permission verified above
     
     existing = db.query(CountryMaster).filter(CountryMaster.country_name == country_data.country_name).first()
     if existing:
@@ -446,8 +446,8 @@ def update_country(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)  
 ):
-    if not has_permission(db, current_user["role"], "Country", "write"):
-        raise HTTPException(403, "No permission to edit countries")
+    check_doc_permission(db, current_user, "Country", "write")
+    # Permission verified above
     
     db_country = db.query(CountryMaster).filter(CountryMaster.id == country_id).first()
     if not db_country:
@@ -477,8 +477,8 @@ def delete_country(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)  # ← ADD THIS
 ):
-    if not has_permission(db, current_user["role"], "Country", "delete"):
-        raise HTTPException(403, "No permission to delete countries")
+    check_doc_permission(db, current_user, "Country", "delete")
+    # Permission verified above
     
     db_country = db.query(CountryMaster).filter(CountryMaster.id == country_id).first()
     if not db_country:
@@ -494,12 +494,12 @@ def delete_country(
 @router.get("/api/currencies", response_model=list[schemas.CurrencyResponse])
 def get_currencies(
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
+    current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Currency", "read"):
-        raise HTTPException(403, "No permission to view currencies")
-    
-    return db.query(CurrencyMaster).order_by(CurrencyMaster.currency_name).all()
+    check_doc_permission(db, current_user, "Currency", "read")
+    query = db.query(CurrencyMaster)
+    query = filter_query_by_owner(db, current_user, "Currency", query, CurrencyMaster)
+    return query.order_by(CurrencyMaster.currency_name).all()
 
 
 
@@ -509,8 +509,7 @@ def create_currency(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
 ):
-    if not has_permission(db, current_user["role"], "Currency", "create"):
-        raise HTTPException(403, "No permission to create currencies")
+    check_doc_permission(db, current_user, "Currency", "create")
     
     existing = db.query(CurrencyMaster).filter(CurrencyMaster.currency_name == currency_data.currency_name).first()
     if existing:
@@ -531,12 +530,10 @@ def update_currency(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
 ):
-    if not has_permission(db, current_user["role"], "Currency", "write"):
-        raise HTTPException(403, "No permission to edit currencies")
-    
     db_currency = db.query(CurrencyMaster).filter(CurrencyMaster.id == currency_id).first()
     if not db_currency:
         raise HTTPException(status_code=404, detail="Currency not found")
+    check_doc_permission(db, current_user, "Currency", "write", record=db_currency)
         
     if currency_data.currency_name:
         existing = db.query(CurrencyMaster).filter(
@@ -562,12 +559,10 @@ def delete_currency(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
 ):
-    if not has_permission(db, current_user["role"], "Currency", "delete"):
-        raise HTTPException(403, "No permission to delete currencies")
-    
     db_currency = db.query(CurrencyMaster).filter(CurrencyMaster.id == currency_id).first()
     if not db_currency:
         raise HTTPException(status_code=404, detail="Currency not found")
+    check_doc_permission(db, current_user, "Currency", "delete", record=db_currency)
         
     curr_name = db_currency.currency_name
     db.delete(db_currency)
@@ -578,9 +573,10 @@ def delete_currency(
 
 @router.get("/api/territories", response_model=list[schemas.TerritoryResponse])
 def get_territories(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    if not has_permission(db, current_user["role"], "Territory", "read"):
-        raise HTTPException(403, "No permission to view territories")
-    territories = db.query(Territory).order_by(Territory.territory_name).all()
+    check_doc_permission(db, current_user, "Territory", "read")
+    query = db.query(Territory)
+    query = filter_query_by_owner(db, current_user, "Territory", query, Territory)
+    territories = query.order_by(Territory.territory_name).all()
     result = []
     for t in territories:
         targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == t.id).all()
@@ -603,11 +599,10 @@ def get_territories(db: Session = Depends(get_db), current_user: dict = Depends(
 
 @router.get("/api/territories/{territory_id}", response_model=schemas.TerritoryResponse)
 def get_territory(territory_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    if not has_permission(db, current_user["role"], "Territory", "read"):
-        raise HTTPException(403, "No permission to view territories")
     t = db.query(Territory).filter(Territory.id == territory_id).first()
     if not t:
         raise HTTPException(status_code=404, detail="Territory not found")
+    check_doc_permission(db, current_user, "Territory", "read", record=t)
     targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).all()
     return {**t.__dict__, "custom_fields": t.custom_fields or {}, "targets": targets}
 
@@ -623,9 +618,8 @@ def create_territory(
     current_user: dict = Depends(get_current_user)
 ):
     try:
+        check_doc_permission(db, current_user, "Territory", "create")
         # Check for duplicate territory name
-        if not has_permission(db, current_user["role"], "Territory", "create"):
-            raise HTTPException(403, "No permission to create territories")
         existing = db.query(Territory).filter(Territory.territory_name == data.territory_name).first()
         if existing:
             raise HTTPException(status_code=400, detail="Territory already exists")
@@ -704,11 +698,10 @@ def update_territory(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Territory", "write"):
-        raise HTTPException(403, "No permission to edit territories")
     t = db.query(Territory).filter(Territory.id == territory_id).first()
     if not t:
         raise HTTPException(status_code=404, detail="Territory not found")
+    check_doc_permission(db, current_user, "Territory", "write", record=t)
     
     if data.territory_name is not None: t.territory_name = data.territory_name
     if data.parent_territory is not None: t.parent_territory = data.parent_territory
@@ -738,11 +731,10 @@ def delete_territory(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Territory", "delete"):
-        raise HTTPException(403, "No permission to delete territories")
     t = db.query(Territory).filter(Territory.id == territory_id).first()
     if not t:
         raise HTTPException(status_code=404, detail="Territory not found")
+    check_doc_permission(db, current_user, "Territory", "delete", record=t)
     
     db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).delete()
     db.delete(t)
@@ -757,8 +749,8 @@ async def get_market_segments(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "MarketSegment", "read"):
-        raise HTTPException(403, "No permission to view market segments")
+    check_doc_permission(db, current_user, "MarketSegment", "read")
+    # Permission verified above
     segments = db.query(MarketSegment).filter(
         MarketSegment.is_active == is_active
     ).order_by(MarketSegment.sort_order).all()
@@ -772,8 +764,8 @@ async def get_market_segments_details(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "MarketSegment", "read"):
-        raise HTTPException(403, "No permission to view market segments")
+    check_doc_permission(db, current_user, "MarketSegment", "read")
+    # Permission verified above
     query = db.query(MarketSegment)
     if is_active is not None:
         query = query.filter(MarketSegment.is_active == is_active)
@@ -787,8 +779,8 @@ async def create_market_segment(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "MarketSegment", "create"):
-        raise HTTPException(403, "No permission to create market segments")
+    check_doc_permission(db, current_user, "MarketSegment", "create")
+    # Permission verified above
     existing = db.query(MarketSegment).filter(MarketSegment.name == segment_data.name).first()
     if existing:
         raise HTTPException(status_code=400, detail=f"Market segment '{segment_data.name}' already exists")
@@ -814,8 +806,8 @@ async def update_market_segment(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "MarketSegment", "write"):
-        raise HTTPException(403, "No permission to edit market segments")
+    check_doc_permission(db, current_user, "MarketSegment", "write")
+    # Permission verified above
     segment = db.query(MarketSegment).filter(MarketSegment.id == segment_id).first()
     if not segment:
         raise HTTPException(status_code=404, detail="Market segment not found")
@@ -847,8 +839,8 @@ async def delete_market_segment(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "MarketSegment", "delete"):
-        raise HTTPException(403, "No permission to delete market segments")
+    check_doc_permission(db, current_user, "MarketSegment", "delete")
+    # Permission verified above
     segment = db.query(MarketSegment).filter(MarketSegment.id == segment_id).first()
     if not segment:
         raise HTTPException(status_code=404, detail="Market segment not found")
@@ -1038,8 +1030,8 @@ def reset_form_layout(doctype: str, db: Session = Depends(get_db), current_user:
 
 @router.post("/api/industries", response_model=schemas.IndustryResponse)
 def create_industry(industry: schemas.IndustryCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    if not has_permission(db, current_user["role"], "Industry", "create"):
-        raise HTTPException(403, "No permission to create industries")
+    check_doc_permission(db, current_user, "Industry", "create")
+    # Permission verified above
     
     db_industry = db.query(models.Industry).filter(models.Industry.industry_name == industry.industry_name).first()
     if db_industry:
@@ -1056,16 +1048,16 @@ def create_industry(industry: schemas.IndustryCreate, db: Session = Depends(get_
 
 @router.get("/api/industries", response_model=List[schemas.IndustryResponse])
 def get_industries(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    if not has_permission(db, current_user["role"], "Industry", "read"):
-        raise HTTPException(403, "No permission to view industries")
+    check_doc_permission(db, current_user, "Industry", "read")
+    # Permission verified above
     return db.query(models.Industry).all()
 
 
 
 @router.get("/api/industries/{industry_id}", response_model=schemas.IndustryResponse)
 def get_industry(industry_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    if not has_permission(db, current_user["role"], "Industry", "read"):
-        raise HTTPException(403, "No permission to view industries")
+    check_doc_permission(db, current_user, "Industry", "read")
+    # Permission verified above
     db_industry = db.query(models.Industry).filter(models.Industry.id == industry_id).first()
     if not db_industry:
         raise HTTPException(status_code=404, detail="Industry not found")
@@ -1075,8 +1067,8 @@ def get_industry(industry_id: int, db: Session = Depends(get_db), current_user: 
 
 @router.put("/api/industries/{industry_id}", response_model=schemas.IndustryResponse)
 def update_industry(industry_id: int, updated_industry: schemas.IndustryCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    if not has_permission(db, current_user["role"], "Industry", "write"):
-        raise HTTPException(403, "No permission to edit industries")
+    check_doc_permission(db, current_user, "Industry", "write")
+    # Permission verified above
     db_industry = db.query(models.Industry).filter(models.Industry.id == industry_id).first()
     
     if not db_industry:
@@ -1091,8 +1083,8 @@ def update_industry(industry_id: int, updated_industry: schemas.IndustryCreate, 
 
 @router.delete("/api/industries/{industry_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_industry(industry_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    if not has_permission(db, current_user["role"], "Industry", "delete"):
-        raise HTTPException(403, "No permission to delete industries")
+    check_doc_permission(db, current_user, "Industry", "delete")
+    # Permission verified above
     db_industry = db.query(models.Industry).filter(models.Industry.id == industry_id).first()
     
     if not db_industry:
@@ -1111,8 +1103,8 @@ def create_campaign(
     current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
 ):
     # ✅ ADD PERMISSION CHECK
-    if not has_permission(db, current_user["role"], "Campaign", "create"):
-        raise HTTPException(403, "No permission to create campaigns")
+    check_doc_permission(db, current_user, "Campaign", "create")
+    # Permission verified above
     
     db_campaign = db.query(models.Campaign).filter(models.Campaign.campaign_name == campaign.campaign_name).first()
     if db_campaign:
@@ -1131,8 +1123,8 @@ def get_all_campaigns(
     current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
 ):
     # ✅ ADD PERMISSION CHECK
-    if not has_permission(db, current_user["role"], "Campaign", "read"):
-        raise HTTPException(403, "No permission to view campaigns")
+    check_doc_permission(db, current_user, "Campaign", "read")
+    # Permission verified above
     
     return db.query(models.Campaign).all()
 
@@ -1145,8 +1137,8 @@ def get_campaign(
     current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
 ):
     # ✅ ADD PERMISSION CHECK
-    if not has_permission(db, current_user["role"], "Campaign", "read"):
-        raise HTTPException(403, "No permission to view campaigns")
+    check_doc_permission(db, current_user, "Campaign", "read")
+    # Permission verified above
     
     campaign = db.query(models.Campaign).filter(models.Campaign.id == id).first()
     if not campaign:
@@ -1163,8 +1155,8 @@ def update_campaign(
     current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
 ):
     # ✅ ADD PERMISSION CHECK
-    if not has_permission(db, current_user["role"], "Campaign", "write"):
-        raise HTTPException(403, "No permission to edit campaigns")
+    check_doc_permission(db, current_user, "Campaign", "write")
+    # Permission verified above
     
     db_campaign = db.query(models.Campaign).filter(models.Campaign.id == id).first()
     if not db_campaign:
@@ -1191,8 +1183,8 @@ def delete_campaign(
     current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
 ):
     # ✅ ADD PERMISSION CHECK
-    if not has_permission(db, current_user["role"], "Campaign", "delete"):
-        raise HTTPException(403, "No permission to delete campaigns")
+    check_doc_permission(db, current_user, "Campaign", "delete")
+    # Permission verified above
     
     db_campaign = db.query(models.Campaign).filter(models.Campaign.id == id).first()
     if not db_campaign:
@@ -1299,10 +1291,10 @@ def get_price_lists(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "PriceList", "read"):
-        raise HTTPException(403, "No permission to view price lists")
-    
-    return db.query(PriceList).order_by(PriceList.price_list_name).all()
+    check_doc_permission(db, current_user, "PriceList", "read")
+    query = db.query(PriceList)
+    query = filter_query_by_owner(db, current_user, "PriceList", query, PriceList)
+    return query.order_by(PriceList.price_list_name).all()
 
 @router.get("/api/price-lists/{price_list_id}", response_model=PriceListResponse)
 def get_price_list(
@@ -1310,13 +1302,10 @@ def get_price_list(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "PriceList", "read"):
-        raise HTTPException(403, "No permission to view price lists")
-    
     price_list = db.query(PriceList).filter(PriceList.id == price_list_id).first()
     if not price_list:
         raise HTTPException(status_code=404, detail="Price list not found")
-    
+    check_doc_permission(db, current_user, "PriceList", "read", record=price_list)
     return price_list
 
 @router.post("/api/price-lists", response_model=PriceListResponse)
@@ -1325,8 +1314,7 @@ def create_price_list(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "PriceList", "create"):
-        raise HTTPException(403, "No permission to create price lists")
+    check_doc_permission(db, current_user, "PriceList", "create")
     
     # Trim and clean the name
     clean_name = price_list_data.price_list_name.strip()
@@ -1385,12 +1373,10 @@ def update_price_list(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "PriceList", "write"):
-        raise HTTPException(403, "No permission to edit price lists")
-    
     price_list = db.query(PriceList).filter(PriceList.id == price_list_id).first()
     if not price_list:
         raise HTTPException(status_code=404, detail="Price list not found")
+    check_doc_permission(db, current_user, "PriceList", "write", record=price_list)
     
     update_data = price_list_data.model_dump(exclude_unset=True)
     items_data = update_data.pop('items', None)
@@ -1452,12 +1438,10 @@ def delete_price_list(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "PriceList", "delete"):
-        raise HTTPException(403, "No permission to delete price lists")
-    
     price_list = db.query(PriceList).filter(PriceList.id == price_list_id).first()
     if not price_list:
         raise HTTPException(status_code=404, detail="Price list not found")
+    check_doc_permission(db, current_user, "PriceList", "delete", record=price_list)
     
     db.delete(price_list)
     db.commit()
@@ -1477,13 +1461,11 @@ def get_tax_categories(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "TaxCategory", "read"):
-        raise HTTPException(403, "No permission to view tax categories")
-    
+    check_doc_permission(db, current_user, "TaxCategory", "read")
     query = db.query(TaxCategory)
     if is_active is not None:
         query = query.filter(TaxCategory.is_active == is_active)
-    
+    query = filter_query_by_owner(db, current_user, "TaxCategory", query, TaxCategory)
     return query.order_by(TaxCategory.title).all()
 
 @router.get("/api/tax-categories/{tax_category_id}", response_model=TaxCategoryResponse)
@@ -1492,13 +1474,10 @@ def get_tax_category(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "TaxCategory", "read"):
-        raise HTTPException(403, "No permission to view tax categories")
-    
     tax_category = db.query(TaxCategory).filter(TaxCategory.id == tax_category_id).first()
     if not tax_category:
         raise HTTPException(status_code=404, detail="Tax category not found")
-    
+    check_doc_permission(db, current_user, "TaxCategory", "read", record=tax_category)
     return tax_category
 
 @router.post("/api/tax-categories", response_model=TaxCategoryResponse)
@@ -1507,8 +1486,7 @@ def create_tax_category(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "TaxCategory", "create"):
-        raise HTTPException(403, "No permission to create tax categories")
+    check_doc_permission(db, current_user, "TaxCategory", "create")
     
     existing = db.query(TaxCategory).filter(TaxCategory.title == tax_category_data.title).first()
     if existing:
@@ -1541,12 +1519,10 @@ def update_tax_category(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "TaxCategory", "write"):
-        raise HTTPException(403, "No permission to edit tax categories")
-    
     tax_category = db.query(TaxCategory).filter(TaxCategory.id == tax_category_id).first()
     if not tax_category:
         raise HTTPException(status_code=404, detail="Tax category not found")
+    check_doc_permission(db, current_user, "TaxCategory", "write", record=tax_category)
     
     update_data = tax_category_data.model_dump(exclude_unset=True)
     
@@ -1589,12 +1565,10 @@ def delete_tax_category(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "TaxCategory", "delete"):
-        raise HTTPException(403, "No permission to delete tax categories")
-    
     tax_category = db.query(TaxCategory).filter(TaxCategory.id == tax_category_id).first()
     if not tax_category:
         raise HTTPException(status_code=404, detail="Tax category not found")
+    check_doc_permission(db, current_user, "TaxCategory", "delete", record=tax_category)
     
     try:
         db.delete(tax_category)
@@ -1623,11 +1597,11 @@ def get_modes_of_payment(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "ModeOfPayment", "read"):
-        raise HTTPException(403, "No permission to view modes of payment")
+    check_doc_permission(db, current_user, "ModeOfPayment", "read")
     query = db.query(models.ModeOfPayment)
     if is_active is not None:
         query = query.filter(models.ModeOfPayment.is_active == is_active)
+    query = filter_query_by_owner(db, current_user, "ModeOfPayment", query, models.ModeOfPayment)
     return query.order_by(models.ModeOfPayment.mode_name).all()
 
 
@@ -1637,11 +1611,10 @@ def get_mode_of_payment(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "ModeOfPayment", "read"):
-        raise HTTPException(403, "No permission to view modes of payment")
     mode = db.query(models.ModeOfPayment).filter(models.ModeOfPayment.id == mode_id).first()
     if not mode:
         raise HTTPException(404, "Mode of Payment not found")
+    check_doc_permission(db, current_user, "ModeOfPayment", "read", record=mode)
     return mode
 
 
@@ -1651,8 +1624,7 @@ def create_mode_of_payment(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "ModeOfPayment", "create"):
-        raise HTTPException(403, "No permission to create modes of payment")
+    check_doc_permission(db, current_user, "ModeOfPayment", "create")
     
     existing = db.query(models.ModeOfPayment).filter(
         models.ModeOfPayment.mode_name == payload.mode_name
@@ -1698,12 +1670,10 @@ def update_mode_of_payment(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "ModeOfPayment", "write"):
-        raise HTTPException(403, "No permission to edit modes of payment")
-    
     mode = db.query(models.ModeOfPayment).filter(models.ModeOfPayment.id == mode_id).first()
     if not mode:
         raise HTTPException(404, "Mode of Payment not found")
+    check_doc_permission(db, current_user, "ModeOfPayment", "write", record=mode)
     
     # Check for duplicate name if changing
     if payload.mode_name and payload.mode_name != mode.mode_name:
@@ -1756,12 +1726,10 @@ def delete_mode_of_payment(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "ModeOfPayment", "delete"):
-        raise HTTPException(403, "No permission to delete modes of payment")
-    
     mode = db.query(models.ModeOfPayment).filter(models.ModeOfPayment.id == mode_id).first()
     if not mode:
         raise HTTPException(404, "Mode of Payment not found")
+    check_doc_permission(db, current_user, "ModeOfPayment", "delete", record=mode)
     
     mode_name = mode.mode_name
     db.delete(mode)
@@ -1777,13 +1745,11 @@ def get_payment_terms(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "PaymentTerm", "read"):
-        raise HTTPException(403, "No permission to view payment terms")
-    
+    check_doc_permission(db, current_user, "PaymentTerm", "read")
     query = db.query(models.PaymentTerm)
     if is_active is not None:
         query = query.filter(models.PaymentTerm.is_active == is_active)
-    
+    query = filter_query_by_owner(db, current_user, "PaymentTerm", query, models.PaymentTerm)
     return query.order_by(models.PaymentTerm.term_name).all()
 
 
@@ -1793,13 +1759,10 @@ def get_payment_term(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "PaymentTerm", "read"):
-        raise HTTPException(403, "No permission to view payment terms")
-    
     term = db.query(models.PaymentTerm).filter(models.PaymentTerm.id == term_id).first()
     if not term:
         raise HTTPException(404, "Payment term not found")
-    
+    check_doc_permission(db, current_user, "PaymentTerm", "read", record=term)
     return term
 
 
@@ -1809,8 +1772,7 @@ def create_payment_term(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "PaymentTerm", "create"):
-        raise HTTPException(403, "No permission to create payment terms")
+    check_doc_permission(db, current_user, "PaymentTerm", "create")
     
     # Check for duplicate term name
     existing = db.query(models.PaymentTerm).filter(
@@ -1851,12 +1813,10 @@ def update_payment_term(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "PaymentTerm", "write"):
-        raise HTTPException(403, "No permission to edit payment terms")
-    
     term = db.query(models.PaymentTerm).filter(models.PaymentTerm.id == term_id).first()
     if not term:
         raise HTTPException(404, "Payment term not found")
+    check_doc_permission(db, current_user, "PaymentTerm", "write", record=term)
     
     # Check for duplicate name if changing
     if payload.term_name and payload.term_name != term.term_name:
@@ -1900,12 +1860,10 @@ def delete_payment_term(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "PaymentTerm", "delete"):
-        raise HTTPException(403, "No permission to delete payment terms")
-    
     term = db.query(models.PaymentTerm).filter(models.PaymentTerm.id == term_id).first()
     if not term:
         raise HTTPException(404, "Payment term not found")
+    check_doc_permission(db, current_user, "PaymentTerm", "delete", record=term)
     
     term_name = term.term_name
     db.delete(term)
@@ -1934,15 +1892,13 @@ def get_payment_templates(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "PaymentTermsTemplate", "read"):
-        raise HTTPException(403, "No permission to view payment templates")
-    
+    check_doc_permission(db, current_user, "PaymentTermsTemplate", "read")
     query = db.query(models.PaymentTermsTemplate).options(
         joinedload(models.PaymentTermsTemplate.rows).joinedload(models.PaymentTermsTemplateRow.payment_term)
     )
     if is_active is not None:
         query = query.filter(models.PaymentTermsTemplate.is_active == is_active)
-    
+    query = filter_query_by_owner(db, current_user, "PaymentTermsTemplate", query, models.PaymentTermsTemplate)
     return query.order_by(models.PaymentTermsTemplate.template_name).all()
 
 
@@ -1952,8 +1908,6 @@ def get_payment_template(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "PaymentTermsTemplate", "read"):
-        raise HTTPException(403, "No permission to view payment templates")
     
     template = db.query(models.PaymentTermsTemplate).options(
         joinedload(models.PaymentTermsTemplate.rows).joinedload(models.PaymentTermsTemplateRow.payment_term)
@@ -1961,7 +1915,7 @@ def get_payment_template(
     
     if not template:
         raise HTTPException(404, "Payment template not found")
-    
+    check_doc_permission(db, current_user, "PaymentTermsTemplate", "read", record=template)
     return template
 
 
@@ -1971,8 +1925,7 @@ def create_payment_template(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "PaymentTermsTemplate", "create"):
-        raise HTTPException(403, "No permission to create payment templates")
+    check_doc_permission(db, current_user, "PaymentTermsTemplate", "create")
     
     # Check for duplicate template name
     existing = db.query(models.PaymentTermsTemplate).filter(
@@ -2040,15 +1993,13 @@ def update_payment_template(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "PaymentTermsTemplate", "write"):
-        raise HTTPException(403, "No permission to edit payment templates")
-    
     template = db.query(models.PaymentTermsTemplate).filter(
         models.PaymentTermsTemplate.id == template_id
     ).first()
     
     if not template:
         raise HTTPException(404, "Payment template not found")
+    check_doc_permission(db, current_user, "PaymentTermsTemplate", "write", record=template)
     
     # Check for duplicate name
     if payload.template_name and payload.template_name != template.template_name:
@@ -2118,15 +2069,13 @@ def delete_payment_template(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "PaymentTermsTemplate", "delete"):
-        raise HTTPException(403, "No permission to delete payment templates")
-    
     template = db.query(models.PaymentTermsTemplate).filter(
         models.PaymentTermsTemplate.id == template_id
     ).first()
     
     if not template:
         raise HTTPException(404, "Payment template not found")
+    check_doc_permission(db, current_user, "PaymentTermsTemplate", "delete", record=template)
     
     template_name = template.template_name
     db.delete(template)

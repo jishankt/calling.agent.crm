@@ -25,6 +25,7 @@ import { API_BASE_URL } from "../../config";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { getExchangeRate } from "../../services/exchangeRateService";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
+import PermissionGuard from "../PermissionGuard";
 import "../../styles/clp-theme.css";
 
 const DetailsDeliveryNote = () => {
@@ -2041,14 +2042,16 @@ const DetailsDeliveryNote = () => {
                     <div className="clp-header-actions">
                         {/* Status Flow Buttons */}
                         {docStatus === "Draft" && !isDirty && (
-                            <button
-                                type="button"
-                                className="clp-btn-action clp-btn-submit"
-                                onClick={handleSubmitDocument}
-                            >
-                                <Check size={13} strokeWidth={2.5} />
-                                <span>Submit</span>
-                            </button>
+                            <PermissionGuard doctype="Delivery Note" action="submit">
+                                <button
+                                    type="button"
+                                    className="clp-btn-action clp-btn-submit"
+                                    onClick={handleSubmitDocument}
+                                >
+                                    <Check size={13} strokeWidth={2.5} />
+                                    <span>Submit</span>
+                                </button>
+                            </PermissionGuard>
                         )}
 
                         {docStatus === "Submitted" && (
@@ -2114,25 +2117,29 @@ const DetailsDeliveryNote = () => {
                                         </div>
                                     )}
                                 </div>
-                                <button
-                                    type="button"
-                                    className="clp-btn-action clp-btn-cancel"
-                                    onClick={handleCancelDocument}
-                                >
-                                    <span>Cancel Document</span>
-                                </button>
+                                <PermissionGuard doctype="Delivery Note" action="cancel">
+                                    <button
+                                        type="button"
+                                        className="clp-btn-action clp-btn-cancel"
+                                        onClick={handleCancelDocument}
+                                    >
+                                        <span>Cancel Document</span>
+                                    </button>
+                                </PermissionGuard>
                             </>
                         )}
 
                         {docStatus === "Cancelled" && (
-                            <button
-                                type="button"
-                                className="clp-btn-action clp-btn-amend"
-                                onClick={handleAmendDocument}
-                            >
-                                <Edit3 size={13} />
-                                <span>Amend</span>
-                            </button>
+                            <PermissionGuard doctype="Delivery Note" action="amend">
+                                <button
+                                    type="button"
+                                    className="clp-btn-action clp-btn-amend"
+                                    onClick={handleAmendDocument}
+                                >
+                                    <Edit3 size={13} />
+                                    <span>Amend</span>
+                                </button>
+                            </PermissionGuard>
                         )}
 
                         {/* 3-Dots Action Menu */}
@@ -2181,36 +2188,40 @@ const DetailsDeliveryNote = () => {
                                     >
                                         <Share2 size={14} /> Share
                                     </div>
-                                    <div style={{ height: '1px', background: 'var(--lp-border-subtle, #f1f5f9)', margin: '4px 0' }} />
-                                    <div
-                                        onClick={() => { setIsMoreMenuOpen(false); handleDeleteDeliveryNote(); }}
-                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#ef4444' }}
-                                        onMouseEnter={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'}
-                                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                                    >
-                                        <Trash2 size={14} /> Delete Delivery Note
-                                    </div>
+                                    <PermissionGuard doctype="Delivery Note" action="delete">
+                                        <div style={{ height: '1px', background: 'var(--lp-border-subtle, #f1f5f9)', margin: '4px 0' }} />
+                                        <div
+                                            onClick={() => { setIsMoreMenuOpen(false); handleDeleteDeliveryNote(); }}
+                                            style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#ef4444' }}
+                                            onMouseEnter={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'}
+                                            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                        >
+                                            <Trash2 size={14} /> Delete Delivery Note
+                                        </div>
+                                    </PermissionGuard>
                                 </div>
                             )}
                         </div>
 
                         {/* 3D Save Button */}
                         {docStatus === "Draft" && isDirty && (
-                            <button
-                                type="button"
-                                className="primary-btn-3d clp-save-btn-compact"
-                                onClick={handleSubmit}
-                                title="Save Changes"
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <Check size={13} strokeWidth={2.5} />
-                                            <span>Save Changes</span>
-                                        </span>
+                            <PermissionGuard doctype="Delivery Note" action="write">
+                                <button
+                                    type="button"
+                                    className="primary-btn-3d clp-save-btn-compact"
+                                    onClick={handleSubmit}
+                                    title="Save Changes"
+                                >
+                                    <div className="button-outer">
+                                        <div className="button-inner">
+                                            <span>
+                                                <Check size={13} strokeWidth={2.5} />
+                                                <span>Save Changes</span>
+                                            </span>
+                                        </div>
                                     </div>
-                                </div>
-                            </button>
+                                </button>
+                            </PermissionGuard>
                         )}
                     </div>
                 </header>
@@ -3090,24 +3101,28 @@ const DetailsDeliveryNote = () => {
                                     <span className="clp-summary-action-icon email"><Mail size={15} /></span>
                                     <span className="clp-summary-action-label">Email</span>
                                 </button>
-                                <button
-                                    type="button"
-                                    className="clp-summary-action-btn"
-                                    title="Edit Delivery Note Details"
-                                    onClick={() => setActiveSection("details")}
-                                >
-                                    <span className="clp-summary-action-icon edit"><Edit3 size={15} /></span>
-                                    <span className="clp-summary-action-label">Edit</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    className="clp-summary-action-btn"
-                                    title="Delete Delivery Note"
-                                    onClick={handleDeleteDeliveryNote}
-                                >
-                                    <span className="clp-summary-action-icon delete"><Trash2 size={15} /></span>
-                                    <span className="clp-summary-action-label">Delete</span>
-                                </button>
+                                <PermissionGuard doctype="Delivery Note" action="write">
+                                    <button
+                                        type="button"
+                                        className="clp-summary-action-btn"
+                                        title="Edit Delivery Note Details"
+                                        onClick={() => setActiveSection("details")}
+                                    >
+                                        <span className="clp-summary-action-icon edit"><Edit3 size={15} /></span>
+                                        <span className="clp-summary-action-label">Edit</span>
+                                    </button>
+                                </PermissionGuard>
+                                <PermissionGuard doctype="Delivery Note" action="delete">
+                                    <button
+                                        type="button"
+                                        className="clp-summary-action-btn"
+                                        title="Delete Delivery Note"
+                                        onClick={handleDeleteDeliveryNote}
+                                    >
+                                        <span className="clp-summary-action-icon delete"><Trash2 size={15} /></span>
+                                        <span className="clp-summary-action-label">Delete</span>
+                                    </button>
+                                </PermissionGuard>
                             </div>
 
                             {/* Identity Header */}

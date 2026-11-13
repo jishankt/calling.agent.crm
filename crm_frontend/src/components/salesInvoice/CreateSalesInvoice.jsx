@@ -24,6 +24,7 @@ import { getExchangeRate } from "../../services/exchangeRateService";
 import "../../styles/clp-theme.css";
 import { ChevronLeft, ChevronRight, Check, Trash2, Plus, Barcode, Settings } from "lucide-react";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
+import PermissionGuard from "../PermissionGuard";
 
 const CreateSalesInvoice = () => {
     const navigate = useNavigate();
@@ -1544,13 +1545,19 @@ const CreateSalesInvoice = () => {
                             </button>
                         )}
                         {docStatus === "Draft" && isSaved && !isDirty && (
-                            <button type="button" className="clp-btn clp-btn-primary" onClick={handleSubmitDocument} style={{ background: "#16a34a" }}>Submit</button>
+                            <PermissionGuard doctype="Sales Invoice" action="submit">
+                                <button type="button" className="clp-btn clp-btn-primary" onClick={handleSubmitDocument} style={{ background: "#16a34a" }}>Submit</button>
+                            </PermissionGuard>
                         )}
                         {docStatus === "Submitted" && (
-                            <button type="button" className="clp-btn clp-btn-primary" onClick={handleCancelDocument} style={{ background: "#dc2626" }}>Cancel Invoice</button>
+                            <PermissionGuard doctype="Sales Invoice" action="cancel">
+                                <button type="button" className="clp-btn clp-btn-primary" onClick={handleCancelDocument} style={{ background: "#dc2626" }}>Cancel Invoice</button>
+                            </PermissionGuard>
                         )}
                         {docStatus === "Cancelled" && (
-                            <button type="button" className="clp-btn clp-btn-primary" onClick={handleAmendDocument} style={{ background: "#2563eb" }}>Amend</button>
+                            <PermissionGuard doctype="Sales Invoice" action="amend">
+                                <button type="button" className="clp-btn clp-btn-primary" onClick={handleAmendDocument} style={{ background: "#2563eb" }}>Amend</button>
+                            </PermissionGuard>
                         )}
                     </div>
                 </header>

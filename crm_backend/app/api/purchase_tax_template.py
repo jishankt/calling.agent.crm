@@ -2,14 +2,21 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app import models, schemas
 from app.database import engine, get_db
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 
 models.Base.metadata.create_all(bind=engine)
 
 router = APIRouter()
 
 @router.post("/api/purchase-taxes-templates")
-def create_tax_template(data: schemas.PurchaseTaxesTemplateCreate, db: Session = Depends(get_db)):
+def create_tax_template(
+    data: schemas.PurchaseTaxesTemplateCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
+        check_doc_permission(db, current_user, "PurchaseTaxesTemplate", "create")
         # 1. Save Header
         db_template = models.PurchaseTaxesTemplate(
             title=data.title,
@@ -38,30 +45,42 @@ def create_tax_template(data: schemas.PurchaseTaxesTemplateCreate, db: Session =
         db.commit()
         return {"message": "Template saved successfully", "template_id": db_template.id}
 
+    except HTTPException:
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
 
 
-
-
-
 @router.get("/api/purchase-taxes-templates")
-def get_all_tax_templates(db: Session = Depends(get_db)):
+def get_all_tax_templates(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
-        templates = db.query(models.PurchaseTaxesTemplate).order_by(models.PurchaseTaxesTemplate.id.desc()).all()
+        check_doc_permission(db, current_user, "PurchaseTaxesTemplate", "read")
+        query = db.query(models.PurchaseTaxesTemplate)
+        query = filter_query_by_owner(db, current_user, "PurchaseTaxesTemplate", query, models.PurchaseTaxesTemplate)
+        templates = query.order_by(models.PurchaseTaxesTemplate.id.desc()).all()
         return templates
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.get("/api/purchase-taxes-templates/{id}")
-def get_tax_template_details(id: int, db: Session = Depends(get_db)):
+def get_tax_template_details(
+    id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     from sqlalchemy.orm import joinedload
     template = db.query(models.PurchaseTaxesTemplate).options(joinedload(models.PurchaseTaxesTemplate.taxes)).filter(models.PurchaseTaxesTemplate.id == id).first()
     
     if not template:
         raise HTTPException(status_code=404, detail="Template not found")
+    check_doc_permission(db, current_user, "PurchaseTaxesTemplate", "read", record=template)
         
     return {
         "id": template.id,
@@ -84,11 +103,17 @@ def get_tax_template_details(id: int, db: Session = Depends(get_db)):
     }
 
 @router.put("/api/purchase-taxes-templates/{id}")
-def update_tax_template(id: int, data: schemas.PurchaseTaxesTemplateCreate, db: Session = Depends(get_db)):
+def update_tax_template(
+    id: int,
+    data: schemas.PurchaseTaxesTemplateCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
         db_template = db.query(models.PurchaseTaxesTemplate).filter(models.PurchaseTaxesTemplate.id == id).first()
         if not db_template:
             raise HTTPException(status_code=404, detail="Template not found")
+        check_doc_permission(db, current_user, "PurchaseTaxesTemplate", "write", record=db_template)
             
         db_template.title = data.title
         db_template.company = data.company
@@ -114,18 +139,27 @@ def update_tax_template(id: int, data: schemas.PurchaseTaxesTemplateCreate, db: 
         db.commit()
         db.refresh(db_template)
         return db_template
+    except HTTPException:
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
 
 @router.delete("/api/purchase-taxes-templates/{id}", status_code=204)
-def delete_tax_template(id: int, db: Session = Depends(get_db)):
+def delete_tax_template(
+    id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
         db_template = db.query(models.PurchaseTaxesTemplate).filter(models.PurchaseTaxesTemplate.id == id).first()
         if not db_template:
             raise HTTPException(status_code=404, detail="Template not found")
+        check_doc_permission(db, current_user, "PurchaseTaxesTemplate", "delete", record=db_template)
         db.delete(db_template)
         db.commit()
+    except HTTPException:
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))

@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session
 
 from app import models, schemas
 from app.database import get_db
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.api.naming_series import make_autoname
 
 router = APIRouter()
@@ -129,7 +131,19 @@ def _delete_children(db: Session, note_id: int):
 # ──────────────────────────────────────────────────────────────
 
 @router.post("/api/sales-returns/", response_model=dict, status_code=201)
-def create_sales_return(note: schemas.SalesReturnCreate, db: Session = Depends(get_db)):
+def create_sales_return(
+    note: schemas.SalesReturnCreate, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "SalesReturn", "create")
+    if note.doc_status == "Submitted":
+        check_doc_permission(db, current_user, "SalesReturn", "submit")
+
+    user_email = current_user.get("email") or current_user.get("sub")
+    if not getattr(note, "assigned_to", None) and user_email:
+        note.assigned_to = user_email
+
     try:
         if note.series and '#' in note.series:
             note.series = make_autoname(note.series, db)
@@ -144,6 +158,9 @@ def create_sales_return(note: schemas.SalesReturnCreate, db: Session = Depends(g
 
         return {"message": "Delivery note created successfully", "id": db_note.id}
 
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=f"Error creating delivery note: {str(e)}")
@@ -154,9 +171,15 @@ def create_sales_return(note: schemas.SalesReturnCreate, db: Session = Depends(g
 # ──────────────────────────────────────────────────────────────
 
 @router.get("/api/sales-returns/", response_model=List[schemas.SalesReturn])
-def list_sales_returns(db: Session = Depends(get_db)):
+def list_sales_returns(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
-        return db.query(models.SalesReturn).order_by(models.SalesReturn.id.desc()).all()
+        query = filter_query_by_owner(db.query(models.SalesReturn), models.SalesReturn, db, current_user, "SalesReturn", "read")
+        return query.order_by(models.SalesReturn.id.desc()).all()
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Error fetching delivery notes: {str(e)}")
 
@@ -166,10 +189,15 @@ def list_sales_returns(db: Session = Depends(get_db)):
 # ──────────────────────────────────────────────────────────────
 
 @router.get("/api/sales-returns/{note_id}", response_model=schemas.SalesReturn)
-def get_sales_return(note_id: int, db: Session = Depends(get_db)):
+def get_sales_return(
+    note_id: int, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     note = db.query(models.SalesReturn).filter(models.SalesReturn.id == note_id).first()
     if not note:
         raise HTTPException(status_code=404, detail="Sales Return not found")
+    check_doc_permission(db, current_user, "SalesReturn", "read", record=note)
     return note
 
 
@@ -178,15 +206,26 @@ def get_sales_return(note_id: int, db: Session = Depends(get_db)):
 # ──────────────────────────────────────────────────────────────
 
 @router.put("/api/sales-returns/{note_id}", response_model=dict)
-def update_sales_return(note_id: int, note: schemas.SalesReturnCreate, db: Session = Depends(get_db)):
+def update_sales_return(
+    note_id: int, 
+    note: schemas.SalesReturnCreate, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
         db_note = db.query(models.SalesReturn).filter(models.SalesReturn.id == note_id).first()
         if not db_note:
             raise HTTPException(status_code=404, detail="Sales Return not found")
 
-        is_submitting = False
-        if note.doc_status == "Submitted" and db_note.doc_status != "Submitted":
-            is_submitting = True
+        check_doc_permission(db, current_user, "SalesReturn", "write", record=db_note)
+
+        is_submitting = note.doc_status == "Submitted" and db_note.doc_status != "Submitted"
+        is_cancelling = note.doc_status == "Cancelled" and db_note.doc_status == "Submitted"
+
+        if is_submitting:
+            check_doc_permission(db, current_user, "SalesReturn", "submit", record=db_note)
+        if is_cancelling:
+            check_doc_permission(db, current_user, "SalesReturn", "cancel", record=db_note)
 
         # Update scalar fields
         update_data = note.dict(exclude={"items", "sales_taxes", "sales_team"})
@@ -237,6 +276,7 @@ def update_sales_return(note_id: int, note: schemas.SalesReturnCreate, db: Sessi
         return {"message": "Delivery note updated successfully", "id": note_id}
 
     except HTTPException:
+        db.rollback()
         raise
     except Exception as e:
         db.rollback()
@@ -248,10 +288,16 @@ def update_sales_return(note_id: int, note: schemas.SalesReturnCreate, db: Sessi
 # ──────────────────────────────────────────────────────────────
 
 @router.delete("/api/sales-returns/{note_id}", response_model=dict)
-def delete_sales_return(note_id: int, db: Session = Depends(get_db)):
+def delete_sales_return(
+    note_id: int, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     db_note = db.query(models.SalesReturn).filter(models.SalesReturn.id == note_id).first()
     if not db_note:
         raise HTTPException(status_code=404, detail="Sales Return not found")
+
+    check_doc_permission(db, current_user, "SalesReturn", "delete", record=db_note)
 
     try:
         _delete_children(db, note_id)
@@ -268,12 +314,18 @@ def delete_sales_return(note_id: int, db: Session = Depends(get_db)):
 # ──────────────────────────────────────────────────────────────
 
 @router.post("/api/sales-returns/{note_id}/amend")
-def amend_sales_return(note_id: int, db: Session = Depends(get_db)):
+def amend_sales_return(
+    note_id: int, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     """Amend a Cancelled delivery note - makes the existing document editable again (reverts to Draft)"""
     db_note = db.query(models.SalesReturn).filter(models.SalesReturn.id == note_id).first()
     if not db_note:
         raise HTTPException(status_code=404, detail="Sales Return not found")
         
+    check_doc_permission(db, current_user, "SalesReturn", "write", record=db_note)
+
     if db_note.doc_status != "Cancelled":
         raise HTTPException(status_code=400, detail="Only Cancelled delivery notes can be amended")
         

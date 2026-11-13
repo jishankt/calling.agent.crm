@@ -163,8 +163,26 @@ def get_db(request: Request = None):
                     user_id = payload.get("user_id")
                     role = payload.get("role")
                     company_name = payload.get("company_name") 
+                    jwt_company_id = payload.get("company_id")
                     
                     schema_name = None
+
+                    # Direct lookup if JWT company_id or query param company_id maps to an existing tenant schema
+                    effective_cid = request.query_params.get("company_id") or jwt_company_id
+                    if effective_cid:
+                        cid_cand = f"comp_{effective_cid}"
+                        db.execute(text("SET search_path TO public"))
+                        if db.execute(text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :s"), {"s": cid_cand}).scalar():
+                            schema_name = cid_cand
+                        else:
+                            owner_row = db.execute(
+                                text("SELECT owner_id FROM public.companies WHERE id = :cid LIMIT 1"),
+                                {"cid": str(effective_cid)}
+                            ).first()
+                            if owner_row and owner_row[0]:
+                                owner_cand = f"comp_{owner_row[0]}"
+                                if db.execute(text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :s"), {"s": owner_cand}).scalar():
+                                    schema_name = owner_cand
                     
                     # 1. If role is super_admin and company_schema override or company_id is provided
                     if role == "super_admin" and schema_override:
@@ -179,17 +197,6 @@ def get_db(request: Request = None):
                         ).first()
                         if creator and creator[0]:
                             schema_name = f"comp_{creator[0]}"
-
-                    
-                    company_id_val = payload.get("company_id")
-                    if not schema_name and company_id_val:
-                        db.execute(text("SET search_path TO public"))
-                        owner_row = db.execute(
-                            text("SELECT owner_id FROM companies WHERE id::text = :cid ORDER BY created_at ASC LIMIT 1"),
-                            {"cid": str(company_id_val)}
-                        ).first()
-                        if owner_row and owner_row[0]:
-                            schema_name = f"comp_{owner_row[0]}"
 
                     if not schema_name and company_name:
                         db.execute(text("SET search_path TO public"))
@@ -249,7 +256,24 @@ def get_db(request: Request = None):
                         {"schema": schema_name}
                     ).scalar()
                     if not exists:
-                        schema_name = "public"
+                        resolved_tenant = None
+                        user_email = payload.get("email") or payload.get("sub")
+                        try:
+                            schemas_res = db.execute(text("SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'comp_%'")).fetchall()
+                            for row in schemas_res:
+                                sch = row[0]
+                                try:
+                                    if user_email and db.execute(text(f'SELECT 1 FROM "{sch}".users WHERE LOWER(email) = :e LIMIT 1'), {"e": user_email.strip().lower()}).scalar():
+                                        resolved_tenant = sch
+                                        break
+                                    if user_id and db.execute(text(f'SELECT 1 FROM "{sch}".users WHERE id = :uid LIMIT 1'), {"uid": user_id}).scalar():
+                                        resolved_tenant = sch
+                                        break
+                                except Exception:
+                                    db.rollback()
+                        except Exception:
+                            db.rollback()
+                        schema_name = resolved_tenant or "public"
                             
                     if schema_name:
                         db.active_schema = schema_name

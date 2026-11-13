@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.database import get_db
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.models import Address, AddressLink          # your models file
 from app.schemas import (                             # your schemas file
     AddressCreate,
@@ -55,7 +57,9 @@ def sync_links(address: Address, new_links: List[AddressLinkCreate], db: Session
 def create_address(
     payload: AddressCreate,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
+    check_doc_permission(db, current_user, "Address", "create")
     try:
         # Create address instance
         address = Address(
@@ -150,6 +154,7 @@ def list_addresses(
     skip:         int = Query(0, ge=0),
     limit:        int = Query(50, ge=1, le=500),
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     """
     List addresses, optionally filtered by the entity they are linked to.
@@ -159,7 +164,9 @@ def list_addresses(
       GET /addresses?link_doctype=Lead&link_name=CRM-LEAD-2026-00001
       GET /addresses?address_type=Billing&disabled=false
     """
+    check_doc_permission(db, current_user, "Address", "read")
     query = db.query(Address).options(joinedload(Address.links))
+    query = filter_query_by_owner(db, current_user, "Address", query, Address)
 
     if disabled is not None:
         query = query.filter(Address.disabled == disabled)
@@ -184,7 +191,8 @@ def list_addresses(
 # ══════════════════════════════════════════════
 
 @router.get("/{address_id}", response_model=AddressResponse)
-def get_address(address_id: str, db: Session = Depends(get_db)):
+def get_address(address_id: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "Address", "read")
     address = (
         db.query(Address)
         .options(joinedload(Address.links))
@@ -244,8 +252,10 @@ def update_address(
     address_id: str,
     payload: AddressUpdate,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     address = get_address_or_404(address_id, db)
+    check_doc_permission(db, current_user, "Address", "write", record=address)
 
     update_data = payload.model_dump(exclude_unset=True, exclude={"links"})
     for field, value in update_data.items():
@@ -269,8 +279,9 @@ def update_address(
 # ══════════════════════════════════════════════
 
 @router.delete("/{address_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_address(address_id: str, db: Session = Depends(get_db)):
+def delete_address(address_id: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     address = get_address_or_404(address_id, db)
+    check_doc_permission(db, current_user, "Address", "delete", record=address)
     db.delete(address)   # cascade deletes links
     db.commit()
 
@@ -284,9 +295,11 @@ def add_link(
     address_id: str,
     payload: AddressLinkCreate,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     """Attach an address to an additional entity without replacing existing links."""
-    get_address_or_404(address_id, db)   # ensure address exists
+    address = get_address_or_404(address_id, db)   # ensure address exists
+    check_doc_permission(db, current_user, "Address", "write", record=address)
 
     # Prevent duplicate links
     existing = db.query(AddressLink).filter(
@@ -316,8 +329,11 @@ def remove_link(
     address_id: str,
     link_id: int,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     """Remove a single link row without deleting the address itself."""
+    address = get_address_or_404(address_id, db)
+    check_doc_permission(db, current_user, "Address", "write", record=address)
     link = db.query(AddressLink).filter(
         AddressLink.id         == link_id,
         AddressLink.address_id == address_id,
@@ -338,11 +354,13 @@ def get_primary_address(
     link_doctype: str,
     link_name:    str,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     """
     Returns the preferred billing address for an entity.
     Used by Sales Orders, Invoices, etc. to auto-fill address fields.
     """
+    check_doc_permission(db, current_user, "Address", "read")
     address = (
         db.query(Address)
         .options(joinedload(Address.links))
@@ -363,8 +381,10 @@ def get_shipping_address(
     link_doctype: str,
     link_name:    str,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     """Returns the preferred shipping address for an entity."""
+    check_doc_permission(db, current_user, "Address", "read")
     address = (
         db.query(Address)
         .options(joinedload(Address.links))

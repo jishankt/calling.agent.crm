@@ -27,6 +27,7 @@ import CustomFormField from "../common/CustomFormField";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import DynamicCustomField from "../common/DynamicCustomField";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import PermissionGuard from "../PermissionGuard";
 
 const CreateSupplierQuotation = () => {
     const sqCustom = useDocTypeCustomization("SupplierQuotation");
@@ -1527,12 +1528,14 @@ const CreateSupplierQuotation = () => {
                         )}
 
                         {docStatus === "Draft" && isSaved && !isDirty && (
-                            <button type="button" className="so-btn so-btn-primary" onClick={handleSubmitDocument}>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                    <polyline points="20 6 9 17 4 12" />
-                                </svg>
-                                Submit
-                            </button>
+                            <PermissionGuard doctype="Supplier Quotation" action="submit">
+                                <button type="button" className="so-btn so-btn-primary" onClick={handleSubmitDocument}>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                                        <polyline points="20 6 9 17 4 12" />
+                                    </svg>
+                                    Submit
+                                </button>
+                            </PermissionGuard>
                         )}
 
 

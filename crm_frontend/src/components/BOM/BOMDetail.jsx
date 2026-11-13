@@ -24,6 +24,7 @@ import {
 import RecordSidebar from "../common/RecordSidebar";
 import { API_BASE_URL } from "../../config";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -1737,40 +1738,44 @@ export default function BOMDetail() {
                     <div className="clp-header-actions pl-header-actions">
                         {/* Cancel Button (Red) when status === "Submitted" */}
                         {doc.status === "Submitted" && (
-                            <button
-                                type="button"
-                                className="cancel-btn"
-                                onClick={handleCancel}
-                                disabled={actionLoading}
-                            >
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                    <circle cx="12" cy="12" r="10" />
-                                    <line x1="15" y1="9" x2="9" y2="15" />
-                                    <line x1="9" y1="9" x2="15" y2="15" />
-                                </svg>
-                                {actionLoading ? "Cancelling..." : "Cancel"}
-                            </button>
+                            <PermissionGuard doctype="BOM" action="cancel">
+                                <button
+                                    type="button"
+                                    className="cancel-btn"
+                                    onClick={handleCancel}
+                                    disabled={actionLoading}
+                                >
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                        <circle cx="12" cy="12" r="10" />
+                                        <line x1="15" y1="9" x2="9" y2="15" />
+                                        <line x1="9" y1="9" x2="15" y2="15" />
+                                    </svg>
+                                    {actionLoading ? "Cancelling..." : "Cancel"}
+                                </button>
+                            </PermissionGuard>
                         )}
 
                         {/* Amend Button (3D Vibrant Blue / Black) when status === "Cancelled" */}
                         {doc.status === "Cancelled" && (
-                            <button
-                                type="button"
-                                className="primary-btn-3d"
-                                onClick={handleAmend}
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 12, height: 12 }} strokeLinecap="round" strokeLinejoin="round">
-                                                <path d="M12 20h9" />
-                                                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                                            </svg>
-                                            Amend
-                                        </span>
+                            <PermissionGuard doctype="BOM" action="amend">
+                                <button
+                                    type="button"
+                                    className="primary-btn-3d"
+                                    onClick={handleAmend}
+                                >
+                                    <div className="button-outer">
+                                        <div className="button-inner">
+                                            <span>
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 12, height: 12 }} strokeLinecap="round" strokeLinejoin="round">
+                                                    <path d="M12 20h9" />
+                                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                                                </svg>
+                                                Amend
+                                            </span>
+                                        </div>
                                     </div>
-                                </div>
-                            </button>
+                                </button>
+                            </PermissionGuard>
                         )}
                     </div>
                 </div>

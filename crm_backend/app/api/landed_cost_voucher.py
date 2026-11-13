@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from app.database import get_db
 from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.models import (
     User,
     LandedCostVoucher,
@@ -26,18 +27,22 @@ router = APIRouter()
 
 @router.get("/", response_model=List[LandedCostVoucherResponse])
 def get_landed_cost_vouchers(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    lcvs = db.query(LandedCostVoucher).offset(skip).limit(limit).all()
-    return lcvs
+    check_doc_permission(db, current_user, "LandedCostVoucher", "read")
+    q = db.query(LandedCostVoucher)
+    q = filter_query_by_owner(db, current_user, "LandedCostVoucher", q, LandedCostVoucher)
+    return q.offset(skip).limit(limit).all()
 
 @router.get("/{id}", response_model=LandedCostVoucherResponse)
 def get_landed_cost_voucher(id: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     lcv = db.query(LandedCostVoucher).filter(LandedCostVoucher.id == id).first()
     if not lcv:
         raise HTTPException(status_code=404, detail="Landed Cost Voucher not found")
+    check_doc_permission(db, current_user, "LandedCostVoucher", "read", record=lcv)
     return lcv
 
 @router.post("/", response_model=LandedCostVoucherResponse)
 def create_landed_cost_voucher(lcv: LandedCostVoucherCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "LandedCostVoucher", "create")
     # Validations
     if lcv.distribute_charges_based_on not in ["Qty", "Amount", "Manually"]:
         raise HTTPException(status_code=400, detail="distribute_charges_based_on must be 'Qty', 'Amount', or 'Manually'")
@@ -112,6 +117,16 @@ def update_landed_cost_voucher(id: str, lcv_update: LandedCostVoucherUpdate, db:
     db_lcv = db.query(LandedCostVoucher).filter(LandedCostVoucher.id == id).first()
     if not db_lcv:
         raise HTTPException(status_code=404, detail="Landed Cost Voucher not found")
+
+    if lcv_update.status is not None and lcv_update.status != db_lcv.status:
+        if db_lcv.status == "Draft" and lcv_update.status == "Submitted":
+            check_doc_permission(db, current_user, "LandedCostVoucher", "submit", record=db_lcv)
+        elif db_lcv.status == "Submitted" and lcv_update.status == "Cancelled":
+            check_doc_permission(db, current_user, "LandedCostVoucher", "cancel", record=db_lcv)
+        else:
+            check_doc_permission(db, current_user, "LandedCostVoucher", "write", record=db_lcv)
+    else:
+        check_doc_permission(db, current_user, "LandedCostVoucher", "write", record=db_lcv)
         
     if db_lcv.status in ["Submitted", "Cancelled"] and lcv_update.status not in ["Submitted", "Cancelled"]:
         raise HTTPException(status_code=400, detail="Cannot edit a Submitted or Cancelled document")
@@ -180,6 +195,7 @@ def delete_landed_cost_voucher(id: str, db: Session = Depends(get_db), current_u
     db_lcv = db.query(LandedCostVoucher).filter(LandedCostVoucher.id == id).first()
     if not db_lcv:
         raise HTTPException(status_code=404, detail="Landed Cost Voucher not found")
+    check_doc_permission(db, current_user, "LandedCostVoucher", "delete", record=db_lcv)
         
     if db_lcv.status == "Submitted":
         raise HTTPException(status_code=400, detail=f"Cannot delete a {db_lcv.status} document")
@@ -189,7 +205,8 @@ def delete_landed_cost_voucher(id: str, db: Session = Depends(get_db), current_u
     return {"message": "Landed Cost Voucher deleted successfully"}
 
 @router.post("/calculate-items", response_model=List[LandedCostItemCreate])
-def calculate_landed_cost_items(req: LandedCostCalculateItemsRequest, current_user: dict = Depends(get_current_user)):
+def calculate_landed_cost_items(req: LandedCostCalculateItemsRequest, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "LandedCostVoucher", "read")
     if req.distribute_charges_based_on not in ["Qty", "Amount", "Manually"]:
         raise HTTPException(status_code=400, detail="distribute_charges_based_on must be 'Qty', 'Amount', or 'Manually'")
         

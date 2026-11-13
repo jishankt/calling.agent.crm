@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -1951,15 +1952,18 @@ const ListPurchaseOrder = () => {
                         </select>
 
                         {selectedOrders.length > 0 && (
-                            <button
-                                title="Delete Selected"
-                                onClick={handleDeleteSelected}
-                                className="bulk-delete-btn"
-                            >
-                                Delete ({selectedOrders.length})
-                            </button>
+                            <PermissionGuard doctype="Purchase Order" action="delete">
+                                <button
+                                    title="Delete Selected"
+                                    onClick={handleDeleteSelected}
+                                    className="bulk-delete-btn"
+                                >
+                                    Delete ({selectedOrders.length})
+                                </button>
+                            </PermissionGuard>
                         )}
 
+                        <PermissionGuard doctype="Purchase Order" action="create">
                         <button className="primary-btn-3d" onClick={handleCreateNew}>
                             <div className="button-outer">
                                 <div className="button-inner">
@@ -1973,6 +1977,7 @@ const ListPurchaseOrder = () => {
                                 </div>
                             </div>
                         </button>
+                        </PermissionGuard>
                     </div>
                 </div>
 
@@ -2389,4 +2394,4 @@ const ListPurchaseOrder = () => {
     );
 };
 
-export default ListPurchaseOrder;
+export default ListPurchaseOrder;

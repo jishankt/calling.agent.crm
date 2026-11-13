@@ -25,6 +25,7 @@ import DynamicCustomField from "../common/DynamicCustomField";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import { toSnake } from "../../utils/metaEngine";
+import PermissionGuard from "../PermissionGuard";
 
 const DetailsSalesInvoice = () => {
     const { id } = useParams();
@@ -1897,53 +1898,61 @@ const DetailsSalesInvoice = () => {
 
                     <div className="clp-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         {docStatus === "Submitted" && (
-                            <button type="button" className="clp-btn clp-btn-primary" onClick={handleCancelDocument} style={{ background: "#dc2626" }}>Cancel Invoice</button>
+                            <PermissionGuard doctype="Sales Invoice" action="cancel">
+                                <button type="button" className="clp-btn clp-btn-primary" onClick={handleCancelDocument} style={{ background: "#dc2626" }}>Cancel Invoice</button>
+                            </PermissionGuard>
                         )}
                         {docStatus === "Cancelled" && (
-                            <button type="button" className="clp-btn clp-btn-primary" onClick={handleAmendDocument} style={{ background: "#2563eb" }}>Amend</button>
+                            <PermissionGuard doctype="Sales Invoice" action="amend">
+                                <button type="button" className="clp-btn clp-btn-primary" onClick={handleAmendDocument} style={{ background: "#2563eb" }}>Amend</button>
+                            </PermissionGuard>
                         )}
 
                         {/* In Draft Mode: Show Submit after saving, otherwise show Save Changes */}
                         {docStatus === "Draft" && isSaved && !isDirty ? (
-                            <button
-                                type="button"
-                                className="clp-btn clp-btn-primary"
-                                onClick={handleSubmitDocument}
-                                style={{
-                                    background: "#16a34a",
-                                    color: "#ffffff",
-                                    fontWeight: 700,
-                                    fontSize: "13px",
-                                    padding: "6px 18px",
-                                    borderRadius: "9999px",
-                                    border: "none",
-                                    cursor: "pointer",
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    gap: "6px",
-                                    boxShadow: "0 2px 8px rgba(22, 163, 74, 0.35)",
-                                    transition: "all 0.15s ease"
-                                }}
-                            >
-                                <Check size={14} strokeWidth={2.5} />
-                                Submit
-                            </button>
+                            <PermissionGuard doctype="Sales Invoice" action="submit">
+                                <button
+                                    type="button"
+                                    className="clp-btn clp-btn-primary"
+                                    onClick={handleSubmitDocument}
+                                    style={{
+                                        background: "#16a34a",
+                                        color: "#ffffff",
+                                        fontWeight: 700,
+                                        fontSize: "13px",
+                                        padding: "6px 18px",
+                                        borderRadius: "9999px",
+                                        border: "none",
+                                        cursor: "pointer",
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: "6px",
+                                        boxShadow: "0 2px 8px rgba(22, 163, 74, 0.35)",
+                                        transition: "all 0.15s ease"
+                                    }}
+                                >
+                                    <Check size={14} strokeWidth={2.5} />
+                                    Submit
+                                </button>
+                            </PermissionGuard>
                         ) : docStatus === "Draft" ? (
-                            <button
-                                type="button"
-                                className="primary-btn-3d clp-save-btn-compact"
-                                onClick={handleSaveDocument}
-                                title="Save Changes"
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <Check size={13} strokeWidth={2.5} />
-                                            Save Changes
-                                        </span>
+                            <PermissionGuard doctype="Sales Invoice" action="write">
+                                <button
+                                    type="button"
+                                    className="primary-btn-3d clp-save-btn-compact"
+                                    onClick={handleSaveDocument}
+                                    title="Save Changes"
+                                >
+                                    <div className="button-outer">
+                                        <div className="button-inner">
+                                            <span>
+                                                <Check size={13} strokeWidth={2.5} />
+                                                Save Changes
+                                            </span>
+                                        </div>
                                     </div>
-                                </div>
-                            </button>
+                                </button>
+                            </PermissionGuard>
                         ) : null}
 
                         {/* 3-Dots Action Menu */}
@@ -3195,14 +3204,18 @@ const DetailsSalesInvoice = () => {
                                     <span className="clp-summary-action-icon email"><Mail size={15} /></span>
                                     <span className="clp-summary-action-label">Email</span>
                                 </button>
-                                <button type="button" className="clp-summary-action-btn" onClick={() => setActiveSection('Details')}>
-                                    <span className="clp-summary-action-icon edit"><Edit3 size={15} /></span>
-                                    <span className="clp-summary-action-label">Edit</span>
-                                </button>
-                                <button type="button" className="clp-summary-action-btn" onClick={handleCancelDocument}>
-                                    <span className="clp-summary-action-icon delete"><Trash2 size={15} /></span>
-                                    <span className="clp-summary-action-label">Delete</span>
-                                </button>
+                                <PermissionGuard doctype="Sales Invoice" action="write">
+                                    <button type="button" className="clp-summary-action-btn" onClick={() => setActiveSection('Details')}>
+                                        <span className="clp-summary-action-icon edit"><Edit3 size={15} /></span>
+                                        <span className="clp-summary-action-label">Edit</span>
+                                    </button>
+                                </PermissionGuard>
+                                <PermissionGuard doctype="Sales Invoice" action="delete">
+                                    <button type="button" className="clp-summary-action-btn" onClick={handleCancelDocument}>
+                                        <span className="clp-summary-action-icon delete"><Trash2 size={15} /></span>
+                                        <span className="clp-summary-action-label">Delete</span>
+                                    </button>
+                                </PermissionGuard>
                             </div>
 
                             <div className="clp-summary-identity-header">

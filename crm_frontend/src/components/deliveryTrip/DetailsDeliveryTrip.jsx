@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useParams } from "react-router-dom";
@@ -8,6 +8,7 @@ import SearchableSelect from "../common/SearchableSelect";
 import AddressModal from "../addressList/AddressModal";
 import CustomerModal from "../customer/CustomerModal";
 import RecordSidebar from "../common/RecordSidebar";
+import PermissionGuard from "../PermissionGuard";
 
 const DetailsDeliveryTrip = () => {
   const navigate = useNavigate();
@@ -1398,48 +1399,54 @@ const DetailsDeliveryTrip = () => {
             )}
 
             {formData.status === "Draft" && !isDirty && (
-              <button
-                type="button"
-                className="primary-btn-3d clp-save-btn-compact"
-                onClick={handleSubmitDocument}
-              >
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      Submit
-                    </span>
+              <PermissionGuard doctype="Delivery Trip" action="submit">
+                <button
+                  type="button"
+                  className="primary-btn-3d clp-save-btn-compact"
+                  onClick={handleSubmitDocument}
+                >
+                  <div className="button-outer">
+                    <div className="button-inner">
+                      <span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                        Submit
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </button>
+                </button>
+              </PermissionGuard>
             )}
 
             {formData.status === "Submitted" && (
-              <button
-                type="button"
-                className="pl-btn-secondary pl-btn-danger-outline"
-                onClick={handleCancelDocument}
-              >
-                Cancel Document
-              </button>
+              <PermissionGuard doctype="Delivery Trip" action="cancel">
+                <button
+                  type="button"
+                  className="pl-btn-secondary pl-btn-danger-outline"
+                  onClick={handleCancelDocument}
+                >
+                  Cancel Document
+                </button>
+              </PermissionGuard>
             )}
 
             {formData.status === "Cancelled" && (
-              <button
-                type="button"
-                className="primary-btn-3d clp-save-btn-compact"
-                onClick={handleAmendDocument}
-              >
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      Amend
-                    </span>
+              <PermissionGuard doctype="Delivery Trip" action="amend">
+                <button
+                  type="button"
+                  className="primary-btn-3d clp-save-btn-compact"
+                  onClick={handleAmendDocument}
+                >
+                  <div className="button-outer">
+                    <div className="button-inner">
+                      <span>
+                        Amend
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </button>
+                </button>
+              </PermissionGuard>
             )}
           </div>
         </div>

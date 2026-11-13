@@ -4,6 +4,7 @@ import { API_BASE_URL } from "../config";
 import { ChevronRight, ChevronLeft, ChevronDown } from "lucide-react";
 import { IconMap } from "../utils/IconMap";
 import { getDoctypeAlias } from "../utils/doctypeAliases";
+import { usePermissions } from "../hooks/usePermissions";
 
 import { PAGES } from "./navbar/Navbar";
 
@@ -886,6 +887,7 @@ const getDoctypeIcon = (dt, mod) => {
 const Sidebar = ({ currentModule }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { hasPermission, loaded: permissionsLoaded, isAdmin } = usePermissions();
   const [sidebarData, setSidebarData] = useState([]);
   const [expandedModules, setExpandedModules] = useState({});
   const [isExpanded, setIsExpanded] = useState(false);
@@ -1147,7 +1149,12 @@ const Sidebar = ({ currentModule }) => {
                 <div className="category-divider" />
               )}
 
-              {(!isExpanded || expandedModules[mod.id]) && mod.doctypes.map((dt) => {
+              {(!isExpanded || expandedModules[mod.id]) && (mod.doctypes || [])
+                .filter((dt) => {
+                  if (!permissionsLoaded || isAdmin) return true;
+                  return hasPermission(dt.name, 'read');
+                })
+                .map((dt) => {
                 const route = resolveRoute(mod.name, dt);
                 const active = currentModule === dt.id || location.pathname.startsWith(route);
                 const displayName = getDoctypeAlias(dt.name) || dt.label || dt.name;

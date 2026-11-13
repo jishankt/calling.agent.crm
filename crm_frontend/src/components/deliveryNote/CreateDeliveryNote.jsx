@@ -21,6 +21,7 @@ import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { getExchangeRate } from "../../services/exchangeRateService";
 import "../../styles/clp-theme.css";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import PermissionGuard from "../PermissionGuard";
 
 const CreateDeliveryNote = () => {
     const deliveryNoteCustom = useDocTypeCustomization("DeliveryNote");
@@ -1261,15 +1262,19 @@ const CreateDeliveryNote = () => {
                         )}
 
                         {docStatus === "Submitted" && (
-                            <button type="button" className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={handleCancelDocument}>
-                                Cancel
-                            </button>
+                            <PermissionGuard doctype="Delivery Note" action="cancel">
+                                <button type="button" className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={handleCancelDocument}>
+                                    Cancel
+                                </button>
+                            </PermissionGuard>
                         )}
 
                         {docStatus === "Cancelled" && (
-                            <button type="button" className="so-btn so-btn-primary" onClick={handleAmendDocument}>
-                                Amend
-                            </button>
+                            <PermissionGuard doctype="Delivery Note" action="amend">
+                                <button type="button" className="so-btn so-btn-primary" onClick={handleAmendDocument}>
+                                    Amend
+                                </button>
+                            </PermissionGuard>
                         )}
                     </div>
                 </header>

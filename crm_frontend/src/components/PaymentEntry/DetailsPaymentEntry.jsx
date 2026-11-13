@@ -11,6 +11,7 @@ import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
 import CustomFormField from "../common/CustomFormField";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import PermissionGuard from "../PermissionGuard";
 
 const DetailsPaymentEntry = () => {
     const navigate = useNavigate();
@@ -836,33 +837,41 @@ const DetailsPaymentEntry = () => {
                     </div>
                     <div className="so-topbar-right">
                         {docStatus === "Draft" && (
-                            <button type="button" className="so-btn so-btn-primary" onClick={handleSave} disabled={loading || isReadOnly}>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                    <polyline points="20 6 9 17 4 12" />
-                                </svg>
-                                {loading ? "Saving..." : "Update"}
-                            </button>
+                            <PermissionGuard doctype="Payment Entry" action="write">
+                                <button type="button" className="so-btn so-btn-primary" onClick={handleSave} disabled={loading || isReadOnly}>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                                        <polyline points="20 6 9 17 4 12" />
+                                    </svg>
+                                    {loading ? "Saving..." : "Update"}
+                                </button>
+                            </PermissionGuard>
                         )}
 
                         {docStatus === "Draft" && !isDirty && (
-                            <button type="button" className="so-btn so-btn-primary" onClick={handleSubmitDocument} disabled={loading}>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                    <polyline points="20 6 9 17 4 12" />
-                                </svg>
-                                {loading ? "Submitting..." : "Submit"}
-                            </button>
+                            <PermissionGuard doctype="Payment Entry" action="submit">
+                                <button type="button" className="so-btn so-btn-primary" onClick={handleSubmitDocument} disabled={loading}>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                                        <polyline points="20 6 9 17 4 12" />
+                                    </svg>
+                                    {loading ? "Submitting..." : "Submit"}
+                                </button>
+                            </PermissionGuard>
                         )}
 
                         {docStatus === "Submitted" && (
-                            <button type="button" className="so-btn so-btn-danger" onClick={handleCancelDocument} disabled={loading}>
-                                {loading ? "Cancelling..." : "Cancel"}
-                            </button>
+                            <PermissionGuard doctype="Payment Entry" action="cancel">
+                                <button type="button" className="so-btn so-btn-danger" onClick={handleCancelDocument} disabled={loading}>
+                                    {loading ? "Cancelling..." : "Cancel"}
+                                </button>
+                            </PermissionGuard>
                         )}
 
                         {docStatus === "Cancelled" && (
-                            <button type="button" className="so-btn so-btn-primary" onClick={handleAmendDocument} disabled={loading}>
-                                {loading ? "Amending..." : "Amend"}
-                            </button>
+                            <PermissionGuard doctype="Payment Entry" action="amend">
+                                <button type="button" className="so-btn so-btn-primary" onClick={handleAmendDocument} disabled={loading}>
+                                    {loading ? "Amending..." : "Amend"}
+                                </button>
+                            </PermissionGuard>
                         )}
 
                         {/* 3-Dots Action Menu */}

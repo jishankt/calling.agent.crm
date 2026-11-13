@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { useGoogleLogin } from "@react-oauth/google";
@@ -429,6 +429,7 @@ export default function Login() {
           localStorage.setItem("access_token", data.access_token);
           localStorage.setItem("user_email", data.email);
           localStorage.setItem("login_provider", "google");
+          window.dispatchEvent(new Event("auth-changed"));
 
           setSuccess(true);
           try {
@@ -499,6 +500,7 @@ export default function Login() {
       localStorage.setItem("access_token", token);
       localStorage.setItem("user_email", email);  // Use the email from the login form
       localStorage.setItem("login_provider", "password");
+      window.dispatchEvent(new Event("auth-changed"));
 
 
       setSuccess(true);

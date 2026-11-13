@@ -16,6 +16,12 @@ from app.schemas import *
 from app.models import *
 from app.auth import get_current_user, create_access_token, get_password_hash, verify_password, SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, pwd_context
 from app.utils import ADMIN_ROLES, get_utc_now, convert_to_utc, sync_user_to_master, UPLOAD_DIR, LEADS_UPLOAD_DIR
+from app.permissions import (
+    normalize_roles,
+    is_admin_user,
+    resolve_user_effective_roles,
+    get_resolved_permissions,
+)
 
 router = APIRouter()
 
@@ -23,57 +29,93 @@ router = APIRouter()
 
 
 @router.get("/api/users/me")
-async def get_current_user_info(current_user: dict = Depends(get_current_user)):
+async def get_current_user_info(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from app.api.role_permissions import get_all_registered_doctypes, get_active_schema
+    from app.utils import resolve_tenant_schema
+
+    # Ensure the user's tenant schema is active on the db session
+    schema = resolve_tenant_schema(db, current_user)
+    active_schema = schema or get_active_schema(db)
+    registered_doctypes = get_all_registered_doctypes(db, active_schema)
+
     user_id = current_user.get("user_id")
     email = current_user.get("email") or current_user.get("sub")
-    role = current_user.get("role")
-    
-    # For admin user
+    jwt_role = current_user.get("role")
+    jwt_roles = current_user.get("roles")
+
+    # For hardcoded super admin user
     if email == "admin@example.com":
+        effective_roles = ["super_admin"]
         return {
             "success": True,
             "user": {
                 "id": user_id,
                 "email": "admin@example.com",
                 "role": "super_admin",
+                "roles": effective_roles,
+                "is_admin": True,
+                "company_id": current_user.get("company_id"),
+                "company_name": current_user.get("company_name"),
                 "first_name": "Super",
                 "last_name": "Admin",
+                "permissions": get_resolved_permissions(db, effective_roles, registered_doctypes),
             }
         }
-    
-    # For regular users, fetch from database
+
+    # Resolve user from active tenant DB so updated roles & permissions apply immediately
+    user = None
     try:
-        from app.database import SessionLocal
-        from app.models import User
-        
-        db = SessionLocal()
-        user = db.query(User).filter(User.id == user_id).first()
-        db.close()
-        
-        if user:
-            return {
-                "success": True,
-                "user": {
-                    "id": user.id,
-                    "email": user.email,
-                    "role": user.role,
-                    "first_name": user.first_name,
-                    "last_name": user.last_name,
-                    "designation": user.designation,
-        "position": user.position,
-                }
-            }
+        if email:
+            user = db.query(User).filter(func.lower(User.email) == email.strip().lower()).first()
+        if not user and user_id is not None:
+            user = db.query(User).filter(User.id == user_id).first()
     except Exception as e:
-        print(f"Error fetching user: {e}")
-    
+        print(f"Error fetching user in /api/users/me: {e}")
+
+    effective_roles = resolve_user_effective_roles(
+        db,
+        user_role=jwt_role,
+        user_email=email,
+        jwt_roles=jwt_roles,
+    )
+    is_admin = is_admin_user(effective_roles)
+    permissions_map = get_resolved_permissions(db, effective_roles, registered_doctypes)
+
+    if user:
+        return {
+            "success": True,
+            "user": {
+                "id": user.id,
+                "email": user.email,
+                "role": effective_roles[0] if effective_roles else user.role,
+                "roles": effective_roles,
+                "is_admin": is_admin,
+                "company_id": user.company_id or current_user.get("company_id"),
+                "company_name": current_user.get("company_name"),
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "designation": user.designation,
+                "position": user.position,
+                "permissions": permissions_map,
+            }
+        }
+
     return {
         "success": True,
         "user": {
             "id": user_id,
             "email": email,
-            "role": role,
+            "role": effective_roles[0] if effective_roles else jwt_role,
+            "roles": effective_roles,
+            "is_admin": is_admin,
+            "company_id": current_user.get("company_id"),
+            "company_name": current_user.get("company_name"),
             "first_name": "",
             "last_name": "",
+            "permissions": permissions_map,
         }
     }
 
@@ -94,15 +136,30 @@ async def create_user(
 ):
     try:
         # 1. Authorization Check
-        current_role = current_user.get("role")
-        if current_role not in ADMIN_ROLES:
+        caller_roles = resolve_user_effective_roles(
+            db,
+            user_role=current_user.get("role"),
+            user_email=current_user.get("email") or current_user.get("sub"),
+            jwt_roles=current_user.get("roles"),
+        )
+        if not is_admin_user(caller_roles):
             raise HTTPException(status_code=403, detail="Not authorized")
 
-        if user_data.role == "admin" and current_role != "super_admin":
+        if user_data.roles and len(user_data.roles) > 0:
+            assigned_roles = normalize_roles(user_data.roles)
+        elif user_data.role:
+            assigned_roles = normalize_roles([user_data.role])
+        else:
+            assigned_roles = ["user"]
+        primary_role = assigned_roles[0] if assigned_roles else "user"
+
+        if any(r.lower() in ("admin", "super_admin", "superadmin") for r in assigned_roles) and not any(
+            r.lower() == "super_admin" for r in caller_roles
+        ):
             raise HTTPException(status_code=403, detail="Only Super Admin can create Admin accounts")
 
-        # 2. Check if user exists
-        existing_user = db.query(User).filter(User.email == user_data.email).first()
+        # 2. Check if user exists (case-insensitive)
+        existing_user = db.query(User).filter(func.lower(User.email) == user_data.email.strip().lower()).first()
         if existing_user:
             raise HTTPException(status_code=400, detail="Email already registered")
 
@@ -139,7 +196,8 @@ async def create_user(
             location=user_data.location,
             hashed_password=hashed,
             temp_password=user_data.temp_password,
-            role=user_data.role,
+            role=primary_role,
+            roles=assigned_roles,
             designation=user_data.designation or "Employee",
             employee_type=user_data.employee_type,
             company_id=company_id,
@@ -151,29 +209,28 @@ async def create_user(
         db.commit() # Initial Save
 
         # 6. Roles & Permissions Logic
-        DOCTYPES = [
-            'Lead', 'Opportunity', 'User', 'Company', 'Campaign',
-            'Salutation', 'Source', 'Territory', 'Industry',
-            'MarketSegment', 'Gender', 'Country', 'Currency',
-            'SalesPerson', 'Customer', 'CustomerGroup', 'Item', 'ItemGroup',
-            'Quotation', 'SalesOrder', 'DeliveryNote', 'SalesReturn', 'SalesInvoice',
-            'Warehouse', 'Address', 'Contact', 'FiscalYear', 'PriceList',
-            'TaxCategory', 'ModeOfPayment', 'PaymentTerm', 'Supplier', 'SupplierGroup',
-            'CostCenter', 'Project', 'Department', 'State', 'UOM'
-        ]
-        
-        is_admin_role = new_user.role in ADMIN_ROLES or (new_user.role and new_user.role.lower() in ["super_admin", "superadmin", "admin", "system admin", "administrator"])
-        for doctype in DOCTYPES:
-            existing_perm = db.query(RolePermission).filter_by(
-                role_name=new_user.role,
-                doctype=doctype
-            ).first()
-            
-            if not existing_perm:
+        # Preserve explicitly configured Role Master roles & existing permission rules without clobbering them.
+        from app.api.role_permissions import get_all_registered_doctypes, get_active_schema
+        schema = get_active_schema(db)
+        DOCTYPES = get_all_registered_doctypes(db, schema)
+
+        for role_name in assigned_roles:
+            is_managed_role = db.query(models.Role).filter(
+                func.lower(models.Role.role_name) == role_name.lower()
+            ).first() is not None
+            has_any_perm = db.query(RolePermission).filter(
+                func.lower(RolePermission.role_name) == role_name.lower()
+            ).first() is not None
+            is_admin_role = is_admin_user([role_name])
+
+            if is_managed_role or has_any_perm:
+                continue
+
+            for doctype in DOCTYPES:
                 db.add(RolePermission(
-                    role_name=new_user.role,
+                    role_name=role_name,
                     doctype=doctype,
-                    can_read=True,
+                    can_read=True if is_admin_role else False,
                     can_create=True if is_admin_role else False,
                     can_write=True if is_admin_role else False,
                     can_delete=True if is_admin_role else False,
@@ -198,7 +255,9 @@ async def create_user(
         return {
             "success": True, 
             "detail": "User created successfully!", 
-            "id": new_user.id
+            "id": new_user.id,
+            "role": new_user.role,
+            "roles": new_user.roles,
         }
 
     except HTTPException as http_ex:
@@ -394,19 +453,32 @@ async def update_user_details(
     current_user: Annotated[dict, Depends(get_current_user)],
     db: Session = Depends(get_db)
 ):
-    is_own_profile = current_user["user_id"] == user_id
-    is_admin = current_user["role"] in ADMIN_ROLES
-
-    # Must be editing own profile OR be an admin
-    if not is_own_profile and not is_admin:
-        raise HTTPException(status_code=403, detail="Not authorized")
-
     existing_user = db.query(User).filter(User.id == user_id).first()
     if not existing_user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    # Non-admins cannot change their own role
-    if not is_admin and data.role is not None:
+    current_email = (current_user.get("email") or current_user.get("sub") or "").strip().lower()
+    target_email = (existing_user.email or "").strip().lower()
+    current_uid = int(current_user["user_id"]) if current_user.get("user_id") is not None else None
+    target_uid = int(user_id) if user_id is not None else None
+
+    is_own_profile = (current_uid == target_uid) or (bool(current_email) and current_email == target_email)
+    caller_roles = resolve_user_effective_roles(
+        db,
+        user_role=current_user.get("role"),
+        user_email=current_email,
+        jwt_roles=current_user.get("roles"),
+    )
+    is_admin = is_admin_user(caller_roles)
+    from app.permissions import has_permission
+    has_write_perm = is_admin or has_permission(db, current_user.get("role"), "User", "write", current_user_email=current_email)
+
+    # Must be editing own profile OR have write permission / admin
+    if not is_own_profile and not has_write_perm:
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    # Non-admins cannot change their own role or roles list
+    if not is_admin and (data.role is not None or data.roles is not None):
         raise HTTPException(status_code=403, detail="Only admins can change roles")
 
     # Update fields
@@ -432,11 +504,18 @@ async def update_user_details(
         existing_user.designation = data.designation
     if is_admin:
         if data.roles is not None:
-            existing_user.roles = data.roles
-            existing_user.role = data.roles[0] if data.roles else 'user'
+            if len(data.roles) > 0:
+                normalized_roles = normalize_roles(data.roles)
+            elif data.role:
+                normalized_roles = normalize_roles([data.role])
+            else:
+                normalized_roles = ["user"]
+            existing_user.roles = normalized_roles
+            existing_user.role = normalized_roles[0] if normalized_roles else "user"
         elif data.role is not None:
-            existing_user.role = data.role
-            existing_user.roles = [data.role]
+            normalized_roles = normalize_roles([data.role])
+            existing_user.role = normalized_roles[0] if normalized_roles else data.role
+            existing_user.roles = normalized_roles
     if data.employee_type is not None:
         existing_user.employee_type = data.employee_type
     if data.gender is not None:
@@ -520,20 +599,45 @@ async def get_user_by_id(
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db)  # Add this
 ):
-    # Cast user IDs to integers for a bulletproof comparison
+    user = db.query(User).filter(User.id == user_id).first()
+    
+    # SAFEGUARD: If user is not found in the current tenant schema (search path),
+    # check if they exist in the public schema and replicate/load them.
+    if not user:
+        try:
+            # Switch search path to public
+            db.execute(text("SET search_path TO public"))
+            public_user = db.query(User).filter(User.id == user_id).first()
+            if public_user:
+                if public_user.role == "super_admin":
+                    user = public_user
+                else:
+                    user = public_user
+        except Exception:
+            pass
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
     current_uid = int(current_user["user_id"]) if current_user.get("user_id") is not None else None
     target_uid = int(user_id) if user_id is not None else None
-    
-    is_own_profile = (current_uid == target_uid)
-    
-    # Check if user is admin or super_admin case-insensitively
-    user_role = str(current_user.get("role", "")).strip().lower()
-    is_admin = user_role in [r.lower() for r in ADMIN_ROLES] or user_role in ["super_admin", "superadmin", "admin"]
+    current_email = (current_user.get("email") or current_user.get("sub") or "").strip().lower()
+    target_email = (user.email or "").strip().lower()
 
-    if not is_own_profile and not is_admin:
+    is_own_profile = (current_uid == target_uid) or (bool(current_email) and current_email == target_email)
+    
+    caller_roles = resolve_user_effective_roles(
+        db,
+        user_role=current_user.get("role"),
+        user_email=current_email,
+        jwt_roles=current_user.get("roles"),
+    )
+    is_admin = is_admin_user(caller_roles)
+    from app.permissions import has_permission
+    has_read_perm = is_admin or has_permission(db, current_user.get("role"), "User", "read", current_user_email=current_email)
+
+    if not is_own_profile and not has_read_perm:
         raise HTTPException(status_code=403, detail="You don't have permission to view this user's details")
-
-    user = db.query(User).filter(User.id == user_id).first()
     
     # SAFEGUARD: If user is not found in the current tenant schema (search path),
     # check if they exist in the public schema and replicate/load them.
@@ -735,66 +839,71 @@ async def change_password(
 
 @router.get("/api/roles/")
 async def get_roles(db: Session = Depends(get_db)):
-    # Get distinct roles from RolePermission table
-    roles = db.query(RolePermission.role_name).distinct().all()
-    # Add some default roles just in case
-    role_list = set([r[0] for r in roles if r[0]])
+    # Combine Role Master roles + distinct roles from RolePermission table + standard fallbacks
+    perm_roles = db.query(RolePermission.role_name).distinct().all()
+    role_list = set([r[0] for r in perm_roles if r[0]])
+    try:
+        master_roles = db.query(models.Role.role_name).all()
+        role_list.update([r[0] for r in master_roles if r[0]])
+    except Exception:
+        pass
     role_list.update(["Administrator", "System Manager", "super_admin", "user"])
-    return list(role_list)
+    return sorted(list(role_list), key=lambda s: s.lower())
 
 
 @router.get("/api/role-permissions/{role_name}")
-async def get_role_permissions(role_name: str, db: Session = Depends(get_db)):
-    DOCTYPES = [
-        'Lead', 'Opportunity', 'User', 'Company', 'Campaign',
-        'Salutation', 'Source', 'Territory', 'Industry',
-        'MarketSegment', 'Gender', 'Country', 'Currency',
-        'SalesPerson', 'Customer', 'CustomerGroup', 'Item', 'ItemGroup',
-        'Quotation', 'SalesOrder', 'DeliveryNote', 'SalesReturn', 'SalesInvoice',
-        'Warehouse', 'Address', 'Contact', 'FiscalYear', 'PriceList',
-        'TaxCategory', 'ModeOfPayment', 'PaymentTerm', 'Supplier', 'SupplierGroup',
-        'CostCenter', 'Project', 'Department', 'State', 'UOM'
-    ]
+async def get_role_permissions(
+    role_name: str,
+    db: Session = Depends(get_db),
+    current_user: Optional[dict] = Depends(get_current_user)
+):
+    from app.api.role_permissions import get_all_registered_doctypes, get_active_schema
+    from app.utils import resolve_tenant_schema
+
+    schema = resolve_tenant_schema(db, current_user) if current_user else get_active_schema(db)
+    DOCTYPES = get_all_registered_doctypes(db, schema)
     
     existing_perms = db.query(RolePermission).filter(
-        RolePermission.role_name == role_name
+        func.lower(RolePermission.role_name) == role_name.strip().lower()
     ).all()
     
     existing_doctypes = {p.doctype for p in existing_perms}
-    
-    # Only seed doctypes that are completely missing for this role
-    missing_doctypes = [d for d in DOCTYPES if d not in existing_doctypes]
-    
-    is_admin_role = role_name in ADMIN_ROLES or (role_name and role_name.lower() in ["super_admin", "superadmin", "admin", "system admin", "administrator"])
-    if missing_doctypes:
-        for doctype in missing_doctypes:
-            db.add(RolePermission(
-                role_name=role_name,
-                doctype=doctype,
-                can_read=True,        
-                can_create=True if is_admin_role else False,
-                can_write=True if is_admin_role else False,
-                can_delete=True if is_admin_role else False,
-                can_submit=True if is_admin_role else False,
-                can_cancel=True if is_admin_role else False,
-                create_if_owner=False,
-                read_if_owner=False,
-                write_if_owner=False,
-                delete_if_owner=False,
-                submit_if_owner=False,
-                cancel_if_owner=False,
-            ))
-        db.commit()
+    is_admin_role = is_admin_user([role_name])
+    is_managed_role = db.query(models.Role).filter(
+        func.lower(models.Role.role_name) == role_name.strip().lower()
+    ).first() is not None
+
+    # Only seed defaults when this is an untracked legacy role with no configured permissions yet
+    if not existing_perms and not is_managed_role:
+        missing_doctypes = [d for d in DOCTYPES if d not in existing_doctypes]
+        if missing_doctypes:
+            for doctype in missing_doctypes:
+                db.add(RolePermission(
+                    role_name=role_name,
+                    doctype=doctype,
+                    can_read=True if is_admin_role else False,        
+                    can_create=True if is_admin_role else False,
+                    can_write=True if is_admin_role else False,
+                    can_delete=True if is_admin_role else False,
+                    can_submit=True if is_admin_role else False,
+                    can_cancel=True if is_admin_role else False,
+                    create_if_owner=False,
+                    read_if_owner=False,
+                    write_if_owner=False,
+                    delete_if_owner=False,
+                    submit_if_owner=False,
+                    cancel_if_owner=False,
+                ))
+            db.commit()
     
     # Re-fetch all perms after potential insert
     perms = db.query(RolePermission).filter(
-        RolePermission.role_name == role_name
+        func.lower(RolePermission.role_name) == role_name.strip().lower()
     ).all()
-    
-    is_admin_role = role_name in ADMIN_ROLES or role_name.lower() in ["super_admin", "superadmin", "admin", "system admin", "administrator"]
     
     return {
         "role": role_name,
+        "doctypes": DOCTYPES,
         "permissions": [
             {
                 "doctype": p.doctype,
@@ -822,7 +931,8 @@ async def save_role_permissions(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if current_user["role"] not in ADMIN_ROLES:
+    from app.permissions import is_admin_user
+    if not (is_admin_user(current_user.get("roles")) or is_admin_user(current_user.get("role"))):
         raise HTTPException(status_code=403, detail="Only admins can manage permissions")
 
     role_name = payload["role_name"]

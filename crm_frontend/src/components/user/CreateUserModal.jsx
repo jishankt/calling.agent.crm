@@ -1059,7 +1059,8 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
     lastName: "",
     middleName: "",
     timezone: "UTC+05:30",
-    role: "user",
+    role: "",
+    roles: [],
     employee_type: "Full-time",
     designation: "",
     password: "",
@@ -1071,14 +1072,85 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
     custom_fields: {}
   });
 
+  const [availableRoles, setAvailableRoles] = useState([]);
+  const [rolesLoading, setRolesLoading] = useState(false);
+  const [selectedRoles, setSelectedRoles] = useState(() => {
+    if (Array.isArray(initialData?.roles) && initialData.roles.length > 0) return initialData.roles;
+    if (initialData?.role) return [initialData.role];
+    return [];
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadRoles = async () => {
+      setRolesLoading(true);
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      if (!token) {
+        setRolesLoading(false);
+        return;
+      }
+      try {
+        let fetchedNames = [];
+        const rmRes = await fetch(`${API_BASE_URL}/role-master/`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (rmRes.ok) {
+          const rmData = await rmRes.json();
+          if (Array.isArray(rmData)) {
+            fetchedNames = rmData.map(r => (typeof r === "string" ? r : r?.role_name)).filter(Boolean);
+          }
+        }
+        if (fetchedNames.length === 0) {
+          const legacyRes = await fetch(`${API_BASE_URL}/roles/`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (legacyRes.ok) {
+            const legacyData = await legacyRes.json();
+            if (Array.isArray(legacyData)) {
+              fetchedNames = legacyData.filter(Boolean);
+            }
+          }
+        }
+        if (cancelled) return;
+        const merged = Array.from(new Set([
+          ...fetchedNames,
+          ...(Array.isArray(initialData?.roles) ? initialData.roles : []),
+          ...(initialData?.role ? [initialData.role] : []),
+        ].filter(Boolean)));
+        setAvailableRoles(merged);
+
+        if (!formData.role && merged.length > 0) {
+          const defaultRole = merged.find(r => r.toLowerCase() === "user") || merged[0];
+          setFormData(prev => ({
+            ...prev,
+            role: prev.role || defaultRole,
+            roles: prev.roles?.length > 0 ? prev.roles : [defaultRole],
+          }));
+          setSelectedRoles(prev => (prev.length > 0 ? prev : [defaultRole]));
+        }
+      } catch (err) {
+        console.error("Error fetching roles in CreateUserModal:", err);
+      } finally {
+        if (!cancelled) setRolesLoading(false);
+      }
+    };
+    loadRoles();
+    return () => { cancelled = true; };
+  }, [isOpen]);
+
   useEffect(() => {
     if (initialData) {
+      const initRoles = Array.isArray(initialData.roles) && initialData.roles.length > 0
+        ? initialData.roles
+        : (initialData.role ? [initialData.role] : []);
       setFormData(prev => ({
         ...prev,
         ...initialData,
+        roles: initRoles,
         enabled: initialData.is_active !== undefined ? initialData.is_active : (initialData.enabled !== undefined ? initialData.enabled : true),
         custom_fields: initialData.custom_fields || {}
       }));
+      setSelectedRoles(initRoles);
     }
   }, [initialData]);
 
@@ -1286,6 +1358,10 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
         ...(typeof userCustom?.prepareCustomFieldsForSave === 'function' ? userCustom.prepareCustomFieldsForSave() : {})
       };
 
+      const effectiveRoles = selectedRoles.length > 0
+        ? Array.from(new Set([formData.role, ...selectedRoles].filter(Boolean)))
+        : (formData.role ? [formData.role] : ["user"]);
+
       const payload = {
         email: formData.email,
         password: formData.password,
@@ -1295,7 +1371,8 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
         mobile: formData.mobile,
         language: formData.language || "English",
         timezone: formData.timezone || "UTC+05:30",
-        role: formData.role || "user",
+        role: formData.role || effectiveRoles[0] || "user",
+        roles: effectiveRoles,
         designation: formData.designation || null,
         employee_type: formData.employee_type,
         country: formData.country || null,
@@ -1327,6 +1404,7 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
       }
 
       const result = await res.json();
+      window.dispatchEvent(new Event("permissions-refresh"));
       if (onSubmit) onSubmit(result);
 
       if (location.state?.returnUrl) {
@@ -1605,14 +1683,32 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
                 className="fu-select"
                 name="role"
                 value={formData.role}
-                onChange={handleChange}
-                disabled={isFieldReadOnly('role')}
+                onChange={(e) => {
+                  const newRole = e.target.value;
+                  handleChange(e);
+                  setSelectedRoles(prev => {
+                    if (!newRole) return prev;
+                    const isOnlyDefault = prev.length === 0 || (prev.length === 1 && prev[0].toLowerCase() === "user");
+                    if (isOnlyDefault) {
+                      return [newRole];
+                    }
+                    return [newRole, ...prev.filter(r => r !== newRole)];
+                  });
+                }}
+                disabled={isFieldReadOnly('role') || rolesLoading}
                 required={isFieldRequired('role')}
               >
-                <option value="user">User</option>
-                <option value="admin">Admin</option>
-                <option value="Administrator">Administrator</option>
-                <option value="manager">Manager</option>
+                {rolesLoading && availableRoles.length === 0 ? (
+                  <option value="">Loading roles...</option>
+                ) : availableRoles.length === 0 ? (
+                  <option value="">Select Role...</option>
+                ) : (
+                  availableRoles.map((roleName) => (
+                    <option key={roleName} value={roleName}>
+                      {roleName}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
           )}
@@ -1962,6 +2058,64 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
           {activeTab === 'User Details' ? (
             <div id="user-form">
               {visibleSections.map(sec => (sec.custom ? renderCustomSection(sec) : sec.render()))}
+            </div>
+          ) : activeTab === 'Roles & Permissions' ? (
+            <div className="fu-card" style={{ padding: 24 }}>
+              <h3 style={{ margin: '0 0 8px 0', fontSize: 16, fontWeight: 600 }}>Assigned Roles</h3>
+              <p style={{ margin: '0 0 16px 0', fontSize: 13, color: '#64748b' }}>
+                Select one or more roles for this user. Permissions from assigned roles combine automatically.
+              </p>
+              {rolesLoading && availableRoles.length === 0 ? (
+                <div style={{ fontSize: 13, color: '#64748b' }}>Loading available roles...</div>
+              ) : availableRoles.length === 0 ? (
+                <div style={{ fontSize: 13, color: '#64748b' }}>No roles found. Create roles in Role Master first.</div>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10 }}>
+                  {availableRoles.map((roleName) => {
+                    const checked = selectedRoles.includes(roleName);
+                    return (
+                      <label
+                        key={roleName}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          padding: '10px 12px',
+                          border: `1px solid ${checked ? '#93c5fd' : '#e2e8f0'}`,
+                          background: checked ? '#eff6ff' : '#ffffff',
+                          borderRadius: 8,
+                          cursor: 'pointer',
+                          fontSize: 14,
+                          fontWeight: checked ? 600 : 400,
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => {
+                            setSelectedRoles(prev => {
+                              let base = prev;
+                              if (!checked && prev.length === 1 && prev[0].toLowerCase() === "user" && roleName.toLowerCase() !== "user") {
+                                base = [];
+                              }
+                              const next = base.includes(roleName)
+                                ? base.filter(r => r !== roleName)
+                                : [...base, roleName];
+                              setFormData(f => ({
+                                ...f,
+                                roles: next,
+                                role: next.includes(f.role) ? f.role : (next[0] || f.role || ''),
+                              }));
+                              return next;
+                            });
+                          }}
+                        />
+                        <span>{roleName}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           ) : (
             <div className="fu-card fu-placeholder">{activeTab} — Coming Soon</div>

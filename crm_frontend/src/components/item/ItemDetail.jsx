@@ -36,6 +36,8 @@ import ItemAttributeModal from "../item/ItemAttributeModal";
 import BarcodePreview from "./BarcodePreview";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import RecordSidebar from "../common/RecordSidebar";
+import PermissionGuard from "../PermissionGuard";
+import { useDocTypePermissions } from "../../hooks/usePermissions";
 
 const DEFAULT_BARCODE_TYPES = [
     { type: "CODE128", name: "Code 128", can_generate: true, is_numeric_only: false, description: "Standard high-density alphanumeric symbology for internal inventory tracking (Default)" },
@@ -2008,6 +2010,7 @@ export default function ItemDetail() {
 
     // Central Global DocType Customisation Hook for ItemMaster
     const itemCustom = useDocTypeCustomization("ItemMaster");
+    const { canWrite } = useDocTypePermissions("Item");
 
     useEffect(() => {
         if (showCustomizeModal && !itemCustom?.hasSavedLayout) {
@@ -3471,21 +3474,23 @@ export default function ItemDetail() {
                         </div>
 
                         {/* 3D PRIMARY SAVE BUTTON */}
-                        <button
-                            type="button"
-                            className="primary-btn-3d clp-save-btn-compact"
-                            onClick={handleSave}
-                            disabled={saving}
-                        >
-                            <div className="button-outer">
-                                <div className="button-inner">
-                                    <span>
-                                        <Save size={12} />
-                                        {saving ? 'Saving...' : 'Save'}
-                                    </span>
+                        <PermissionGuard doctype="Item" action="write">
+                            <button
+                                type="button"
+                                className="primary-btn-3d clp-save-btn-compact"
+                                onClick={handleSave}
+                                disabled={saving}
+                            >
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span>
+                                            <Save size={12} />
+                                            {saving ? 'Saving...' : 'Save'}
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                        </button>
+                            </button>
+                        </PermissionGuard>
                     </div>
                 </div>
 
@@ -3513,7 +3518,8 @@ export default function ItemDetail() {
                     <div className="pl-layout">
                         {/* Left Column: Form Details */}
                         <div className={`pl-main-column${itemCustom?.hasSavedLayout ? ' has-saved-layout' : ''}`}>
-                            <div id="item-detail-form" className="pl-form-container">
+                            <fieldset disabled={!canWrite} style={{ border: 'none', padding: 0, margin: 0, minWidth: 0 }}>
+                                <div id="item-detail-form" className="pl-form-container">
                                 {/* BASIC INFO TAB */}
                                 <div data-section="basic" data-section-label="Basic Info" data-section-columns="2" style={{ display: activeTab === "basic" && (!itemCustom || !itemCustom.isSectionHidden("basic")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("basic", 1) : 1 }}>
                                         <div className="form-section-card">
@@ -4511,7 +4517,8 @@ export default function ItemDetail() {
                                         </div>
                                     );
                                 })}
-                            </div>
+                                </div>
+                            </fieldset>
                         </div>
 
                         {/* Right Column: Live Summary Sidebar (Exact BOM Detail Replica) */}

@@ -14,7 +14,7 @@ from app.schemas import (
     ItemLocationStock,
 )
 from app.auth import get_current_user
-from app.permissions import has_permission
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.api.naming_series import make_autoname
 
 logger = logging.getLogger(__name__)
@@ -51,13 +51,10 @@ def get_pick_lists(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    user_role = _get_user_role(current_user)
-    user_email = _get_user_email(current_user)
-    if user_role and not has_permission(db, user_role, "Pick List", "read", None, user_email):
-        # Permitted if no explicit restrictive role rule exists for Pick List
-        pass
+    check_doc_permission(db, current_user, "PickList", "read")
 
     query = db.query(PickList)
+    query = filter_query_by_owner(db, current_user, "PickList", query, PickList)
 
     if status:
         query = query.filter(PickList.status == status)
@@ -97,6 +94,7 @@ def get_item_locations(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    check_doc_permission(db, current_user, "PickList", "read")
     """
     Look up stock balances and warehouse locations for an item.
     Does not modify any stock balances or ledger entries.
@@ -162,6 +160,7 @@ def get_pick_list(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Pick List '{pick_list_id}' not found",
         )
+    check_doc_permission(db, current_user, "PickList", "read", record=doc)
     return doc
 
 
@@ -231,6 +230,7 @@ def create_pick_list(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    check_doc_permission(db, current_user, "PickList", "create")
     try:
         user_email = _get_user_email(current_user)
         series_format = data.naming_series or "STO-PICK-.YYYY.-"
@@ -313,6 +313,7 @@ def _apply_pick_list_update(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Pick List '{pick_list_id}' not found",
         )
+    check_doc_permission(db, current_user, "PickList", "write", record=doc)
 
     if doc.status != "Draft" or doc.docstatus != 0:
         raise HTTPException(
@@ -422,6 +423,7 @@ def submit_pick_list(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Pick List '{pick_list_id}' not found",
         )
+    check_doc_permission(db, current_user, "PickList", "submit", record=doc)
 
     if doc.status == "Submitted" or doc.docstatus == 1:
         raise HTTPException(
@@ -449,6 +451,9 @@ def submit_pick_list(
         db.commit()
         db.refresh(doc)
         return doc
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(
@@ -473,6 +478,7 @@ def cancel_pick_list(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Pick List '{pick_list_id}' not found",
         )
+    check_doc_permission(db, current_user, "PickList", "cancel", record=doc)
 
     if doc.status != "Submitted" or doc.docstatus != 1:
         raise HTTPException(
@@ -488,6 +494,9 @@ def cancel_pick_list(
         db.commit()
         db.refresh(doc)
         return doc
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(
@@ -512,6 +521,7 @@ def delete_pick_list(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Pick List '{pick_list_id}' not found",
         )
+    check_doc_permission(db, current_user, "PickList", "delete", record=doc)
 
     if doc.status == "Submitted" or doc.docstatus == 1:
         raise HTTPException(
@@ -526,6 +536,9 @@ def delete_pick_list(
             "message": "Pick List deleted successfully",
             "id": pick_list_id,
         }
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(
