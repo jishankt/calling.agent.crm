@@ -639,7 +639,7 @@ const pageCss = `
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 16px 20px 24px;
+    padding: 10px 18px 24px;
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
@@ -651,7 +651,7 @@ const pageCss = `
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 8px;
     box-sizing: border-box;
     min-width: 0;
   }
@@ -981,9 +981,10 @@ const pageCss = `
     max-width: 100%;
     min-width: 0;
     background: transparent;
-    padding: 2px 2px 8px;
+    padding: 0 0 4px;
+    margin-bottom: 4px;
     display: flex;
-    align-items: center;
+    align-items: stretch;
     justify-content: flex-start;
     gap: 8px;
     position: relative;
@@ -1004,39 +1005,39 @@ const pageCss = `
       gap: 6px;
     }
     .clp-step-item {
-      padding: 6px 10px;
+      padding: 6px 8px;
     }
   }
 
   @media (max-width: 1279px) {
     .clp-stepper-bar {
-      gap: 8px;
-      padding-bottom: 8px;
+      gap: 6px;
+      padding-bottom: 4px;
     }
     .clp-step-item {
-      flex: 0 0 auto;
-      min-width: 135px;
+      flex: 1 1 0;
+      min-width: 90px;
     }
   }
 
   @media (max-width: 767px) {
     .clp-stepper-bar {
-      gap: 8px;
-      padding-bottom: 6px;
+      gap: 6px;
+      padding-bottom: 4px;
     }
     .clp-step-item {
       flex: 0 0 auto;
-      min-width: 130px;
-      padding: 8px 12px;
-      min-height: 40px;
+      min-width: 120px;
+      padding: 6px 10px;
+      min-height: 34px;
     }
   }
 
   @media (max-width: 429px) {
     .clp-step-item {
-      min-width: 125px;
-      padding: 8px 10px;
-      min-height: 44px;
+      min-width: 110px;
+      padding: 6px 8px;
+      min-height: 34px;
     }
   }
 
@@ -1046,9 +1047,9 @@ const pageCss = `
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    padding: 8px 14px;
-    border-radius: 10px;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 8px;
     background: #FFFFFF;
     border: 1px solid var(--clp-border);
     cursor: pointer;
@@ -1058,6 +1059,8 @@ const pageCss = `
     z-index: 1;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     box-sizing: border-box;
+    min-height: 34px;
+    height: 34px;
     flex-shrink: 0;
   }
 
@@ -1198,7 +1201,7 @@ const pageCss = `
   }
 
   .clp-section-header {
-    padding: 12px 20px;
+    padding: 10px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1211,31 +1214,31 @@ const pageCss = `
 
   @media (max-width: 1439px) and (min-width: 1280px) {
     .clp-section-header {
-      padding: 10px 16px;
+      padding: 9px 14px;
     }
   }
 
   @media (max-width: 1023px) and (min-width: 768px) {
     .clp-section-header {
-      padding: 10px 16px;
+      padding: 9px 14px;
     }
   }
 
   @media (max-width: 767px) {
     .clp-section-header {
-      padding: 10px 14px;
+      padding: 8px 12px;
     }
   }
 
   @media (max-width: 429px) {
     .clp-section-header {
-      padding: 8px 12px;
+      padding: 7px 10px;
     }
     .clp-section-title {
-      font-size: 12.5px;
+      font-size: 12px;
     }
     .clp-section-desc {
-      font-size: 11px;
+      font-size: 10.5px;
     }
   }
 
@@ -1247,13 +1250,13 @@ const pageCss = `
   .clp-section-header-left {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
   }
 
   .clp-section-number-badge {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
     border-radius: 6px;
     background: var(--clp-primary-tint);
     color: var(--clp-primary);
@@ -1297,8 +1300,8 @@ const pageCss = `
   }
 
   .clp-section-toggle-btn {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     border-radius: 6px;
     background: var(--clp-btn-ghost-bg);
     color: var(--clp-text-muted);
@@ -1315,26 +1318,28 @@ const pageCss = `
   }
 
   .clp-section-body {
-    padding: 20px 22px 22px;
+    padding: 12px 18px 18px;
     box-sizing: border-box;
     width: 100%;
   }
 
   @media (max-width: 1439px) and (min-width: 1280px) {
     .clp-section-body {
-      padding: 18px 18px 20px;
+      padding: 12px 16px 16px;
     }
   }
 
   @media (max-width: 1023px) and (min-width: 768px) {
     .clp-section-body {
-      padding: 16px 18px 18px;
+      padding: 10px 14px 14px;
     }
   }
 
   @media (max-width: 767px) {
     .clp-section-body {
-      padding: 16px;
+      padding: 10px 12px 12px;
+    }
+  }
     }
   }
 
@@ -2296,11 +2301,11 @@ const INITIAL_LAYOUT = [
       { fieldname: "leadOwner", label: "Lead Owner", fieldtype: "Link", is_default: true },
       { fieldname: "salutation", label: "Salutation", fieldtype: "Select", is_default: true },
       { fieldname: "firstName", label: "First Name", fieldtype: "Data", is_default: true, required: true },
+      { fieldname: "middleName", label: "Middle Name", fieldtype: "Data", is_default: true },
       { fieldname: "lastName", label: "Last Name", fieldtype: "Data", is_default: true },
       { fieldname: "leadCategory", label: "Lead Category", fieldtype: "Select", is_default: true },
       { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true },
       { fieldname: "gender", label: "Gender", fieldtype: "Select", is_default: true },
-      { fieldname: "middleName", label: "Middle Name", fieldtype: "Data", is_default: true },
       { fieldname: "source", label: "Source", fieldtype: "Select", is_default: true },
       { fieldname: "date", label: "Date", fieldtype: "Date", is_default: true },
       { fieldname: "nextFollowUp", label: "Next Follow-Up", fieldtype: "Date", is_default: true },
@@ -2879,7 +2884,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     setShowCustomizeModal(true);
   };
 
-  const renderCustomFieldsForSection = (secKeyOrLabel) => {
+  const renderCustomFieldsForSection = (secKeyOrLabel, excludeFields = []) => {
     let fields = [];
     if (leadCustom && typeof leadCustom.getSectionCustomFields === 'function') {
       fields = leadCustom.getSectionCustomFields(secKeyOrLabel);
@@ -2889,7 +2894,20 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         return isMatchingSection({ key: secKeyOrLabel, label: secKeyOrLabel }, f.section);
       });
     }
-    if (!fields || fields.length === 0) return null;
+    const excluded = new Set(
+      (excludeFields || [])
+        .filter(Boolean)
+        .flatMap(f => {
+          const fn = typeof f === 'string' ? f : f.fieldname;
+          return fn ? [String(fn).toLowerCase(), toSnake(fn)] : [];
+        })
+    );
+    fields = (fields || []).filter(cf => {
+      if (!cf || !cf.fieldname) return false;
+      const fn = String(cf.fieldname).toLowerCase();
+      return !excluded.has(fn) && !excluded.has(toSnake(cf.fieldname)) && !isFieldHidden(cf.fieldname);
+    });
+    if (fields.length === 0) return null;
     return fields.map((cf, idx) => {
       const order = leadCustom && typeof leadCustom.getFieldOrder === 'function'
         ? leadCustom.getFieldOrder(cf.fieldname, cf.order || cf.section_order || (100 + idx))
@@ -3460,978 +3478,978 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     const readOnlyInputStyle = finalReadOnly ? { backgroundColor: "#f1f5f9", cursor: "not-allowed", color: "#64748b" } : {};
 
     const renderInnerField = () => {
-    switch (fieldname) {
-      case "series":
-        return (
-          <div className="clp-form-group" key="series">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            {seriesLoading ? (
-              <input type="text" className="clp-input" value="Loading series..." disabled style={readOnlyInputStyle} />
-            ) : (
-              <select
-                className="clp-select"
-                value={formData.series}
-                onChange={(e) => handleChange("series", e.target.value)}
-                disabled={finalReadOnly}
-                style={readOnlyInputStyle}
-              >
-                <option value="">Select Series</option>
-                {seriesOptions.map(opt => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
-            )}
-          </div>
-        );
-
-      case "jobTitle":
-        return (
-          <div className="clp-form-group" key="jobTitle">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={formData.jobTitle}
-              onChange={(e) => handleChange("jobTitle", e.target.value)}
-              placeholder="e.g. Sales Director, CEO"
-              disabled={finalReadOnly}
-              readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
-            />
-          </div>
-        );
-
-      case "leadOwner":
-        return (
-          <div className="clp-form-group" key="leadOwner">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <LeadOwnerDropdown
-              value={formData.leadOwner}
-              onChange={(val) => handleChange("leadOwner", val)}
-              users={users}
-              onRefreshUsers={fetchUsers}
-              usersLoading={usersLoading}
-              disabled={finalReadOnly}
-            />
-          </div>
-        );
-
-      case "salutation":
-        return (
-          <div className="clp-form-group" key="salutation">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <SearchableDropdown
-              options={salutationOptions}
-              value={formData.salutation}
-              onChange={(val) => handleChange("salutation", val)}
-              placeholder="Select salutation..."
-              entityName="Salutation"
-              onCreateNew={() => openSubModal("new-salutation")}
-              disabled={finalReadOnly}
-            />
-          </div>
-        );
-
-      case "firstName":
-        return (
-          <div className="clp-form-group" key="firstName">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={formData.firstName}
-              onChange={(e) => handleChange("firstName", e.target.value)}
-              placeholder="First name"
-              required={finalRequired}
-              disabled={finalReadOnly}
-              readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
-            />
-          </div>
-        );
-
-      case "middleName":
-        return (
-          <div className="clp-form-group" key="middleName">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={formData.middleName}
-              onChange={(e) => handleChange("middleName", e.target.value)}
-              placeholder="Middle name"
-              disabled={finalReadOnly}
-              readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
-            />
-          </div>
-        );
-
-      case "lastName":
-        return (
-          <div className="clp-form-group" key="lastName">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={formData.lastName}
-              onChange={(e) => handleChange("lastName", e.target.value)}
-              placeholder="Last name"
-              disabled={finalReadOnly}
-              readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
-            />
-          </div>
-        );
-
-      case "leadCategory":
-        return (
-          <div className="clp-form-group" key="leadCategory">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <select
-              className="clp-select"
-              value={formData.leadCategory}
-              onChange={(e) => handleChange("leadCategory", e.target.value)}
-              disabled={finalReadOnly}
-              style={readOnlyInputStyle}
-            >
-              <option value="">Select Category</option>
-              {LEAD_CATEGORY_OPTIONS.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </div>
-        );
-
-      case "status":
-        return (
-          <div className="clp-form-group" key="status">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <select
-              className="clp-select"
-              value={formData.status}
-              onChange={(e) => handleChange("status", e.target.value)}
-              disabled={finalReadOnly}
-              style={readOnlyInputStyle}
-            >
-              {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </div>
-        );
-
-      case "gender":
-        return (
-          <div className="clp-form-group" key="gender">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <SearchableDropdown
-              options={genderOptions}
-              value={formData.gender}
-              onChange={(val) => handleChange("gender", val)}
-              placeholder="Select gender..."
-              entityName="Gender"
-              onCreateNew={() => openSubModal("new-gender")}
-              disabled={finalReadOnly}
-            />
-          </div>
-        );
-
-      case "source":
-        return (
-          <div className="clp-form-group" key="source">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <SearchableDropdown
-              options={sourceOptions}
-              value={formData.source}
-              onChange={(val) => handleChange("source", val)}
-              placeholder="Select source..."
-              entityName="Source"
-              onCreateNew={() => openSubModal("new-source")}
-              disabled={finalReadOnly}
-            />
-          </div>
-        );
-
-      case "date":
-        return (
-          <div className="clp-form-group" key="date">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <div className="clp-input-prefix-wrapper" style={finalReadOnly ? { pointerEvents: "none" } : {}}>
-              <DatePicker
-                selected={formData.date ? new Date(formData.date) : null}
-                onChange={(date) => {
-                  if (date) {
-                    const y = date.getFullYear();
-                    const m = String(date.getMonth() + 1).padStart(2, "0");
-                    const d = String(date.getDate()).padStart(2, "0");
-                    handleChange("date", `${y}-${m}-${d}`);
-                  } else {
-                    handleChange("date", null);
-                  }
-                }}
-                dateFormat="dd-MM-yyyy"
-                placeholderText="Select date"
-                disabled={finalReadOnly}
-                className="clp-input clp-input-with-suffix"
-                style={readOnlyInputStyle}
-              />
-              <span className="clp-input-suffix"><CalendarIcon size={15} /></span>
+      switch (fieldname) {
+        case "series":
+          return (
+            <div className="clp-form-group" key="series">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              {seriesLoading ? (
+                <input type="text" className="clp-input" value="Loading series..." disabled style={readOnlyInputStyle} />
+              ) : (
+                <select
+                  className="clp-select"
+                  value={formData.series}
+                  onChange={(e) => handleChange("series", e.target.value)}
+                  disabled={finalReadOnly}
+                  style={readOnlyInputStyle}
+                >
+                  <option value="">Select Series</option>
+                  {seriesOptions.map(opt => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              )}
             </div>
-          </div>
-        );
+          );
 
-      case "nextFollowUp":
-        return (
-          <div className="clp-form-group" key="nextFollowUp" data-fieldname="nextFollowUp">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <div className="clp-input-prefix-wrapper" style={finalReadOnly ? { pointerEvents: "none" } : {}}>
-              <DatePicker
-                selected={formData.nextFollowUp ? new Date(formData.nextFollowUp) : null}
-                onChange={(date) => {
-                  if (date) {
-                    const y = date.getFullYear();
-                    const m = String(date.getMonth() + 1).padStart(2, "0");
-                    const d = String(date.getDate()).padStart(2, "0");
-                    handleChange("nextFollowUp", `${y}-${m}-${d}`);
-                  } else {
-                    handleChange("nextFollowUp", null);
-                  }
-                }}
-                dateFormat="dd-MM-yyyy"
-                placeholderText="Follow-up date"
-                disabled={finalReadOnly}
-                className="clp-input clp-input-with-suffix"
-                style={readOnlyInputStyle}
-              />
-              <span className="clp-input-suffix"><CalendarIcon size={15} /></span>
-            </div>
-          </div>
-        );
-
-      case "estimatedValue": {
-        const curr = formData.currency || (formData.country ? getCurrencyForCountry(formData.country) : null) || companyCurrency || "INR";
-        const symbol = getCurrencySymbol(curr);
-        const decimals = getCurrencyDecimals(curr);
-        const placeholder = decimals === 0 ? "0" : "0." + "0".repeat(decimals);
-
-        return (
-          <div className="clp-form-group" key="estimatedValue">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <div className="clp-currency-field-wrap">
-              <span className="clp-currency-field-prefix" title={curr}>
-                {symbol}
-              </span>
-              <input
-                type="text"
-                inputMode="decimal"
-                className="clp-currency-field-input"
-                value={formData.estimatedValue || ""}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  // Allow numbers and decimal point only
-                  if (val === "" || /^[0-9]*\.?[0-9]*$/.test(val)) {
-                    handleChange("estimatedValue", val);
-                  }
-                }}
-                onBlur={(e) => {
-                  const val = e.target.value.trim();
-                  if (val !== "" && !isNaN(Number(val))) {
-                    handleChange("estimatedValue", Number(val).toFixed(decimals));
-                  }
-                }}
-                placeholder={placeholder}
-                disabled={finalReadOnly}
-                readOnly={finalReadOnly}
-                style={readOnlyInputStyle}
-              />
-            </div>
-          </div>
-        );
-      }
-
-      case "requestType":
-        return (
-          <div className="clp-form-group" key="requestType">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <select
-              className="clp-select"
-              value={formData.requestType}
-              onChange={(e) => handleChange("requestType", e.target.value)}
-              disabled={finalReadOnly}
-              style={readOnlyInputStyle}
-            >
-              <option value="">Select Request Type</option>
-              {REQUEST_TYPE_OPTIONS.map(r => <option key={r} value={r}>{r}</option>)}
-            </select>
-          </div>
-        );
-
-      /* ── ORGANIZATION FIELDS ── */
-      case "organizationName":
-        return (
-          <div className="clp-form-group" key="organizationName">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={formData.organizationName}
-              onChange={(e) => handleChange("organizationName", e.target.value)}
-              placeholder="Company or Organization"
-              required={finalRequired}
-              disabled={finalReadOnly}
-              readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
-            />
-          </div>
-        );
-
-      case "annualRevenue":
-        return (
-          <div className="clp-form-group" key="annualRevenue">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={formData.annualRevenue}
-              onChange={(e) => handleChange("annualRevenue", e.target.value)}
-              placeholder={`e.g. ${getCleanCurrencyCode(formData.currency || companyCurrency || 'INR')} 1,000,000`}
-              disabled={finalReadOnly}
-              readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
-            />
-          </div>
-        );
-
-      case "territory":
-        return (
-          <div className="clp-form-group" key="territory">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <SearchableDropdown
-              options={territoryOptions}
-              value={formData.territory}
-              onChange={(val) => handleChange("territory", val)}
-              placeholder="Select territory..."
-              entityName="Territory"
-              onCreateNew={() => openSubModal("new-territory")}
-              disabled={finalReadOnly}
-            />
-          </div>
-        );
-
-      case "noOfEmployees":
-        return (
-          <div className="clp-form-group" key="noOfEmployees">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <select
-              className="clp-select"
-              value={formData.noOfEmployees}
-              onChange={(e) => handleChange("noOfEmployees", e.target.value)}
-              disabled={finalReadOnly}
-              style={readOnlyInputStyle}
-            >
-              {EMPLOYEE_COUNT_OPTIONS.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </div>
-        );
-
-      case "industry":
-        return (
-          <div className="clp-form-group" key="industry">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <SearchableDropdown
-              options={industryOptions}
-              value={formData.industry}
-              onChange={(val) => handleChange("industry", val)}
-              placeholder="Select industry..."
-              entityName="Industry"
-              onCreateNew={() => openSubModal("new-industry")}
-              disabled={finalReadOnly}
-            />
-          </div>
-        );
-
-      case "marketSegment":
-        return (
-          <div className="clp-form-group" key="marketSegment">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <SearchableDropdown
-              options={marketSegmentOptions}
-              value={formData.marketSegment}
-              onChange={(val) => handleChange("marketSegment", val)}
-              placeholder="Select market segment..."
-              entityName="Market Segment"
-              onCreateNew={() => openSubModal("new-market-segment")}
-              disabled={finalReadOnly}
-            />
-          </div>
-        );
-
-      case "currency":
-        return (
-          <div className="clp-form-group" key="currency">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <SearchableDropdown
-              options={currencyOptions}
-              value={formData.currency || ""}
-              onChange={(val) => {
-                handleChange("currency", val);
-                if (formData.estimatedValue !== "" && !isNaN(formData.estimatedValue)) {
-                  const targetDecimals = getCurrencyDecimals(val);
-                  handleChange("estimatedValue", Number(formData.estimatedValue).toFixed(targetDecimals));
-                }
-              }}
-              placeholder="Select currency..."
-              entityName="Currency"
-              disabled={finalReadOnly}
-            />
-          </div>
-        );
-
-      /* ── ADDRESS FIELDS ── */
-      case "addressLine1":
-        return (
-          <div className="clp-form-group col-span-2" key="addressLine1">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={formData.addressLine1}
-              onChange={(e) => handleChange("addressLine1", e.target.value)}
-              placeholder="Street address, building, suite"
-              disabled={finalReadOnly}
-              readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
-            />
-          </div>
-        );
-
-      case "addressLine2":
-        return (
-          <div className="clp-form-group col-span-2" key="addressLine2">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={formData.addressLine2}
-              onChange={(e) => handleChange("addressLine2", e.target.value)}
-              placeholder="Apartment, unit, floor"
-              disabled={finalReadOnly}
-              readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
-            />
-          </div>
-        );
-
-      case "landmark":
-        return (
-          <div className="clp-form-group" key="landmark">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={formData.landmark}
-              onChange={(e) => handleChange("landmark", e.target.value)}
-              placeholder="Nearby landmark"
-              disabled={finalReadOnly}
-              readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
-            />
-          </div>
-        );
-
-      case "city":
-        return (
-          <div className="clp-form-group" key="city">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={formData.city}
-              onChange={(e) => handleChange("city", e.target.value)}
-              placeholder="City"
-              disabled={finalReadOnly}
-              readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
-            />
-          </div>
-        );
-
-      case "stateProvince":
-        return (
-          <div className="clp-form-group" key="stateProvince">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <SearchableDropdown
-              options={stateOptions}
-              value={formData.stateProvince}
-              onChange={(val) => handleChange("stateProvince", val)}
-              placeholder={formData.country ? "Select state..." : "Select country first"}
-              entityName="State"
-              onCreateNew={() => {
-                if (!formData.country) {
-                  alert("Please select a country first");
-                  return;
-                }
-                openSubModal("new-state");
-              }}
-              disabled={finalReadOnly}
-            />
-          </div>
-        );
-
-      case "postalCode":
-        return (
-          <div className="clp-form-group" key="postalCode">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={formData.postalCode}
-              onChange={(e) => handleChange("postalCode", e.target.value)}
-              placeholder="ZIP / Postal Code"
-              disabled={finalReadOnly}
-              readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
-            />
-          </div>
-        );
-
-      case "country":
-        return (
-          <div className="clp-form-group" key="country">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <SearchableDropdown
-              options={countryOptions}
-              value={formData.country}
-              onChange={(val) => {
-                handleChange("country", val);
-                handleChange("stateProvince", "");
-                if (val) {
-                  fetchStatesForCountry(val);
-                } else {
-                  setStateOptions([]);
-                }
-                if (val && countriesRawData?.length > 0) {
-                  const sel = countriesRawData.find(c => c.country_name === val);
-                  if (sel?.phone_code) handleChange("countryCode", sel.phone_code);
-                }
-              }}
-              placeholder="Select country..."
-              entityName="Country"
-              onCreateNew={() => openSubModal("new-country")}
-              disabled={finalReadOnly}
-            />
-          </div>
-        );
-
-      case "addressType":
-        return (
-          <div className="clp-form-group" key="addressType">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <select
-              className="clp-select"
-              value={formData.addressType}
-              onChange={(e) => handleChange("addressType", e.target.value)}
-              disabled={finalReadOnly}
-              style={readOnlyInputStyle}
-            >
-              <option value="Office">Office</option>
-              <option value="Home">Home</option>
-              <option value="Business">Business</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-        );
-
-      /* ── CONTACT INFORMATION FIELDS ── */
-      case "email":
-        return (
-          <div className="clp-form-group" key="email">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <div className="clp-input-prefix-wrapper">
-              <span className="clp-input-prefix"><Mail size={14} /></span>
-              <input
-                type="email"
-                className="clp-input clp-input-with-prefix"
-                value={formData.email}
-                onChange={(e) => handleChange("email", e.target.value)}
-                placeholder="name@company.com"
-                disabled={finalReadOnly}
-                readOnly={finalReadOnly}
-                style={readOnlyInputStyle}
-              />
-            </div>
-          </div>
-        );
-
-      case "mobileNo":
-        return (
-          <div className="clp-form-group" key="mobileNo">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <div style={{ display: "flex", width: "100%" }}>
-              <SearchableCountryCodeDropdown
-                options={countryCodes}
-                value={formData.countryCode}
-                onChange={(code) => handleChange("countryCode", code)}
-                disabled={finalReadOnly}
-              />
+        case "jobTitle":
+          return (
+            <div className="clp-form-group" key="jobTitle">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
               <input
                 type="text"
                 className="clp-input"
-                style={{ borderRadius: "0 8px 8px 0", ...readOnlyInputStyle }}
-                value={formData.mobileNo}
-                onChange={(e) => handleChange("mobileNo", e.target.value)}
-                placeholder="98765 43210"
+                value={formData.jobTitle}
+                onChange={(e) => handleChange("jobTitle", e.target.value)}
+                placeholder="e.g. Sales Director, CEO"
+                disabled={finalReadOnly}
+                readOnly={finalReadOnly}
+                style={readOnlyInputStyle}
+              />
+            </div>
+          );
+
+        case "leadOwner":
+          return (
+            <div className="clp-form-group" key="leadOwner">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <LeadOwnerDropdown
+                value={formData.leadOwner}
+                onChange={(val) => handleChange("leadOwner", val)}
+                users={users}
+                onRefreshUsers={fetchUsers}
+                usersLoading={usersLoading}
+                disabled={finalReadOnly}
+              />
+            </div>
+          );
+
+        case "salutation":
+          return (
+            <div className="clp-form-group" key="salutation">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <SearchableDropdown
+                options={salutationOptions}
+                value={formData.salutation}
+                onChange={(val) => handleChange("salutation", val)}
+                placeholder="Select salutation..."
+                entityName="Salutation"
+                onCreateNew={() => openSubModal("new-salutation")}
+                disabled={finalReadOnly}
+              />
+            </div>
+          );
+
+        case "firstName":
+          return (
+            <div className="clp-form-group" key="firstName">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <input
+                type="text"
+                className="clp-input"
+                value={formData.firstName}
+                onChange={(e) => handleChange("firstName", e.target.value)}
+                placeholder="First name"
                 required={finalRequired}
                 disabled={finalReadOnly}
                 readOnly={finalReadOnly}
+                style={readOnlyInputStyle}
               />
             </div>
-          </div>
-        );
+          );
 
-      case "primaryContactNumber":
-        return (
-          <div className="clp-form-group" key="primaryContactNumber">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={formData.primaryContactNumber}
-              onChange={(e) => handleChange("primaryContactNumber", e.target.value)}
-              placeholder="Alternative phone"
-              disabled={finalReadOnly}
-              readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
-            />
-          </div>
-        );
-
-      case "whatsapp":
-        return (
-          <div className="clp-form-group" key="whatsapp">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <div style={{ display: "flex", width: "100%" }}>
-              <SearchableCountryCodeDropdown
-                options={countryCodes}
-                value={formData.whatsappCode || formData.countryCode}
-                onChange={(code) => handleChange("whatsappCode", code)}
-                disabled={finalReadOnly}
-              />
+        case "middleName":
+          return (
+            <div className="clp-form-group" key="middleName">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
               <input
                 type="text"
                 className="clp-input"
-                style={{ borderRadius: "0 8px 8px 0", ...readOnlyInputStyle }}
-                value={formData.whatsapp}
-                onChange={(e) => handleChange("whatsapp", e.target.value)}
-                placeholder="WhatsApp number"
-                disabled={finalReadOnly}
-                readOnly={finalReadOnly}
-              />
-            </div>
-          </div>
-        );
-
-      case "phoneExt":
-        return (
-          <div className="clp-form-group" key="phoneExt">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={formData.phoneExt}
-              onChange={(e) => handleChange("phoneExt", e.target.value)}
-              placeholder="e.g. 104"
-              disabled={finalReadOnly}
-              readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
-            />
-          </div>
-        );
-
-      case "phone":
-        return (
-          <div className="clp-form-group" key="phone">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={formData.phone}
-              onChange={(e) => handleChange("phone", e.target.value)}
-              placeholder="Landline number"
-              disabled={finalReadOnly}
-              readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
-            />
-          </div>
-        );
-
-      case "website":
-        return (
-          <div className="clp-form-group" key="website">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <div className="clp-input-prefix-wrapper" style={{ position: "relative" }}>
-              <span className="clp-input-prefix"><Globe size={14} /></span>
-              <input
-                type="text"
-                className="clp-input clp-input-with-prefix"
-                style={{ paddingRight: formData.website ? "36px" : "12px" }}
-                value={formData.website}
-                onChange={(e) => handleChange("website", e.target.value)}
-                placeholder="https://example.com"
+                value={formData.middleName}
+                onChange={(e) => handleChange("middleName", e.target.value)}
+                placeholder="Middle name"
                 disabled={finalReadOnly}
                 readOnly={finalReadOnly}
                 style={readOnlyInputStyle}
               />
-              {formData.website && (
-                <a
-                  href={formData.website.startsWith("http://") || formData.website.startsWith("https://") ? formData.website : `https://${formData.website}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Open link in new tab"
-                  style={{
-                    position: "absolute",
-                    right: "10px",
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: "var(--clp-primary)",
-                    padding: "3px",
-                    borderRadius: "4px",
-                    cursor: "pointer"
-                  }}
-                  onClick={e => e.stopPropagation()}
-                >
-                  <ExternalLink size={15} />
-                </a>
-              )}
             </div>
-          </div>
-        );
+          );
 
-      case "primaryContact":
-        return (
-          <div className="clp-form-group" key="primaryContact">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <select
-              className="clp-select"
-              value={formData.primaryContact}
-              onChange={(e) => handleChange("primaryContact", e.target.value)}
-              disabled={finalReadOnly}
-              style={readOnlyInputStyle}
-            >
-              {PRIMARY_CONTACT_OPTIONS.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </div>
-        );
+        case "lastName":
+          return (
+            <div className="clp-form-group" key="lastName">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <input
+                type="text"
+                className="clp-input"
+                value={formData.lastName}
+                onChange={(e) => handleChange("lastName", e.target.value)}
+                placeholder="Last name"
+                disabled={finalReadOnly}
+                readOnly={finalReadOnly}
+                style={readOnlyInputStyle}
+              />
+            </div>
+          );
 
-      /* ── ADDITIONAL INFORMATION FIELDS ── */
-      case "campaignName":
-        return (
-          <div className="clp-form-group" key="campaignName">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <SearchableDropdown
-              options={campaignOptions}
-              value={formData.campaignName}
-              onChange={(val) => handleChange("campaignName", val)}
-              placeholder="Select campaign..."
-              entityName="Campaign"
-              onCreateNew={() => openSubModal("new-campaign")}
-              disabled={finalReadOnly}
-            />
-          </div>
-        );
+        case "leadCategory":
+          return (
+            <div className="clp-form-group" key="leadCategory">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <select
+                className="clp-select"
+                value={formData.leadCategory}
+                onChange={(e) => handleChange("leadCategory", e.target.value)}
+                disabled={finalReadOnly}
+                style={readOnlyInputStyle}
+              >
+                <option value="">Select Category</option>
+                {LEAD_CATEGORY_OPTIONS.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+          );
 
-      case "company":
-        return (
-          <div className="clp-form-group" key="company">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={formData.company}
-              onChange={(e) => handleChange("company", e.target.value)}
-              placeholder="Internal Company entity"
-              disabled={finalReadOnly}
-              readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
-            />
-          </div>
-        );
+        case "status":
+          return (
+            <div className="clp-form-group" key="status">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <select
+                className="clp-select"
+                value={formData.status}
+                onChange={(e) => handleChange("status", e.target.value)}
+                disabled={finalReadOnly}
+                style={readOnlyInputStyle}
+              >
+                {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+          );
 
-      case "disabled":
-        return (
-          <div className="clp-form-group" key="disabled">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <LeadSwitch
-              checked={formData.disabled}
-              onChange={(val) => handleChange("disabled", val)}
-              disabled={finalReadOnly}
-              name="disabled"
-            />
-          </div>
-        );
+        case "gender":
+          return (
+            <div className="clp-form-group" key="gender">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <SearchableDropdown
+                options={genderOptions}
+                value={formData.gender}
+                onChange={(val) => handleChange("gender", val)}
+                placeholder="Select gender..."
+                entityName="Gender"
+                onCreateNew={() => openSubModal("new-gender")}
+                disabled={finalReadOnly}
+              />
+            </div>
+          );
 
-      case "unsubscribed":
-        return (
-          <div className="clp-form-group" key="unsubscribed">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <LeadSwitch
-              checked={formData.unsubscribed}
-              onChange={(val) => handleChange("unsubscribed", val)}
-              disabled={finalReadOnly}
-              name="unsubscribed"
-            />
-          </div>
-        );
+        case "source":
+          return (
+            <div className="clp-form-group" key="source">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <SearchableDropdown
+                options={sourceOptions}
+                value={formData.source}
+                onChange={(val) => handleChange("source", val)}
+                placeholder="Select source..."
+                entityName="Source"
+                onCreateNew={() => openSubModal("new-source")}
+                disabled={finalReadOnly}
+              />
+            </div>
+          );
 
-      case "blogSubscriber":
-        return (
-          <div className="clp-form-group" key="blogSubscriber">
-            <label className="clp-label">
-              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <LeadSwitch
-              checked={formData.blogSubscriber}
-              onChange={(val) => handleChange("blogSubscriber", val)}
-              disabled={finalReadOnly}
-              name="blogSubscriber"
-            />
-          </div>
-        );
-
-      default: {
-        const foundCustom = (customFields || []).find(cf => cf.fieldname === fieldname || toSnake(cf.fieldname) === toSnake(fieldname));
-        const foundField = foundCustom || (savedLayout || []).flatMap(s => s.fields || []).find(f => f.fieldname === fieldname || toSnake(f.fieldname) === toSnake(fieldname));
-        if (foundField) {
-          const fn = foundField.fieldname;
-          const val = customFieldValues[fn] !== undefined ? customFieldValues[fn] : (customFieldValues[toSnake(fn)] || "");
-          const setVal = (v) => setCustomFieldValues(prev => ({ ...prev, [fn]: v, [toSnake(fn)]: v }));
-          const fieldtype = foundField.fieldtype || "Data";
-          const fieldReadOnly = finalReadOnly || isReadOnly || !!foundField.read_only;
-
-          if (fieldtype === "Select") {
-            return (
-              <div className="clp-form-group" key={fn}>
-                <label className="clp-label">
-                  <span>{finalLabel || foundField.label}{finalRequired && <span className="clp-required-star">*</span>}</span>
-                </label>
-                <select
-                  className="clp-select"
-                  value={val}
-                  onChange={(e) => setVal(e.target.value)}
-                  disabled={fieldReadOnly}
-                  style={fieldReadOnly ? { backgroundColor: "#f1f5f9", cursor: "not-allowed" } : {}}
-                >
-                  <option value="">Select...</option>
-                  {(foundField.options || "").split("\n").filter(Boolean).map(opt => (
-                    <option key={opt.trim()} value={opt.trim()}>{opt.trim()}</option>
-                  ))}
-                </select>
+        case "date":
+          return (
+            <div className="clp-form-group" key="date">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <div className="clp-input-prefix-wrapper" style={finalReadOnly ? { pointerEvents: "none" } : {}}>
+                <DatePicker
+                  selected={formData.date ? new Date(formData.date) : null}
+                  onChange={(date) => {
+                    if (date) {
+                      const y = date.getFullYear();
+                      const m = String(date.getMonth() + 1).padStart(2, "0");
+                      const d = String(date.getDate()).padStart(2, "0");
+                      handleChange("date", `${y}-${m}-${d}`);
+                    } else {
+                      handleChange("date", null);
+                    }
+                  }}
+                  dateFormat="dd-MM-yyyy"
+                  placeholderText="Select date"
+                  disabled={finalReadOnly}
+                  className="clp-input clp-input-with-suffix"
+                  style={readOnlyInputStyle}
+                />
+                <span className="clp-input-suffix"><CalendarIcon size={15} /></span>
               </div>
-            );
-          }
+            </div>
+          );
+
+        case "nextFollowUp":
+          return (
+            <div className="clp-form-group" key="nextFollowUp" data-fieldname="nextFollowUp">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <div className="clp-input-prefix-wrapper" style={finalReadOnly ? { pointerEvents: "none" } : {}}>
+                <DatePicker
+                  selected={formData.nextFollowUp ? new Date(formData.nextFollowUp) : null}
+                  onChange={(date) => {
+                    if (date) {
+                      const y = date.getFullYear();
+                      const m = String(date.getMonth() + 1).padStart(2, "0");
+                      const d = String(date.getDate()).padStart(2, "0");
+                      handleChange("nextFollowUp", `${y}-${m}-${d}`);
+                    } else {
+                      handleChange("nextFollowUp", null);
+                    }
+                  }}
+                  dateFormat="dd-MM-yyyy"
+                  placeholderText="Follow-up date"
+                  disabled={finalReadOnly}
+                  className="clp-input clp-input-with-suffix"
+                  style={readOnlyInputStyle}
+                />
+                <span className="clp-input-suffix"><CalendarIcon size={15} /></span>
+              </div>
+            </div>
+          );
+
+        case "estimatedValue": {
+          const curr = formData.currency || (formData.country ? getCurrencyForCountry(formData.country) : null) || companyCurrency || "INR";
+          const symbol = getCurrencySymbol(curr);
+          const decimals = getCurrencyDecimals(curr);
+          const placeholder = decimals === 0 ? "0" : "0." + "0".repeat(decimals);
 
           return (
-            <DynamicCustomField
-              key={fn}
-              field={{
-                ...foundField,
-                label: finalLabel,
-                required: finalRequired,
-                read_only: fieldReadOnly
-              }}
-              value={val}
-              disabled={fieldReadOnly}
-              onChange={setVal}
-            />
+            <div className="clp-form-group" key="estimatedValue">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <div className="clp-currency-field-wrap">
+                <span className="clp-currency-field-prefix" title={curr}>
+                  {symbol}
+                </span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  className="clp-currency-field-input"
+                  value={formData.estimatedValue || ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    // Allow numbers and decimal point only
+                    if (val === "" || /^[0-9]*\.?[0-9]*$/.test(val)) {
+                      handleChange("estimatedValue", val);
+                    }
+                  }}
+                  onBlur={(e) => {
+                    const val = e.target.value.trim();
+                    if (val !== "" && !isNaN(Number(val))) {
+                      handleChange("estimatedValue", Number(val).toFixed(decimals));
+                    }
+                  }}
+                  placeholder={placeholder}
+                  disabled={finalReadOnly}
+                  readOnly={finalReadOnly}
+                  style={readOnlyInputStyle}
+                />
+              </div>
+            </div>
           );
         }
-        return null;
+
+        case "requestType":
+          return (
+            <div className="clp-form-group" key="requestType">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <select
+                className="clp-select"
+                value={formData.requestType}
+                onChange={(e) => handleChange("requestType", e.target.value)}
+                disabled={finalReadOnly}
+                style={readOnlyInputStyle}
+              >
+                <option value="">Select Request Type</option>
+                {REQUEST_TYPE_OPTIONS.map(r => <option key={r} value={r}>{r}</option>)}
+              </select>
+            </div>
+          );
+
+        /* ── ORGANIZATION FIELDS ── */
+        case "organizationName":
+          return (
+            <div className="clp-form-group" key="organizationName">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <input
+                type="text"
+                className="clp-input"
+                value={formData.organizationName}
+                onChange={(e) => handleChange("organizationName", e.target.value)}
+                placeholder="Company or Organization"
+                required={finalRequired}
+                disabled={finalReadOnly}
+                readOnly={finalReadOnly}
+                style={readOnlyInputStyle}
+              />
+            </div>
+          );
+
+        case "annualRevenue":
+          return (
+            <div className="clp-form-group" key="annualRevenue">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <input
+                type="text"
+                className="clp-input"
+                value={formData.annualRevenue}
+                onChange={(e) => handleChange("annualRevenue", e.target.value)}
+                placeholder={`e.g. ${getCleanCurrencyCode(formData.currency || companyCurrency || 'INR')} 1,000,000`}
+                disabled={finalReadOnly}
+                readOnly={finalReadOnly}
+                style={readOnlyInputStyle}
+              />
+            </div>
+          );
+
+        case "territory":
+          return (
+            <div className="clp-form-group" key="territory">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <SearchableDropdown
+                options={territoryOptions}
+                value={formData.territory}
+                onChange={(val) => handleChange("territory", val)}
+                placeholder="Select territory..."
+                entityName="Territory"
+                onCreateNew={() => openSubModal("new-territory")}
+                disabled={finalReadOnly}
+              />
+            </div>
+          );
+
+        case "noOfEmployees":
+          return (
+            <div className="clp-form-group" key="noOfEmployees">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <select
+                className="clp-select"
+                value={formData.noOfEmployees}
+                onChange={(e) => handleChange("noOfEmployees", e.target.value)}
+                disabled={finalReadOnly}
+                style={readOnlyInputStyle}
+              >
+                {EMPLOYEE_COUNT_OPTIONS.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+          );
+
+        case "industry":
+          return (
+            <div className="clp-form-group" key="industry">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <SearchableDropdown
+                options={industryOptions}
+                value={formData.industry}
+                onChange={(val) => handleChange("industry", val)}
+                placeholder="Select industry..."
+                entityName="Industry"
+                onCreateNew={() => openSubModal("new-industry")}
+                disabled={finalReadOnly}
+              />
+            </div>
+          );
+
+        case "marketSegment":
+          return (
+            <div className="clp-form-group" key="marketSegment">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <SearchableDropdown
+                options={marketSegmentOptions}
+                value={formData.marketSegment}
+                onChange={(val) => handleChange("marketSegment", val)}
+                placeholder="Select market segment..."
+                entityName="Market Segment"
+                onCreateNew={() => openSubModal("new-market-segment")}
+                disabled={finalReadOnly}
+              />
+            </div>
+          );
+
+        case "currency":
+          return (
+            <div className="clp-form-group" key="currency">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <SearchableDropdown
+                options={currencyOptions}
+                value={formData.currency || ""}
+                onChange={(val) => {
+                  handleChange("currency", val);
+                  if (formData.estimatedValue !== "" && !isNaN(formData.estimatedValue)) {
+                    const targetDecimals = getCurrencyDecimals(val);
+                    handleChange("estimatedValue", Number(formData.estimatedValue).toFixed(targetDecimals));
+                  }
+                }}
+                placeholder="Select currency..."
+                entityName="Currency"
+                disabled={finalReadOnly}
+              />
+            </div>
+          );
+
+        /* ── ADDRESS FIELDS ── */
+        case "addressLine1":
+          return (
+            <div className="clp-form-group col-span-2" key="addressLine1">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <input
+                type="text"
+                className="clp-input"
+                value={formData.addressLine1}
+                onChange={(e) => handleChange("addressLine1", e.target.value)}
+                placeholder="Street address, building, suite"
+                disabled={finalReadOnly}
+                readOnly={finalReadOnly}
+                style={readOnlyInputStyle}
+              />
+            </div>
+          );
+
+        case "addressLine2":
+          return (
+            <div className="clp-form-group col-span-2" key="addressLine2">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <input
+                type="text"
+                className="clp-input"
+                value={formData.addressLine2}
+                onChange={(e) => handleChange("addressLine2", e.target.value)}
+                placeholder="Apartment, unit, floor"
+                disabled={finalReadOnly}
+                readOnly={finalReadOnly}
+                style={readOnlyInputStyle}
+              />
+            </div>
+          );
+
+        case "landmark":
+          return (
+            <div className="clp-form-group" key="landmark">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <input
+                type="text"
+                className="clp-input"
+                value={formData.landmark}
+                onChange={(e) => handleChange("landmark", e.target.value)}
+                placeholder="Nearby landmark"
+                disabled={finalReadOnly}
+                readOnly={finalReadOnly}
+                style={readOnlyInputStyle}
+              />
+            </div>
+          );
+
+        case "city":
+          return (
+            <div className="clp-form-group" key="city">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <input
+                type="text"
+                className="clp-input"
+                value={formData.city}
+                onChange={(e) => handleChange("city", e.target.value)}
+                placeholder="City"
+                disabled={finalReadOnly}
+                readOnly={finalReadOnly}
+                style={readOnlyInputStyle}
+              />
+            </div>
+          );
+
+        case "stateProvince":
+          return (
+            <div className="clp-form-group" key="stateProvince">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <SearchableDropdown
+                options={stateOptions}
+                value={formData.stateProvince}
+                onChange={(val) => handleChange("stateProvince", val)}
+                placeholder={formData.country ? "Select state..." : "Select country first"}
+                entityName="State"
+                onCreateNew={() => {
+                  if (!formData.country) {
+                    alert("Please select a country first");
+                    return;
+                  }
+                  openSubModal("new-state");
+                }}
+                disabled={finalReadOnly}
+              />
+            </div>
+          );
+
+        case "postalCode":
+          return (
+            <div className="clp-form-group" key="postalCode">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <input
+                type="text"
+                className="clp-input"
+                value={formData.postalCode}
+                onChange={(e) => handleChange("postalCode", e.target.value)}
+                placeholder="ZIP / Postal Code"
+                disabled={finalReadOnly}
+                readOnly={finalReadOnly}
+                style={readOnlyInputStyle}
+              />
+            </div>
+          );
+
+        case "country":
+          return (
+            <div className="clp-form-group" key="country">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <SearchableDropdown
+                options={countryOptions}
+                value={formData.country}
+                onChange={(val) => {
+                  handleChange("country", val);
+                  handleChange("stateProvince", "");
+                  if (val) {
+                    fetchStatesForCountry(val);
+                  } else {
+                    setStateOptions([]);
+                  }
+                  if (val && countriesRawData?.length > 0) {
+                    const sel = countriesRawData.find(c => c.country_name === val);
+                    if (sel?.phone_code) handleChange("countryCode", sel.phone_code);
+                  }
+                }}
+                placeholder="Select country..."
+                entityName="Country"
+                onCreateNew={() => openSubModal("new-country")}
+                disabled={finalReadOnly}
+              />
+            </div>
+          );
+
+        case "addressType":
+          return (
+            <div className="clp-form-group" key="addressType">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <select
+                className="clp-select"
+                value={formData.addressType}
+                onChange={(e) => handleChange("addressType", e.target.value)}
+                disabled={finalReadOnly}
+                style={readOnlyInputStyle}
+              >
+                <option value="Office">Office</option>
+                <option value="Home">Home</option>
+                <option value="Business">Business</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          );
+
+        /* ── CONTACT INFORMATION FIELDS ── */
+        case "email":
+          return (
+            <div className="clp-form-group" key="email">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <div className="clp-input-prefix-wrapper">
+                <span className="clp-input-prefix"><Mail size={14} /></span>
+                <input
+                  type="email"
+                  className="clp-input clp-input-with-prefix"
+                  value={formData.email}
+                  onChange={(e) => handleChange("email", e.target.value)}
+                  placeholder="name@company.com"
+                  disabled={finalReadOnly}
+                  readOnly={finalReadOnly}
+                  style={readOnlyInputStyle}
+                />
+              </div>
+            </div>
+          );
+
+        case "mobileNo":
+          return (
+            <div className="clp-form-group" key="mobileNo">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <div style={{ display: "flex", width: "100%" }}>
+                <SearchableCountryCodeDropdown
+                  options={countryCodes}
+                  value={formData.countryCode}
+                  onChange={(code) => handleChange("countryCode", code)}
+                  disabled={finalReadOnly}
+                />
+                <input
+                  type="text"
+                  className="clp-input"
+                  style={{ borderRadius: "0 8px 8px 0", ...readOnlyInputStyle }}
+                  value={formData.mobileNo}
+                  onChange={(e) => handleChange("mobileNo", e.target.value)}
+                  placeholder="98765 43210"
+                  required={finalRequired}
+                  disabled={finalReadOnly}
+                  readOnly={finalReadOnly}
+                />
+              </div>
+            </div>
+          );
+
+        case "primaryContactNumber":
+          return (
+            <div className="clp-form-group" key="primaryContactNumber">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <input
+                type="text"
+                className="clp-input"
+                value={formData.primaryContactNumber}
+                onChange={(e) => handleChange("primaryContactNumber", e.target.value)}
+                placeholder="Alternative phone"
+                disabled={finalReadOnly}
+                readOnly={finalReadOnly}
+                style={readOnlyInputStyle}
+              />
+            </div>
+          );
+
+        case "whatsapp":
+          return (
+            <div className="clp-form-group" key="whatsapp">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <div style={{ display: "flex", width: "100%" }}>
+                <SearchableCountryCodeDropdown
+                  options={countryCodes}
+                  value={formData.whatsappCode || formData.countryCode}
+                  onChange={(code) => handleChange("whatsappCode", code)}
+                  disabled={finalReadOnly}
+                />
+                <input
+                  type="text"
+                  className="clp-input"
+                  style={{ borderRadius: "0 8px 8px 0", ...readOnlyInputStyle }}
+                  value={formData.whatsapp}
+                  onChange={(e) => handleChange("whatsapp", e.target.value)}
+                  placeholder="WhatsApp number"
+                  disabled={finalReadOnly}
+                  readOnly={finalReadOnly}
+                />
+              </div>
+            </div>
+          );
+
+        case "phoneExt":
+          return (
+            <div className="clp-form-group" key="phoneExt">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <input
+                type="text"
+                className="clp-input"
+                value={formData.phoneExt}
+                onChange={(e) => handleChange("phoneExt", e.target.value)}
+                placeholder="e.g. 104"
+                disabled={finalReadOnly}
+                readOnly={finalReadOnly}
+                style={readOnlyInputStyle}
+              />
+            </div>
+          );
+
+        case "phone":
+          return (
+            <div className="clp-form-group" key="phone">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <input
+                type="text"
+                className="clp-input"
+                value={formData.phone}
+                onChange={(e) => handleChange("phone", e.target.value)}
+                placeholder="Landline number"
+                disabled={finalReadOnly}
+                readOnly={finalReadOnly}
+                style={readOnlyInputStyle}
+              />
+            </div>
+          );
+
+        case "website":
+          return (
+            <div className="clp-form-group" key="website">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <div className="clp-input-prefix-wrapper" style={{ position: "relative" }}>
+                <span className="clp-input-prefix"><Globe size={14} /></span>
+                <input
+                  type="text"
+                  className="clp-input clp-input-with-prefix"
+                  style={{ paddingRight: formData.website ? "36px" : "12px" }}
+                  value={formData.website}
+                  onChange={(e) => handleChange("website", e.target.value)}
+                  placeholder="https://example.com"
+                  disabled={finalReadOnly}
+                  readOnly={finalReadOnly}
+                  style={readOnlyInputStyle}
+                />
+                {formData.website && (
+                  <a
+                    href={formData.website.startsWith("http://") || formData.website.startsWith("https://") ? formData.website : `https://${formData.website}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open link in new tab"
+                    style={{
+                      position: "absolute",
+                      right: "10px",
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "var(--clp-primary)",
+                      padding: "3px",
+                      borderRadius: "4px",
+                      cursor: "pointer"
+                    }}
+                    onClick={e => e.stopPropagation()}
+                  >
+                    <ExternalLink size={15} />
+                  </a>
+                )}
+              </div>
+            </div>
+          );
+
+        case "primaryContact":
+          return (
+            <div className="clp-form-group" key="primaryContact">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <select
+                className="clp-select"
+                value={formData.primaryContact}
+                onChange={(e) => handleChange("primaryContact", e.target.value)}
+                disabled={finalReadOnly}
+                style={readOnlyInputStyle}
+              >
+                {PRIMARY_CONTACT_OPTIONS.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+          );
+
+        /* ── ADDITIONAL INFORMATION FIELDS ── */
+        case "campaignName":
+          return (
+            <div className="clp-form-group" key="campaignName">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <SearchableDropdown
+                options={campaignOptions}
+                value={formData.campaignName}
+                onChange={(val) => handleChange("campaignName", val)}
+                placeholder="Select campaign..."
+                entityName="Campaign"
+                onCreateNew={() => openSubModal("new-campaign")}
+                disabled={finalReadOnly}
+              />
+            </div>
+          );
+
+        case "company":
+          return (
+            <div className="clp-form-group" key="company">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <input
+                type="text"
+                className="clp-input"
+                value={formData.company}
+                onChange={(e) => handleChange("company", e.target.value)}
+                placeholder="Internal Company entity"
+                disabled={finalReadOnly}
+                readOnly={finalReadOnly}
+                style={readOnlyInputStyle}
+              />
+            </div>
+          );
+
+        case "disabled":
+          return (
+            <div className="clp-form-group" key="disabled">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <LeadSwitch
+                checked={formData.disabled}
+                onChange={(val) => handleChange("disabled", val)}
+                disabled={finalReadOnly}
+                name="disabled"
+              />
+            </div>
+          );
+
+        case "unsubscribed":
+          return (
+            <div className="clp-form-group" key="unsubscribed">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <LeadSwitch
+                checked={formData.unsubscribed}
+                onChange={(val) => handleChange("unsubscribed", val)}
+                disabled={finalReadOnly}
+                name="unsubscribed"
+              />
+            </div>
+          );
+
+        case "blogSubscriber":
+          return (
+            <div className="clp-form-group" key="blogSubscriber">
+              <label className="clp-label">
+                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <LeadSwitch
+                checked={formData.blogSubscriber}
+                onChange={(val) => handleChange("blogSubscriber", val)}
+                disabled={finalReadOnly}
+                name="blogSubscriber"
+              />
+            </div>
+          );
+
+        default: {
+          const foundCustom = (customFields || []).find(cf => cf.fieldname === fieldname || toSnake(cf.fieldname) === toSnake(fieldname));
+          const foundField = foundCustom || (savedLayout || []).flatMap(s => s.fields || []).find(f => f.fieldname === fieldname || toSnake(f.fieldname) === toSnake(fieldname));
+          if (foundField) {
+            const fn = foundField.fieldname;
+            const val = customFieldValues[fn] !== undefined ? customFieldValues[fn] : (customFieldValues[toSnake(fn)] || "");
+            const setVal = (v) => setCustomFieldValues(prev => ({ ...prev, [fn]: v, [toSnake(fn)]: v }));
+            const fieldtype = foundField.fieldtype || "Data";
+            const fieldReadOnly = finalReadOnly || isReadOnly || !!foundField.read_only;
+
+            if (fieldtype === "Select") {
+              return (
+                <div className="clp-form-group" key={fn}>
+                  <label className="clp-label">
+                    <span>{finalLabel || foundField.label}{finalRequired && <span className="clp-required-star">*</span>}</span>
+                  </label>
+                  <select
+                    className="clp-select"
+                    value={val}
+                    onChange={(e) => setVal(e.target.value)}
+                    disabled={fieldReadOnly}
+                    style={fieldReadOnly ? { backgroundColor: "#f1f5f9", cursor: "not-allowed" } : {}}
+                  >
+                    <option value="">Select...</option>
+                    {(foundField.options || "").split("\n").filter(Boolean).map(opt => (
+                      <option key={opt.trim()} value={opt.trim()}>{opt.trim()}</option>
+                    ))}
+                  </select>
+                </div>
+              );
+            }
+
+            return (
+              <DynamicCustomField
+                key={fn}
+                field={{
+                  ...foundField,
+                  label: finalLabel,
+                  required: finalRequired,
+                  read_only: fieldReadOnly
+                }}
+                value={val}
+                disabled={fieldReadOnly}
+                onChange={setVal}
+              />
+            );
+          }
+          return null;
+        }
       }
-    }
     };
 
     const rendered = renderInnerField();
@@ -4483,7 +4501,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
 
     dedupedSaved.forEach(savedSec => {
       if (!savedSec) return;
-      const matchedBaseSec = baseSecMap.get(savedSec.key) || 
+      const matchedBaseSec = baseSecMap.get(savedSec.key) ||
         (savedSec.label ? baseSecMap.get(savedSec.label.toLowerCase()) : null) ||
         base.find(s => isMatchingSection(s, savedSec.key) || isMatchingSection(s, savedSec.label));
 
@@ -4550,7 +4568,22 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         });
 
         const isOrg = matchedBaseSec.key === 'organization' || matchedBaseSec.key === 'org_info' || String(matchedBaseSec.label || '').toLowerCase().includes('organization');
-        const finalFields = isOrg ? orderedFields.filter(f => String(f.fieldname || '').toLowerCase() !== 'company') : orderedFields;
+        let finalFields = isOrg ? orderedFields.filter(f => String(f.fieldname || '').toLowerCase() !== 'company') : orderedFields;
+
+        const isMainInfo = matchedBaseSec.key === 'main_info' || matchedBaseSec.key === 'main' || String(matchedBaseSec.label || '').toLowerCase().includes('main information');
+        if (isMainInfo) {
+          const canonicalMainOrder = ['series', 'jobtitle', 'leadowner', 'salutation', 'firstname', 'middlename', 'lastname', 'leadcategory', 'status', 'gender', 'source', 'date', 'nextfollowup', 'estimatedvalue', 'currency', 'requesttype'];
+          finalFields = [...finalFields].sort((a, b) => {
+            const aFn = String(a.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            const bFn = String(b.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            const aIdx = canonicalMainOrder.indexOf(aFn);
+            const bIdx = canonicalMainOrder.indexOf(bFn);
+            if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
+            if (aIdx !== -1) return -1;
+            if (bIdx !== -1) return 1;
+            return 0;
+          });
+        }
 
         orderedLayout.push({
           ...matchedBaseSec,
@@ -4589,10 +4622,10 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     // Append any default sections that weren't in saved layout (with deduplication)
     base.forEach(s => {
       const titleNorm = String(s.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const isAlreadyAdded = usedKeys.has(s.key) || 
-        seenTitles.has(titleNorm) || 
+      const isAlreadyAdded = usedKeys.has(s.key) ||
+        seenTitles.has(titleNorm) ||
         orderedLayout.some(existing => isMatchingSection(existing, s.key) || isMatchingSection(existing, s.label));
-      
+
       if (!isAlreadyAdded) {
         usedKeys.add(s.key);
         seenTitles.add(titleNorm);
@@ -4614,8 +4647,8 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     layout.forEach(s => {
       const titleNorm = String(s.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const idNorm = String(s.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const isDuplicate = steps.some(existing => 
-        isMatchingSection(existing, s.key) || 
+      const isDuplicate = steps.some(existing =>
+        isMatchingSection(existing, s.key) ||
         isMatchingSection(existing, s.label) ||
         String(existing.id || '').toLowerCase().replace(/[^a-z0-9]/g, '') === idNorm ||
         String(existing.title || '').toLowerCase().replace(/[^a-z0-9]/g, '') === titleNorm
@@ -4875,340 +4908,344 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
 
               {/* ── SECTION: REVIEW & SAVE SUMMARY ── */}
               <section id="sec-review_save" className="clp-section-card" style={{ display: activeStep === "review_save" ? "block" : "none" }}>
-                  <div className="clp-section-header">
-                    <div className="clp-section-header-left">
-                      <div className="clp-section-number-badge">
-                        {STEP_CONFIG[currentStepIndex]?.num || String(getActiveLayout().length + (hasCustomFields ? 2 : 1)).padStart(2, "0")}
-                      </div>
-                      <div className="clp-section-title-wrap">
-                        <h2 className="clp-section-title">
-                          [ {STEP_CONFIG[currentStepIndex]?.num || String(getActiveLayout().length + (hasCustomFields ? 2 : 1)).padStart(2, "0")} ] Review & Save Summary
-                        </h2>
-                        <p className="clp-section-desc">
-                          Verify entered information before final submission
-                        </p>
-                      </div>
+                <div className="clp-section-header">
+                  <div className="clp-section-header-left">
+                    <div className="clp-section-number-badge">
+                      {STEP_CONFIG[currentStepIndex]?.num || String(getActiveLayout().length + (hasCustomFields ? 2 : 1)).padStart(2, "0")}
+                    </div>
+                    <div className="clp-section-title-wrap">
+                      <h2 className="clp-section-title">
+                        [ {STEP_CONFIG[currentStepIndex]?.num || String(getActiveLayout().length + (hasCustomFields ? 2 : 1)).padStart(2, "0")} ] Review & Save Summary
+                      </h2>
+                      <p className="clp-section-desc">
+                        Verify entered information before final submission
+                      </p>
                     </div>
                   </div>
+                </div>
 
-                  <div className="clp-section-body">
-                    <div className="clp-review-grid">
-                      {/* Card 1: Lead Information */}
-                      <div className="clp-review-card">
-                        <div className="clp-review-card-header">
-                          <span className="clp-review-card-title"><User size={14} /> Lead Identity</span>
-                          <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection("main_info")}>
-                            <Edit3 size={12} /> Edit
-                          </button>
-                        </div>
-                        <div className="clp-review-row">
-                          <span className="clp-review-label">Full Name:</span>
-                          <span className="clp-review-value">{formData.salutation} {formData.firstName} {formData.lastName || ""}</span>
-                        </div>
-                        <div className="clp-review-row">
-                          <span className="clp-review-label">Job Title:</span>
-                          <span className="clp-review-value">{formData.jobTitle || "--"}</span>
-                        </div>
-                        <div className="clp-review-row">
-                          <span className="clp-review-label">Lead Owner:</span>
-                          <span className="clp-review-value">{formData.leadOwner || "--"}</span>
-                        </div>
-                        <div className="clp-review-row">
-                          <span className="clp-review-label">Status:</span>
-                          <span className="clp-review-value">{formData.status}</span>
-                        </div>
+                <div className="clp-section-body">
+                  <div className="clp-review-grid">
+                    {/* Card 1: Lead Information */}
+                    <div className="clp-review-card">
+                      <div className="clp-review-card-header">
+                        <span className="clp-review-card-title"><User size={14} /> Lead Identity</span>
+                        <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection("main_info")}>
+                          <Edit3 size={12} /> Edit
+                        </button>
                       </div>
-
-                      {/* Card 2: Organization */}
-                      <div className="clp-review-card">
-                        <div className="clp-review-card-header">
-                          <span className="clp-review-card-title"><Building size={14} /> Organization</span>
-                          <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection("organization")}>
-                            <Edit3 size={12} /> Edit
-                          </button>
-                        </div>
-                        <div className="clp-review-row">
-                          <span className="clp-review-label">Organization:</span>
-                          <span className="clp-review-value">{formData.organizationName || "--"}</span>
-                        </div>
-                        <div className="clp-review-row">
-                          <span className="clp-review-label">Territory:</span>
-                          <span className="clp-review-value">{formData.territory || "--"}</span>
-                        </div>
-                        <div className="clp-review-row">
-                          <span className="clp-review-label">Industry:</span>
-                          <span className="clp-review-value">{formData.industry || "--"}</span>
-                        </div>
-                        <div className="clp-review-row">
-                          <span className="clp-review-label">Currency:</span>
-                          <span className="clp-review-value">{formData.currency || "-"}</span>
-                        </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Full Name:</span>
+                        <span className="clp-review-value">{formData.salutation} {formData.firstName} {formData.lastName || ""}</span>
                       </div>
-
-                      {/* Card 3: Contact Channels */}
-                      <div className="clp-review-card">
-                        <div className="clp-review-card-header">
-                          <span className="clp-review-card-title"><Phone size={14} /> Contact Details</span>
-                          <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection("contact_info")}>
-                            <Edit3 size={12} /> Edit
-                          </button>
-                        </div>
-                        <div className="clp-review-row">
-                          <span className="clp-review-label">Email:</span>
-                          <span className="clp-review-value">{formData.email || "--"}</span>
-                        </div>
-                        <div className="clp-review-row">
-                          <span className="clp-review-label">Mobile:</span>
-                          <span className="clp-review-value">{formData.countryCode} {formData.mobileNo || "--"}</span>
-                        </div>
-                        <div className="clp-review-row">
-                          <span className="clp-review-label">WhatsApp:</span>
-                          <span className="clp-review-value">{formData.whatsapp ? `${formData.whatsappCode} ${formData.whatsapp}` : "--"}</span>
-                        </div>
-                        <div className="clp-review-row">
-                          <span className="clp-review-label">Website:</span>
-                          <span className="clp-review-value">{formData.website || "--"}</span>
-                        </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Job Title:</span>
+                        <span className="clp-review-value">{formData.jobTitle || "--"}</span>
                       </div>
-
-                      {/* Card 4: Location */}
-                      <div className="clp-review-card">
-                        <div className="clp-review-card-header">
-                          <span className="clp-review-card-title"><MapPin size={14} /> Location</span>
-                          <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection("address")}>
-                            <Edit3 size={12} /> Edit
-                          </button>
-                        </div>
-                        <div className="clp-review-row">
-                          <span className="clp-review-label">Address:</span>
-                          <span className="clp-review-value">{formData.addressLine1 || "--"}</span>
-                        </div>
-                        <div className="clp-review-row">
-                          <span className="clp-review-label">City / State:</span>
-                          <span className="clp-review-value">{formData.city || "--"}, {formData.stateProvince || "--"}</span>
-                        </div>
-                        <div className="clp-review-row">
-                          <span className="clp-review-label">Country:</span>
-                          <span className="clp-review-value">{formData.country || "--"}</span>
-                        </div>
-                        <div className="clp-review-row">
-                          <span className="clp-review-label">Type:</span>
-                          <span className="clp-review-value">{formData.addressType}</span>
-                        </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Lead Owner:</span>
+                        <span className="clp-review-value">{formData.leadOwner || "--"}</span>
                       </div>
-
-                      {/* Dynamic Custom Sections Review Cards */}
-                      {getActiveLayout().filter(s => s.is_custom && !s.hidden).map(sec => (
-                        <div className="clp-review-card" key={sec.key}>
-                          <div className="clp-review-card-header">
-                            <span className="clp-review-card-title">{sec.label}</span>
-                            <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection(sec.key)}>
-                              <Edit3 size={12} /> Edit
-                            </button>
-                          </div>
-                          {(sec.fields || []).map(f => {
-                            const val = customFieldValues?.[f.fieldname] ?? formData?.[f.fieldname];
-                            const displayVal = typeof val === 'boolean' ? (val ? 'Yes' : 'No') : (val !== undefined && val !== null && val !== '' ? String(val) : '--');
-                            return (
-                              <div className="clp-review-row" key={f.fieldname}>
-                                <span className="clp-review-label">{f.label || f.fieldname}:</span>
-                                <span className="clp-review-value">{displayVal}</span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ))}
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Status:</span>
+                        <span className="clp-review-value">{formData.status}</span>
+                      </div>
                     </div>
 
-                    {/* Wizard Footer Navigation */}
-                    <div className="clp-section-footer">
-                      <button
-                        type="button"
-                        className="clp-btn clp-btn-primary"
-                        onClick={handlePrevStep}
-                        disabled={isFirstStep}
-                        style={{
-                          visibility: isFirstStep ? "hidden" : "visible",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "6px"
-                        }}
-                      >
-                        <ChevronLeft size={16} />
-                        Previous
-                      </button>
-
-                      <button
-                        type="button"
-                        className="clp-btn clp-btn-primary"
-                        onClick={handleSubmit}
-                        disabled={loading}
-                      >
-                        {loading ? (
-                          <>Saving...</>
-                        ) : (
-                          <>
-                            <Check size={16} strokeWidth={2.5} />
-                            {isEditing ? "Update Lead" : "Save Lead"}
-                          </>
-                        )}
-                      </button>
+                    {/* Card 2: Organization */}
+                    <div className="clp-review-card">
+                      <div className="clp-review-card-header">
+                        <span className="clp-review-card-title"><Building size={14} /> Organization</span>
+                        <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection("organization")}>
+                          <Edit3 size={12} /> Edit
+                        </button>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Organization:</span>
+                        <span className="clp-review-value">{formData.organizationName || "--"}</span>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Territory:</span>
+                        <span className="clp-review-value">{formData.territory || "--"}</span>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Industry:</span>
+                        <span className="clp-review-value">{formData.industry || "--"}</span>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Currency:</span>
+                        <span className="clp-review-value">{formData.currency || "-"}</span>
+                      </div>
                     </div>
+
+                    {/* Card 3: Contact Channels */}
+                    <div className="clp-review-card">
+                      <div className="clp-review-card-header">
+                        <span className="clp-review-card-title"><Phone size={14} /> Contact Details</span>
+                        <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection("contact_info")}>
+                          <Edit3 size={12} /> Edit
+                        </button>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Email:</span>
+                        <span className="clp-review-value">{formData.email || "--"}</span>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Mobile:</span>
+                        <span className="clp-review-value">{formData.countryCode} {formData.mobileNo || "--"}</span>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">WhatsApp:</span>
+                        <span className="clp-review-value">{formData.whatsapp ? `${formData.whatsappCode} ${formData.whatsapp}` : "--"}</span>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Website:</span>
+                        <span className="clp-review-value">{formData.website || "--"}</span>
+                      </div>
+                    </div>
+
+                    {/* Card 4: Location */}
+                    <div className="clp-review-card">
+                      <div className="clp-review-card-header">
+                        <span className="clp-review-card-title"><MapPin size={14} /> Location</span>
+                        <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection("address")}>
+                          <Edit3 size={12} /> Edit
+                        </button>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Address:</span>
+                        <span className="clp-review-value">{formData.addressLine1 || "--"}</span>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">City / State:</span>
+                        <span className="clp-review-value">{formData.city || "--"}, {formData.stateProvince || "--"}</span>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Country:</span>
+                        <span className="clp-review-value">{formData.country || "--"}</span>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Type:</span>
+                        <span className="clp-review-value">{formData.addressType}</span>
+                      </div>
+                    </div>
+
+                    {/* Dynamic Custom Sections Review Cards */}
+                    {getActiveLayout().filter(s => s.is_custom && !s.hidden).map(sec => (
+                      <div className="clp-review-card" key={sec.key}>
+                        <div className="clp-review-card-header">
+                          <span className="clp-review-card-title">{sec.label}</span>
+                          <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection(sec.key)}>
+                            <Edit3 size={12} /> Edit
+                          </button>
+                        </div>
+                        {(sec.fields || []).map(f => {
+                          const val = customFieldValues?.[f.fieldname] ?? formData?.[f.fieldname];
+                          const displayVal = typeof val === 'boolean' ? (val ? 'Yes' : 'No') : (val !== undefined && val !== null && val !== '' ? String(val) : '--');
+                          return (
+                            <div className="clp-review-row" key={f.fieldname}>
+                              <span className="clp-review-label">{f.label || f.fieldname}:</span>
+                              <span className="clp-review-value">{displayVal}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
                   </div>
-                </section>
 
-                {/* ── ALL LAYOUT SECTIONS (RETAINED MOUNT) ── */}
-                {getActiveLayout().map((currentSection, sectionIdx) => {
-                  const sectionNum = String(sectionIdx + 1).padStart(2, "0");
-                  const isSecHidden = leadCustom && typeof leadCustom.isSectionHidden === 'function'
-                    ? leadCustom.isSectionHidden(currentSection.key) || leadCustom.isSectionHidden(currentSection.label)
-                    : false;
-                  if (isSecHidden) return null;
-
-                  return (
-                    <section
-                      key={currentSection.key}
-                      id={`sec-${currentSection.key}`}
-                      data-section={currentSection.key}
-                      data-section-label={currentSection.label}
-                      data-section-columns={currentSection.columns || 2}
-                      className="clp-section-card"
+                  {/* Wizard Footer Navigation */}
+                  <div className="clp-section-footer">
+                    <button
+                      type="button"
+                      className="clp-btn clp-btn-primary"
+                      onClick={handlePrevStep}
+                      disabled={isFirstStep}
                       style={{
-                        display: activeStep === currentSection.key ? "block" : "none",
-                        order: leadCustom && typeof leadCustom.getSectionOrder === 'function' ? leadCustom.getSectionOrder(currentSection.key, sectionIdx + 1) : sectionIdx + 1
+                        visibility: isFirstStep ? "hidden" : "visible",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px"
                       }}
                     >
-                      <div className="clp-section-header">
-                        <div className="clp-section-header-left">
-                          <div className="clp-section-number-badge">
-                            {isSectionComplete(currentSection.key) ? <Check size={14} /> : sectionNum}
-                          </div>
-                          <div className="clp-section-title-wrap">
-                            <h2 className="clp-section-title">
-                              [ {sectionNum} ] {currentSection.label}
-                            </h2>
-                            <p className="clp-section-desc">
-                              {currentSection.desc || `Enter details for ${currentSection.label}`}
-                            </p>
-                          </div>
+                      <ChevronLeft size={16} />
+                      Previous
+                    </button>
+
+                    <button
+                      type="button"
+                      className="clp-btn clp-btn-primary"
+                      onClick={handleSubmit}
+                      disabled={loading}
+                    >
+                      {loading ? (
+                        <>Saving...</>
+                      ) : (
+                        <>
+                          <Check size={16} strokeWidth={2.5} />
+                          {isEditing ? "Update Lead" : "Save Lead"}
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              {/* ── ALL LAYOUT SECTIONS (RETAINED MOUNT) ── */}
+              {getActiveLayout().map((currentSection, sectionIdx) => {
+                const sectionNum = String(sectionIdx + 1).padStart(2, "0");
+                const isSecHidden = leadCustom && typeof leadCustom.isSectionHidden === 'function'
+                  ? leadCustom.isSectionHidden(currentSection.key) || leadCustom.isSectionHidden(currentSection.label)
+                  : false;
+                if (isSecHidden) return null;
+
+                return (
+                  <section
+                    key={currentSection.key}
+                    id={`sec-${currentSection.key}`}
+                    data-section={currentSection.key}
+                    data-section-label={currentSection.label}
+                    data-section-columns={currentSection.columns || 2}
+                    className="clp-section-card"
+                    style={{
+                      display: activeStep === currentSection.key ? "block" : "none",
+                      order: leadCustom && typeof leadCustom.getSectionOrder === 'function' ? leadCustom.getSectionOrder(currentSection.key, sectionIdx + 1) : sectionIdx + 1
+                    }}
+                  >
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">
+                          {isSectionComplete(currentSection.key) ? <Check size={14} /> : sectionNum}
+                        </div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">
+                            [ {sectionNum} ] {currentSection.label}
+                          </h2>
+                          <p className="clp-section-desc">
+                            {currentSection.desc || `Enter details for ${currentSection.label}`}
+                          </p>
                         </div>
                       </div>
+                    </div>
 
-                      <div className="clp-section-body">
-                        <div id={`slot-section-${currentSection.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                        {currentSection.key === 'additional_info' ? (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
-                            <div className="clp-additional-inputs-grid">
-                              {renderDefaultField('campaignName', 'Campaign Name', false, Boolean(currentSection.read_only))}
-                              {renderDefaultField('company', 'Company', false, Boolean(currentSection.read_only))}
+                    <div className="clp-section-body">
+                      <div id={`slot-section-${currentSection.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                      {currentSection.key === 'additional_info' ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+                          <div className="clp-additional-inputs-grid">
+                            {renderDefaultField('campaignName', 'Campaign Name', false, Boolean(currentSection.read_only))}
+                            {renderDefaultField('company', 'Company', false, Boolean(currentSection.read_only))}
+                          </div>
+                          <div className="clp-additional-toggles-grid">
+                            <div className="clp-toggle-box">
+                              {renderDefaultField('disabled', 'Disabled', false, Boolean(currentSection.read_only))}
                             </div>
-                            <div className="clp-additional-toggles-grid">
-                              <div className="clp-toggle-box">
-                                {renderDefaultField('disabled', 'Disabled', false, Boolean(currentSection.read_only))}
-                              </div>
-                              <div className="clp-toggle-box">
-                                {renderDefaultField('unsubscribed', 'Unsubscribed', false, Boolean(currentSection.read_only))}
-                              </div>
-                              <div className="clp-toggle-box">
-                                {renderDefaultField('blogSubscriber', 'Blog Subscriber', false, Boolean(currentSection.read_only))}
-                              </div>
+                            <div className="clp-toggle-box">
+                              {renderDefaultField('unsubscribed', 'Unsubscribed', false, Boolean(currentSection.read_only))}
+                            </div>
+                            <div className="clp-toggle-box">
+                              {renderDefaultField('blogSubscriber', 'Blog Subscriber', false, Boolean(currentSection.read_only))}
                             </div>
                           </div>
-                        ) : (
-                          (() => {
-                            const numCols = currentSection.columns || 2;
-                            const fieldsToRender = (currentSection.fields || []).filter(field => !field.hidden);
-                            const hasCustomColAssignment = fieldsToRender.some(f => f.custom_column);
+                        </div>
+                      ) : (
+                        (() => {
+                          const numCols = currentSection.columns || 2;
+                          const fieldsToRender = (currentSection.fields || []).filter(field => !field.hidden);
+                          const hasCustomColAssignment = fieldsToRender.some(f => f.custom_column);
 
-                            if (hasCustomColAssignment || numCols > 2) {
-                              const columnBuckets = Array.from({ length: numCols }, () => []);
-                              fieldsToRender.forEach((field, flatIdx) => {
-                                let cIdx = -1;
-                                if (field.custom_column && field.custom_column.startsWith("col_")) {
-                                  cIdx = parseInt(field.custom_column.replace("col_", ""), 10);
-                                }
-                                if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
-                                  cIdx = flatIdx % Math.min(2, numCols);
-                                }
-                                columnBuckets[cIdx].push(field);
-                              });
-
-                              return (
-                                <div
-                                  className="clp-multi-column-grid"
-                                  style={{
-                                    display: "grid",
-                                    gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
-                                    gap: "16px",
-                                    alignItems: "start"
-                                  }}
-                                >
-                                  {columnBuckets.map((colFields, cIdx) => (
-                                    <div
-                                      key={`col-${cIdx}`}
-                                      style={{
-                                        display: "flex",
-                                        flexDirection: "column",
-                                        gap: "16px",
-                                        minWidth: 0
-                                      }}
-                                    >
-                                      {colFields.map(field =>
-                                        renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only))
-                                      )}
-                                    </div>
-                                  ))}
-                                </div>
-                              );
-                            }
+                          if (hasCustomColAssignment || numCols > 2) {
+                            const columnBuckets = Array.from({ length: numCols }, () => []);
+                            fieldsToRender.forEach((field, flatIdx) => {
+                              let cIdx = -1;
+                              if (field.custom_column && field.custom_column.startsWith("col_")) {
+                                cIdx = parseInt(field.custom_column.replace("col_", ""), 10);
+                              }
+                              if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
+                                cIdx = flatIdx % Math.min(2, numCols);
+                              }
+                              columnBuckets[cIdx].push(field);
+                            });
 
                             return (
                               <div
-                                className="clp-grid-3"
+                                className="clp-multi-column-grid"
                                 style={{
-                                  gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`
+                                  display: "grid",
+                                  gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
+                                  gap: "16px",
+                                  alignItems: "start"
                                 }}
                               >
-                                {fieldsToRender.map(field =>
-                                  renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only))
-                                )}
+                                {columnBuckets.map((colFields, cIdx) => (
+                                  <div
+                                    key={`col-${cIdx}`}
+                                    style={{
+                                      display: "flex",
+                                      flexDirection: "column",
+                                      gap: "16px",
+                                      minWidth: 0
+                                    }}
+                                  >
+                                    {colFields.map(field =>
+                                      renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only))
+                                    )}
+                                  </div>
+                                ))}
                               </div>
                             );
-                          })()
-                        )}
+                          }
 
-                        {/* Wizard Footer Navigation */}
-                        <div className="clp-section-footer">
-                          <button
-                            type="button"
-                            className="clp-btn clp-btn-primary"
-                            onClick={handlePrevStep}
-                            disabled={isFirstStep}
-                            style={{
-                              visibility: isFirstStep ? "hidden" : "visible",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "6px"
-                            }}
-                          >
-                            <ChevronLeft size={16} />
-                            Previous
-                          </button>
+                          return (
+                            <div
+                              className="clp-grid-3"
+                              style={{
+                                gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`
+                              }}
+                            >
+                              {fieldsToRender.map(field =>
+                                renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only))
+                              )}
+                            </div>
+                          );
+                        })()
+                      )}
 
-                          <button
-                            type="button"
-                            className="clp-btn clp-btn-primary"
-                            onClick={handleNextStep}
-                          >
-                            Next
-                            <ChevronRight size={15} />
-                          </button>
-                        </div>
-                        {renderCustomFieldsForSection(currentSection.key)}
+                      {renderCustomFieldsForSection(
+                        currentSection.key,
+                        currentSection.key === 'additional_info' ? [] : currentSection.fields
+                      )}
+
+                      {/* Wizard Footer Navigation */}
+                      <div className="clp-section-footer">
+                        <button
+                          type="button"
+                          className="clp-btn clp-btn-primary"
+                          onClick={handlePrevStep}
+                          disabled={isFirstStep}
+                          style={{
+                            visibility: isFirstStep ? "hidden" : "visible",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px"
+                          }}
+                        >
+                          <ChevronLeft size={16} />
+                          Previous
+                        </button>
+
+                        <button
+                          type="button"
+                          className="clp-btn clp-btn-primary"
+                          onClick={handleNextStep}
+                        >
+                          Next
+                          <ChevronRight size={15} />
+                        </button>
                       </div>
-                    </section>
-                  );
-                })}
+                    </div>
+                  </section>
+                );
+              })}
             </div>
 
           </div>

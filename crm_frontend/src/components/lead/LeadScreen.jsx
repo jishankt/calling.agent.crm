@@ -2898,42 +2898,44 @@ input:checked + .slider:before { transform: translateX(14px); }
 
   /* ── RESPONSIVE METRIC CARDS STRIP ── */
   .clp-metric-strip {
-    padding: 10px 24px;
+    padding: 8px 20px;
     background: var(--lp-bg-header);
     border-bottom: 1px solid var(--lp-border-subtle);
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 14px;
+    gap: 10px;
     box-sizing: border-box;
     width: 100%;
+    max-width: 100%;
+    overflow: hidden;
   }
 
   @media (min-width: 1600px) {
     .clp-metric-strip {
-      padding: 10px 28px;
-      gap: 16px;
+      padding: 8px 24px;
+      gap: 12px;
     }
   }
 
   @media (max-width: 1599px) and (min-width: 1440px) {
     .clp-metric-strip {
-      padding: 10px 20px;
-      gap: 12px;
+      padding: 8px 20px;
+      gap: 10px;
     }
   }
 
   @media (max-width: 1439px) and (min-width: 1280px) {
     .clp-metric-strip {
-      padding: 8px 18px;
-      gap: 10px;
+      padding: 8px 16px;
+      gap: 8px;
     }
   }
 
   @media (max-width: 1279px) and (min-width: 1024px) {
     .clp-metric-strip {
-      padding: 8px 16px;
+      padding: 8px 14px;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
+      gap: 8px;
     }
   }
 
@@ -2975,42 +2977,43 @@ input:checked + .slider:before { transform: translateX(14px); }
   .clp-metric-card {
     background: var(--lp-bg-card);
     border: 1px solid var(--lp-border);
-    border-radius: 12px;
-    padding: 10px 14px;
+    border-radius: 10px;
+    padding: 7px 12px;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     box-shadow: var(--lp-card-shadow);
     min-width: 0;
+    overflow: hidden;
     box-sizing: border-box;
     transition: padding 0.15s ease, gap 0.15s ease;
   }
 
   @media (max-width: 1439px) {
     .clp-metric-card {
-      padding: 8px 12px;
-      gap: 10px;
+      padding: 7px 10px;
+      gap: 8px;
     }
   }
 
   @media (max-width: 767px) {
     .clp-metric-card {
       flex: 0 0 auto !important;
-      min-width: 145px !important;
+      min-width: 140px !important;
       max-width: 200px !important;
       padding: 6px 10px !important;
       gap: 8px !important;
-      border-radius: 10px !important;
+      border-radius: 9px !important;
     }
   }
 
   @media (max-width: 429px) {
     .clp-metric-card {
-      min-width: 130px !important;
-      max-width: 175px !important;
+      min-width: 125px !important;
+      max-width: 170px !important;
       padding: 5px 8px !important;
-      gap: 7px !important;
-      border-radius: 9px !important;
+      gap: 6px !important;
+      border-radius: 8px !important;
     }
   }
 
@@ -3019,7 +3022,7 @@ input:checked + .slider:before { transform: translateX(14px); }
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 16px 20px 32px;
+    padding: 10px 18px 24px;
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
@@ -3027,49 +3030,49 @@ input:checked + .slider:before { transform: translateX(14px); }
 
   @media (min-width: 1600px) {
     .clp-workspace {
-      padding: 18px 24px 36px;
+      padding: 12px 22px 28px;
     }
   }
 
   @media (max-width: 1599px) and (min-width: 1440px) {
     .clp-workspace {
-      padding: 16px 20px 32px;
+      padding: 10px 18px 24px;
     }
   }
 
   @media (max-width: 1439px) and (min-width: 1280px) {
     .clp-workspace {
-      padding: 14px 18px 28px;
+      padding: 10px 16px 20px;
     }
   }
 
   @media (max-width: 1279px) and (min-width: 1024px) {
     .clp-workspace {
-      padding: 14px 16px 24px;
+      padding: 10px 14px 20px;
     }
   }
 
   @media (max-width: 1023px) and (min-width: 768px) {
     .clp-workspace {
-      padding: 14px 16px 24px;
+      padding: 10px 14px 20px;
     }
   }
 
   @media (max-width: 767px) and (min-width: 600px) {
     .clp-workspace {
-      padding: 12px 14px 20px;
+      padding: 8px 12px 18px;
     }
   }
 
   @media (max-width: 599px) and (min-width: 430px) {
     .clp-workspace {
-      padding: 10px 12px 20px;
+      padding: 8px 10px 16px;
     }
   }
 
   @media (max-width: 429px) {
     .clp-workspace {
-      padding: 8px 8px 16px;
+      padding: 6px 8px 14px;
     }
   }
 
@@ -3147,25 +3150,25 @@ input:checked + .slider:before { transform: translateX(14px); }
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 8px;
     box-sizing: border-box;
   }
 
   @media (max-width: 767px) and (min-width: 600px) {
     .clp-form-column {
-      gap: 12px;
+      gap: 8px;
     }
   }
 
   @media (max-width: 599px) and (min-width: 430px) {
     .clp-form-column {
-      gap: 10px;
+      gap: 6px;
     }
   }
 
   @media (max-width: 429px) {
     .clp-form-column {
-      gap: 10px;
+      gap: 6px;
     }
   }
 
@@ -3175,12 +3178,12 @@ input:checked + .slider:before { transform: translateX(14px); }
     max-width: 100% !important;
     min-width: 0 !important;
     background: transparent;
-    padding: 0 0 8px !important;
-    margin-bottom: 2px;
+    padding: 0 0 4px !important;
+    margin-bottom: 4px !important;
     display: flex !important;
-    align-items: center;
+    align-items: stretch !important;
     justify-content: flex-start !important;
-    gap: 10px !important;
+    gap: 8px !important;
     position: relative;
     box-sizing: border-box;
     overflow-x: auto !important;
@@ -3192,34 +3195,34 @@ input:checked + .slider:before { transform: translateX(14px); }
   }
 
   .clp-stepper-bar::-webkit-scrollbar {
-    height: 6px !important;
+    height: 4px !important;
     display: block !important;
   }
 
   .clp-stepper-bar::-webkit-scrollbar-track {
     background: #f1f5f9 !important;
-    border-radius: 6px !important;
+    border-radius: 4px !important;
   }
 
   .clp-stepper-bar::-webkit-scrollbar-thumb {
-    background: #94a3b8 !important;
-    border-radius: 6px !important;
+    background: #cbd5e1 !important;
+    border-radius: 4px !important;
   }
 
   .clp-stepper-bar::-webkit-scrollbar-thumb:hover {
-    background: #64748b !important;
+    background: #94a3b8 !important;
   }
 
   .clp-step-item {
-    flex: 0 0 auto !important;
-    min-width: 145px !important;
-    max-width: max-content;
+    flex: 1 1 0 !important;
+    min-width: 100px !important;
+    max-width: 100%;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    padding: 8px 16px;
-    border-radius: 10px;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 8px;
     background: #FFFFFF;
     border: 1px solid var(--clp-border);
     cursor: pointer;
@@ -3230,29 +3233,30 @@ input:checked + .slider:before { transform: translateX(14px); }
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     box-sizing: border-box;
     white-space: nowrap;
-    flex-shrink: 0 !important;
+    min-height: 34px;
+    height: 34px;
   }
 
   @media (max-width: 1439px) and (min-width: 1280px) {
     .clp-stepper-bar {
-      gap: 8px !important;
+      gap: 6px !important;
     }
     .clp-step-item {
-      min-width: 135px !important;
-      padding: 7px 12px;
+      min-width: 95px !important;
+      padding: 6px 8px;
     }
   }
 
   @media (max-width: 1279px) {
     .clp-stepper-bar {
-      gap: 8px !important;
-      padding-bottom: 8px !important;
+      gap: 6px !important;
+      padding-bottom: 4px !important;
       width: 100% !important;
     }
     .clp-step-item {
-      flex: 0 0 auto !important;
-      min-width: 135px !important;
-      padding: 7px 12px;
+      flex: 1 1 0 !important;
+      min-width: 90px !important;
+      padding: 6px 8px;
     }
   }
 
@@ -3401,61 +3405,61 @@ input:checked + .slider:before { transform: translateX(14px); }
   }
 
   .clp-section-header {
-    padding: 14px 20px;
+    padding: 10px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     user-select: none;
     border-bottom: 1px solid var(--clp-border-subtle);
     background: var(--clp-card-header-bg);
-    border-radius: 11px 11px 0 0;
+    border-radius: 9px 9px 0 0;
   }
 
   .clp-section-card.is-collapsed .clp-section-header {
     border-bottom: none !important;
-    border-radius: 11px !important;
+    border-radius: 9px !important;
   }
 
   @media (max-width: 1439px) and (min-width: 1280px) {
     .clp-section-header {
-      padding: 12px 18px;
+      padding: 9px 14px;
     }
   }
 
   @media (max-width: 1023px) and (min-width: 768px) {
     .clp-section-header {
-      padding: 11px 16px;
+      padding: 9px 14px;
     }
   }
 
   @media (max-width: 767px) {
     .clp-section-header {
-      padding: 10px 14px;
+      padding: 8px 12px;
     }
   }
 
   @media (max-width: 429px) {
     .clp-section-header {
-      padding: 8px 12px;
+      padding: 7px 10px;
     }
     .clp-section-title {
-      font-size: 12.5px;
+      font-size: 12px;
     }
     .clp-section-desc {
-      font-size: 11px;
+      font-size: 10.5px;
     }
   }
 
   .clp-section-header-left {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
   }
 
   .clp-section-number-badge {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
     border-radius: 6px;
     background: var(--clp-primary-tint);
     color: var(--clp-primary);
@@ -3480,7 +3484,7 @@ input:checked + .slider:before { transform: translateX(14px); }
   }
 
   .clp-section-title {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 700;
     color: var(--clp-text-primary);
     letter-spacing: -0.01em;
@@ -3492,39 +3496,39 @@ input:checked + .slider:before { transform: translateX(14px); }
   }
 
   .clp-section-desc {
-    font-size: 12px;
+    font-size: 11.5px;
     color: var(--clp-text-secondary);
     margin: 0;
     word-break: break-word;
   }
 
   .clp-section-body {
-    padding: 22px 24px;
+    padding: 12px 18px 18px;
     box-sizing: border-box;
     width: 100%;
   }
 
   @media (max-width: 1439px) and (min-width: 1280px) {
     .clp-section-body {
-      padding: 18px 18px 20px;
+      padding: 12px 16px 16px;
     }
   }
 
   @media (max-width: 1023px) and (min-width: 768px) {
     .clp-section-body {
-      padding: 16px 18px 18px;
+      padding: 10px 14px 14px;
     }
   }
 
   @media (max-width: 767px) {
     .clp-section-body {
-      padding: 16px;
+      padding: 10px 12px 12px;
     }
   }
 
   @media (max-width: 429px) {
     .clp-section-body {
-      padding: 12px;
+      padding: 8px 10px 10px;
     }
   }
 
@@ -6889,21 +6893,22 @@ const INITIAL_LAYOUT = [
     key: "main_info",
     label: "Main Information",
     fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Data", is_default: true },
-      { fieldname: "salutation", label: "Salutation", fieldtype: "Select", is_default: true },
-      { fieldname: "firstName", label: "First Name", fieldtype: "Data", is_default: true, required: true },
-      { fieldname: "middleName", label: "Middle Name", fieldtype: "Data", is_default: true },
-      { fieldname: "lastName", label: "Last Name", fieldtype: "Data", is_default: true },
-      { fieldname: "leadOwner", label: "Lead Owner", fieldtype: "Link", is_default: true },
-      { fieldname: "jobTitle", label: "Job Title", fieldtype: "Data", is_default: true },
-      { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true, required: true },
-      { fieldname: "gender", label: "Gender", fieldtype: "Select", is_default: true },
-      { fieldname: "leadCategory", label: "Lead Category", fieldtype: "Select", is_default: true },
-      { fieldname: "source", label: "Source", fieldtype: "Select", is_default: true },
-      { fieldname: "requestType", label: "Request Type", fieldtype: "Select", is_default: true },
-      { fieldname: "date", label: "Date", fieldtype: "Date", is_default: true },
-      { fieldname: "nextFollowUp", label: "Next Follow-Up", fieldtype: "Date", is_default: true },
-      { fieldname: "estimatedValue", label: "Estimated Value", fieldtype: "Currency", is_default: true }
+      { fieldname: "series", label: "Series", fieldtype: "Data", is_default: true, custom_column: "col_0" },
+      { fieldname: "salutation", label: "Salutation", fieldtype: "Select", is_default: true, custom_column: "col_0" },
+      { fieldname: "firstName", label: "First Name", fieldtype: "Data", is_default: true, required: true, custom_column: "col_0" },
+      { fieldname: "middleName", label: "Middle Name", fieldtype: "Data", is_default: true, custom_column: "col_0" },
+      { fieldname: "lastName", label: "Last Name", fieldtype: "Data", is_default: true, custom_column: "col_0" },
+      { fieldname: "leadCategory", label: "Lead Category", fieldtype: "Select", is_default: true, custom_column: "col_0" },
+      { fieldname: "jobTitle", label: "Job Title", fieldtype: "Data", is_default: true, custom_column: "col_0" },
+      { fieldname: "gender", label: "Gender", fieldtype: "Select", is_default: true, custom_column: "col_0" },
+      { fieldname: "source", label: "Source", fieldtype: "Select", is_default: true, custom_column: "col_0" },
+      { fieldname: "leadOwner", label: "Lead Owner", fieldtype: "Link", is_default: true, custom_column: "col_1" },
+      { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true, required: true, custom_column: "col_1" },
+      { fieldname: "requestType", label: "Request Type", fieldtype: "Select", is_default: true, custom_column: "col_1" },
+      { fieldname: "date", label: "Date", fieldtype: "Date", is_default: true, custom_column: "col_1" },
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", is_default: true, custom_column: "col_1" },
+      { fieldname: "estimatedValue", label: "Estimated Value", fieldtype: "Currency", is_default: true, custom_column: "col_1" },
+      { fieldname: "nextFollowUp", label: "Next Follow-Up", fieldtype: "Date", is_default: true, custom_column: "col_1" }
     ]
   }, {
     key: "organization",
@@ -14292,7 +14297,7 @@ export default function LeadScreen() {
             }}>
               <FileText size={17} />
             </div>
-            <div style={{ minWidth: 0, overflow: 'visible', flex: 1 }}>
+            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
               <div className="clp-metric-label" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span>LEAD ID</span>
                 {isLeadIdCopied && (
@@ -14827,18 +14832,50 @@ export default function LeadScreen() {
 
                             const renderGridContent = () => {
                               if (gridFields.length === 0) return null;
-                              if (hasCustomColAssignment || numCols > 2) {
+                              const isMainInfo = currentSection.key === 'main_info';
+                              if (isMainInfo || hasCustomColAssignment || numCols > 2) {
                                 const columnBuckets = Array.from({ length: numCols }, () => []);
+                                const col0Keys = ['series', 'salutation', 'firstname', 'middlename', 'lastname', 'leadcategory', 'jobtitle', 'gender', 'source'];
+                                const col1Keys = ['leadowner', 'status', 'requesttype', 'date', 'currency', 'estimatedvalue', 'nextfollowup'];
+
                                 gridFields.forEach((field, flatIdx) => {
                                   let cIdx = -1;
                                   if (field.custom_column && field.custom_column.startsWith("col_")) {
                                     cIdx = parseInt(field.custom_column.replace("col_", ""), 10);
                                   }
+                                  if (isMainInfo && (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols)) {
+                                    const fn = String(field.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                                    if (col0Keys.includes(fn)) cIdx = 0;
+                                    else if (col1Keys.includes(fn)) cIdx = 1;
+                                  }
                                   if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
-                                    cIdx = flatIdx % Math.min(2, numCols);
+                                    cIdx = isMainInfo ? (columnBuckets[0].length <= columnBuckets[1].length ? 0 : 1) : (flatIdx % Math.min(2, numCols));
                                   }
                                   columnBuckets[cIdx].push(field);
                                 });
+
+                                if (isMainInfo) {
+                                  columnBuckets[0].sort((a, b) => {
+                                    const aFn = String(a.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                                    const bFn = String(b.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                                    const aIdx = col0Keys.indexOf(aFn);
+                                    const bIdx = col0Keys.indexOf(bFn);
+                                    if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
+                                    if (aIdx !== -1) return -1;
+                                    if (bIdx !== -1) return 1;
+                                    return 0;
+                                  });
+                                  columnBuckets[1].sort((a, b) => {
+                                    const aFn = String(a.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                                    const bFn = String(b.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                                    const aIdx = col1Keys.indexOf(aFn);
+                                    const bIdx = col1Keys.indexOf(bFn);
+                                    if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
+                                    if (aIdx !== -1) return -1;
+                                    if (bIdx !== -1) return 1;
+                                    return 0;
+                                  });
+                                }
 
                                 return (
                                   <div

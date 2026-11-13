@@ -3444,26 +3444,32 @@
 
   /* ── 5-CARD TOP METRIC STRIP (GLOBAL STYLES) ── */
   .clp-metric-strip {
-      padding: 10px 24px !important;
+      padding: 8px 20px !important;
       background: var(--clp-header-bg, #ffffff) !important;
       border-bottom: 1px solid var(--clp-border, #e2e8f0) !important;
       display: grid !important;
       grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-      gap: 14px !important;
+      gap: 10px !important;
       box-sizing: border-box !important;
       width: 100% !important;
+      max-width: 100% !important;
+      overflow: hidden !important;
       flex-shrink: 0 !important;
   }
 
   @media (max-width: 1279px) and (min-width: 1024px) {
       .clp-metric-strip {
           grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+          gap: 8px !important;
+          padding: 8px 14px !important;
       }
   }
 
   @media (max-width: 1023px) and (min-width: 768px) {
       .clp-metric-strip {
           grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          gap: 8px !important;
+          padding: 8px 12px !important;
       }
   }
 
@@ -3473,25 +3479,27 @@
           flex-direction: row !important;
           overflow-x: auto !important;
           gap: 8px !important;
+          padding: 8px 10px !important;
       }
   }
 
   .clp-metric-card {
       background: var(--clp-card-bg, #ffffff) !important;
       border: 1px solid var(--clp-border, #e2e8f0) !important;
-      border-radius: 12px !important;
-      padding: 10px 14px !important;
+      border-radius: 10px !important;
+      padding: 7px 12px !important;
       display: flex !important;
       align-items: center !important;
-      gap: 12px !important;
+      gap: 10px !important;
       box-shadow: var(--clp-card-shadow, 0 1px 3px rgba(0, 0, 0, 0.04)) !important;
       min-width: 0 !important;
+      overflow: hidden !important;
       box-sizing: border-box !important;
   }
 
   .clp-metric-icon {
-      width: 34px !important;
-      height: 34px !important;
+      width: 32px !important;
+      height: 32px !important;
       border-radius: 8px !important;
       display: flex !important;
       align-items: center !important;
@@ -3506,6 +3514,9 @@
       text-transform: uppercase !important;
       letter-spacing: 0.5px !important;
       line-height: 1.2 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
   }
 
   .clp-metric-value {
@@ -3513,6 +3524,9 @@
       font-weight: 700 !important;
       color: var(--clp-text-primary, #0f172a) !important;
       line-height: 1.3 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
   }
 
 
@@ -3894,7 +3908,16 @@
 
   .clp-stepper-bar {
       margin-top: 0 !important;
-      margin-bottom: 14px !important;
+      margin-bottom: 6px !important;
+      padding-bottom: 4px !important;
+      gap: 8px !important;
+  }
+
+  .clp-step-item {
+      flex: 1 1 0 !important;
+      min-width: 100px !important;
+      padding: 7px 10px !important;
+      border-radius: 8px !important;
   }
 
   /* ── UNIVERSAL MULTI-COLUMN FORM GRID ── */

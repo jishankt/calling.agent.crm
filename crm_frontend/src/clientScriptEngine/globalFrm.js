@@ -125,10 +125,20 @@ export function applyActiveOverridesToDOM(doctype = null) {
         const isHidden = Boolean(props.hidden);
         const snake = fn.toLowerCase().replace(/\s+/g, '_');
         if (container) {
-          container.style.setProperty('display', isHidden ? 'none' : '', 'important');
           if (isHidden) {
+            if (!container.hasAttribute('data-cs-orig-display')) {
+              container.setAttribute('data-cs-orig-display', container.style.display || '');
+            }
+            container.style.setProperty('display', 'none', 'important');
             container.setAttribute('data-cs-hidden-field', snake);
           } else {
+            const origDisplay = container.getAttribute('data-cs-orig-display');
+            if (origDisplay) {
+              container.style.display = origDisplay;
+            } else {
+              container.style.removeProperty('display');
+            }
+            container.removeAttribute('data-cs-orig-display');
             container.removeAttribute('data-cs-hidden-field');
           }
         }
@@ -178,6 +188,16 @@ export function applyActiveOverridesToDOM(doctype = null) {
   }
 }
 
+const FIELD_GROUP_SELECTORS = '.clp-form-group, .pl-field-group, .salesstage-group, .fu-field, .cc-form-group, .currency-group, .contact-group, .form-group, .field-group, .input-group, div[class*="field-group"], div[class*="form-group"], div[class$="-field"], div[class*="-field "]';
+
+function safeParentFieldContainer(el) {
+  const parent = el?.parentElement;
+  if (!parent) return el;
+  // Never climb up into a multi-field column/grid/section container
+  const siblingControls = parent.querySelectorAll('input:not([type="hidden"]), select, textarea, [data-fieldname]');
+  return siblingControls.length <= 1 ? parent : el;
+}
+
 /**
  * Universal finder for field containers across ANY DocType form in the CRM.
  */
@@ -208,8 +228,14 @@ function findFieldContainerGlobal(fieldname, doctype = null) {
   for (const sel of selectors) {
     const el = document.querySelector(sel);
     if (el) {
-      const group = el.closest('.clp-form-group, .pl-field-group, .salesstage-group, .fu-field, .cc-form-group, .currency-group, .contact-group, .form-group, .field-group, .input-group, div[class*="field-group"], div[class*="form-group"], div[class$="-field"], div[class*="-field "]');
-      return group || el.parentElement;
+      const group = el.closest(FIELD_GROUP_SELECTORS);
+      if (group) return group;
+      // Outer wrappers like <div data-fieldname="..." style={{ display: "contents" }}> hold .clp-form-group inside
+      if (el.hasAttribute('data-fieldname') || el.hasAttribute('data-field')) {
+        const innerGroup = el.querySelector(FIELD_GROUP_SELECTORS);
+        return innerGroup || el;
+      }
+      return safeParentFieldContainer(el);
     }
   }
 
@@ -236,9 +262,9 @@ function findFieldContainerGlobal(fieldname, doctype = null) {
       raw.startsWith(lower + '*') ||
       raw.startsWith(spaced + '*')
     ) {
-      const group = lbl.closest('.clp-form-group, .pl-field-group, .salesstage-group, .fu-field, .cc-form-group, .currency-group, .contact-group, .form-group, .field-group, .input-group, div[class*="field-group"], div[class*="form-group"], div[class$="-field"], div[class*="-field "]');
+      const group = lbl.closest(FIELD_GROUP_SELECTORS);
       if (group) return group;
-      return lbl.parentElement;
+      return safeParentFieldContainer(lbl);
     }
   }
 
@@ -247,9 +273,9 @@ function findFieldContainerGlobal(fieldname, doctype = null) {
   for (const inp of inputs) {
     const ph = (inp.getAttribute('placeholder') || '').toLowerCase().trim();
     if (ph && (ph.includes(lower) || ph.includes(spaced))) {
-      const group = inp.closest('.clp-form-group, .pl-field-group, .salesstage-group, .fu-field, .cc-form-group, .currency-group, .contact-group, .form-group, .field-group, .input-group, div[class*="field-group"], div[class*="form-group"], div[class$="-field"], div[class*="-field "]');
+      const group = inp.closest(FIELD_GROUP_SELECTORS);
       if (group) return group;
-      return inp.parentElement;
+      return safeParentFieldContainer(inp);
     }
   }
 
