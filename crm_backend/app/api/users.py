@@ -206,6 +206,12 @@ async def create_user(
             custom_fields=custom_fields_data
         )
         
+        # Auto-sync sequence to MAX(id) to prevent duplicate key constraint violations (e.g. Key (id)=(1) already exists)
+        try:
+            db.execute(text("SELECT setval(pg_get_serial_sequence('users', 'id'), COALESCE((SELECT MAX(id) FROM users), 1))"))
+        except Exception as seq_err:
+            logger.warning(f"Could not sync users sequence: {seq_err}")
+
         db.add(new_user)
         db.commit() # Initial Save
 
