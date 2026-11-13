@@ -6,6 +6,7 @@ from typing import List
 from app.database import get_db
 from app import models, schemas
 from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 
 router = APIRouter(
     prefix="/api/journal-entry-templates",
@@ -18,6 +19,7 @@ def create_journal_entry_template(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
+    check_doc_permission(db, current_user, "JournalEntryTemplate", "create")
     db_template = models.JournalEntryTemplateDB(
         template_title=template.template_title,
         company_id=template.company_id,
@@ -41,6 +43,9 @@ def create_journal_entry_template(
         db.commit()
         db.refresh(db_template)
         return db_template
+    except HTTPException:
+        db.rollback()
+        raise
     except IntegrityError as e:
         db.rollback()
         raise HTTPException(
@@ -53,7 +58,10 @@ def get_journal_entry_templates(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    return db.query(models.JournalEntryTemplateDB).all()
+    check_doc_permission(db, current_user, "JournalEntryTemplate", "read")
+    query = db.query(models.JournalEntryTemplateDB)
+    query = filter_query_by_owner(db, current_user, "JournalEntryTemplate", query, models.JournalEntryTemplateDB)
+    return query.all()
 
 @router.get("/{template_id}", response_model=schemas.JournalEntryTemplate)
 def get_journal_entry_template(
@@ -64,6 +72,7 @@ def get_journal_entry_template(
     template = db.query(models.JournalEntryTemplateDB).filter(models.JournalEntryTemplateDB.id == template_id).first()
     if not template:
         raise HTTPException(status_code=404, detail="Journal Entry Template not found")
+    check_doc_permission(db, current_user, "JournalEntryTemplate", "read", record=template)
     return template
 
 @router.delete("/{template_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -75,6 +84,7 @@ def delete_journal_entry_template(
     template = db.query(models.JournalEntryTemplateDB).filter(models.JournalEntryTemplateDB.id == template_id).first()
     if not template:
         raise HTTPException(status_code=404, detail="Journal Entry Template not found")
+    check_doc_permission(db, current_user, "JournalEntryTemplate", "delete", record=template)
     
     db.delete(template)
     db.commit()

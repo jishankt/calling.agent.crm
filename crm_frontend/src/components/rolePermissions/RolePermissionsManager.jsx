@@ -797,7 +797,15 @@ export default function RolePermissionsManager() {
         // Fallback gracefully
       }
 
-      const sorted = Array.from(new Set(dts)).sort((a, b) => a.localeCompare(b));
+      const seen = new Map();
+      for (const dt of dts) {
+        if (!dt) continue;
+        const norm = String(dt).toLowerCase().replace(/[\s_\-]+/g, "");
+        if (!seen.has(norm) || dt.includes(" ") || dt.includes("-")) {
+          seen.set(norm, dt);
+        }
+      }
+      const sorted = Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
       setDoctypes(sorted);
       
       // Pick first doctype or from URL query
@@ -1053,6 +1061,7 @@ export default function RolePermissionsManager() {
         setServerRules(JSON.parse(JSON.stringify(updatedRules)));
         setRules(JSON.parse(JSON.stringify(updatedRules)));
         setDeletedRuleIds([]);
+        window.dispatchEvent(new Event("permissions-refresh"));
         setSuccessMessage(`Permissions for "${selectedDoctype}" saved successfully.`);
         setTimeout(() => setSuccessMessage(null), 4000);
       } else {
@@ -1100,13 +1109,6 @@ export default function RolePermissionsManager() {
           </div>
 
           <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-            <button
-              className="rpm-btn rpm-btn-secondary"
-              onClick={() => navigate(`/settings/permissions/${selectedDoctype || "Lead"}`)}
-              title="Navigate to Field-Level Permissions for this DocType"
-            >
-              <FileCode size={15} /> Field Permissions <ExternalLink size={13} />
-            </button>
             <button
               className="rpm-btn rpm-btn-secondary"
               onClick={() => navigate("/roles")}
@@ -1320,9 +1322,6 @@ export default function RolePermissionsManager() {
                   <th className="col-center" style={{ width: "120px" }} title="Restricts operations to records created/owned by the user">
                     Only if Creator
                   </th>
-                  <th className="col-center" style={{ width: "70px" }} title="DocType document permission level (0 = document-level)">
-                    Level
-                  </th>
                   <th className="col-center" style={{ width: "70px" }} title="View documents">Read</th>
                   <th className="col-center" style={{ width: "70px" }} title="Edit documents">Write</th>
                   <th className="col-center" style={{ width: "70px" }} title="Create new documents">Create</th>
@@ -1349,14 +1348,14 @@ export default function RolePermissionsManager() {
               <tbody>
                 {loadingRules ? (
                   <tr>
-                    <td colSpan={showExtendedColumns ? 17 : 10} style={{ textAlign: "center", padding: "40px" }}>
+                    <td colSpan={showExtendedColumns ? 16 : 9} style={{ textAlign: "center", padding: "40px" }}>
                       <RefreshCw size={24} className="spin" style={{ margin: "0 auto 8px auto", color: "#a855f7" }} />
                       <div>Loading rules for {selectedDoctype}...</div>
                     </td>
                   </tr>
                 ) : filteredRules.length === 0 ? (
                   <tr>
-                    <td colSpan={showExtendedColumns ? 17 : 10}>
+                    <td colSpan={showExtendedColumns ? 16 : 9}>
                       <div className="rpm-empty-state">
                         <div className="rpm-empty-icon">
                           <Shield size={28} />
@@ -1414,13 +1413,6 @@ export default function RolePermissionsManager() {
                                 {rule.only_if_creator && <Check size={12} strokeWidth={3} />}
                               </div>
                             </label>
-                          </td>
-
-                          {/* Level */}
-                          <td className="col-center">
-                            <span className="rpm-badge rpm-badge-level" title="Document permission level (0 = document-level)">
-                              0
-                            </span>
                           </td>
 
                           {/* Read */}
@@ -1534,7 +1526,7 @@ export default function RolePermissionsManager() {
                         {/* Granular Owner Restrictions Drawer */}
                         {isRowExpanded && (
                           <tr className="rpm-drawer-row">
-                            <td colSpan={showExtendedColumns ? 17 : 10} style={{ padding: 0 }}>
+                            <td colSpan={showExtendedColumns ? 16 : 9} style={{ padding: 0 }}>
                               <div className="rpm-drawer-content">
                                 <div style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase", color: "#a855f7" }}>
                                   Granular Owner Restrictions ({rule.role_name}):

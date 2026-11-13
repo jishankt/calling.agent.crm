@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
 import { getDoctypeAlias } from '../../utils/doctypeAliases';
+import PermissionGuard from '../PermissionGuard';
 
 const css = `
     @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -164,12 +165,14 @@ const GenericList = ({ moduleName, doctype }) => {
                                 </p>
                             </div>
                             <div style={{ display: 'flex', gap: '12px' }}>
-                                <button
-                                    className="btn-primary"
-                                    onClick={() => navigate(`/app/${moduleName.toLowerCase()}/${doctype.toLowerCase()}/new`)}
-                                >
-                                    + Add {getDoctypeAlias(doctype)}
-                                </button>
+                                <PermissionGuard doctype={doctype} action="create">
+                                    <button
+                                        className="btn-primary"
+                                        onClick={() => navigate(`/app/${moduleName.toLowerCase()}/${doctype.toLowerCase()}/new`)}
+                                    >
+                                        + Add {getDoctypeAlias(doctype)}
+                                    </button>
+                                </PermissionGuard>
                             </div>
                         </div>
 

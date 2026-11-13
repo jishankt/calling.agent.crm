@@ -1,11 +1,9 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-
 import axios from 'axios';
-
 import { API_BASE_URL } from '../config';
-
 import { matchesFieldname, toSnake, isMatchingSection } from '../utils/metaEngine';
+import { useDocTypePermissions } from './usePermissions';
 
 
 
@@ -56,24 +54,82 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
   const cleanDt = String(doctype || '').toLowerCase().replace(/[\s_]+/g, '');
 
+  const {
+    canRead,
+    canWrite,
+    canCreate,
+    canDelete,
+    canSubmit,
+    canCancel,
+    canAmend,
+    isAdmin,
+    loaded: permissionsLoaded,
+    loading: permissionsLoading,
+    hasPermission,
+    refreshPermissions
+  } = useDocTypePermissions(doctype);
 
+  const isExplicitlyNotNew = (
+    options?.isNew === false ||
+    options?.isEdit === true ||
+    options?.isEditing === true ||
+    options?.mode === 'edit' ||
+    Boolean(options?.entityId)
+  );
+  const pathname = (typeof window !== 'undefined' && window.location?.pathname) ? window.location.pathname.toLowerCase() : '';
+  const pathSegments = pathname.split('/').filter(Boolean);
+  const isCreationRoute = (
+    pathname.endsWith('/new') ||
+    pathname.includes('/new/') ||
+    pathname.includes('/create-') ||
+    pathname.includes('/create') ||
+    pathSegments.length <= 1
+  );
+  const isNewRecord = !isExplicitlyNotNew && Boolean(
+    options?.isNew === true ||
+    options?.mode === 'create' ||
+    options?.isCreate === true ||
+    isCreationRoute
+  );
+  const isChildTable = Boolean(
+    options?.isChildTable ||
+    options?.isChild ||
+    (
+      (
+        cleanDt.endsWith('item') ||
+        cleanDt.endsWith('items') ||
+        cleanDt.endsWith('tax') ||
+        cleanDt.endsWith('taxes') ||
+        cleanDt.endsWith('taxesandcharges') ||
+        cleanDt.endsWith('schedule') ||
+        cleanDt.endsWith('team') ||
+        cleanDt.endsWith('detail') ||
+        cleanDt.includes('child') ||
+        cleanDt.includes('table')
+      ) &&
+      cleanDt !== 'item' &&
+      cleanDt !== 'itemmaster' &&
+      cleanDt !== 'itemattribute' &&
+      cleanDt !== 'itemgroup' &&
+      cleanDt !== 'taxcategory' &&
+      cleanDt !== 'salestaxestemplate' &&
+      cleanDt !== 'purchasetaxestemplate'
+    )
+  );
+
+  const isWriteDenied = permissionsLoaded && !isAdmin && !isChildTable && (
+    isNewRecord ? !canCreate : !canWrite
+  );
 
   const isSubmitted = Boolean(
-
     options?.isSubmitted === true ||
-
     options?.readOnly === true ||
-
+    isWriteDenied ||
     (options?.docstatus === 1 || options?.docstatus === '1' || String(options?.docstatus).toLowerCase() === 'submitted') ||
-
     (SUBMITTABLE_DOCTYPES.has(cleanDt) && (
-
       String(options?.status).toLowerCase() === 'submitted' ||
-
       String(options?.status).toLowerCase() === 'ordered'
-
     ))
-
   );
 
 
@@ -1023,15 +1079,13 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
 
           if (val === undefined || val === null || String(val).trim() === '') {
-
+            const errStr = `"${field.label || fn}" is required and cannot be empty.`;
             return {
-
               valid: false,
-
-              error: `"${field.label || fn}" is required and cannot be empty.`
-
+              error: errStr,
+              message: errStr,
+              errors: [errStr]
             };
-
           }
 
         }
@@ -2076,6 +2130,19 @@ export function useDocTypeCustomization(doctype, options = {}) {
     getFieldProps,
 
     getFieldProperty,
+
+    canRead,
+    canWrite,
+    canCreate,
+    canDelete,
+    canSubmit,
+    canCancel,
+    canAmend,
+    isAdmin,
+    permissionsLoaded,
+    permissionsLoading,
+    hasPermission,
+    refreshPermissions,
 
     getFieldLabel,
 

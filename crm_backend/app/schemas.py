@@ -52,7 +52,8 @@ class UserCreate(BaseModel):
     location: Optional[str] = None
     country: Optional[str] = None
     temp_password: Optional[str] = None
-    role: str = "user"
+    role: Optional[str] = None
+    roles: Optional[List[str]] = None
     designation: Optional[str] = "Employee"
     employee_type: str
     

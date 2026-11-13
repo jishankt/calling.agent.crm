@@ -4,6 +4,8 @@ from sqlalchemy import text, func
 from sqlalchemy.exc import IntegrityError
 from typing import List, Optional, Dict, Any
 import logging
+import re
+import inspect
 from pydantic import BaseModel, Field
 
 from app.database import get_db
@@ -20,13 +22,22 @@ router = APIRouter(
 )
 
 STANDARD_DOCTYPES = [
-    'Address', 'Campaign', 'Company', 'Contact', 'CostCenter', 'Country', 'Currency',
-    'Customer', 'CustomerGroup', 'DeliveryNote', 'Department', 'FiscalYear', 'Gender',
-    'Industry', 'Item', 'ItemGroup', 'Lead', 'MarketSegment', 'ModeOfPayment',
-    'Opportunity', 'PaymentTerm', 'PriceList', 'Project', 'Quotation', 'SalesInvoice',
-    'SalesOrder', 'SalesPerson', 'SalesReturn', 'Salutation', 'Source', 'State',
-    'Supplier', 'SupplierGroup', 'TaxCategory', 'Territory', 'UOM', 'User',
-    'Warehouse', 'WarehouseType'
+    'Account', 'Address', 'Bank', 'BankAccount', 'BankAccountSubtype', 'BankAccountType',
+    'Batch', 'BOM', 'Campaign', 'Company', 'Contact', 'CostCenter', 'Country', 'CouponCode',
+    'Currency', 'Customer', 'CustomerGroup', 'DeliveryNote', 'DeliveryTrip', 'Department',
+    'Driver', 'DriverLicenseCategory', 'EmailAccount', 'EmailDomain', 'Employee',
+    'Estimation', 'EstimationBasedOn', 'ExchangeRate', 'FiscalYear', 'Gender', 'Industry',
+    'Item', 'ItemAttribute', 'ItemGroup', 'JournalEntry', 'JournalEntryTemplate',
+    'LandedCostVoucher', 'Lead', 'LeaveBlockList', 'MarketSegment', 'MaterialRequest',
+    'ModeOfPayment', 'Opportunity', 'OpportunityType', 'PaymentEntry', 'PaymentTerm',
+    'PaymentTermsTemplate', 'PickList', 'PriceList', 'PrintFormat', 'Project',
+    'ProjectTemplate', 'ProjectType', 'PurchaseInvoice', 'PurchaseOrder', 'PurchaseReceipt',
+    'PurchaseTaxesTemplate', 'Quotation', 'SalesInvoice', 'SalesOrder', 'SalesPerson',
+    'SalesReturn', 'SalesStage', 'SalesTaxesTemplate', 'Salutation', 'SerialNo', 'Source',
+    'State', 'StockEntry', 'StockEntryType', 'StockReconciliation', 'SubcontractingOrder',
+    'Supplier', 'SupplierGroup', 'SupplierQuotation', 'TaxCategory', 'TaxTemplate',
+    'TermsAndConditions', 'Territory', 'UOM', 'User', 'UserGroup', 'Vehicle',
+    'Warehouse', 'WarehouseType', 'WorkOrder'
 ]
 
 SUPPORTED_ACTIONS = ["read", "write", "create", "delete", "submit", "cancel"]
@@ -51,12 +62,65 @@ def get_active_schema(db: Session) -> str:
 
 def require_admin(current_user: dict):
     """Enforce administrator-only authorization."""
-    role = current_user.get("role")
-    if not role or role not in ADMIN_ROLES:
+    from app.permissions import is_admin_user
+    if not (is_admin_user(current_user.get("roles")) or is_admin_user(current_user.get("role"))):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only administrators are authorized to manage role permissions."
         )
+
+
+def get_dynamic_model_doctypes() -> set:
+    """
+    Intelligently discover standalone master and transaction DocTypes from
+    SQLAlchemy models in app.models, automatically excluding child/sub-tables,
+    junction rows, and technical logs/settings.
+    """
+    EXCLUDE_SUFFIXES = (
+        'Item', 'Items', 'Tax', 'Taxes', 'Schedule', 'Schedules', 'Team', 'AccountDB',
+        'Detail', 'Details', 'Mapping', 'Mappings', 'Target', 'Targets', 'Filter', 'Filters',
+        'Column', 'Columns', 'Stop', 'Stops', 'Date', 'Dates', 'Allowed', 'Row', 'Rows',
+        'Balance', 'Balances', 'Log', 'Logs', 'AuditLog', 'AuditLogs', 'Setting', 'Settings',
+        'Permission', 'Permissions', 'Setter', 'Setters', 'Series', 'Qualification',
+        'Qualifications', 'History', 'Experience', 'Experiences', 'Conversion', 'Conversions',
+        'Barcode', 'Barcodes', 'Default', 'Defaults', 'Social', 'Socials', 'Phone', 'Phones',
+        'Attachment', 'Attachments', 'Tag', 'Tags', 'Event', 'Events', 'Approver', 'Approvers',
+        'Advance', 'Operation', 'Operations'
+    )
+
+    EXCLUDE_EXACT = {
+        'Base', 'OldCostCenter', 'TabSeries', 'TrialExtensionRequest',
+        'AddressLink', 'ItemTableDetails', 'ItemVariantAttribute', 'ItemAutoReorder',
+        'CustomerBankAccount', 'CustomerContact', 'CustomerAddress', 'CustomerDocument',
+        'CustomerGroupCreditLimit', 'SupplierAccount', 'SupplierDocument', 'DBProjectUser',
+        'FiscalYearCompanyDB', 'SalesInvoiceAdvance', 'StockLedgerEntry',
+        'LandedCostPurchaseReceipt', 'LandedCostTaxesAndCharges', 'ContactPhoneModel',
+        'ContactSocialModel', 'EmployeeHistoryInCompany', 'LeadTask', 'ProjectTemplateTask',
+        'ReportRole', 'ReportColumn', 'ReportFilter', 'JournalEntryAccountDB',
+        'JournalEntryTemplateAccountDB'
+    }
+
+    discovered = set()
+    for name, obj in inspect.getmembers(models, inspect.isclass):
+        if not hasattr(obj, '__tablename__'):
+            continue
+        if name in EXCLUDE_EXACT:
+            continue
+
+        clean = name
+        if clean.startswith('DB'):
+            clean = clean[2:]
+        for s in ['Master', 'DB', 'Model']:
+            if clean.endswith(s) and len(clean) > len(s):
+                clean = clean[:-len(s)]
+                break
+
+        if any(clean.endswith(suf) for suf in EXCLUDE_SUFFIXES) or clean in EXCLUDE_EXACT:
+            continue
+
+        discovered.add(clean)
+
+    return discovered
 
 
 def get_all_registered_doctypes(db: Session, schema: str) -> List[str]:
@@ -64,9 +128,17 @@ def get_all_registered_doctypes(db: Session, schema: str) -> List[str]:
     Get all unique DocTypes from:
     1. public.doctypes table
     2. STANDARD_DOCTYPES list
-    3. Existing role_permissions in the active tenant schema
+    3. Dynamic model discovery (app.models standalone masters)
+    4. Existing role_permissions in the active tenant schema
+    Deduplicates normalized aliases, preferring human-readable spaced names.
     """
     doctype_set = set(STANDARD_DOCTYPES)
+
+    # 1. Dynamically discovered standalone DocTypes from models
+    try:
+        doctype_set.update(get_dynamic_model_doctypes())
+    except Exception as ex:
+        logger.warning(f"Dynamic DocType discovery encountered warning: {ex}")
 
     # 1. Fetch from public.doctypes
     try:
@@ -87,7 +159,18 @@ def get_all_registered_doctypes(db: Session, schema: str) -> List[str]:
     except Exception as ex:
         logger.warning(f"Failed to query {schema}.role_permissions doctypes: {ex}")
 
-    return sorted(list(doctype_set), key=lambda s: s.lower())
+    # Deduplicate normalized aliases, preferring spaced names over unspaced (e.g. 'Sales Order' over 'SalesOrder')
+    canonical_doctypes = {}
+    for dt in doctype_set:
+        key = re.sub(r'[\s_\-]+', '', dt.lower())
+        existing = canonical_doctypes.get(key)
+        if not existing:
+            canonical_doctypes[key] = dt
+        else:
+            if ' ' in dt and ' ' not in existing:
+                canonical_doctypes[key] = dt
+
+    return sorted(list(canonical_doctypes.values()), key=lambda s: s.lower())
 
 
 def get_tenant_roles(db: Session, schema: str) -> List[str]:
@@ -189,6 +272,39 @@ class BatchSavePayload(BaseModel):
 # Endpoints
 # -------------------------------------------------------------
 
+@router.get("/my-permissions")
+def get_my_resolved_permissions(
+    company_id: Optional[str] = Query(None, description="Tenant company ID (Super Admin only)"),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Resolve all effective roles and OR-merged DocType permissions for the logged-in user
+    in the active tenant schema. Available to any authenticated user.
+    """
+    from app.permissions import resolve_user_effective_roles, get_resolved_permissions, is_admin_user
+
+    schema = resolve_tenant_schema(db, current_user, company_id) if company_id else get_active_schema(db)
+    email = current_user.get("email") or current_user.get("sub")
+    effective_roles = resolve_user_effective_roles(
+        db,
+        user_role=current_user.get("role"),
+        user_email=email,
+        jwt_roles=current_user.get("roles"),
+    )
+    doctypes = get_all_registered_doctypes(db, schema)
+    permissions = get_resolved_permissions(db, effective_roles, include_doctypes=doctypes)
+
+    return {
+        "email": email,
+        "role": effective_roles[0] if effective_roles else current_user.get("role"),
+        "roles": effective_roles,
+        "is_admin": is_admin_user(effective_roles),
+        "schema": schema,
+        "permissions": permissions,
+    }
+
+
 @router.get("/doctypes")
 def list_available_doctypes(
     company_id: Optional[str] = Query(None, description="Tenant company ID (Super Admin only)"),
@@ -240,10 +356,24 @@ def get_doctype_permissions(
 
     clean_dt = doctype.strip()
     
-    # Query all permission rules for this doctype in tenant (case-insensitive doctype matching)
-    rules = db.query(models.RolePermission).filter(
-        func.lower(models.RolePermission.doctype) == clean_dt.lower()
-    ).order_by(models.RolePermission.role_name.asc()).all()
+    import re
+    norm_dt = re.sub(r'[\s_\-]+', '', clean_dt.lower())
+    
+    # Query all permission rules for this doctype (matching exact or unspaced/spaced alias)
+    all_rules = db.query(models.RolePermission).order_by(models.RolePermission.role_name.asc()).all()
+    matching_rules = [
+        r for r in all_rules
+        if r.doctype and re.sub(r'[\s_\-]+', '', r.doctype.strip().lower()) == norm_dt
+    ]
+    
+    # Deduplicate rules by role_name (prefer exact match or keep latest)
+    seen_roles = set()
+    rules = []
+    for r in matching_rules:
+        r_key = (r.role_name or "").strip().lower()
+        if r_key not in seen_roles:
+            seen_roles.add(r_key)
+            rules.append(r)
 
     all_roles = get_tenant_roles(db, schema)
 
@@ -480,15 +610,16 @@ def batch_save_permissions(
     if not doctype:
         raise HTTPException(status_code=400, detail="DocType cannot be empty.")
 
+    norm_dt = re.sub(r'[\s_\-]+', '', doctype.lower())
+
     try:
         # 1. Process deletions
         if payload.deletions:
             for rule_id in payload.deletions:
                 rule = db.query(models.RolePermission).filter(
-                    models.RolePermission.id == rule_id,
-                    func.lower(models.RolePermission.doctype) == doctype.lower()
+                    models.RolePermission.id == rule_id
                 ).first()
-                if rule:
+                if rule and rule.doctype and re.sub(r'[\s_\-]+', '', rule.doctype.strip().lower()) == norm_dt:
                     db.delete(rule)
 
         # 2. Process additions
@@ -511,41 +642,50 @@ def batch_save_permissions(
                     )
                 r_name = matched_role
 
-                # Check duplicate (case-insensitive)
-                existing = db.query(models.RolePermission).filter(
-                    func.lower(models.RolePermission.role_name) == r_name.lower(),
-                    func.lower(models.RolePermission.doctype) == doctype.lower()
-                ).first()
+                # Check duplicate (case-insensitive across aliases)
+                all_existing = db.query(models.RolePermission).filter(
+                    func.lower(models.RolePermission.role_name) == r_name.lower()
+                ).all()
+                existing = next((cand for cand in all_existing if cand.doctype and re.sub(r'[\s_\-]+', '', cand.doctype.strip().lower()) == norm_dt), None)
                 if existing:
-                    raise HTTPException(
-                        status_code=status.HTTP_409_CONFLICT,
-                        detail=f"Rule for role '{r_name}' on DocType '{doctype}' already exists."
+                    existing.doctype = doctype
+                    for field in ["can_read", "can_write", "can_create", "can_delete", "can_submit", "can_cancel"]:
+                        val = getattr(add_item, field, None)
+                        if val is not None:
+                            setattr(existing, field, bool(val))
+                    if add_item.only_if_creator is not None:
+                        val = bool(add_item.only_if_creator)
+                        existing.read_if_owner = val
+                        existing.write_if_owner = val
+                        existing.delete_if_owner = val
+                        existing.create_if_owner = val
+                        existing.submit_if_owner = val
+                        existing.cancel_if_owner = val
+                else:
+                    read_owner = add_item.read_if_owner or add_item.only_if_creator
+                    write_owner = add_item.write_if_owner or add_item.only_if_creator
+                    create_owner = add_item.create_if_owner or add_item.only_if_creator
+                    delete_owner = add_item.delete_if_owner or add_item.only_if_creator
+                    submit_owner = add_item.submit_if_owner or add_item.only_if_creator
+                    cancel_owner = add_item.cancel_if_owner or add_item.only_if_creator
+
+                    new_perm = models.RolePermission(
+                        role_name=r_name,
+                        doctype=doctype,
+                        can_read=add_item.can_read,
+                        can_write=add_item.can_write,
+                        can_create=add_item.can_create,
+                        can_delete=add_item.can_delete,
+                        can_submit=add_item.can_submit,
+                        can_cancel=add_item.can_cancel,
+                        read_if_owner=read_owner,
+                        write_if_owner=write_owner,
+                        create_if_owner=create_owner,
+                        delete_if_owner=delete_owner,
+                        submit_if_owner=submit_owner,
+                        cancel_if_owner=cancel_owner,
                     )
-
-                read_owner = add_item.read_if_owner or add_item.only_if_creator
-                write_owner = add_item.write_if_owner or add_item.only_if_creator
-                create_owner = add_item.create_if_owner or add_item.only_if_creator
-                delete_owner = add_item.delete_if_owner or add_item.only_if_creator
-                submit_owner = add_item.submit_if_owner or add_item.only_if_creator
-                cancel_owner = add_item.cancel_if_owner or add_item.only_if_creator
-
-                new_perm = models.RolePermission(
-                    role_name=r_name,
-                    doctype=doctype,
-                    can_read=add_item.can_read,
-                    can_write=add_item.can_write,
-                    can_create=add_item.can_create,
-                    can_delete=add_item.can_delete,
-                    can_submit=add_item.can_submit,
-                    can_cancel=add_item.can_cancel,
-                    read_if_owner=read_owner,
-                    write_if_owner=write_owner,
-                    create_if_owner=create_owner,
-                    delete_if_owner=delete_owner,
-                    submit_if_owner=submit_owner,
-                    cancel_if_owner=cancel_owner,
-                )
-                db.add(new_perm)
+                    db.add(new_perm)
 
         # 3. Process updates
         if payload.updates:
@@ -554,11 +694,14 @@ def batch_save_permissions(
                 if not rule_id:
                     continue
                 rule = db.query(models.RolePermission).filter(
-                    models.RolePermission.id == rule_id,
-                    func.lower(models.RolePermission.doctype) == doctype.lower()
+                    models.RolePermission.id == rule_id
                 ).first()
                 if not rule:
                     continue
+                if rule.doctype and re.sub(r'[\s_\-]+', '', rule.doctype.strip().lower()) != norm_dt:
+                    continue
+
+                rule.doctype = doctype  # synchronize to canonical selected doctype
 
                 for field in ["can_read", "can_write", "can_create", "can_delete", "can_submit", "can_cancel",
                               "read_if_owner", "write_if_owner", "create_if_owner", "delete_if_owner",
@@ -575,12 +718,23 @@ def batch_save_permissions(
                     rule.submit_if_owner = val
                     rule.cancel_if_owner = val
 
+                # Clean up any conflicting duplicate alias rows for this role & doctype
+                alias_rows = db.query(models.RolePermission).filter(
+                    models.RolePermission.id != rule.id,
+                    func.lower(models.RolePermission.role_name) == rule.role_name.lower()
+                ).all()
+                for ar in alias_rows:
+                    if ar.doctype and re.sub(r'[\s_\-]+', '', ar.doctype.strip().lower()) == norm_dt:
+                        db.delete(ar)
+
         db.commit()
 
-        # Re-fetch rules for doctype
-        updated_rules = db.query(models.RolePermission).filter(
-            func.lower(models.RolePermission.doctype) == doctype.lower()
-        ).order_by(models.RolePermission.role_name.asc()).all()
+        # Re-fetch rules for doctype across aliases
+        all_tenant_rules = db.query(models.RolePermission).order_by(models.RolePermission.role_name.asc()).all()
+        updated_rules = [
+            r for r in all_tenant_rules
+            if r.doctype and re.sub(r'[\s_\-]+', '', r.doctype.strip().lower()) == norm_dt
+        ]
 
         return {
             "success": True,

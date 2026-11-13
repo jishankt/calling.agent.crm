@@ -1,7 +1,8 @@
-﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import PermissionGuard from "../PermissionGuard";
 
 const ListPaymentEntry = () => {
   const navigate = useNavigate();
@@ -244,24 +245,28 @@ const ListPaymentEntry = () => {
               </div>
               <div style={{ display: 'flex', gap: '12px' }}>
                 {selectedEntries.length > 0 && (
+                  <PermissionGuard doctype="Payment Entry" action="delete">
+                    <button
+                      className="btn-primary"
+                      style={{ background: '#ef4444' }}
+                      onClick={handleDeleteSelected}
+                    >
+                      Delete Selected ({selectedEntries.length})
+                    </button>
+                  </PermissionGuard>
+                )}
+                <PermissionGuard doctype="Payment Entry" action="create">
                   <button
                     className="btn-primary"
-                    style={{ background: '#ef4444' }}
-                    onClick={handleDeleteSelected}
+                    onClick={() => {
+                      sessionStorage.removeItem('peFormData');
+                      sessionStorage.removeItem('peAdvanceTaxes');
+                      navigate("/payment-entries/new");
+                    }}
                   >
-                    Delete Selected ({selectedEntries.length})
+                    + Create New {getDoctypeAlias('Payment Entry')}
                   </button>
-                )}
-                <button
-                  className="btn-primary"
-                  onClick={() => {
-                    sessionStorage.removeItem('peFormData');
-                    sessionStorage.removeItem('peAdvanceTaxes');
-                    navigate("/payment-entries/new");
-                  }}
-                >
-                  + Create New {getDoctypeAlias('Payment Entry')}
-                </button>
+                </PermissionGuard>
               </div>
             </div>
 
@@ -329,12 +334,14 @@ const ListPaymentEntry = () => {
                               </span>
                             </td>
                             <td style={{ textAlign: "center" }}>
-                              <button
-                                onClick={(e) => deleteEntry(e, entry.id, entry.docstatus)}
-                                style={{ background: '#ff4d4f', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer' }}
-                              >
-                                Delete
-                              </button>
+                              <PermissionGuard doctype="Payment Entry" action="delete">
+                                <button
+                                  onClick={(e) => deleteEntry(e, entry.id, entry.docstatus)}
+                                  style={{ background: '#ff4d4f', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer' }}
+                                >
+                                  Delete
+                                </button>
+                              </PermissionGuard>
                             </td>
                           </tr>
                         ))

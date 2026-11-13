@@ -5,6 +5,7 @@ from typing import List, Optional, Any
 from app import models, schemas
 from app.database import get_db
 from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.utils import log_activity
 from app.api.naming_series import make_autoname
 from app.services.stock_service import make_stock_ledger_entry, cancel_stock_ledger_entries
@@ -177,6 +178,9 @@ def validate_invoice_submission(db: Session, invoice_data: dict, customer_record
 
 @router.post("/", response_model=schemas.SalesInvoice)
 def create_sales_invoice(sales_invoice: schemas.SalesInvoiceCreate, db: Session = Depends(get_db), current_user: Optional[Any] = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "SalesInvoice", "create")
+    if getattr(sales_invoice, 'doc_status', None) == "Submitted":
+        check_doc_permission(db, current_user, "SalesInvoice", "submit")
     user_email = _get_user_email(current_user)
     try:
         # Separate related fields from main invoice data
@@ -328,9 +332,10 @@ def read_sales_invoices(
     limit: int = 100, 
     sales_order_id: Optional[str] = Query(None),
     delivery_note_id: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
 ):
-    query = db.query(models.SalesInvoice)
+    query = filter_query_by_owner(db.query(models.SalesInvoice), models.SalesInvoice, db, current_user, "SalesInvoice", "read")
     if sales_order_id:
         query = query.filter(models.SalesInvoice.sales_order == sales_order_id)
     if delivery_note_id:
@@ -339,7 +344,8 @@ def read_sales_invoices(
 
 
 @router.get("/count-by-sales-order/{sales_order_id}")
-def count_invoices_by_sales_order(sales_order_id: str, request: Request = None, db: Session = Depends(get_db)):
+def count_invoices_by_sales_order(sales_order_id: str, request: Request = None, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "SalesInvoice", "read")
     from sqlalchemy import text
     schema = getattr(db, 'active_schema', 'public')
     query_str = f"""
@@ -353,7 +359,8 @@ def count_invoices_by_sales_order(sales_order_id: str, request: Request = None, 
 
 
 @router.get("/count-by-delivery-note/{delivery_note_id}")
-def count_invoices_by_delivery_note(delivery_note_id: str, request: Request = None, db: Session = Depends(get_db)):
+def count_invoices_by_delivery_note(delivery_note_id: str, request: Request = None, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "SalesInvoice", "read")
     from sqlalchemy import text
     schema = getattr(db, 'active_schema', 'public')
     query_str = f"""
@@ -367,23 +374,26 @@ def count_invoices_by_delivery_note(delivery_note_id: str, request: Request = No
 
 
 @router.get("/count-returns/{invoice_id}")
-def count_returns_by_sales_invoice(invoice_id: str, request: Request = None, db: Session = Depends(get_db)):
+def count_returns_by_sales_invoice(invoice_id: str, request: Request = None, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "SalesInvoice", "read")
     return {"count": 0}
 
 
 @router.get("/{invoice_id}", response_model=schemas.SalesInvoice)
-def read_sales_invoice(invoice_id: int, db: Session = Depends(get_db)):
+def read_sales_invoice(invoice_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     invoice = db.query(models.SalesInvoice).filter(models.SalesInvoice.id == invoice_id).first()
     if invoice is None:
         raise HTTPException(status_code=404, detail="Sales Invoice not found")
+    check_doc_permission(db, current_user, "SalesInvoice", "read", record=invoice)
     return invoice
 
 
 @router.delete("/{invoice_id}")
-def delete_sales_invoice(invoice_id: int, db: Session = Depends(get_db)):
+def delete_sales_invoice(invoice_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     invoice = db.query(models.SalesInvoice).filter(models.SalesInvoice.id == invoice_id).first()
     if invoice is None:
         raise HTTPException(status_code=404, detail="Sales Invoice not found")
+    check_doc_permission(db, current_user, "SalesInvoice", "delete", record=invoice)
     db.delete(invoice)
     db.commit()
     return {"message": "Sales Invoice deleted successfully"}
@@ -402,6 +412,8 @@ def update_sales_invoice(
         if not db_invoice:
             raise HTTPException(status_code=404, detail="Sales Invoice not found")
 
+        check_doc_permission(db, current_user, "SalesInvoice", "write", record=db_invoice)
+
         # Track changes and update main fields
         invoice_data = payload.model_dump(exclude={'items', 'sales_taxes', 'payment_schedule', 'sales_team', 'advances', 'addresses'})
         if invoice_data.get('date') == '': invoice_data['date'] = None
@@ -419,6 +431,10 @@ def update_sales_invoice(
             
         is_submitting = payload.doc_status == "Submitted" and db_invoice.doc_status != "Submitted"
         is_cancelling = payload.doc_status == "Cancelled" and db_invoice.doc_status == "Submitted"
+        if is_submitting:
+            check_doc_permission(db, current_user, "SalesInvoice", "submit", record=db_invoice)
+        if is_cancelling:
+            check_doc_permission(db, current_user, "SalesInvoice", "cancel", record=db_invoice)
 
         changes = []
         for key, value in invoice_data.items():
@@ -596,6 +612,7 @@ def cancel_sales_invoice(
     db_invoice = db.query(models.SalesInvoice).filter(models.SalesInvoice.id == invoice_id).first()
     if not db_invoice:
         raise HTTPException(status_code=404, detail="Sales Invoice not found")
+    check_doc_permission(db, current_user, "SalesInvoice", "cancel", record=db_invoice)
     if db_invoice.doc_status != "Submitted":
         raise HTTPException(status_code=400, detail="Only Submitted sales invoices can be cancelled")
 
@@ -616,11 +633,16 @@ def cancel_sales_invoice(
 
 
 @router.post("/{invoice_id}/amend")
-def amend_sales_invoice(invoice_id: int, db: Session = Depends(get_db)):
+def amend_sales_invoice(
+    invoice_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     """Amend a Cancelled sales invoice - makes the existing document editable again (reverts to Draft)"""
     db_invoice = db.query(models.SalesInvoice).filter(models.SalesInvoice.id == invoice_id).first()
     if not db_invoice:
         raise HTTPException(status_code=404, detail="Sales Invoice not found")
+    check_doc_permission(db, current_user, "SalesInvoice", "write", record=db_invoice)
         
     if db_invoice.doc_status != "Cancelled" and db_invoice.doc_status != "2" and db_invoice.doc_status != 2:
         raise HTTPException(status_code=400, detail="Only Cancelled sales invoices can be amended")

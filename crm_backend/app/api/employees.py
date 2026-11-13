@@ -8,6 +8,7 @@ from sqlalchemy import text
 from app import models, schemas
 from app.database import get_db
 from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.api.naming_series import make_autoname
 
 router = APIRouter(prefix="/api/employees", tags=["Employees"])
@@ -18,6 +19,7 @@ def create_employee(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
+    check_doc_permission(db, current_user, "Employee", "create")
     try:
         
         # Check if already exists? (Maybe by first_name and email, but we'll let it pass for now)
@@ -53,6 +55,9 @@ def create_employee(
         db.commit()
         db.refresh(new_employee)
         return new_employee
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
@@ -65,9 +70,13 @@ def get_employees(
     limit: int = 100
 ):
     try:
-        
-        employees = db.query(models.Employee).offset(skip).limit(limit).all()
+        check_doc_permission(db, current_user, "Employee", "read")
+        query = db.query(models.Employee)
+        query = filter_query_by_owner(db, current_user, "Employee", query, models.Employee)
+        employees = query.offset(skip).limit(limit).all()
         return employees
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -78,10 +87,10 @@ def get_employee(
     current_user: dict = Depends(get_current_user)
 ):
     try:
-        
         employee = db.query(models.Employee).filter(models.Employee.id == employee_id).first()
         if not employee:
             raise HTTPException(status_code=404, detail="Employee not found")
+        check_doc_permission(db, current_user, "Employee", "read", record=employee)
         return employee
     except HTTPException:
         raise
@@ -96,8 +105,10 @@ def update_employee(
     current_user: dict = Depends(get_current_user)
 ):
     try:
-        
         db_employee = db.query(models.Employee).filter(models.Employee.id == employee_id).first()
+        if not db_employee:
+            raise HTTPException(status_code=404, detail="Employee not found")
+        check_doc_permission(db, current_user, "Employee", "write", record=db_employee)
         if not db_employee:
             raise HTTPException(status_code=404, detail="Employee not found")
             
@@ -148,6 +159,7 @@ def delete_employee(
         db_employee = db.query(models.Employee).filter(models.Employee.id == employee_id).first()
         if not db_employee:
             raise HTTPException(status_code=404, detail="Employee not found")
+        check_doc_permission(db, current_user, "Employee", "delete", record=db_employee)
             
         db.delete(db_employee)
         db.commit()

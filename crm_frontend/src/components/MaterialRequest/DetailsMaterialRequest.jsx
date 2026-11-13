@@ -11,6 +11,7 @@ import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
     @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -1075,35 +1076,43 @@ const DetailsMaterialRequest = () => {
                             />
                         </div>
                         {docStatus === "Draft" && isDirty && (
-                            <button className="primary-btn-3d clp-save-btn-compact" onClick={handleSave}>
-                                <div className="button-outer"><div className="button-inner"><span>
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }} strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-                                    Save
-                                </span></div></div>
-                            </button>
+                            <PermissionGuard doctype="Material Request" action="write">
+                                <button className="primary-btn-3d clp-save-btn-compact" onClick={handleSave}>
+                                    <div className="button-outer"><div className="button-inner"><span>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }} strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                                        Save
+                                    </span></div></div>
+                                </button>
+                            </PermissionGuard>
                         )}
                         {docStatus === "Draft" && !isDirty && (
-                            <button className="primary-btn-3d clp-save-btn-compact" onClick={handleSubmit}>
-                                <div className="button-outer"><div className="button-inner"><span>
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }} strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
-                                    Submit
-                                </span></div></div>
-                            </button>
+                            <PermissionGuard doctype="Material Request" action="submit">
+                                <button className="primary-btn-3d clp-save-btn-compact" onClick={handleSubmit}>
+                                    <div className="button-outer"><div className="button-inner"><span>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }} strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                                        Submit
+                                    </span></div></div>
+                                </button>
+                            </PermissionGuard>
                         )}
                         {docStatus === 'Submitted' && (
-                            <button
-                                onClick={handleCancel}
-                                className="cancel-btn"
-                            >
-                                Cancel
-                            </button>
+                            <PermissionGuard doctype="Material Request" action="cancel">
+                                <button
+                                    onClick={handleCancel}
+                                    className="cancel-btn"
+                                >
+                                    Cancel
+                                </button>
+                            </PermissionGuard>
                         )}
                         {docStatus === 'Cancelled' && (
-                            <button className="primary-btn-3d clp-save-btn-compact" onClick={handleAmend}>
-                                <div className="button-outer"><div className="button-inner"><span>
-                                    <Edit2 size={14} strokeWidth={2.5} /> Amend
-                                </span></div></div>
-                            </button>
+                            <PermissionGuard doctype="Material Request" action="amend">
+                                <button className="primary-btn-3d clp-save-btn-compact" onClick={handleAmend}>
+                                    <div className="button-outer"><div className="button-inner"><span>
+                                        <Edit2 size={14} strokeWidth={2.5} /> Amend
+                                    </span></div></div>
+                                </button>
+                            </PermissionGuard>
                         )}
                     </div>
                 </div>

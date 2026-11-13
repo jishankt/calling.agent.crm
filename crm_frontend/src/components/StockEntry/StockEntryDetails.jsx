@@ -5,6 +5,7 @@ import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -307,21 +308,27 @@ export default function StockEntryDetails() {
             </button>
             {entry.status === "Draft" && (
               <>
-                <button type="button" className="se-btn se-btn-primary" style={{ height: '28px', display: 'flex', alignItems: 'center', gap: '6px', padding: '0 12px' }} onClick={handleSubmit} disabled={isSubmitting}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
-                  {isSubmitting ? "Submitting..." : "Submit"}
-                </button>
+                <PermissionGuard doctype="Stock Entry" action="submit">
+                  <button type="button" className="se-btn se-btn-primary" style={{ height: '28px', display: 'flex', alignItems: 'center', gap: '6px', padding: '0 12px' }} onClick={handleSubmit} disabled={isSubmitting}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                    {isSubmitting ? "Submitting..." : "Submit"}
+                  </button>
+                </PermissionGuard>
               </>
             )}
             {entry.status === "Submitted" && (
-              <button type="button" className="se-btn se-btn-primary" style={{ background: "#ef4444", borderColor: "#ef4444", height: "28px" }} onClick={handleCancel}>
-                Cancel
-              </button>
+              <PermissionGuard doctype="Stock Entry" action="cancel">
+                <button type="button" className="se-btn se-btn-primary" style={{ background: "#ef4444", borderColor: "#ef4444", height: "28px" }} onClick={handleCancel}>
+                  Cancel
+                </button>
+              </PermissionGuard>
             )}
             {entry.status === "Cancelled" && (
-              <button type="button" className="se-btn se-btn-primary" style={{ height: "28px" }} onClick={handleAmend}>
-                Amend
-              </button>
+              <PermissionGuard doctype="Stock Entry" action="amend">
+                <button type="button" className="se-btn se-btn-primary" style={{ height: "28px" }} onClick={handleAmend}>
+                  Amend
+                </button>
+              </PermissionGuard>
             )}
             <div style={{ position: "relative" }} ref={moreMenuRef}>
               <button

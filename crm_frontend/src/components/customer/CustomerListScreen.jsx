@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import CustomerModal from "./CustomerModal";
+import { usePermissions } from "../../hooks/usePermissions";
 
 export default function CustomerListScreen({ currentModule, onModuleChange }) {
   const navigate = useNavigate();
@@ -42,14 +43,20 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
   const [filterStatus, setFilterStatus] = useState("all");
   const [viewMode, setViewMode] = useState("list"); // list, card, kanban
 
+  const { hasPermission, loaded: permissionsLoaded } = usePermissions();
+  const canCreateCustomer = permissionsLoaded && hasPermission("Customer", "create");
+  const canEditCustomer = permissionsLoaded && hasPermission("Customer", "write");
+  const canDeleteCustomer = permissionsLoaded && hasPermission("Customer", "delete");
+
   useEffect(() => {
     fetchCustomers();
   }, []);
 
   const fetchCustomers = async () => {
     setLoading(true);
+    setError("");
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const response = await fetch(`${API_BASE_URL}/customers`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -73,7 +80,12 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
         
         setCustomers([...data].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)));
       } else {
-        setError('Failed to fetch customers');
+        const errData = await response.json().catch(() => ({}));
+        setError(
+          response.status === 403
+            ? (errData.detail || 'You do not have permission to view customers.')
+            : (errData.detail || 'Failed to fetch customers')
+        );
       }
     } catch (err) {
       console.error(err);
@@ -88,7 +100,7 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
     if (!window.confirm("Are you sure you want to delete this customer?")) return;
 
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const response = await fetch(`${API_BASE_URL}/customers/${id}`, {
         method: "DELETE",
         headers: { 'Authorization': `Bearer ${token}` }
@@ -236,12 +248,16 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
                     <button className="btn-icon" onClick={(e) => { e.stopPropagation(); navigate(`/customers/${customer.id}`); }} title="View">
                       <Eye size={16} />
                     </button>
-                    <button className="btn-icon" onClick={(e) => { e.stopPropagation(); setEditData(customer); setIsEditing(true); setShowCreateModal(true); }} title="Edit">
-                      <MoreHorizontal size={16} />
-                    </button>
-                    <button className="btn-icon btn-icon-delete" onClick={(e) => handleDelete(customer.id, e)} title="Delete">
-                      <Trash2 size={16} />
-                    </button>
+                    {canEditCustomer && (
+                      <button className="btn-icon" onClick={(e) => { e.stopPropagation(); setEditData(customer); setIsEditing(true); setShowCreateModal(true); }} title="Edit">
+                        <MoreHorizontal size={16} />
+                      </button>
+                    )}
+                    {canDeleteCustomer && (
+                      <button className="btn-icon btn-icon-delete" onClick={(e) => handleDelete(customer.id, e)} title="Delete">
+                        <Trash2 size={16} />
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -271,12 +287,16 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
                 {customer.customer_type === 'Company' ? <Building2 size={24} /> : <User size={24} />}
               </div>
               <div className="card-actions">
-                <button className="card-action-btn" onClick={(e) => { e.stopPropagation(); setEditData(customer); setIsEditing(true); setShowCreateModal(true); }}>
-                  <MoreHorizontal size={16} />
-                </button>
-                <button className="card-action-btn delete" onClick={(e) => handleDelete(customer.id, e)}>
-                  <Trash2 size={16} />
-                </button>
+                {canEditCustomer && (
+                  <button className="card-action-btn" onClick={(e) => { e.stopPropagation(); setEditData(customer); setIsEditing(true); setShowCreateModal(true); }}>
+                    <MoreHorizontal size={16} />
+                  </button>
+                )}
+                {canDeleteCustomer && (
+                  <button className="card-action-btn delete" onClick={(e) => handleDelete(customer.id, e)}>
+                    <Trash2 size={16} />
+                  </button>
+                )}
               </div>
             </div>
             <div className="card-body">
@@ -315,9 +335,11 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
         <div className="empty-state-card">
           <Building2 size={48} style={{ opacity: 0.3, marginBottom: 16 }} />
           <p>No customers found</p>
-          <button className="btn-premium btn-primary" onClick={() => navigate('/customers/new')}>
-            <Plus size={18} /> Add New Customer
-          </button>
+          {canCreateCustomer && (
+            <button className="btn-premium btn-primary" onClick={() => navigate('/customers/new')}>
+              <Plus size={18} /> Add New Customer
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -976,11 +998,28 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
                 <button className="btn-premium btn-outline" onClick={fetchCustomers}>
                   <RefreshCw size={18} /> Refresh
                 </button>
-                <button className="btn-premium btn-primary" onClick={() => navigate('/customers/new')}>
-                  <Plus size={18} /> Add New Customer
-                </button>
+                {canCreateCustomer && (
+                  <button className="btn-premium btn-primary" onClick={() => navigate('/customers/new')}>
+                    <Plus size={18} /> Add New Customer
+                  </button>
+                )}
               </div>
             </div>
+
+            {error && (
+              <div style={{
+                margin: "0 0 16px 0",
+                padding: "12px 16px",
+                background: "#fef2f2",
+                color: "#b91c1c",
+                border: "1px solid #fecaca",
+                borderRadius: "10px",
+                fontSize: "14px",
+                fontWeight: 500
+              }}>
+                {error}
+              </div>
+            )}
 
             <div className="stat-cards">
               <div className="stat-card">

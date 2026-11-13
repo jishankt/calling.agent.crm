@@ -24,6 +24,7 @@ import SearchableSelect from '../common/SearchableSelect';
 import { useDocTypeCustomization } from '../../hooks/useDocTypeCustomization';
 import DynamicCustomField from '../common/DynamicCustomField';
 import { discoverFormLayoutFromDOM } from '../../utils/globalLayoutDiscovery';
+import PermissionGuard from '../PermissionGuard';
 
 import {
   FileText, Check, ChevronDown, ChevronRight, ChevronLeft, User, DollarSign,
@@ -4987,14 +4988,16 @@ const QuotationDetail = () => {
             {/* Status Flow Actions */}
             {header.docstatus === 0 ? (
               !isDirty && (
-                <button
-                  type="button"
-                  className="clp-btn-action clp-btn-submit"
-                  onClick={() => handleAction('submit')}
-                >
-                  <Check size={13} strokeWidth={2.5} />
-                  <span>Submit</span>
-                </button>
+                <PermissionGuard doctype="Quotation" action="submit">
+                  <button
+                    type="button"
+                    className="clp-btn-action clp-btn-submit"
+                    onClick={() => handleAction('submit')}
+                  >
+                    <Check size={13} strokeWidth={2.5} />
+                    <span>Submit</span>
+                  </button>
+                </PermissionGuard>
               )
             ) : header.docstatus === 1 && header.status !== 'Lost' ? (
               <>
@@ -5005,13 +5008,15 @@ const QuotationDetail = () => {
                 >
                   <span>Mark as Lost</span>
                 </button>
-                <button
-                  type="button"
-                  className="clp-btn-action clp-btn-cancel"
-                  onClick={() => handleAction('cancel')}
-                >
-                  <span>Cancel Document</span>
-                </button>
+                <PermissionGuard doctype="Quotation" action="cancel">
+                  <button
+                    type="button"
+                    className="clp-btn-action clp-btn-cancel"
+                    onClick={() => handleAction('cancel')}
+                  >
+                    <span>Cancel Document</span>
+                  </button>
+                </PermissionGuard>
               </>
             ) : header.docstatus === 1 && header.status === 'Lost' ? (
               <button
@@ -5023,14 +5028,16 @@ const QuotationDetail = () => {
                 <span>Reopen</span>
               </button>
             ) : header.docstatus === 2 ? (
-              <button
-                type="button"
-                className="clp-btn-action clp-btn-amend"
-                onClick={() => handleAction('amend')}
-              >
-                <Edit3 size={13} />
-                <span>Amend</span>
-              </button>
+              <PermissionGuard doctype="Quotation" action="amend">
+                <button
+                  type="button"
+                  className="clp-btn-action clp-btn-amend"
+                  onClick={() => handleAction('amend')}
+                >
+                  <Edit3 size={13} />
+                  <span>Amend</span>
+                </button>
+              </PermissionGuard>
             ) : null}
 
             {/* 3-Dots Action Menu */}
@@ -5130,35 +5137,39 @@ const QuotationDetail = () => {
                     <Share2 size={14} /> Share
                   </div>
                   <div style={{ height: '1px', background: 'var(--lp-border-subtle)', margin: '4px 0' }} />
-                  <div
-                    onClick={() => { setIsMoreMenuOpen(false); handleDeleteQuotation(); }}
-                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#ef4444' }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                  >
-                    Delete Quotation
-                  </div>
+                  <PermissionGuard doctype="Quotation" action="delete">
+                    <div
+                      onClick={() => { setIsMoreMenuOpen(false); handleDeleteQuotation(); }}
+                      style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#ef4444' }}
+                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                    >
+                      Delete Quotation
+                    </div>
+                  </PermissionGuard>
                 </div>
               )}
             </div>
 
             {/* Primary Save Button (3D Shiny Button) - Only visible for Draft quotations */}
             {header.docstatus === 0 && (
-              <button
-                type="button"
-                className="primary-btn-3d clp-save-btn-compact"
-                onClick={handleUpdate}
-                title={isSmallScreen ? "Save" : "Save Changes"}
-              >
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      <Check size={13} strokeWidth={2.5} />
-                      {isSmallScreen ? "Save" : "Save Changes"}
-                    </span>
+              <PermissionGuard doctype="Quotation" action="write">
+                <button
+                  type="button"
+                  className="primary-btn-3d clp-save-btn-compact"
+                  onClick={handleUpdate}
+                  title={isSmallScreen ? "Save" : "Save Changes"}
+                >
+                  <div className="button-outer">
+                    <div className="button-inner">
+                      <span>
+                        <Check size={13} strokeWidth={2.5} />
+                        {isSmallScreen ? "Save" : "Save Changes"}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </button>
+                </button>
+              </PermissionGuard>
             )}
           </div>
         </header>

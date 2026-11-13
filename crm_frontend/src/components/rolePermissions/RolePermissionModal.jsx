@@ -1,20 +1,30 @@
 import { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 
-const DOCTYPES = [
-  'Lead', 'Opportunity',
-  'User', 'Company', 'Campaign',
-  'Salutation', 'Source', 'Territory',
-  'Industry', 'MarketSegment', 'Gender', 'Country', 'Currency',
-  'SalesPerson', 'Customer', 'CustomerGroup', 'Item', 'ItemGroup',
-  'Quotation', 'SalesOrder', 'DeliveryNote', 'SalesInvoice',
-  'Warehouse', 'Address', 'Contact', 'FiscalYear', 'PriceList',
-  'TaxCategory', 'ModeOfPayment', 'PaymentTerm', 'Supplier', 'SupplierGroup',
-  'CostCenter', 'Project', 'Department', 'State', 'UOM'
+const FALLBACK_DOCTYPES = [
+  'Account', 'Address', 'Bank', 'BankAccount', 'BankAccountSubtype', 'BankAccountType',
+  'Batch', 'BOM', 'Campaign', 'Company', 'Contact', 'CostCenter', 'Country', 'CouponCode',
+  'Currency', 'Customer', 'CustomerGroup', 'DeliveryNote', 'DeliveryTrip', 'Department',
+  'Driver', 'DriverLicenseCategory', 'EmailAccount', 'EmailDomain', 'Employee',
+  'Estimation', 'EstimationBasedOn', 'ExchangeRate', 'FiscalYear', 'Gender', 'Industry',
+  'Item', 'ItemAttribute', 'ItemGroup', 'JournalEntry', 'JournalEntryTemplate',
+  'LandedCostVoucher', 'Lead', 'LeaveBlockList', 'MarketSegment', 'MaterialRequest',
+  'ModeOfPayment', 'Opportunity', 'OpportunityType', 'PaymentEntry', 'PaymentTerm',
+  'PaymentTermsTemplate', 'PickList', 'PriceList', 'PrintFormat', 'Project',
+  'ProjectTemplate', 'ProjectType', 'PurchaseInvoice', 'PurchaseOrder', 'PurchaseReceipt',
+  'PurchaseTaxesTemplate', 'Quotation', 'SalesInvoice', 'SalesOrder', 'SalesPerson',
+  'SalesReturn', 'SalesStage', 'SalesTaxesTemplate', 'Salutation', 'SerialNo', 'Source',
+  'State', 'StockEntry', 'StockEntryType', 'StockReconciliation', 'SubcontractingOrder',
+  'Supplier', 'SupplierGroup', 'SupplierQuotation', 'TaxCategory', 'TaxTemplate',
+  'TermsAndConditions', 'Territory', 'UOM', 'User', 'UserGroup', 'Vehicle',
+  'Warehouse', 'WarehouseType', 'WorkOrder'
 ];
+
 const ACTIONS = ['Create', 'Read', 'Write', 'Delete', 'Submit', 'Cancel'];
 
 export default function RolePermissionModal({ roleName, onClose, readOnly = false }) {
+  const [doctypes, setDoctypes] = useState(FALLBACK_DOCTYPES);
+  const [searchTerm, setSearchTerm] = useState("");
   const [permissions, setPermissions] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -27,25 +37,44 @@ export default function RolePermissionModal({ roleName, onClose, readOnly = fals
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      console.log('1. Fetching permissions for role:', roleName);
+      const headers = { Authorization: `Bearer ${token}` };
 
-      const res = await fetch(`${API_BASE_URL}/role-permissions/${roleName}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      // 1. Fetch dynamically registered DocTypes from backend
+      let availableDts = [...FALLBACK_DOCTYPES];
+      try {
+        const dtRes = await fetch(`${API_BASE_URL}/role-permissions/doctypes`, { headers });
+        if (dtRes.ok) {
+          const dtData = await dtRes.json();
+          if (Array.isArray(dtData.doctypes) && dtData.doctypes.length > 0) {
+            availableDts = dtData.doctypes;
+          }
+        }
+      } catch (err) {
+        console.warn('Could not fetch dynamic doctypes, falling back to standard list:', err);
+      }
 
-      console.log('2. Response status:', res.status);
-
+      // 2. Fetch permissions for role
+      const res = await fetch(`${API_BASE_URL}/role-permissions/${encodeURIComponent(roleName)}`, { headers });
       const data = await res.json();
-      console.log('3. Data from backend:', data);
 
-      // Initialize all doctypes with default permissions
+      // If backend has permissions for any other DocTypes, merge them
+      if (data.permissions && Array.isArray(data.permissions)) {
+        data.permissions.forEach(p => {
+          if (p.doctype && !availableDts.includes(p.doctype)) {
+            availableDts.push(p.doctype);
+          }
+        });
+      }
+
+      availableDts.sort((a, b) => a.localeCompare(b));
+      setDoctypes(availableDts);
+
+      // Initialize all doctypes with default permissions (false by default)
       const permsObj = {};
-
-      // First, set default permissions for all doctypes (read = true, others = false)
-      DOCTYPES.forEach(doctype => {
+      availableDts.forEach(doctype => {
         permsObj[doctype] = {
           doctype,
-          can_read: true,      // READ IS TRUE BY DEFAULT
+          can_read: false,
           can_create: false,
           can_write: false,
           can_delete: false,
@@ -60,24 +89,17 @@ export default function RolePermissionModal({ roleName, onClose, readOnly = fals
         };
       });
 
-      console.log('4. Default permissions object:', permsObj);
-
-      // Then override with existing permissions from backend
+      // Override with existing permissions from backend
       if (data.permissions && Array.isArray(data.permissions)) {
-        console.log('5. Backend has', data.permissions.length, 'permission records');
         data.permissions.forEach(p => {
-          console.log(`6. Processing ${p.doctype}:`, p);
           if (permsObj[p.doctype]) {
             permsObj[p.doctype] = { ...permsObj[p.doctype], ...p };
           } else {
             permsObj[p.doctype] = p;
           }
         });
-      } else {
-        console.log('5. No permissions array in response or not an array');
       }
 
-      console.log('7. Final permissions object:', permsObj);
       setPermissions(permsObj);
     } catch (err) {
       console.error('Error in fetchPermissions:', err);
@@ -127,7 +149,7 @@ export default function RolePermissionModal({ roleName, onClose, readOnly = fals
     setSaving(true);
     try {
       const token = localStorage.getItem('token');
-      const permissionsList = DOCTYPES.map(doctype => {
+      const permissionsList = doctypes.map(doctype => {
         const p = permissions[doctype] || {};
         return {
           doctype,
@@ -156,13 +178,23 @@ export default function RolePermissionModal({ roleName, onClose, readOnly = fals
       });
 
       if (res.ok) {
-        alert('Permissions saved!');
+        alert('Permissions saved successfully!');
         onClose();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        alert(err.detail || 'Failed to save permissions');
       }
+    } catch (err) {
+      console.error('Error in savePermissions:', err);
+      alert('An error occurred while saving permissions.');
     } finally {
       setSaving(false);
     }
   };
+
+  const filteredDoctypes = doctypes.filter(dt =>
+    dt.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   return (
     <div
@@ -184,18 +216,35 @@ export default function RolePermissionModal({ roleName, onClose, readOnly = fals
       >
         {/* Modal header */}
         <div style={{
-          padding: '20px 28px', borderBottom: '1px solid #e2e8f0',
+          padding: '16px 28px', borderBottom: '1px solid #e2e8f0',
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          gap: '16px', flexWrap: 'wrap'
         }}>
           <div>
             <h2 style={{ fontSize: '18px', fontWeight: '600', color: '#0f172a', margin: 0 }}>
               {roleName}
             </h2>
             <p style={{ fontSize: '13px', color: '#94a3b8', margin: '4px 0 0' }}>
-              Role Permissions Manager
+              Role Permissions Manager ({doctypes.length} Document Types)
             </p>
           </div>
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+            <input
+              type="text"
+              placeholder="Search Document Type..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              style={{
+                padding: '7px 14px',
+                border: '1px solid #cbd5e1',
+                borderRadius: '6px',
+                fontSize: '13px',
+                width: '240px',
+                outline: 'none',
+              }}
+            />
+
             {readOnly ? (
               <span style={{
                 fontSize: '13px',
@@ -261,91 +310,99 @@ export default function RolePermissionModal({ roleName, onClose, readOnly = fals
                 </tr>
               </thead>
               <tbody>
-                {DOCTYPES.map((doctype, i) => {
-                  const perm = permissions[doctype] || {};
+                {filteredDoctypes.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} style={{ padding: '30px', textAlign: 'center', color: '#94a3b8' }}>
+                      No matching Document Types found
+                    </td>
+                  </tr>
+                ) : (
+                  filteredDoctypes.map((doctype, i) => {
+                    const perm = permissions[doctype] || {};
 
-                  // Check if all actions are selected
-                  const allActionsSelected = ACTIONS.every(action =>
-                    perm[`can_${action.toLowerCase()}`] === true
-                  );
+                    // Check if all actions are selected
+                    const allActionsSelected = ACTIONS.every(action =>
+                      perm[`can_${action.toLowerCase()}`] === true
+                    );
 
-                  // Check if owner restriction is enabled
-                  const isOwnerSelected =
-                    perm.read_if_owner ||
-                    perm.write_if_owner ||
-                    perm.delete_if_owner ||
-                    perm.submit_if_owner ||
-                    perm.cancel_if_owner ||
-                    perm.create_if_owner;
+                    // Check if owner restriction is enabled
+                    const isOwnerSelected =
+                      perm.read_if_owner ||
+                      perm.write_if_owner ||
+                      perm.delete_if_owner ||
+                      perm.submit_if_owner ||
+                      perm.cancel_if_owner ||
+                      perm.create_if_owner;
 
-                  // Select All is checked only if both actions and owner are selected
-                  const isSelectAllChecked = allActionsSelected && isOwnerSelected;
+                    // Select All is checked only if both actions and owner are selected
+                    const isSelectAllChecked = allActionsSelected && isOwnerSelected;
 
-                  return (
-                    <tr key={doctype} style={{ background: i % 2 === 0 ? 'white' : '#fafafa' }}>
-                      <td style={{ padding: '12px 20px', border: '1px solid #e2e8f0', fontWeight: '500', color: '#1e293b' }}>
-                        {doctype}
-                      </td>
+                    return (
+                      <tr key={doctype} style={{ background: i % 2 === 0 ? 'white' : '#fafafa' }}>
+                        <td style={{ padding: '12px 20px', border: '1px solid #e2e8f0', fontWeight: '500', color: '#1e293b' }}>
+                          {doctype}
+                        </td>
 
-                      {/* Select All column - selects both actions AND owner */}
-                      <td style={{ padding: '12px 16px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
-                        <input
-                          type="checkbox"
-                          checked={isSelectAllChecked}
-                          onChange={(e) => selectAllForRow(doctype, e.target.checked)}
-                          disabled={readOnly}
-                          style={{ width: '18px', height: '18px', accentColor: '#2490ef', cursor: 'pointer' }}
-                          title="Select all actions and owner restrictions"
-                        />
-                      </td>
+                        {/* Select All column - selects both actions AND owner */}
+                        <td style={{ padding: '12px 16px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
+                          <input
+                            type="checkbox"
+                            checked={isSelectAllChecked}
+                            onChange={(e) => selectAllForRow(doctype, e.target.checked)}
+                            disabled={readOnly}
+                            style={{ width: '18px', height: '18px', accentColor: '#2490ef', cursor: 'pointer' }}
+                            title="Select all actions and owner restrictions"
+                          />
+                        </td>
 
-                      {/* If Owner column - single column for all actions */}
-                      <td style={{ padding: '12px 16px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
-                        <input
-                          type="checkbox"
-                          checked={isOwnerSelected}
-                          onChange={(e) => {
-                            const isChecked = e.target.checked;
-                            // Update all owner restrictions at once
-                            setPermissions(prev => ({
-                              ...prev,
-                              [doctype]: {
-                                ...prev[doctype],
-                                doctype,
-                                read_if_owner: isChecked,
-                                write_if_owner: isChecked,
-                                delete_if_owner: isChecked,
-                                submit_if_owner: isChecked,
-                                cancel_if_owner: isChecked,
-                                create_if_owner: isChecked,
-                              }
-                            }));
-                          }}
-                          disabled={readOnly}
-                          style={{ width: '18px', height: '18px', accentColor: '#2490ef', cursor: 'pointer' }}
-                        />
-                      </td>
+                        {/* If Owner column - single column for all actions */}
+                        <td style={{ padding: '12px 16px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
+                          <input
+                            type="checkbox"
+                            checked={isOwnerSelected}
+                            onChange={(e) => {
+                              const isChecked = e.target.checked;
+                              // Update all owner restrictions at once
+                              setPermissions(prev => ({
+                                ...prev,
+                                [doctype]: {
+                                  ...prev[doctype],
+                                  doctype,
+                                  read_if_owner: isChecked,
+                                  write_if_owner: isChecked,
+                                  delete_if_owner: isChecked,
+                                  submit_if_owner: isChecked,
+                                  cancel_if_owner: isChecked,
+                                  create_if_owner: isChecked,
+                                }
+                              }));
+                            }}
+                            disabled={readOnly}
+                            style={{ width: '18px', height: '18px', accentColor: '#2490ef', cursor: 'pointer' }}
+                          />
+                        </td>
 
-                      {/* Action checkboxes */}
-                      {ACTIONS.map(action => {
-                        const baseKey = `can_${action.toLowerCase()}`;
-                        const isAllowed = perm[baseKey] || false;
+                        {/* Action checkboxes */}
+                        {ACTIONS.map(action => {
+                          const baseKey = `can_${action.toLowerCase()}`;
+                          const isAllowed = perm[baseKey] || false;
 
-                        return (
-                          <td key={action} style={{ padding: '12px 8px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
-                            <input
-                              type="checkbox"
-                              checked={isAllowed}
-                              onChange={() => togglePermission(doctype, action, false)}
-                              disabled={readOnly}
-                              style={{ width: '16px', height: '16px', accentColor: '#2490ef', cursor: 'pointer' }}
-                            />
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
+                          return (
+                            <td key={action} style={{ padding: '12px 8px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
+                              <input
+                                type="checkbox"
+                                checked={isAllowed}
+                                onChange={() => togglePermission(doctype, action, false)}
+                                disabled={readOnly}
+                                style={{ width: '16px', height: '16px', accentColor: '#2490ef', cursor: 'pointer' }}
+                              />
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           )}

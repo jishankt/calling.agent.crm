@@ -23,6 +23,7 @@ import DynamicCustomField from "../common/DynamicCustomField";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import { toSnake } from "../../utils/metaEngine";
+import PermissionGuard from "../PermissionGuard";
 
 
 const DetailPurchaseOrder = () => {
@@ -989,15 +990,19 @@ const DetailPurchaseOrder = () => {
             </div>
             {form.status !== "Submitted" && form.status !== "Cancelled" && (
               <div style={{ display: "flex", gap: "10px" }}>
-                <button className="so-btn so-btn-secondary" onClick={() => handleSave()}>
-                  Save
-                </button>
-                <button className="so-btn so-btn-primary" onClick={() => handleSave("Submitted")}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  Submit
-                </button>
+                <PermissionGuard doctype="Purchase Order" action="write">
+                  <button className="so-btn so-btn-secondary" onClick={() => handleSave()}>
+                    Save
+                  </button>
+                </PermissionGuard>
+                <PermissionGuard doctype="Purchase Order" action="submit">
+                  <button className="so-btn so-btn-primary" onClick={() => handleSave("Submitted")}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    Submit
+                  </button>
+                </PermissionGuard>
               </div>
             )}
             {form.status === "Submitted" && (
@@ -1040,16 +1045,20 @@ const DetailPurchaseOrder = () => {
                     </div>
                   )}
                 </div>
-                <button className="so-btn so-btn-secondary" onClick={() => handleSave("Cancelled")} style={{ color: "#ef4444", borderColor: "#fca5a5" }}>
-                  Cancel Order
-                </button>
+                <PermissionGuard doctype="Purchase Order" action="cancel">
+                  <button className="so-btn so-btn-secondary" onClick={() => handleSave("Cancelled")} style={{ color: "#ef4444", borderColor: "#fca5a5" }}>
+                    Cancel Order
+                  </button>
+                </PermissionGuard>
               </div>
             )}
             {form.status === "Cancelled" && (
               <div style={{ display: "flex", gap: "10px" }}>
-                <button className="so-btn so-btn-primary" onClick={handleAmendDocument}>
-                  Amend
-                </button>
+                <PermissionGuard doctype="Purchase Order" action="amend">
+                  <button className="so-btn so-btn-primary" onClick={handleAmendDocument}>
+                    Amend
+                  </button>
+                </PermissionGuard>
               </div>
             )}
           </div>

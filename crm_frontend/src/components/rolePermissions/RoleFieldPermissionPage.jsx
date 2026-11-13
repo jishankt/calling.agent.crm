@@ -18,8 +18,9 @@ export default function RoleFieldPermissionPage({
   const locationFields = location.state?.fields || [];
   const storedFieldsStr = localStorage.getItem('lead_permission_fields');
   const storedFields = storedFieldsStr ? JSON.parse(storedFieldsStr) : [];
-  const fields = propFields || (locationFields.length > 0 ? locationFields : storedFields);
+  const initialFields = propFields || (locationFields.length > 0 ? locationFields : storedFields);
 
+  const [fields, setFields] = useState(initialFields);
   const [users, setUsers] = useState([]);
   const [selectedUser, setSelectedUser] = useState(() => {
     // Read from sessionStorage once on mount, then clear it
@@ -35,11 +36,38 @@ export default function RoleFieldPermissionPage({
     fetchUsers();
   }, []);
 
+  useEffect(() => {
+    if (fields.length === 0 && doctype) {
+      fetchDocTypeFields();
+    }
+  }, [doctype]);
 
+  const fetchDocTypeFields = async () => {
+    try {
+      const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/customisation/resolve/${encodeURIComponent(doctype)}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const resolved = (data.fields || [])
+          .map(f => ({
+            name: f.fieldname || f.field_name || f.name,
+            label: f.label || f.fieldname || f.field_name || f.name
+          }))
+          .filter(f => f.name && !['id', 'created_at', 'updated_at'].includes(f.name.toLowerCase()));
+        if (resolved.length > 0) {
+          setFields(resolved);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to fetch fields for doctype", doctype, err);
+    }
+  };
 
   const fetchUsers = async () => {
     try {
-      const token = localStorage.getItem("access_token");
+      const token = localStorage.getItem("token") || localStorage.getItem("access_token");
       const res = await fetch(`${API_BASE_URL}/users`, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -55,17 +83,17 @@ export default function RoleFieldPermissionPage({
   };
 
   useEffect(() => {
-    if (selectedUser) {
-      fetchFieldPermissions(selectedUser);
+    if (selectedUser && fields.length > 0) {
+      fetchFieldPermissions(selectedUser, fields);
     }
-  }, [selectedUser]);
+  }, [selectedUser, fields]);
 
-  const fetchFieldPermissions = async (userId) => {
+  const fetchFieldPermissions = async (userId, currentFields = fields) => {
     const numericId = parseInt(userId);
     if (isNaN(numericId)) return;
     setLoading(true);
     try {
-      const token = localStorage.getItem("access_token");
+      const token = localStorage.getItem("token") || localStorage.getItem("access_token");
       const res = await fetch(
         `${API_BASE_URL}/users/${numericId}/field-permissions?doctype=${doctype}`,
         { headers: { Authorization: `Bearer ${token}` } }
@@ -73,9 +101,10 @@ export default function RoleFieldPermissionPage({
       if (res.ok) {
         const data = await res.json();
         const permsObj = {};
+        const fieldList = currentFields.length > 0 ? currentFields : fields;
 
         // Initialize with defaults
-        fields.forEach(f => {
+        fieldList.forEach(f => {
           permsObj[f.name] = { field_name: f.name, is_hidden: false };
         });
 
@@ -123,7 +152,7 @@ export default function RoleFieldPermissionPage({
     }
     setSaving(true);
     try {
-      const token = localStorage.getItem("access_token");
+      const token = localStorage.getItem("token") || localStorage.getItem("access_token");
       const payload = {
         doctype: doctype,
         permissions: Object.values(permissions).map(p => ({

@@ -6,6 +6,8 @@ from app.database import get_db
 from app.models import Account
 from app.schemas import AccountCreate, AccountUpdate, AccountResponse, AccountTreeResponse
 from app.models import JournalEntryAccountDB
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 
 router = APIRouter(prefix="/api/accounts", tags=["Accounts"])
 
@@ -57,7 +59,13 @@ def _propagate_root_type(account: Account, db: Session):
 # ── Endpoints ─────────────────────────────────────────────────
 
 @router.post("/", response_model=AccountResponse, status_code=201)
-def create_account(payload: AccountCreate, db: Session = Depends(get_db)):
+def create_account(
+    payload: AccountCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "Account", "create")
+
     # Validate parent
     if payload.parent_account:
         parent = _validate_parent(payload.parent_account, payload.company, db)
@@ -80,6 +88,9 @@ def create_account(payload: AccountCreate, db: Session = Depends(get_db)):
         raise HTTPException(400, f"Account '{payload.account_name}' already exists for this company")
 
     account = Account(**payload.model_dump())
+    user_email = current_user.get("email") or current_user.get("sub")
+    if user_email and hasattr(account, "created_by"):
+        account.created_by = user_email
     db.add(account)
     db.flush()
     db.refresh(account)
@@ -98,8 +109,11 @@ def list_accounts(
     skip:  int = Query(0,   ge=0),
     limit: int = Query(200, ge=1, le=1000),
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
 ):
+    check_doc_permission(db, current_user, "Account", "read")
     q = db.query(Account)
+    q = filter_query_by_owner(db, current_user, "Account", q, Account)
     if company:      q = q.filter(Account.company      == company)
     if is_group is not None: q = q.filter(Account.is_group == is_group)
     if disabled is not None: q = q.filter(Account.disabled == disabled)
@@ -114,7 +128,12 @@ def list_accounts(
 
 
 @router.get("/tree", response_model=List[AccountTreeResponse])
-def get_account_tree(company: Optional[str] = Query(None), db: Session = Depends(get_db)):
+def get_account_tree(
+    company: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "Account", "read")
     q = db.query(Account).options(joinedload(Account.children))
     if company:
         q = q.filter(Account.company == company)
@@ -123,15 +142,27 @@ def get_account_tree(company: Optional[str] = Query(None), db: Session = Depends
 
 
 @router.get("/{account_id}", response_model=AccountResponse)
-def get_account(account_id: str, db: Session = Depends(get_db)):
-    return get_account_or_404(account_id, db)
+def get_account(
+    account_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    account = get_account_or_404(account_id, db)
+    check_doc_permission(db, current_user, "Account", "read", record=account)
+    return account
 
 
 
 
 @router.put("/{account_id}", response_model=AccountResponse)
-def update_account(account_id: str, payload: AccountUpdate, db: Session = Depends(get_db)):
+def update_account(
+    account_id: str,
+    payload: AccountUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     account = get_account_or_404(account_id, db)
+    check_doc_permission(db, current_user, "Account", "write", record=account)
 
     # Remove this block — root accounts should be editable
     # if not account.parent_account:
@@ -198,8 +229,13 @@ def reset_chart_of_accounts(company: str = Query(...), db: Session = Depends(get
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.delete("/{account_id}", status_code=204)
-def delete_account(account_id: str, db: Session = Depends(get_db)):
+def delete_account(
+    account_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     account = get_account_or_404(account_id, db)
+    check_doc_permission(db, current_user, "Account", "delete", record=account)
 
     if not account.parent_account:
         raise HTTPException(400, "Root account cannot be deleted")

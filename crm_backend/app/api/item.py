@@ -15,6 +15,7 @@ import uuid
 
 from app.database import get_db
 from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.models import (
     ItemBarcode, ItemGroup, ItemGroupDefault, ItemGroupTax,
     ItemMaster, ItemUOMConversion, UOMMaster, User, Warehouse, ActivityLog, Task,
@@ -559,7 +560,12 @@ def _sync_all_children(item_code: str, stock_uom_id: str, payload, db: Session):
 # ══════════════════════════════════════════════════════════════
 
 @router.post("/groups/", response_model=ItemGroupResponse, status_code=201)
-def create_item_group(payload: ItemGroupCreate, db: Session = Depends(get_db)):
+def create_item_group(
+    payload: ItemGroupCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, "ItemGroup", "create")
     # Check if group already exists
     if db.query(ItemGroup).filter(ItemGroup.name == payload.name).first():
         raise HTTPException(400, f"Item Group '{payload.name}' already exists")
@@ -592,9 +598,13 @@ def create_item_group(payload: ItemGroupCreate, db: Session = Depends(get_db)):
 def list_item_groups(
     is_active:  Optional[bool] = Query(None), is_group:   Optional[bool] = Query(None),
     parent_id:  Optional[str]  = Query(None), search:     Optional[str]  = Query(None),
-    skip:  int = Query(0, ge=0), limit: int = Query(100, ge=1, le=500), db: Session = Depends(get_db),
+    skip:  int = Query(0, ge=0), limit: int = Query(100, ge=1, le=500),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
+    check_doc_permission(db, current_user, "ItemGroup", "read")
     q = db.query(ItemGroup).options(joinedload(ItemGroup.defaults), joinedload(ItemGroup.taxes))
+    q = filter_query_by_owner(db, current_user, "ItemGroup", q, ItemGroup)
     if is_active is not None: q = q.filter(ItemGroup.is_active == is_active)
     if is_group is not None: q = q.filter(ItemGroup.is_group == is_group)
     if parent_id: q = q.filter(ItemGroup.parent_group_id == parent_id)
@@ -603,21 +613,36 @@ def list_item_groups(
 
 
 @router.get("/groups/tree", response_model=List[ItemGroupTreeResponse])
-def get_item_group_tree(db: Session = Depends(get_db)):
+def get_item_group_tree(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, "ItemGroup", "read")
     roots = db.query(ItemGroup).options(joinedload(ItemGroup.children)).filter(ItemGroup.parent_group_id == None).order_by(ItemGroup.name).all()
     return [_build_group_tree(r) for r in roots]
 
 
 @router.get("/groups/{group_id}", response_model=ItemGroupResponse)
-def get_item_group(group_id: str, db: Session = Depends(get_db)):
+def get_item_group(
+    group_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     group = db.query(ItemGroup).options(joinedload(ItemGroup.defaults), joinedload(ItemGroup.taxes)).filter(ItemGroup.id == group_id).first()
     if not group: raise HTTPException(status_code=404, detail=f"Item Group '{group_id}' not found")
+    check_doc_permission(db, current_user, "ItemGroup", "read", record=group)
     return group
 
 
 @router.put("/groups/{group_id}", response_model=ItemGroupResponse)
-def update_item_group(group_id: str, payload: ItemGroupUpdate, db: Session = Depends(get_db)):
+def update_item_group(
+    group_id: str,
+    payload: ItemGroupUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     group = get_group_or_404(group_id, db)
+    check_doc_permission(db, current_user, "ItemGroup", "write", record=group)
     if payload.name and payload.name != group.name:
         if db.query(ItemGroup).filter(ItemGroup.name == payload.name).first(): raise HTTPException(400, f"Item Group '{payload.name}' already exists")
     if payload.parent_group_id:
@@ -636,8 +661,13 @@ def update_item_group(group_id: str, payload: ItemGroupUpdate, db: Session = Dep
 
 
 @router.delete("/groups/{group_id}", status_code=204)
-def delete_item_group(group_id: str, db: Session = Depends(get_db)):
+def delete_item_group(
+    group_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     group = get_group_or_404(group_id, db)
+    check_doc_permission(db, current_user, "ItemGroup", "delete", record=group)
     if db.query(ItemMaster).filter(ItemMaster.item_group_id == group_id).first(): raise HTTPException(400, "Cannot delete — items exist in this group. Reassign them first.")
     if db.query(ItemGroup).filter(ItemGroup.parent_group_id == group_id).first(): raise HTTPException(400, "Cannot delete — child groups exist. Delete or reassign them first.")
     db.delete(group)
@@ -673,6 +703,7 @@ def create_item(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
+    check_doc_permission(db, current_user, "Item", "create")
     try:
         if db.query(ItemMaster).filter(ItemMaster.item_code == payload.item_code).first():
             raise HTTPException(400, f"Item '{payload.item_code}' already exists")
@@ -757,8 +788,11 @@ def list_items(
     search: Optional[str] = Query(None), skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=1000),
     paginate: Optional[bool] = Query(False),
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
+    check_doc_permission(db, current_user, "Item", "read")
     q = db.query(ItemMaster).options(joinedload(ItemMaster.item_group), joinedload(ItemMaster.stock_uom))
+    q = filter_query_by_owner(db, current_user, "Item", q, ItemMaster)
     if is_active is not None: q = q.filter(ItemMaster.disabled == (not is_active))
     if is_stock_item is not None: q = q.filter(ItemMaster.is_stock_item == is_stock_item)
     if is_sales_item is not None: q = q.filter(ItemMaster.is_sales_item == is_sales_item)
@@ -810,6 +844,7 @@ def lookup_item_barcode(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
+    check_doc_permission(db, current_user, "Item", "read")
     result = lookup_barcode_unified(db, barcode)
     if not result or result.get("is_global_uom_only") or not result.get("item_code"):
         normalized = normalize_barcode(barcode)
@@ -870,8 +905,14 @@ def generate_barcode(
 # ══════════════════════════════════════════════════════════════
 
 @router.get("/{item_code}", response_model=ItemMasterResponse)
-def get_item(item_code: str, db: Session = Depends(get_db)):
-    return _enrich_item(get_item_or_404(item_code, db))
+def get_item(
+    item_code: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    item = get_item_or_404(item_code, db)
+    check_doc_permission(db, current_user, "Item", "read", record=item)
+    return _enrich_item(item)
 
 
 @router.put("/{item_code}", response_model=ItemMasterResponse)
@@ -881,6 +922,7 @@ def update_item(
 ):
     try:
         item = get_item_or_404(item_code, db)
+        check_doc_permission(db, current_user, "Item", "write", record=item)
         if payload.item_group_id: get_group_or_404(payload.item_group_id, db)
         if payload.purchase_uom_id: _validate_uom_exists(payload.purchase_uom_id, "Purchase", db)
         if payload.sales_uom_id: _validate_uom_exists(payload.sales_uom_id, "Sales", db)
@@ -958,8 +1000,13 @@ def update_item(
 
 
 @router.delete("/{item_code}", status_code=204)
-def delete_item(item_code: str, db: Session = Depends(get_db)):
+def delete_item(
+    item_code: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     item = get_item_or_404(item_code, db)
+    check_doc_permission(db, current_user, "Item", "delete", record=item)
     if db.query(ItemMaster).filter(ItemMaster.variant_of == item_code).first(): raise HTTPException(400, "Cannot delete template item — variants exist. Delete variants first.")
     if _has_stock_transactions(item_code, db): raise HTTPException(400, "Cannot delete item — linked transactions (Opportunities, Quotations, or Sales Orders) exist. Disable it instead.")
     db.delete(item)
@@ -971,8 +1018,14 @@ def delete_item(item_code: str, db: Session = Depends(get_db)):
 # ══════════════════════════════════════════════════════════════
 
 @router.post("/{item_code}/change-stock-uom", response_model=ItemMasterResponse)
-def change_stock_uom(item_code: str, payload: ChangeStockUOMRequest, db: Session = Depends(get_db)):
+def change_stock_uom(
+    item_code: str,
+    payload: ChangeStockUOMRequest,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     item = get_item_or_404(item_code, db)
+    check_doc_permission(db, current_user, "Item", "write", record=item)
     if item.stock_uom_id == payload.new_stock_uom_id: raise HTTPException(400, "New stock UOM is the same as the current stock UOM.")
     _validate_uom_exists(payload.new_stock_uom_id, "New stock", db)
     if _has_stock_transactions(item_code, db): raise HTTPException(400, "Cannot change stock UOM after transactions exist. Create a new item and transfer stock instead.")
@@ -989,8 +1042,13 @@ def change_stock_uom(item_code: str, payload: ChangeStockUOMRequest, db: Session
 # ══════════════════════════════════════════════════════════════
 
 @router.get("/{item_code}/variants", response_model=List[ItemVariantSummary])
-def list_item_variants(item_code: str, db: Session = Depends(get_db)):
+def list_item_variants(
+    item_code: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     item = get_item_or_404(item_code, db)
+    check_doc_permission(db, current_user, "Item", "read", record=item)
     if not item.has_variants: raise HTTPException(400, f"Item '{item_code}' is not a template item.")
     return db.query(ItemMaster).filter(ItemMaster.variant_of == item_code).order_by(ItemMaster.item_code).all()
 
@@ -1000,8 +1058,13 @@ def list_item_variants(item_code: str, db: Session = Depends(get_db)):
 # ══════════════════════════════════════════════════════════════
 
 @router.get("/{item_code}/uoms")
-def get_item_uoms(item_code: str, db: Session = Depends(get_db)):
-    get_item_or_404(item_code, db)
+def get_item_uoms(
+    item_code: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    item = get_item_or_404(item_code, db)
+    check_doc_permission(db, current_user, "Item", "read", record=item)
     rows = db.query(ItemUOMConversion).options(joinedload(ItemUOMConversion.uom)).filter(ItemUOMConversion.item_id == item_code).order_by(ItemUOMConversion.packaging_level).all()
     result = []
     for r in rows:
@@ -1012,7 +1075,14 @@ def get_item_uoms(item_code: str, db: Session = Depends(get_db)):
 
 
 @router.get("/{item_code}/activities")
-def get_item_activities(item_code: str, skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=500), db: Session = Depends(get_db)):
+def get_item_activities(
+    item_code: str,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=500),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, "Item", "read")
     activities = db.query(ActivityLog).filter(ActivityLog.entity_type == "Item", ActivityLog.entity_id == item_code).order_by(ActivityLog.created_at.desc()).offset(skip).limit(limit).all()
     return activities
 
@@ -1020,6 +1090,7 @@ def get_item_activities(item_code: str, skip: int = Query(0, ge=0), limit: int =
 @router.post("/{item_code}/image")
 async def upload_item_image(item_code: str, file: UploadFile = File(...), db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     item = get_item_or_404(item_code, db)
+    check_doc_permission(db, current_user, "Item", "write", record=item)
     upload_dir = os.path.join(UPLOAD_DIR, "items")
     os.makedirs(upload_dir, exist_ok=True)
     file_extension = os.path.splitext(file.filename)[1]
@@ -1036,6 +1107,7 @@ async def upload_item_image(item_code: str, file: UploadFile = File(...), db: Se
 @router.post("/{item_code}/todos")
 async def create_item_todo(item_code: str, todo: TodoCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     item = get_item_or_404(item_code, db)
+    check_doc_permission(db, current_user, "Item", "write", record=item)
     user_email = current_user.get("email")
     title = f"Todo: {todo.priority}"
     if todo.comment: title = f"Todo: {todo.comment[:50]}{'...' if len(todo.comment) > 50 else ''}"

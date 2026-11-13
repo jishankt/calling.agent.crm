@@ -1,10 +1,10 @@
 from psycopg2 import IntegrityError
-from app.permissions import has_permission
+from app.permissions import has_permission, check_doc_permission, filter_query_by_owner
 from jose import jwt
 from fastapi import APIRouter, Depends, HTTPException, File, Request
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
-from sqlalchemy import func, text, create_engine
+from sqlalchemy import func, text, create_engine, or_
 from typing import Optional, List, Annotated
 from uuid import UUID
 from datetime import datetime, timezone
@@ -14,9 +14,6 @@ from app import models, schemas
 from app.schemas import *
 from app.models import *
 from app.auth import get_current_user, SECRET_KEY, ALGORITHM
-from fastapi import HTTPException
-from sqlalchemy import func
-from sqlalchemy.orm import Session
 from app.api.naming_series import make_autoname
 
 router = APIRouter()
@@ -33,12 +30,20 @@ from sqlalchemy.orm import Session
 # ബാക്കി ഇംപോർട്ടുകൾ നിങ്ങളുടെ കോഡിൽ ഉള്ളത് പോലെ
 
 @router.post("/api/opportunities", response_model=schemas.OpportunityResponse)
-def create_opportunity(opportunity: schemas.OpportunityCreate, db: Session = Depends(get_db)):
+def create_opportunity(
+    opportunity: schemas.OpportunityCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "Opportunity", "create")
     try:
         print("Backend Received Payload:", opportunity.model_dump())
         
         # 👇 'addresses', 'items', 'attachments' എന്നിവ മെയിൻ ടേബിളിൽ നിന്ന് ഒഴിവാക്കുന്നു 👇
         opp_data = opportunity.model_dump(exclude={"addresses", "items", "attachments"})
+        user_email = current_user.get("email") or current_user.get("sub")
+        if not opp_data.get("opportunity_owner"):
+            opp_data["opportunity_owner"] = user_email
         
         # Generate the naming series
         if opp_data.get('series'):
@@ -139,9 +144,10 @@ def get_opportunities(
     lead_id: Optional[str] = None,
     tag: Optional[str] = None,         
     search_query: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
 ):
-    query = db.query(models.Opportunity)
+    query = filter_query_by_owner(db.query(models.Opportunity), models.Opportunity, db, current_user, "Opportunity", "read")
 
     if lead_id:
         query = query.filter(models.Opportunity.lead_id == lead_id)
@@ -165,12 +171,15 @@ def get_opportunities(
 async def update_opportunity(
     opp_id: str, 
     opp_update: schemas.OpportunityCreate, 
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
 ):
     db_opp = db.query(models.Opportunity).filter(models.Opportunity.id == opp_id).first()
     
     if not db_opp:
         raise HTTPException(status_code=404, detail="Opportunity not found")
+
+    check_doc_permission(db, current_user, "Opportunity", "write", record=db_opp)
 
     update_data = opp_update.model_dump(exclude_unset=True, exclude={"addresses", "items"})
     for key, value in update_data.items():
@@ -248,12 +257,17 @@ async def update_opportunity(
 
 
 @router.delete("/api/opportunities/{opp_id}")
-async def delete_opportunity(opp_id: str, db: Session = Depends(get_db)):
+async def delete_opportunity(
+    opp_id: str, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     db_opp = db.query(models.Opportunity).filter(models.Opportunity.id == opp_id).first()
     
     if not db_opp:
         raise HTTPException(status_code=404, detail="Opportunity not found")
         
+    check_doc_permission(db, current_user, "Opportunity", "delete", record=db_opp)
     opp_title = db_opp.title 
     
     db.delete(db_opp)
@@ -347,10 +361,16 @@ def delete_opportunity_as_admin(opp_id: str, company_schema: str, db: Session = 
 
 
 @router.get("/api/opportunities/{opp_id}", response_model=schemas.OpportunityResponse)
-def get_opportunity(opp_id: str, db: Session = Depends(get_db)):
+def get_opportunity(
+    opp_id: str, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     opportunity = db.query(models.Opportunity).filter(models.Opportunity.id == opp_id).first()
     if not opportunity:
         raise HTTPException(status_code=404, detail="Opportunity not found")
+    
+    check_doc_permission(db, current_user, "Opportunity", "read", record=opportunity)
     
     # Build address list from AddressLink table
     address_links = (
@@ -400,8 +420,7 @@ def get_opportunity_types(
     current_user: dict = Depends(get_current_user)
 ):
     """Get all opportunity types"""
-    if not has_permission(db, current_user["role"], "OpportunityType", "read"):
-        raise HTTPException(403, "No permission to view opportunity types")
+    check_doc_permission(db, current_user, "OpportunityType", "read")
     
     query = db.query(OpportunityType)
     if is_active is not None:
@@ -416,8 +435,7 @@ def get_opportunity_type(
     current_user: dict = Depends(get_current_user)
 ):
     """Get a single opportunity type by ID"""
-    if not has_permission(db, current_user["role"], "OpportunityType", "read"):
-        raise HTTPException(403, "No permission to view opportunity types")
+    check_doc_permission(db, current_user, "OpportunityType", "read")
     
     opp_type = db.query(OpportunityType).filter(OpportunityType.id == type_id).first()
     if not opp_type:
@@ -431,8 +449,7 @@ def create_opportunity_type(
     current_user: dict = Depends(get_current_user)
 ):
     """Create a new opportunity type"""
-    if not has_permission(db, current_user["role"], "OpportunityType", "create"):
-        raise HTTPException(403, "No permission to create opportunity types")
+    check_doc_permission(db, current_user, "OpportunityType", "create")
     
     # Check if name already exists
     existing = db.query(OpportunityType).filter(OpportunityType.name == type_data.name).first()
@@ -464,8 +481,7 @@ def update_opportunity_type(
     current_user: dict = Depends(get_current_user)
 ):
     """Update an existing opportunity type"""
-    if not has_permission(db, current_user["role"], "OpportunityType", "write"):
-        raise HTTPException(403, "No permission to edit opportunity types")
+    check_doc_permission(db, current_user, "OpportunityType", "write")
     
     db_type = db.query(OpportunityType).filter(OpportunityType.id == type_id).first()
     if not db_type:
@@ -505,8 +521,7 @@ def delete_opportunity_type(
     current_user: dict = Depends(get_current_user)
 ):
     """Delete an opportunity type"""
-    if not has_permission(db, current_user["role"], "OpportunityType", "delete"):
-        raise HTTPException(403, "No permission to delete opportunity types")
+    check_doc_permission(db, current_user, "OpportunityType", "delete")
     
     db_type = db.query(OpportunityType).filter(OpportunityType.id == type_id).first()
     if not db_type:
@@ -530,8 +545,7 @@ def get_sales_stages(
     current_user: dict = Depends(get_current_user)
 ):
     """Get all sales stages"""
-    if not has_permission(db, current_user["role"], "SalesStage", "read"):
-        raise HTTPException(403, "No permission to view sales stages")
+    check_doc_permission(db, current_user, "SalesStage", "read")
     
     query = db.query(SalesStage)
     if is_active is not None:
@@ -546,8 +560,7 @@ def get_sales_stage(
     current_user: dict = Depends(get_current_user)
 ):
     """Get a single sales stage by ID"""
-    if not has_permission(db, current_user["role"], "SalesStage", "read"):
-        raise HTTPException(403, "No permission to view sales stages")
+    check_doc_permission(db, current_user, "SalesStage", "read")
     
     stage = db.query(SalesStage).filter(SalesStage.id == stage_id).first()
     if not stage:
@@ -562,8 +575,7 @@ def create_sales_stage(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "SalesStage", "create"):
-        raise HTTPException(status_code=403, detail="No permission to create sales stages")
+    check_doc_permission(db, current_user, "SalesStage", "create")
     
     existing = db.query(SalesStage).filter(SalesStage.name == stage_data.name).first()
     if existing:
@@ -600,8 +612,7 @@ def update_sales_stage(
     current_user: dict = Depends(get_current_user)
 ):
     """Update an existing sales stage"""
-    if not has_permission(db, current_user["role"], "SalesStage", "write"):
-        raise HTTPException(403, "No permission to edit sales stages")
+    check_doc_permission(db, current_user, "SalesStage", "write")
     
     db_stage = db.query(SalesStage).filter(SalesStage.id == stage_id).first()
     if not db_stage:
@@ -641,8 +652,7 @@ def delete_sales_stage(
     current_user: dict = Depends(get_current_user)
 ):
     """Delete a sales stage"""
-    if not has_permission(db, current_user["role"], "SalesStage", "delete"):
-        raise HTTPException(403, "No permission to delete sales stages")
+    check_doc_permission(db, current_user, "SalesStage", "delete")
     
     db_stage = db.query(SalesStage).filter(SalesStage.id == stage_id).first()
     if not db_stage:

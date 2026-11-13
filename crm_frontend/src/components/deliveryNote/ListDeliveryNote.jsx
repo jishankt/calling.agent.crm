@@ -1,10 +1,11 @@
-﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { DELIVERY_NOTE_DEFAULT_SECTIONS } from "./DeliveryNoteDefaults";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1757,30 +1758,34 @@ const ListDeliveryNote = () => {
 
                             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                                 {selectedNotes.length > 0 && viewMode === 'table' && (
-                                    <button
-                                        className="btn-primary-pill"
-                                        style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
-                                        onClick={handleDeleteSelected}
-                                        disabled={deleteLoading}
-                                    >
-                                        Delete ({selectedNotes.length})
-                                    </button>
+                                    <PermissionGuard doctype="Delivery Note" action="delete">
+                                        <button
+                                            className="btn-primary-pill"
+                                            style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
+                                            onClick={handleDeleteSelected}
+                                            disabled={deleteLoading}
+                                        >
+                                            Delete ({selectedNotes.length})
+                                        </button>
+                                    </PermissionGuard>
                                 )}
-                                <button
-                                    className="primary-btn-3d"
-                                    onClick={() => {
-                                        sessionStorage.removeItem('dnCreateFormData');
-                                        sessionStorage.removeItem('dnCreateItemsData');
-                                        sessionStorage.removeItem('dnCreateSalesTaxesData');
-                                        navigate('/delivery-notes/new');
-                                    }}
-                                >
-                                    <div className="button-outer">
-                                        <div className="button-inner">
-                                            <span><PlusIcon /> Add {getDoctypeAlias('Delivery Note')}</span>
+                                <PermissionGuard doctype="Delivery Note" action="create">
+                                    <button
+                                        className="primary-btn-3d"
+                                        onClick={() => {
+                                            sessionStorage.removeItem('dnCreateFormData');
+                                            sessionStorage.removeItem('dnCreateItemsData');
+                                            sessionStorage.removeItem('dnCreateSalesTaxesData');
+                                            navigate('/delivery-notes/new');
+                                        }}
+                                    >
+                                        <div className="button-outer">
+                                            <div className="button-inner">
+                                                <span><PlusIcon /> Add {getDoctypeAlias('Delivery Note')}</span>
+                                            </div>
                                         </div>
-                                    </div>
-                                </button>
+                                    </button>
+                                </PermissionGuard>
                             </div>
                         </div>
                     </div>
@@ -1925,15 +1930,17 @@ const ListDeliveryNote = () => {
                                                             <span className="series-badge">{note.series}</span>
                                                         </td>
                                                         <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                                                            <button
-                                                                type="button"
-                                                                className="trash-btn"
-                                                                onClick={(e) => deleteNote(e, note)}
-                                                                title="Delete Document"
-                                                                disabled={deleteLoading}
-                                                            >
-                                                                <TrashIcon />
-                                                            </button>
+                                                            <PermissionGuard doctype="Delivery Note" action="delete">
+                                                                <button
+                                                                    type="button"
+                                                                    className="trash-btn"
+                                                                    onClick={(e) => deleteNote(e, note)}
+                                                                    title="Delete Document"
+                                                                    disabled={deleteLoading}
+                                                                >
+                                                                    <TrashIcon />
+                                                                </button>
+                                                            </PermissionGuard>
                                                         </td>
                                                     </tr>
                                                 ))
@@ -2020,15 +2027,17 @@ const ListDeliveryNote = () => {
                                             </div>
                                             <div className="qtn-card-footer">
                                                 <span className="series-badge">{note.series}</span>
-                                                <button
-                                                    type="button"
-                                                    className="trash-btn"
-                                                    onClick={(e) => deleteNote(e, note)}
-                                                    title="Delete Document"
-                                                    disabled={deleteLoading}
-                                                >
-                                                    <TrashIcon />
-                                                </button>
+                                                <PermissionGuard doctype="Delivery Note" action="delete">
+                                                    <button
+                                                        type="button"
+                                                        className="trash-btn"
+                                                        onClick={(e) => deleteNote(e, note)}
+                                                        title="Delete Document"
+                                                        disabled={deleteLoading}
+                                                    >
+                                                        <TrashIcon />
+                                                    </button>
+                                                </PermissionGuard>
                                             </div>
                                         </div>
                                     ))

@@ -3,13 +3,24 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from app import models, schemas
 from app.database import get_db
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.api.naming_series import make_autoname
 
 router = APIRouter()
 
 # POST PO
 @router.post("/api/purchase-orders/", response_model=dict, status_code=201)
-def create_purchase_order(order: schemas.PurchaseOrderCreate, request: Request, db: Session = Depends(get_db)):
+def create_purchase_order(
+    order: schemas.PurchaseOrderCreate, 
+    request: Request, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "PurchaseOrder", "create")
+    if order.status == "Submitted":
+        check_doc_permission(db, current_user, "PurchaseOrder", "submit")
+
     try:
         generated_series = make_autoname(order.series, db) if order.series and '#' in order.series else order.series
                     
@@ -128,26 +139,47 @@ def create_purchase_order(order: schemas.PurchaseOrderCreate, request: Request, 
 
 # GET LIST
 @router.get("/api/purchase-orders/", response_model=list[schemas.PurchaseOrder])
-def get_purchase_orders(db: Session = Depends(get_db)):
-    return db.query(models.PurchaseOrder).order_by(models.PurchaseOrder.id.desc()).all()
+def get_purchase_orders(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    return filter_query_by_owner(db.query(models.PurchaseOrder), models.PurchaseOrder, db, current_user, "PurchaseOrder", "read").order_by(models.PurchaseOrder.id.desc()).all()
 
 # GET SINGLE
 @router.get("/api/purchase-orders/{order_id}", response_model=schemas.PurchaseOrder)
-def get_purchase_order(order_id: int, db: Session = Depends(get_db)):
+def get_purchase_order(
+    order_id: int, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     db_order = db.query(models.PurchaseOrder).filter(models.PurchaseOrder.id == order_id).first()
     if not db_order:
         raise HTTPException(status_code=404, detail="Purchase Order not found")
+    check_doc_permission(db, current_user, "PurchaseOrder", "read", record=db_order)
     return db_order
 
 # PUT
 @router.put("/api/purchase-orders/{order_id}")
-def update_purchase_order(order_id: int, order: schemas.PurchaseOrderCreate, db: Session = Depends(get_db)):
+def update_purchase_order(
+    order_id: int, 
+    order: schemas.PurchaseOrderCreate, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
         db_order = db.query(models.PurchaseOrder).filter(models.PurchaseOrder.id == order_id).first()
         if not db_order:
             raise HTTPException(status_code=404, detail="Purchase Order not found")
 
-        is_submitting = order.status == "Submitted" and db_order.status == "Draft"
+        check_doc_permission(db, current_user, "PurchaseOrder", "write", record=db_order)
+
+        is_submitting = order.status == "Submitted" and db_order.status != "Submitted"
+        is_cancelling = (order.status == "Cancelled" or order.status == "2") and db_order.status == "Submitted"
+
+        if is_submitting:
+            check_doc_permission(db, current_user, "PurchaseOrder", "submit", record=db_order)
+        if is_cancelling:
+            check_doc_permission(db, current_user, "PurchaseOrder", "cancel", record=db_order)
 
         # Update main fields
         for field, value in order.dict(exclude={"items", "taxes", "payment_schedule", "series", "amended_from", "addresses"}).items():
@@ -230,31 +262,48 @@ def update_purchase_order(order_id: int, order: schemas.PurchaseOrderCreate, db:
 
         db.commit()
         return {"message": "Purchase Order updated successfully"}
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
 
 # DELETE
 @router.delete("/api/purchase-orders/{order_id}", status_code=204)
-def delete_purchase_order(order_id: int, db: Session = Depends(get_db)):
+def delete_purchase_order(
+    order_id: int, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
         db_order = db.query(models.PurchaseOrder).filter(models.PurchaseOrder.id == order_id).first()
         if not db_order:
             raise HTTPException(status_code=404, detail="Purchase Order not found")
+        check_doc_permission(db, current_user, "PurchaseOrder", "delete", record=db_order)
         db.delete(db_order)
         db.commit()
         return {"message": "Deleted successfully"}
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/api/purchase-orders/{order_id}/amend")
-def amend_purchase_order(order_id: int, db: Session = Depends(get_db)):
+def amend_purchase_order(
+    order_id: int, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     """Amend a Cancelled purchase order - makes the existing document editable again (reverts to Draft)"""
     db_order = db.query(models.PurchaseOrder).filter(models.PurchaseOrder.id == order_id).first()
     if not db_order:
         raise HTTPException(status_code=404, detail="Purchase Order not found")
         
+    check_doc_permission(db, current_user, "PurchaseOrder", "write", record=db_order)
+
     if db_order.status != "Cancelled" and db_order.status != "2" and db_order.status != 2:
         raise HTTPException(status_code=400, detail="Only Cancelled purchase orders can be amended")
     

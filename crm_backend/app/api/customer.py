@@ -6,7 +6,7 @@ from app.utils import log_activity
 from fastapi import HTTPException
 from datetime import datetime
 from fastapi import APIRouter
-from app.permissions import has_permission
+from app.permissions import has_permission, check_doc_permission, filter_query_by_owner
 from app.auth import get_current_user
 from app.database import get_db
 from fastapi import Depends
@@ -89,11 +89,7 @@ def get_customers(
     current_user: dict = Depends(get_current_user)
 ):
     """Get all customers with filters"""
-    user_email = current_user.get("email") or current_user.get("sub")
-    if not has_permission(db, current_user["role"], "Customer", "read", current_user_email=user_email):
-        raise HTTPException(403, "No permission to view customers")
-    
-    query = db.query(Customer)
+    query = filter_query_by_owner(db, current_user, "Customer", db.query(Customer), Customer, action="read")
     
     if lead_id:
         query = query.filter(Customer.lead_id == lead_id)
@@ -133,13 +129,11 @@ def get_customer(
     current_user: dict = Depends(get_current_user)
 ):
     """Get a single customer by ID"""
-    if not has_permission(db, current_user["role"], "Customer", "read"):
-        raise HTTPException(403, "No permission to view customers")
-    
     customer = db.query(Customer).filter(Customer.id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
     
+    check_doc_permission(db, current_user, "Customer", "read", record=customer)
     return customer
 
 @router.get("/api/customers/{customer_id}/has-transactions")
@@ -149,7 +143,7 @@ def check_customer_has_transactions(
     current_user: dict = Depends(get_current_user)
 ):
     """Check if customer has any submitted transactions (to lock currency field)"""
-    if not has_permission(db, current_user["role"], "Customer", "read"):
+    if not has_permission(db, current_user["role"], "Customer", "read", current_user_email=current_user.get("email")):
         raise HTTPException(403, "No permission to view customers")
     
     customer = db.query(Customer).filter(Customer.id == customer_id).first()
@@ -187,7 +181,7 @@ def get_customer_credit_status(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Customer", "read"):
+    if not has_permission(db, current_user["role"], "Customer", "read", current_user_email=current_user.get("email")):
         raise HTTPException(403, "No permission to view customers")
         
     customer = db.query(Customer).filter((Customer.id == customer_id) | (Customer.customer_name == customer_id)).first()
@@ -220,9 +214,7 @@ def create_customer(
     current_user: dict = Depends(get_current_user)
 ):
     """Create a new customer with all related data"""
-    user_email = current_user.get("email") or current_user.get("sub")
-    if not has_permission(db, current_user["role"], "Customer", "create", current_user_email=user_email):
-        raise HTTPException(403, "No permission to create customers")
+    check_doc_permission(db, current_user, "Customer", "create")
     
     # Check for duplicates
     if customer_data.mobile_no:
@@ -382,13 +374,11 @@ def update_customer(
     current_user: dict = Depends(get_current_user)
 ):
     """Update an existing customer and all child records"""
-    user_email = current_user.get("email") or current_user.get("sub")
-    if not has_permission(db, current_user["role"], "Customer", "write", current_user_email=user_email):
-        raise HTTPException(403, "No permission to edit customers")
-    
     customer = db.query(Customer).filter(Customer.id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
+    
+    check_doc_permission(db, current_user, "Customer", "write", record=customer)
     
     # Check for duplicate customer name
     if customer_data.customer_name and customer_data.customer_name != customer.customer_name:
@@ -537,13 +527,11 @@ def delete_customer(
     current_user: dict = Depends(get_current_user)
 ):
     """Delete a customer"""
-    user_email = current_user.get("email") or current_user.get("sub")
-    if not has_permission(db, current_user["role"], "Customer", "delete", current_user_email=user_email):
-        raise HTTPException(403, "No permission to delete customers")
-    
     customer = db.query(Customer).filter(Customer.id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
+    
+    check_doc_permission(db, current_user, "Customer", "delete", record=customer)
     
     customer_name = customer.customer_name
     db.delete(customer)
@@ -559,7 +547,7 @@ def get_customer_addresses(
     current_user: dict = Depends(get_current_user)
 ):
     """Get all addresses for a customer"""
-    if not has_permission(db, current_user["role"], "Customer", "read"):
+    if not has_permission(db, current_user["role"], "Customer", "read", current_user_email=current_user.get("email")):
         raise HTTPException(403, "No permission to view customers")
     
     addresses = db.query(CustomerAddress).filter(CustomerAddress.customer_id == customer_id).all()
@@ -573,7 +561,7 @@ def get_customer_contacts(
     current_user: dict = Depends(get_current_user)
 ):
     """Get all contacts for a customer"""
-    if not has_permission(db, current_user["role"], "Customer", "read"):
+    if not has_permission(db, current_user["role"], "Customer", "read", current_user_email=current_user.get("email")):
         raise HTTPException(403, "No permission to view customers")
     
     contacts = db.query(CustomerContact).filter(CustomerContact.customer_id == customer_id).all()
@@ -649,7 +637,7 @@ def get_customer_groups(
     current_user: dict = Depends(get_current_user)
 ):
     """Get all customer groups. If include_tree=True, includes parent names and child IDs."""
-    if not has_permission(db, current_user["role"], "CustomerGroup", "read"):
+    if not has_permission(db, current_user["role"], "CustomerGroup", "read", current_user_email=current_user.get("email")):
         raise HTTPException(403, "No permission to view customer groups")
 
     groups = db.query(CustomerGroup).order_by(CustomerGroup.group_name).all()
@@ -684,7 +672,7 @@ def get_customer_group(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "CustomerGroup", "read"):
+    if not has_permission(db, current_user["role"], "CustomerGroup", "read", current_user_email=current_user.get("email")):
         raise HTTPException(403, "No permission to view customer groups")
 
     group = db.query(CustomerGroup).filter(CustomerGroup.id == group_id).first()
@@ -701,7 +689,7 @@ def create_customer_group(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "CustomerGroup", "create"):
+    if not has_permission(db, current_user["role"], "CustomerGroup", "create", current_user_email=current_user.get("email")):
         raise HTTPException(403, "No permission to create customer groups")
 
     # Check for duplicate group name
@@ -749,7 +737,7 @@ def update_customer_group(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "CustomerGroup", "write"):
+    if not has_permission(db, current_user["role"], "CustomerGroup", "write", current_user_email=current_user.get("email")):
         raise HTTPException(403, "No permission to edit customer groups")
 
     group = db.query(CustomerGroup).filter(CustomerGroup.id == group_id).first()
@@ -808,7 +796,7 @@ def delete_customer_group(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "CustomerGroup", "delete"):
+    if not has_permission(db, current_user["role"], "CustomerGroup", "delete", current_user_email=current_user.get("email")):
         raise HTTPException(403, "No permission to delete customer groups")
 
     group = db.query(CustomerGroup).filter(CustomerGroup.id == group_id).first()

@@ -2816,7 +2816,10 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const fileInputRef = useRef(null);
 
     // Central Global DocType Customisation Hook for ItemMaster
-    const itemCustom = useDocTypeCustomization("ItemMaster");
+    const itemCustom = useDocTypeCustomization("ItemMaster", {
+        isNew: !isEditing,
+        isEdit: Boolean(isEditing)
+    });
     const {
         getFieldProperty,
         isFieldHidden,

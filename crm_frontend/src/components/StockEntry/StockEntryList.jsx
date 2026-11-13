@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1469,16 +1470,18 @@ export default function StockEntryList() {
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /></svg>
                             </button>
 
-                            <button className="primary-btn-3d" onClick={() => { sessionStorage.removeItem('seFormData'); navigate('/stock-entries/new'); }}>
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'white', fontWeight: 'bold', fontSize: '12px' }}>
-                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                                            New Stock Entry
-                                        </span>
+                            <PermissionGuard doctype="Stock Entry" action="create">
+                                <button className="primary-btn-3d" onClick={() => { sessionStorage.removeItem('seFormData'); navigate('/stock-entries/new'); }}>
+                                    <div className="button-outer">
+                                        <div className="button-inner">
+                                            <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'white', fontWeight: 'bold', fontSize: '12px' }}>
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                                New Stock Entry
+                                            </span>
+                                        </div>
                                     </div>
-                                </div>
-                            </button>
+                                </button>
+                            </PermissionGuard>
                         </div>
                     </div>
 
@@ -1540,19 +1543,21 @@ export default function StockEntryList() {
                                                     </span>
                                                 </td>
                                                 <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                                                    <button 
-                                                        onClick={(e) => { e.stopPropagation(); handleDelete(entry.id); }} 
-                                                        style={{ 
-                                                            background: 'transparent', border: 'none', color: '#ef4444', 
-                                                            cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto'
-                                                        }}
-                                                        title="Delete Entry"
-                                                    >
-                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                            <polyline points="3 6 5 6 21 6"></polyline>
-                                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                                        </svg>
-                                                    </button>
+                                                    <PermissionGuard doctype="Stock Entry" action="delete">
+                                                        <button 
+                                                            onClick={(e) => { e.stopPropagation(); handleDelete(entry.id); }} 
+                                                            style={{ 
+                                                                background: 'transparent', border: 'none', color: '#ef4444', 
+                                                                cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto'
+                                                            }}
+                                                            title="Delete Entry"
+                                                        >
+                                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                <polyline points="3 6 5 6 21 6"></polyline>
+                                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                            </svg>
+                                                        </button>
+                                                    </PermissionGuard>
                                                 </td>
                                             </tr>
                                         ))

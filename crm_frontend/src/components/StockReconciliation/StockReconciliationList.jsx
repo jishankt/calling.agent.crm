@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
 
@@ -1550,28 +1551,32 @@ export default function StockReconciliationList() {
                                 <option value="report">Report View</option>
                             </select>
                             {selectedEntries.length > 0 && (
-                                <button
-                                    onClick={() => handleDelete(selectedEntries)}
-                                    style={{ background: '#ef4444', color: '#fff', border: 'none', padding: '6px 16px', borderRadius: '6px', fontSize: '12px', fontWeight: 600, cursor: 'pointer', height: '32px' }}
-                                >
-                                    Delete
-                                </button>
+                                <PermissionGuard doctype="Stock Reconciliation" action="delete">
+                                    <button
+                                        onClick={() => handleDelete(selectedEntries)}
+                                        style={{ background: '#ef4444', color: '#fff', border: 'none', padding: '6px 16px', borderRadius: '6px', fontSize: '12px', fontWeight: 600, cursor: 'pointer', height: '32px' }}
+                                    >
+                                        Delete
+                                    </button>
+                                </PermissionGuard>
                             )}
-                            <button
-                                className="primary-btn-3d"
-                                onClick={() => navigate("/stock-reconciliation/new")}
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                            </svg>
-                                            Add Stock Reconciliation
-                                        </span>
+                            <PermissionGuard doctype="Stock Reconciliation" action="create">
+                                <button
+                                    className="primary-btn-3d"
+                                    onClick={() => navigate("/stock-reconciliation/new")}
+                                >
+                                    <div className="button-outer">
+                                        <div className="button-inner">
+                                            <span>
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                                </svg>
+                                                Add Stock Reconciliation
+                                            </span>
+                                        </div>
                                     </div>
-                                </div>
-                            </button>
+                                </button>
+                            </PermissionGuard>
                         </div>
                     </div>
 
@@ -1662,9 +1667,11 @@ export default function StockReconciliationList() {
                                                                     <td>{entry.posting_date}</td>
                                                                     <td>{entry.posting_time}</td>
                                                                     <td className="text-center" onClick={(e) => e.stopPropagation()}>
-                                                                        <button onClick={() => handleDelete([entry.id])} style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer' }}>
-                                                                            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-                                                                        </button>
+                                                                        <PermissionGuard doctype="Stock Reconciliation" action="delete">
+                                                                            <button onClick={() => handleDelete([entry.id])} style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer' }}>
+                                                                                <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                                                                            </button>
+                                                                        </PermissionGuard>
                                                                     </td>
                                                                 </tr>
                                                             );

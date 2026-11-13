@@ -9,6 +9,7 @@ import {
 } from "../../services/pickListService";
 import RecordSidebar from "../common/RecordSidebar";
 import { API_BASE_URL } from "../../config";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -2055,57 +2056,63 @@ export default function PickListDetail() {
                                     Edit
                                 </button>
 
+                                <PermissionGuard doctype="Pick List" action="submit">
+                                    <button
+                                        type="button"
+                                        className="primary-btn-3d"
+                                        onClick={handleSubmit}
+                                        disabled={actionLoading}
+                                    >
+                                        <div className="button-outer">
+                                            <div className="button-inner">
+                                                <span>
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                                        <polyline points="22 4 12 14.01 9 11.01" />
+                                                    </svg>
+                                                    Submit
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </button>
+                                </PermissionGuard>
+                            </>
+                        )}
+
+                        {isSubmitted && (
+                            <PermissionGuard doctype="Pick List" action="cancel">
                                 <button
                                     type="button"
-                                    className="primary-btn-3d"
-                                    onClick={handleSubmit}
+                                    className="cancel-btn"
+                                    onClick={handleCancel}
+                                    disabled={actionLoading}
+                                >
+                                    Cancel
+                                </button>
+                            </PermissionGuard>
+                        )}
+
+                        {isCancelled && (
+                            <PermissionGuard doctype="Pick List" action="amend">
+                                <button
+                                    type="button"
+                                    className="primary-btn-3d pl-amend-btn"
+                                    onClick={handleAmend}
                                     disabled={actionLoading}
                                 >
                                     <div className="button-outer">
                                         <div className="button-inner">
                                             <span>
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
-                                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                                                    <polyline points="22 4 12 14.01 9 11.01" />
+                                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                                                 </svg>
-                                                Submit
+                                                Amend
                                             </span>
                                         </div>
                                     </div>
                                 </button>
-                            </>
-                        )}
-
-                        {isSubmitted && (
-                            <button
-                                type="button"
-                                className="cancel-btn"
-                                onClick={handleCancel}
-                                disabled={actionLoading}
-                            >
-                                Cancel
-                            </button>
-                        )}
-
-                        {isCancelled && (
-                            <button
-                                type="button"
-                                className="primary-btn-3d pl-amend-btn"
-                                onClick={handleAmend}
-                                disabled={actionLoading}
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                            </svg>
-                                            Amend
-                                        </span>
-                                    </div>
-                                </div>
-                            </button>
+                            </PermissionGuard>
                         )}
                     </div>
                 </div>

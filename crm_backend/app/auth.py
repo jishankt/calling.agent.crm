@@ -105,6 +105,7 @@ async def get_current_user(request: Request, token: str = Depends(oauth2_scheme)
         return {
             "email": email,
             "role": payload.get("role"),
+            "roles": payload.get("roles") or ([payload.get("role")] if payload.get("role") else []),
             "user_id": payload.get("user_id"),
             "company_name": payload.get("company_name"),
             "company_id": payload.get("company_id") 

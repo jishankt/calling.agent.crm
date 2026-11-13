@@ -86,7 +86,10 @@ class User(Base):
 
     @property
     def company_name(self):
-        return self.company.company_name if self.company else None
+        try:
+            return self.company.company_name if self.company else None
+        except Exception:
+            return None
 
     @company_name.setter
     def company_name(self, value):

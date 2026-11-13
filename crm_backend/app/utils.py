@@ -97,15 +97,52 @@ def resolve_tenant_schema(
 
         active_schema = getattr(db, "active_schema", None)
         if not active_schema or active_schema == "public":
-            user_id = current_user.get("user_id")
-            if user_id:
-                candidate = f"comp_{user_id}"
+            cid = current_user.get("company_id")
+            if cid:
+                candidate = f"comp_{cid}"
                 exists = db.execute(
                     text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :schema"),
                     {"schema": candidate}
                 ).scalar()
                 if exists:
                     active_schema = candidate
+                else:
+                    owner_row = db.execute(
+                        text("SELECT owner_id FROM public.companies WHERE id = :cid LIMIT 1"),
+                        {"cid": str(cid)}
+                    ).first()
+                    if owner_row and owner_row[0]:
+                        owner_cand = f"comp_{owner_row[0]}"
+                        if db.execute(text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :s"), {"s": owner_cand}).scalar():
+                            active_schema = owner_cand
+
+            if not active_schema or active_schema == "public":
+                user_id = current_user.get("user_id")
+                if user_id:
+                    candidate = f"comp_{user_id}"
+                    exists = db.execute(
+                        text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :schema"),
+                        {"schema": candidate}
+                    ).scalar()
+                    if exists:
+                        active_schema = candidate
+
+            if not active_schema or active_schema == "public":
+                email = current_user.get("email") or current_user.get("sub")
+                if email:
+                    try:
+                        schemas_res = db.execute(text("SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'comp_%'")).fetchall()
+                        for row in schemas_res:
+                            sch = row[0]
+                            try:
+                                if db.execute(text(f'SELECT 1 FROM "{sch}".users WHERE LOWER(email) = :e LIMIT 1'), {"e": email.strip().lower()}).scalar():
+                                    active_schema = sch
+                                    break
+                            except Exception:
+                                db.rollback()
+                    except Exception:
+                        db.rollback()
+
             if not active_schema:
                 active_schema = "public"
 
@@ -195,9 +232,11 @@ def sync_user_to_master(db_user, action="create", company_name=None):
                     language=db_user.language,
                     timezone=db_user.timezone,
                     role=db_user.role,
+                    roles=db_user.roles if isinstance(db_user.roles, list) else ([db_user.role] if db_user.role else []),
                     designation=db_user.designation,
                     employee_type=db_user.employee_type,
                     company_name=company_name,
+                    company_id=db_user.company_id,
                     custom_fields=db_user.custom_fields,
                     is_recording=db_user.is_recording,
                     trial_ends_at=db_user.trial_ends_at
@@ -223,8 +262,11 @@ def sync_user_to_master(db_user, action="create", company_name=None):
                 master_user.language = db_user.language
                 master_user.timezone = db_user.timezone
                 master_user.role = db_user.role
+                master_user.roles = db_user.roles if isinstance(db_user.roles, list) else ([db_user.role] if db_user.role else [])
                 master_user.designation = db_user.designation
                 master_user.employee_type = db_user.employee_type
+                if db_user.company_id:
+                    master_user.company_id = db_user.company_id
                 master_user.hashed_password = db_user.hashed_password
                 master_user.temp_password = db_user.temp_password
                 master_user.custom_fields = db_user.custom_fields

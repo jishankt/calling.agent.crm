@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import CustomizeFormModal from "../CustomizeFormModal";
+import PermissionGuard from "../PermissionGuard";
 
 const ListSalesOrder = () => {
   const navigate = useNavigate();
@@ -1470,37 +1471,41 @@ const ListSalesOrder = () => {
 
               <div style={{ display: 'flex', gap: '8px' }}>
                 {selectedOrders.length > 0 && (
-                  <button
-                    className="btn-primary-pill"
-                    style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
-                    onClick={handleDeleteSelected}
-                  >
-                    Delete ({selectedOrders.length})
-                  </button>
+                  <PermissionGuard doctype="Sales Order" action="delete">
+                    <button
+                      className="btn-primary-pill"
+                      style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
+                      onClick={handleDeleteSelected}
+                    >
+                      Delete ({selectedOrders.length})
+                    </button>
+                  </PermissionGuard>
                 )}
-                <button
-                  className="primary-btn-3d"
-                  onClick={() => {
-                    sessionStorage.removeItem('soFormData');
-                    sessionStorage.removeItem('soItemsData');
-                    sessionStorage.removeItem('soSalesTaxesData');
-                    sessionStorage.removeItem('soPaymentScheduleData');
-                    sessionStorage.removeItem('soPrefillData');
-                    sessionStorage.removeItem('soActiveSection');
-                    navigate("/sales-orders/new");
-                  }}
-                >
-                  <div className="button-outer">
-                    <div className="button-inner">
-                      <span>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                        </svg>
-                        Add {getDoctypeAlias('Sales Order')}
-                      </span>
+                <PermissionGuard doctype="Sales Order" action="create">
+                  <button
+                    className="primary-btn-3d"
+                    onClick={() => {
+                      sessionStorage.removeItem('soFormData');
+                      sessionStorage.removeItem('soItemsData');
+                      sessionStorage.removeItem('soSalesTaxesData');
+                      sessionStorage.removeItem('soPaymentScheduleData');
+                      sessionStorage.removeItem('soPrefillData');
+                      sessionStorage.removeItem('soActiveSection');
+                      navigate("/sales-orders/new");
+                    }}
+                  >
+                    <div className="button-outer">
+                      <div className="button-inner">
+                        <span>
+                          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                          </svg>
+                          Add {getDoctypeAlias('Sales Order')}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </button>
+                  </button>
+                </PermissionGuard>
               </div>
             </div>
           </div>
@@ -1704,15 +1709,17 @@ const ListSalesOrder = () => {
                                     {order.currency} {Number(order.grand_total || 0).toFixed(2)}
                                   </td>
                                   <td>
-                                    <button
-                                      className="trash-btn"
-                                      onClick={(e) => deleteOrder(e, order.id, order.doc_status)}
-                                      title="Delete Order"
-                                    >
-                                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                      </svg>
-                                    </button>
+                                    <PermissionGuard doctype="Sales Order" action="delete">
+                                      <button
+                                        className="trash-btn"
+                                        onClick={(e) => deleteOrder(e, order.id, order.doc_status)}
+                                        title="Delete Order"
+                                      >
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                      </button>
+                                    </PermissionGuard>
                                   </td>
                                 </tr>
                               );
@@ -1740,12 +1747,14 @@ const ListSalesOrder = () => {
                                       <div className="kanban-card-company">{order.order_type || "N/A"}</div>
                                       <div className="kanban-card-value">{order.currency} {Number(order.grand_total || 0).toFixed(2)}</div>
                                     </div>
-                                    <button className="delete-btn-small" onClick={(e) => deleteOrder(e, order.id, order.doc_status)}>
-                                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                        <path d="M10 11v5M14 11v5" />
-                                      </svg>
-                                    </button>
+                                    <PermissionGuard doctype="Sales Order" action="delete">
+                                      <button className="delete-btn-small" onClick={(e) => deleteOrder(e, order.id, order.doc_status)}>
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                          <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                          <path d="M10 11v5M14 11v5" />
+                                        </svg>
+                                      </button>
+                                    </PermissionGuard>
                                   </div>
                                 </div>
                               ))}
@@ -1776,11 +1785,13 @@ const ListSalesOrder = () => {
                             </div>
                             <div className="order-card-footer">
                               <span className="order-card-total">{order.currency} {Number(order.grand_total || 0).toFixed(2)}</span>
-                              <button className="trash-btn" onClick={(e) => deleteOrder(e, order.id, order.doc_status)}>
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                </svg>
-                              </button>
+                              <PermissionGuard doctype="Sales Order" action="delete">
+                                <button className="trash-btn" onClick={(e) => deleteOrder(e, order.id, order.doc_status)}>
+                                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                  </svg>
+                                </button>
+                              </PermissionGuard>
                             </div>
                           </div>
                         ))}

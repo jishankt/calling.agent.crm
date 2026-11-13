@@ -27,6 +27,7 @@ import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import DynamicCustomField from "../common/DynamicCustomField";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { toSnake } from "../../utils/metaEngine";
+import PermissionGuard from "../PermissionGuard";
 
 const DetailsSupplierQuotation = () => {
     const { id } = useParams();
@@ -1748,14 +1749,18 @@ const DetailsSupplierQuotation = () => {
                         {(!formData.status || formData.status === 'Draft') && (
                             (!isSaved || isDirty)
                                 ? (
-                                    <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit}>
-                                        Save
-                                    </button>
+                                    <PermissionGuard doctype="Supplier Quotation" action="write">
+                                        <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit}>
+                                            Save
+                                        </button>
+                                    </PermissionGuard>
                                 )
                                 : (
-                                    <button type="button" className="so-btn so-btn-primary" onClick={handleSubmitDocument}>
-                                        Submit
-                                    </button>
+                                    <PermissionGuard doctype="Supplier Quotation" action="submit">
+                                        <button type="button" className="so-btn so-btn-primary" onClick={handleSubmitDocument}>
+                                            Submit
+                                        </button>
+                                    </PermissionGuard>
                                 )
                         )}
                         {formData.status === 'Submitted' && (
@@ -1790,15 +1795,19 @@ const DetailsSupplierQuotation = () => {
                                         </div>
                                     )}
                                 </div>
-                                <button type="button" className="so-btn" style={{ backgroundColor: '#e53e3e', color: '#fff', border: 'none' }} onClick={handleCancelDocument}>
-                                    Cancel
-                                </button>
+                                <PermissionGuard doctype="Supplier Quotation" action="cancel">
+                                    <button type="button" className="so-btn" style={{ backgroundColor: '#e53e3e', color: '#fff', border: 'none' }} onClick={handleCancelDocument}>
+                                        Cancel
+                                    </button>
+                                </PermissionGuard>
                             </div>
                         )}
                         {formData.status === 'Cancelled' && (
-                            <button type="button" className="so-btn so-btn-primary" onClick={handleAmendDocument}>
-                                Amend
-                            </button>
+                            <PermissionGuard doctype="Supplier Quotation" action="amend">
+                                <button type="button" className="so-btn so-btn-primary" onClick={handleAmendDocument}>
+                                    Amend
+                                </button>
+                            </PermissionGuard>
                         )}
                     </div>
 

@@ -6,6 +6,7 @@ from typing import List
 from app import models, schemas
 from app.database import get_db
 from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.api.naming_series import make_autoname
 
 router = APIRouter(
@@ -15,6 +16,9 @@ router = APIRouter(
 
 @router.post("/", response_model=schemas.JournalEntry, status_code=status.HTTP_201_CREATED)
 def create_journal_entry(journal_entry: schemas.JournalEntryCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "JournalEntry", "create")
+    if getattr(journal_entry, "docstatus", None) in ["Submitted", 1, "1"]:
+        check_doc_permission(db, current_user, "JournalEntry", "submit")
     company_id = current_user.get("company_id")
     
     # Exclude accounts from data to create main entry
@@ -39,9 +43,11 @@ def create_journal_entry(journal_entry: schemas.JournalEntryCreate, db: Session 
 
 @router.get("/", response_model=List[schemas.JournalEntry])
 def list_journal_entries(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "JournalEntry", "read")
     company_id = current_user.get("company_id")
     
     query = db.query(models.JournalEntryDB)
+    query = filter_query_by_owner(db, current_user, "JournalEntry", query, models.JournalEntryDB)
     if company_id:
         query = query.filter(models.JournalEntryDB.company_id == company_id)
         
@@ -58,6 +64,7 @@ def get_journal_entry(journal_entry_id: int, db: Session = Depends(get_db), curr
     db_journal_entry = query.first()
     if db_journal_entry is None:
         raise HTTPException(status_code=404, detail="Journal Entry not found")
+    check_doc_permission(db, current_user, "JournalEntry", "read", record=db_journal_entry)
         
     return db_journal_entry
 
@@ -72,6 +79,7 @@ def delete_journal_entry(journal_entry_id: int, db: Session = Depends(get_db), c
     db_journal_entry = query.first()
     if db_journal_entry is None:
         raise HTTPException(status_code=404, detail="Journal Entry not found")
+    check_doc_permission(db, current_user, "JournalEntry", "delete", record=db_journal_entry)
         
     db.delete(db_journal_entry)
     db.commit()
@@ -88,6 +96,14 @@ def update_journal_entry(journal_entry_id: int, journal_entry: schemas.JournalEn
     db_journal_entry = query.first()
     if db_journal_entry is None:
         raise HTTPException(status_code=404, detail="Journal Entry not found")
+    
+    new_docstatus = getattr(journal_entry, "docstatus", None)
+    if new_docstatus in ["Submitted", 1, "1"] and getattr(db_journal_entry, "docstatus", None) not in ["Submitted", 1, "1"]:
+        check_doc_permission(db, current_user, "JournalEntry", "submit", record=db_journal_entry)
+    elif new_docstatus in ["Cancelled", 2, "2"] and getattr(db_journal_entry, "docstatus", None) not in ["Cancelled", 2, "2"]:
+        check_doc_permission(db, current_user, "JournalEntry", "cancel", record=db_journal_entry)
+    else:
+        check_doc_permission(db, current_user, "JournalEntry", "write", record=db_journal_entry)
         
     # Update main fields
     update_data = journal_entry.model_dump(exclude={"accounts"})

@@ -3,6 +3,8 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.database import get_db
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.models import ItemAttribute, ItemAttributeMapping
 from app.schemas import (
     ItemAttributeCreate,
@@ -36,7 +38,9 @@ def _serialize(attr) -> dict:
 def create_item_attribute(
     attribute: ItemAttributeCreate,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
+    check_doc_permission(db, current_user, "ItemAttribute", "create")
     existing_attr = db.query(ItemAttribute).filter(
         ItemAttribute.attribute_name.ilike(attribute.attribute_name)
     ).first()
@@ -69,9 +73,12 @@ def get_all_item_attributes(
     limit: int = Query(100, ge=1, le=500),
     is_active: Optional[bool] = None,
     search: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
+    check_doc_permission(db, current_user, "ItemAttribute", "read")
     query = db.query(ItemAttribute)
+    query = filter_query_by_owner(db, current_user, "ItemAttribute", query, ItemAttribute)
 
     if is_active is not None:
         query = query.filter(ItemAttribute.is_active == is_active)
@@ -85,21 +92,10 @@ def get_all_item_attributes(
 
 
 @router.get("/{attribute_id}", response_model=ItemAttributeResponse)
-def get_item_attribute(attribute_id: str, db: Session = Depends(get_db)):
-    attr = db.query(ItemAttribute).filter(ItemAttribute.id == attribute_id).first()
-    if not attr:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Item attribute not found"
-        )
-    return _serialize(attr)
-
-
-@router.put("/{attribute_id}", response_model=ItemAttributeResponse)
-def update_item_attribute(
+def get_item_attribute(
     attribute_id: str,
-    updates: ItemAttributeUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     attr = db.query(ItemAttribute).filter(ItemAttribute.id == attribute_id).first()
     if not attr:
@@ -107,6 +103,24 @@ def update_item_attribute(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Item attribute not found"
         )
+    check_doc_permission(db, current_user, "ItemAttribute", "read", record=attr)
+    return _serialize(attr)
+
+
+@router.put("/{attribute_id}", response_model=ItemAttributeResponse)
+def update_item_attribute(
+    attribute_id: str,
+    updates: ItemAttributeUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    attr = db.query(ItemAttribute).filter(ItemAttribute.id == attribute_id).first()
+    if not attr:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Item attribute not found"
+        )
+    check_doc_permission(db, current_user, "ItemAttribute", "write", record=attr)
 
     if updates.attribute_name and updates.attribute_name.lower() != attr.attribute_name.lower():
         existing = db.query(ItemAttribute).filter(
@@ -129,13 +143,18 @@ def update_item_attribute(
 
 
 @router.delete("/{attribute_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_item_attribute(attribute_id: str, db: Session = Depends(get_db)):
+def delete_item_attribute(
+    attribute_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     attr = db.query(ItemAttribute).filter(ItemAttribute.id == attribute_id).first()
     if not attr:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Item attribute not found"
         )
+    check_doc_permission(db, current_user, "ItemAttribute", "delete", record=attr)
 
     has_mappings = db.query(ItemAttributeMapping).filter(
         ItemAttributeMapping.attribute_id == attribute_id

@@ -542,6 +542,7 @@ def sync_user_to_master(db_user, action="create", company_name=None):
                     designation=db_user.designation,
                     employee_type=db_user.employee_type,
                     company_name=company_name,
+                    company_id=db_user.company_id,
                     custom_fields=db_user.custom_fields,
                     is_recording=db_user.is_recording
                 )
@@ -569,6 +570,8 @@ def sync_user_to_master(db_user, action="create", company_name=None):
                 master_user.role = db_user.role
                 master_user.designation = db_user.designation
                 master_user.employee_type = db_user.employee_type
+                if db_user.company_id:
+                    master_user.company_id = db_user.company_id
                 master_user.hashed_password = db_user.hashed_password
                 master_user.temp_password = db_user.temp_password
                 master_user.custom_fields = db_user.custom_fields

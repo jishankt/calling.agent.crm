@@ -6,12 +6,14 @@ from app.models import DBProject, DBProjectUser
 from app.schemas import ProjectCreate
 from sqlalchemy import text
 from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 
 router = APIRouter()
 
 @router.post("/api/create-project", status_code=status.HTTP_201_CREATED)
 async def create_project(payload: ProjectCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     try:
+        check_doc_permission(db, current_user, "Project", "create")
         # Create Main Project Entity mapped from matching attributes
         new_project = DBProject(
             series=payload.series,
@@ -56,10 +58,11 @@ async def create_project(payload: ProjectCreate, db: Session = Depends(get_db), 
             db.add(new_user)
             
         db.commit()
-        # db.refresh(new_project) # Removed to avoid 'Could not refresh instance' error
         
         return {"status": "success", "project_id": new_project.id, "message": "Project fully configured."}
         
+    except HTTPException:
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(
@@ -72,9 +75,14 @@ async def create_project(payload: ProjectCreate, db: Session = Depends(get_db), 
 @router.get("/api/projects", status_code=status.HTTP_200_OK)
 async def get_all_projects(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     try:
-        projects = db.query(DBProject).order_by(DBProject.id.desc()).all()
+        check_doc_permission(db, current_user, "Project", "read")
+        query = db.query(DBProject)
+        query = filter_query_by_owner(db, current_user, "Project", query, DBProject)
+        projects = query.order_by(DBProject.id.desc()).all()
         return projects
         
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -91,6 +99,7 @@ async def get_project_by_id(project_id: int, db: Session = Depends(get_db), curr
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Project with ID {project_id} not found"
         )
+    check_doc_permission(db, current_user, "Project", "read", record=project)
         
     users = db.query(DBProjectUser).filter(DBProjectUser.project_id == project_id).all()
     
@@ -141,6 +150,7 @@ async def update_project(project_id: int, payload: ProjectCreate, db: Session = 
         project = db.query(DBProject).filter(DBProject.id == project_id).first()
         if not project:
             raise HTTPException(status_code=404, detail="Project not found")
+        check_doc_permission(db, current_user, "Project", "write", record=project)
             
         project.series = payload.series
         project.from_template = payload.fromTemplate
@@ -187,12 +197,15 @@ async def update_project(project_id: int, payload: ProjectCreate, db: Session = 
         db.commit()
         return {"status": "success", "message": "Project updated successfully."}
         
+    except HTTPException:
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, 
             detail=f"Update failed: {str(e)}"
         )
+
 @router.delete("/api/projects/{project_id}", status_code=status.HTTP_200_OK)
 async def delete_project(project_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     try:
@@ -202,11 +215,14 @@ async def delete_project(project_id: int, db: Session = Depends(get_db), current
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Project with ID {project_id} not found"
             )
+        check_doc_permission(db, current_user, "Project", "delete", record=project)
             
         db.query(DBProjectUser).filter(DBProjectUser.project_id == project_id).delete()
         db.delete(project)
         db.commit()
         return {"status": "success", "message": "Project deleted successfully."}
+    except HTTPException:
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(

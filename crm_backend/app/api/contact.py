@@ -1,12 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app import models, schemas
 
 router = APIRouter()
 
 @router.post("/api/contacts", response_model=schemas.ContactResponseSchema, status_code=status.HTTP_201_CREATED)
-def create_contact_with_child_tables(payload: schemas.ContactCreateSchema, db: Session = Depends(get_db)):
+def create_contact_with_child_tables(payload: schemas.ContactCreateSchema, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "Contact", "create")
     # 1. Enforce unique check across primary keys email fields
     duplicate = db.query(models.ContactModel).filter(
         models.ContactModel.email_address == payload.email_address.lower().strip()
@@ -51,11 +54,14 @@ def create_contact_with_child_tables(payload: schemas.ContactCreateSchema, db: S
 
 
 @router.get("/api/contacts", response_model=schemas.ContactListResponseSchema)
-def list_contacts_with_nested_grids(skip: int = Query(0, ge=0), limit: int = Query(20, le=100), db: Session = Depends(get_db)):
-    total = db.query(models.ContactModel).count()
+def list_contacts_with_nested_grids(skip: int = Query(0, ge=0), limit: int = Query(20, le=100), db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "Contact", "read")
+    query = db.query(models.ContactModel)
+    query = filter_query_by_owner(db, current_user, "Contact", query, models.ContactModel)
+    total = query.count()
     
     # Eagerly load children arrays to prevent N+1 lazy loading queries
-    records = db.query(models.ContactModel).options(
+    records = query.options(
         joinedload(models.ContactModel.phone_numbers),
         joinedload(models.ContactModel.social_links)
     ).offset(skip).limit(limit).all()
@@ -65,7 +71,7 @@ def list_contacts_with_nested_grids(skip: int = Query(0, ge=0), limit: int = Que
 
 
 @router.get("/api/contacts/{contact_id}", response_model=schemas.ContactResponseSchema)
-def get_contact_details(contact_id: int, db: Session = Depends(get_db)):
+def get_contact_details(contact_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Fetch a single contact profile along with all its nested child table relations.
     """
@@ -80,12 +86,13 @@ def get_contact_details(contact_id: int, db: Session = Depends(get_db)):
             status_code=404, 
             detail=f"Contact profile with ID {contact_id} could not be found."
         )
+    check_doc_permission(db, current_user, "Contact", "read", record=contact)
         
     return contact
 
 
 @router.put("/api/contacts/{contact_id}", response_model=schemas.ContactResponseSchema)
-def update_contact_with_child_tables(contact_id: int, payload: schemas.ContactCreateSchema, db: Session = Depends(get_db)):
+def update_contact_with_child_tables(contact_id: int, payload: schemas.ContactCreateSchema, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Update an existing contact profile along with its child table phone numbers and social links.
     """
@@ -95,6 +102,7 @@ def update_contact_with_child_tables(contact_id: int, payload: schemas.ContactCr
             status_code=404, 
             detail=f"Contact profile with ID {contact_id} could not be found."
         )
+    check_doc_permission(db, current_user, "Contact", "write", record=contact)
         
     # Unique check for email if it has changed
     if payload.email_address.lower().strip() != contact.email_address:

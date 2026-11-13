@@ -1,7 +1,8 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Trash2, MessageSquare, Heart } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import PermissionGuard from "../PermissionGuard";
 
 const ListJournalEntry = () => {
   const navigate = useNavigate();
@@ -256,24 +257,28 @@ const ListJournalEntry = () => {
             {/* Top Bar */}
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px', gap: '8px' }}>
               {selectedEntries.length > 0 && (
-                <button
-                  onClick={handleDeleteSelected}
-                  style={{ background: '#ef4444', color: 'white', padding: '6px 12px', borderRadius: '4px', border: 'none', cursor: 'pointer' }}
-                >
-                  Delete Selected ({selectedEntries.length})
-                </button>
+                <PermissionGuard doctype="Journal Entry" action="delete">
+                  <button
+                    onClick={handleDeleteSelected}
+                    style={{ background: '#ef4444', color: 'white', padding: '6px 12px', borderRadius: '4px', border: 'none', cursor: 'pointer' }}
+                  >
+                    Delete Selected ({selectedEntries.length})
+                  </button>
+                </PermissionGuard>
               )}
               <button style={{ padding: '6px 10px', background: 'white', color: '#111827', border: '1px solid #dde3ea', borderRadius: '4px', fontWeight: '500' }}>List View</button>
               <button style={{ padding: '6px 10px', background: 'white', border: '1px solid #dde3ea', borderRadius: '4px' }}>↺</button>
               <button style={{ padding: '6px 10px', background: 'white', border: '1px solid #dde3ea', borderRadius: '4px' }}>...</button>
-              <button
-                className="btn-primary"
-                onClick={() => {
-                  navigate("/journal-entries/new");
-                }}
-              >
-                + Add Journal Entry
-              </button>
+              <PermissionGuard doctype="Journal Entry" action="create">
+                <button
+                  className="btn-primary"
+                  onClick={() => {
+                    navigate("/journal-entries/new");
+                  }}
+                >
+                  + Add Journal Entry
+                </button>
+              </PermissionGuard>
             </div>
 
             <div className="table-card" style={{ padding: '24px' }}>
@@ -366,7 +371,9 @@ const ListJournalEntry = () => {
                               </td>
                               <td style={{ color: '#94a3b8' }}>{entry.series || `ACC-JV-${entry.id}`}</td>
                               <td onClick={(e) => e.stopPropagation()} style={{ color: '#94a3b8', cursor: 'pointer', textAlign: 'right', paddingRight: '16px' }}>
-                                <Trash2 size={14} style={{color: '#ef4444'}} onClick={(e) => deleteEntry(e, entry.id)} />
+                                <PermissionGuard doctype="Journal Entry" action="delete">
+                                  <Trash2 size={14} style={{color: '#ef4444'}} onClick={(e) => deleteEntry(e, entry.id)} />
+                                </PermissionGuard>
                               </td>
                             </tr>
                           );

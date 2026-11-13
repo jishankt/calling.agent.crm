@@ -2,12 +2,27 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from app import models, schemas
 from app.database import get_db
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.api.naming_series import make_autoname
 
 router = APIRouter()
 
 @router.post("/api/purchase-invoices/", response_model=dict, status_code=201)
-def create_purchase_invoice(invoice: schemas.PurchaseInvoiceCreate, request: Request, db: Session = Depends(get_db)):
+def create_purchase_invoice(
+    invoice: schemas.PurchaseInvoiceCreate, 
+    request: Request, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "PurchaseInvoice", "create")
+    if getattr(invoice, "status", None) == "Submitted":
+        check_doc_permission(db, current_user, "PurchaseInvoice", "submit")
+
+    user_email = current_user.get("email") or current_user.get("sub")
+    if not getattr(invoice, "assigned_to", None) and user_email:
+        invoice.assigned_to = user_email
+
     try:
         generated_series = make_autoname(invoice.series, db) if invoice.series and '#' in invoice.series else invoice.series
                     
@@ -132,11 +147,18 @@ def create_purchase_invoice(invoice: schemas.PurchaseInvoiceCreate, request: Req
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/api/purchase-invoices/", response_model=list[schemas.PurchaseInvoice])
-def get_purchase_invoices(db: Session = Depends(get_db)):
-    return db.query(models.PurchaseInvoice).all()
+def get_purchase_invoices(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    return filter_query_by_owner(db.query(models.PurchaseInvoice), models.PurchaseInvoice, db, current_user, "PurchaseInvoice", "read").all()
 
 @router.get("/api/purchase-invoices/{id}", response_model=schemas.PurchaseInvoice)
-def get_purchase_invoice(id: str, db: Session = Depends(get_db)):
+def get_purchase_invoice(
+    id: str, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     if id.isdigit():
         db_invoice = db.query(models.PurchaseInvoice).filter(models.PurchaseInvoice.id == int(id)).first()
     else:
@@ -144,6 +166,8 @@ def get_purchase_invoice(id: str, db: Session = Depends(get_db)):
     if not db_invoice:
         raise HTTPException(status_code=404, detail="Purchase invoice not found")
         
+    check_doc_permission(db, current_user, "PurchaseInvoice", "read", record=db_invoice)
+
     # Fetch addresses explicitly
     address_links = db.query(models.AddressLink).filter(
         models.AddressLink.link_doctype == "Purchase Invoice",
@@ -161,7 +185,12 @@ def get_purchase_invoice(id: str, db: Session = Depends(get_db)):
     return db_invoice
 
 @router.put("/api/purchase-invoices/{id}")
-def update_purchase_invoice(id: str, invoice: schemas.PurchaseInvoiceCreate, db: Session = Depends(get_db)):
+def update_purchase_invoice(
+    id: str, 
+    invoice: schemas.PurchaseInvoiceCreate, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
         if id.isdigit():
             db_invoice = db.query(models.PurchaseInvoice).filter(models.PurchaseInvoice.id == int(id)).first()
@@ -171,7 +200,15 @@ def update_purchase_invoice(id: str, invoice: schemas.PurchaseInvoiceCreate, db:
         if not db_invoice:
             raise HTTPException(status_code=404, detail="Purchase invoice not found")
 
-        is_submitting = invoice.status == "Submitted" and db_invoice.status == "Draft"
+        check_doc_permission(db, current_user, "PurchaseInvoice", "write", record=db_invoice)
+
+        is_submitting = invoice.status == "Submitted" and db_invoice.status != "Submitted"
+        is_cancelling = (invoice.status == "Cancelled" or invoice.status == "2") and db_invoice.status == "Submitted"
+
+        if is_submitting:
+            check_doc_permission(db, current_user, "PurchaseInvoice", "submit", record=db_invoice)
+        if is_cancelling:
+            check_doc_permission(db, current_user, "PurchaseInvoice", "cancel", record=db_invoice)
 
         # Update main fields
         for field, value in invoice.dict(exclude={"items", "taxes", "payment_schedule", "addresses", "series", "amended_from"}).items():
@@ -248,7 +285,11 @@ def update_purchase_invoice(id: str, invoice: schemas.PurchaseInvoiceCreate, db:
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/api/purchase-invoices/{id}/amend")
-def amend_purchase_invoice(id: str, db: Session = Depends(get_db)):
+def amend_purchase_invoice(
+    id: str, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     """Amend a Cancelled purchase invoice - makes the existing document editable again (reverts to Draft)"""
     if id.isdigit():
         db_invoice = db.query(models.PurchaseInvoice).filter(models.PurchaseInvoice.id == int(id)).first()
@@ -258,6 +299,8 @@ def amend_purchase_invoice(id: str, db: Session = Depends(get_db)):
     if not db_invoice:
         raise HTTPException(status_code=404, detail="Purchase Invoice not found")
         
+    check_doc_permission(db, current_user, "PurchaseInvoice", "write", record=db_invoice)
+
     if db_invoice.status != "Cancelled" and db_invoice.status != "2" and db_invoice.status != 2:
         raise HTTPException(status_code=400, detail="Only Cancelled purchase invoices can be amended")
     
@@ -267,7 +310,11 @@ def amend_purchase_invoice(id: str, db: Session = Depends(get_db)):
     return {"message": "Purchase invoice amended successfully"}
 
 @router.delete("/api/purchase-invoices/{id}")
-def delete_purchase_invoice(id: str, db: Session = Depends(get_db)):
+def delete_purchase_invoice(
+    id: str, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     if id.isdigit():
         db_invoice = db.query(models.PurchaseInvoice).filter(models.PurchaseInvoice.id == int(id)).first()
     else:
@@ -275,12 +322,20 @@ def delete_purchase_invoice(id: str, db: Session = Depends(get_db)):
     if not db_invoice:
         raise HTTPException(status_code=404, detail="Purchase invoice not found")
     
+    check_doc_permission(db, current_user, "PurchaseInvoice", "delete", record=db_invoice)
+
     db.delete(db_invoice)
     db.commit()
     return {"message": "Purchase invoice deleted successfully"}
 
 @router.get("/api/purchase-invoices/count-by-purchase-order/{purchase_order_id}")
-def count_invoices_by_purchase_order(purchase_order_id: str, request: Request = None, db: Session = Depends(get_db)):
+def count_invoices_by_purchase_order(
+    purchase_order_id: str, 
+    request: Request = None, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "PurchaseInvoice", "read")
     from sqlalchemy import text
     schema = getattr(db, 'active_schema', 'public')
     query_str = f"""
@@ -293,6 +348,12 @@ def count_invoices_by_purchase_order(purchase_order_id: str, request: Request = 
     return {"count": result or 0}
 
 @router.get("/api/purchase-invoices/count-returns/{invoice_id}")
-def count_returns_by_purchase_invoice(invoice_id: str, request: Request = None, db: Session = Depends(get_db)):
+def count_returns_by_purchase_invoice(
+    invoice_id: str, 
+    request: Request = None, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "PurchaseInvoice", "read")
     # Placeholder for avoiding 404
     return {"count": 0}

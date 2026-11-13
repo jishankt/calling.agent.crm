@@ -92,8 +92,8 @@ def check_role_references(db: Session, schema: str, role_name: str) -> dict:
 
 def require_admin(current_user: dict):
     """Enforce administrator-only authorization using the project's standard ADMIN_ROLES list."""
-    role = current_user.get("role")
-    if not role or role not in ADMIN_ROLES:
+    from app.permissions import is_admin_user
+    if not (is_admin_user(current_user.get("roles")) or is_admin_user(current_user.get("role"))):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only administrators are authorized to perform this operation."
@@ -119,6 +119,7 @@ def list_roles(
 @router.get("/{role_id}", response_model=schemas.RoleResponse)
 def get_role(
     role_id: int,
+    company_id: Optional[str] = Query(None, description="Tenant company ID (Super Admin only)"),
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -126,6 +127,8 @@ def get_role(
     Retrieve a single Role record by ID in the active tenant schema.
     Requires authentication.
     """
+    if company_id:
+        resolve_tenant_schema(db, current_user, company_id)
     role = db.query(models.Role).filter(models.Role.id == role_id).first()
     if not role:
         raise HTTPException(
@@ -138,6 +141,7 @@ def get_role(
 @router.post("/", response_model=schemas.RoleResponse, status_code=status.HTTP_201_CREATED)
 def create_role(
     payload: schemas.RoleCreate,
+    company_id: Optional[str] = Query(None, description="Tenant company ID (Super Admin only)"),
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -146,7 +150,7 @@ def create_role(
     Requires administrator authorization.
     """
     require_admin(current_user)
-    schema = get_active_schema(db)
+    schema = resolve_tenant_schema(db, current_user, company_id) if company_id else get_active_schema(db)
 
     name = payload.role_name
     if not name or not name.strip():
@@ -189,6 +193,7 @@ def create_role(
 def rename_role(
     role_id: int,
     payload: schemas.RoleUpdate,
+    company_id: Optional[str] = Query(None, description="Tenant company ID (Super Admin only)"),
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -198,7 +203,7 @@ def rename_role(
     Renaming is blocked with 409 Conflict if active references exist.
     """
     require_admin(current_user)
-    schema = get_active_schema(db)
+    schema = resolve_tenant_schema(db, current_user, company_id) if company_id else get_active_schema(db)
 
     role = db.query(models.Role).filter(models.Role.id == role_id).first()
     if not role:
@@ -265,6 +270,7 @@ def rename_role(
 @router.delete("/{role_id}")
 def delete_role(
     role_id: int,
+    company_id: Optional[str] = Query(None, description="Tenant company ID (Super Admin only)"),
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -274,7 +280,7 @@ def delete_role(
     Deletion is rejected with 409 Conflict if active references exist.
     """
     require_admin(current_user)
-    schema = get_active_schema(db)
+    schema = resolve_tenant_schema(db, current_user, company_id) if company_id else get_active_schema(db)
 
     role = db.query(models.Role).filter(models.Role.id == role_id).first()
     if not role:

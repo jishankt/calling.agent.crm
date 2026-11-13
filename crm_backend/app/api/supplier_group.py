@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from app.database import get_db
-from app.permissions import has_permission
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.auth import get_current_user
 from app import models
 from app import schemas
@@ -16,8 +16,7 @@ def create_supplier_group(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Supplier", "create"):
-        raise HTTPException(status_code=403, detail="Insufficient execution permissions to create Supplier Group records.")
+    check_doc_permission(db, current_user, "SupplierGroup", "create")
 
     # Collision Prevention Check
     duplicate = db.query(models.SupplierGroup).filter(
@@ -48,12 +47,11 @@ def update_supplier_group(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Supplier", "write"):
-        raise HTTPException(status_code=403, detail="Write privileges refused for current context.")
-
     db_group = db.query(models.SupplierGroup).filter(models.SupplierGroup.id == group_id).first()
     if not db_group:
         raise HTTPException(status_code=404, detail="The requested supplier group details record could not be found.")
+
+    check_doc_permission(db, current_user, "SupplierGroup", "write", record=db_group)
 
     if payload.supplier_group_name is not None:
         db_group.supplier_group_name = payload.supplier_group_name.strip()
@@ -78,11 +76,12 @@ def list_supplier_groups(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Supplier", "read"):
-        raise HTTPException(status_code=403, detail="Read privileges refused for current context.")
+    check_doc_permission(db, current_user, "SupplierGroup", "read")
 
-    total = db.query(models.SupplierGroup).count()
-    records = db.query(models.SupplierGroup).offset(skip).limit(limit).all()
+    query = db.query(models.SupplierGroup)
+    query = filter_query_by_owner(db, current_user, "SupplierGroup", query, models.SupplierGroup)
+    total = query.count()
+    records = query.offset(skip).limit(limit).all()
     
     return {"total_records": total, "data": records}
 
@@ -93,11 +92,9 @@ def get_supplier_group(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Supplier", "read"):
-        raise HTTPException(status_code=403, detail="Read privileges refused for current context.")
-
     db_group = db.query(models.SupplierGroup).filter(models.SupplierGroup.id == group_id).first()
     if not db_group:
         raise HTTPException(status_code=404, detail="The requested supplier group details record could not be found.")
 
+    check_doc_permission(db, current_user, "SupplierGroup", "read", record=db_group)
     return db_group

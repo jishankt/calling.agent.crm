@@ -17,19 +17,21 @@ from app.schemas import (
     MaterialRequestResponse
 )
 from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 
 router = APIRouter(prefix="/api/material-requests", tags=["Material Requests"])
 
 @router.get("/", response_model=List[MaterialRequestResponse])
 @router.get("", response_model=List[MaterialRequestResponse])
 def get_material_requests(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
-    return db.query(MaterialRequest).order_by(MaterialRequest.created_at.desc()).all()
+    return filter_query_by_owner(db.query(MaterialRequest), MaterialRequest, db, current_user, "MaterialRequest", "read").order_by(MaterialRequest.created_at.desc()).all()
 
 @router.get("/{mr_id}", response_model=MaterialRequestResponse)
 def get_material_request(mr_id: str, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     mr = db.query(MaterialRequest).filter(MaterialRequest.id == mr_id).first()
     if not mr:
         raise HTTPException(status_code=404, detail="Material Request not found")
+    check_doc_permission(db, current_user, "MaterialRequest", "read", record=mr)
     return mr
 
 @router.post("/", response_model=MaterialRequestResponse)
@@ -39,6 +41,10 @@ def create_material_request(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user)
 ):
+    check_doc_permission(db, current_user, "MaterialRequest", "create")
+    if getattr(mr_data, "status", None) == "Submitted":
+        check_doc_permission(db, current_user, "MaterialRequest", "submit")
+
     try:
         mr_dict = mr_data.model_dump(exclude={"items"})
         if mr_dict.get("series"):
@@ -80,6 +86,13 @@ def update_material_request(
     if not mr:
         raise HTTPException(status_code=404, detail="Material Request not found")
 
+    check_doc_permission(db, current_user, "MaterialRequest", "write", record=mr)
+
+    if mr_data.status == "Submitted" and mr.status != "Submitted":
+        check_doc_permission(db, current_user, "MaterialRequest", "submit", record=mr)
+    if mr_data.status == "Cancelled" and mr.status == "Submitted":
+        check_doc_permission(db, current_user, "MaterialRequest", "cancel", record=mr)
+
     update_data = mr_data.dict(exclude={"items"}, exclude_unset=True)
     for key, value in update_data.items():
         setattr(mr, key, value)
@@ -106,6 +119,7 @@ def delete_material_request(mr_id: str, db: Session = Depends(get_db), current_u
     mr = db.query(MaterialRequest).filter(MaterialRequest.id == mr_id).first()
     if not mr:
         raise HTTPException(status_code=404, detail="Material Request not found")
+    check_doc_permission(db, current_user, "MaterialRequest", "delete", record=mr)
     if mr.status == "Submitted":
         raise HTTPException(status_code=400, detail="Cannot delete submitted Material Request")
     db.delete(mr)
@@ -118,6 +132,7 @@ def submit_material_request(mr_id: str, db: Session = Depends(get_db), current_u
         mr = db.query(MaterialRequest).filter(MaterialRequest.id == mr_id).first()
         if not mr:
             raise HTTPException(status_code=404, detail="Material Request not found")
+        check_doc_permission(db, current_user, "MaterialRequest", "submit", record=mr)
         if mr.status == "Submitted":
             raise HTTPException(status_code=400, detail="Already submitted")
         mr.status = "Submitted"
@@ -138,6 +153,7 @@ def cancel_material_request(mr_id: str, db: Session = Depends(get_db), current_u
     mr = db.query(MaterialRequest).filter(MaterialRequest.id == mr_id).first()
     if not mr:
         raise HTTPException(status_code=404, detail="Material Request not found")
+    check_doc_permission(db, current_user, "MaterialRequest", "cancel", record=mr)
     if mr.status not in ("Submitted", "Draft"):
         raise HTTPException(status_code=400, detail="Cannot cancel this Material Request")
     mr.status = "Cancelled"
@@ -152,6 +168,8 @@ def create_stock_entry_from_mr(mr_id: str, db: Session = Depends(get_db), curren
     mr = db.query(MaterialRequest).filter(MaterialRequest.id == mr_id).first()
     if not mr:
         raise HTTPException(status_code=404, detail="Material Request not found")
+    check_doc_permission(db, current_user, "MaterialRequest", "write", record=mr)
+    check_doc_permission(db, current_user, "StockEntry", "create")
     if mr.status != "Submitted":
         raise HTTPException(status_code=400, detail="Only submitted Material Requests can be transferred")
 

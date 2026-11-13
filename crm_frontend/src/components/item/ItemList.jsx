@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import ItemModal from "./ItemModal";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -1606,21 +1607,25 @@ export default function ItemList({ currentModule, onModuleChange }) {
                         </select>
 
                         {selectedItems.length > 0 && (
-                            <button className="bulk-delete-btn" onClick={handleBulkDelete}>
-                                <Trash2 size={13} /> Delete ({selectedItems.length})
-                            </button>
+                            <PermissionGuard doctype="Item" action="delete">
+                                <button className="bulk-delete-btn" onClick={handleBulkDelete}>
+                                    <Trash2 size={13} /> Delete ({selectedItems.length})
+                                </button>
+                            </PermissionGuard>
                         )}
 
-                        <button className="primary-btn-3d" onClick={() => { setIsEditing(false); setEditData(null); setShowCreateModal(true); }}>
-                            <div className="button-outer">
-                                <div className="button-inner">
-                                    <span>
-                                        <Plus size={13} strokeWidth={3} />
-                                        Add Item
-                                    </span>
+                        <PermissionGuard doctype="Item" action="create">
+                            <button className="primary-btn-3d" onClick={() => { setIsEditing(false); setEditData(null); setShowCreateModal(true); }}>
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span>
+                                            <Plus size={13} strokeWidth={3} />
+                                            Add Item
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                        </button>
+                            </button>
+                        </PermissionGuard>
                     </div>
                 </div>
 
@@ -1747,13 +1752,15 @@ export default function ItemList({ currentModule, onModuleChange }) {
                                                             )}
                                                         </td>
                                                         <td className="col-actions" onClick={(e) => e.stopPropagation()}>
-                                                            <button
-                                                                className="action-btn action-btn-delete"
-                                                                title="Delete Item"
-                                                                onClick={(e) => handleDelete(item.item_code, e)}
-                                                            >
-                                                                <Trash2 size={14} />
-                                                            </button>
+                                                            <PermissionGuard doctype="Item" action="delete">
+                                                                <button
+                                                                    className="action-btn action-btn-delete"
+                                                                    title="Delete Item"
+                                                                    onClick={(e) => handleDelete(item.item_code, e)}
+                                                                >
+                                                                    <Trash2 size={14} />
+                                                                </button>
+                                                            </PermissionGuard>
                                                         </td>
                                                     </tr>
                                                 ))}
@@ -1839,13 +1846,15 @@ export default function ItemList({ currentModule, onModuleChange }) {
                                             </div>
                                         </div>
                                         <div className="card-footer" onClick={(e) => e.stopPropagation()}>
-                                            <button
-                                                className="action-btn action-btn-delete"
-                                                title="Delete Item"
-                                                onClick={(e) => handleDelete(item.item_code, e)}
-                                            >
-                                                <Trash2 size={14} />
-                                            </button>
+                                            <PermissionGuard doctype="Item" action="delete">
+                                                <button
+                                                    className="action-btn action-btn-delete"
+                                                    title="Delete Item"
+                                                    onClick={(e) => handleDelete(item.item_code, e)}
+                                                >
+                                                    <Trash2 size={14} />
+                                                </button>
+                                            </PermissionGuard>
                                         </div>
                                     </div>
                                 ))}
@@ -1898,13 +1907,15 @@ export default function ItemList({ currentModule, onModuleChange }) {
                                                                         {item.stock_uom_name || item.stock_uom_id || "—"} • {item.is_stock_item ? "Stock Item" : "Service"}
                                                                     </div>
                                                                 </div>
-                                                                <button
-                                                                    className="delete-btn-small"
-                                                                    title="Delete Item"
-                                                                    onClick={(e) => { e.stopPropagation(); handleDelete(item.item_code, e); }}
-                                                                >
-                                                                    <Trash2 size={13} />
-                                                                </button>
+                                                                <PermissionGuard doctype="Item" action="delete">
+                                                                    <button
+                                                                        className="delete-btn-small"
+                                                                        title="Delete Item"
+                                                                        onClick={(e) => { e.stopPropagation(); handleDelete(item.item_code, e); }}
+                                                                    >
+                                                                        <Trash2 size={13} />
+                                                                    </button>
+                                                                </PermissionGuard>
                                                             </div>
                                                         </div>
                                                     ))

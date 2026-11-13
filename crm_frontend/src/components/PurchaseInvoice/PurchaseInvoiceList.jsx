@@ -1,6 +1,7 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
   /* Modern Design System - Frappe Inspired */
@@ -238,25 +239,29 @@ const PurchaseInvoiceList = () => {
                     {/* Top Action Bar */}
                     <div style={{ padding: '24px 32px 0 32px', display: 'flex', justifyContent: 'flex-end', gap: '8px', background: '#fff' }}>
                         {selectedInvoices.length > 0 && (
-                            <button
-                                onClick={handleDeleteSelected}
-                                style={{ padding: '8px 16px', background: '#ef4444', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '500', fontSize: '13.5px', transition: 'background 0.2s' }}
-                            >
-                                Delete Selected ({selectedInvoices.length})
-                            </button>
+                            <PermissionGuard doctype="Purchase Invoice" action="delete">
+                                <button
+                                    onClick={handleDeleteSelected}
+                                    style={{ padding: '8px 16px', background: '#ef4444', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '500', fontSize: '13.5px', transition: 'background 0.2s' }}
+                                >
+                                    Delete Selected ({selectedInvoices.length})
+                                </button>
+                            </PermissionGuard>
                         )}
                         <button style={{ padding: '6px 12px', background: 'white', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#475569', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg>
                         </button>
                         <button style={{ padding: '6px 12px', background: 'white', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', color: '#475569', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', letterSpacing: '1px' }}>...</button>
-                        <button
-                            onClick={() => navigate('/purchase-invoices/new')}
-                            style={{ padding: '8px 16px', background: 'var(--primary)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '500', fontSize: '13.5px', transition: 'background 0.2s' }}
-                            onMouseOver={(e) => e.target.style.background = 'var(--primary-dark)'}
-                            onMouseOut={(e) => e.target.style.background = 'var(--primary)'}
-                        >
-                            + Add Purchase Invoice
-                        </button>
+                        <PermissionGuard doctype="Purchase Invoice" action="create">
+                            <button
+                                onClick={() => navigate('/purchase-invoices/new')}
+                                style={{ padding: '8px 16px', background: 'var(--primary)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '500', fontSize: '13.5px', transition: 'background 0.2s' }}
+                                onMouseOver={(e) => e.target.style.background = 'var(--primary-dark)'}
+                                onMouseOut={(e) => e.target.style.background = 'var(--primary)'}
+                            >
+                                + Add Purchase Invoice
+                            </button>
+                        </PermissionGuard>
                     </div>
 
                     {/* Filter Bar */}
@@ -324,14 +329,16 @@ const PurchaseInvoiceList = () => {
                                         <td className="id-cell">{inv.id}</td>
                                         <td>
                                             <div className="table-meta" style={{ justifyContent: 'flex-end' }}>
-                                                <button
-                                                    className="delete-icon-btn"
-                                                    onClick={(e) => handleDeleteSingle(inv.id, inv.status, e)}
-                                                    style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '4px' }}
-                                                    title="Delete Invoice"
-                                                >
-                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-                                                </button>
+                                                <PermissionGuard doctype="Purchase Invoice" action="delete">
+                                                    <button
+                                                        className="delete-icon-btn"
+                                                        onClick={(e) => handleDeleteSingle(inv.id, inv.status, e)}
+                                                        style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '4px' }}
+                                                        title="Delete Invoice"
+                                                    >
+                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                                                    </button>
+                                                </PermissionGuard>
                                             </div>
                                         </td>
                                     </tr>

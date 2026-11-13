@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.auth import get_current_user
 from app.database import get_db
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.models import (
     ItemUOMConversion, UOMBarcode, UOMConversion, UOMMaster, UOMSettings,
 )
@@ -141,7 +142,12 @@ def _resolve_conversion_factor(
 
 @router.post("", response_model=UOMMasterResponse, status_code=201)
 @router.post("/", response_model=UOMMasterResponse, status_code=201)
-def create_uom(payload: UOMMasterCreate, db: Session = Depends(get_db)):
+def create_uom(
+    payload: UOMMasterCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, "UOM", "create")
     _check_duplicate_uom_name(payload.uom_name, db)
 
     uom = UOMMaster(
@@ -202,11 +208,14 @@ def list_uoms(
     skip:  int = Query(0,   ge=0),
     limit: int = Query(100, ge=1, le=1000),
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
+    check_doc_permission(db, current_user, "UOM", "read")
     q = db.query(UOMMaster).options(
         joinedload(UOMMaster.barcodes),
         joinedload(UOMMaster.conversions_from),
     )
+    q = filter_query_by_owner(db, current_user, "UOM", q, UOMMaster)
     if is_active        is not None: q = q.filter(UOMMaster.is_active        == is_active)
     if uom_type:                     q = q.filter(UOMMaster.uom_type         == uom_type)
     if is_inventory_uom is not None: q = q.filter(UOMMaster.is_inventory_uom == is_inventory_uom)
@@ -230,7 +239,12 @@ def list_uoms(
 # ══════════════════════════════════════════════════════════════
 
 @router.post("/conversions/", response_model=UOMConversionResponse, status_code=201)
-def create_conversion(payload: UOMConversionCreate, db: Session = Depends(get_db)):
+def create_conversion(
+    payload: UOMConversionCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, "UOM", "write")
     from_uom = db.query(UOMMaster).filter(UOMMaster.id == payload.from_uom_id).first()
     to_uom   = db.query(UOMMaster).filter(UOMMaster.id == payload.to_uom_id).first()
     if not from_uom: raise HTTPException(404, f"from_uom '{payload.from_uom_id}' not found")
@@ -261,7 +275,9 @@ def list_conversions(
     to_uom_id:   Optional[str]  = Query(None),
     is_active:   Optional[bool] = Query(None),
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
+    check_doc_permission(db, current_user, "UOM", "read")
     q = db.query(UOMConversion).options(
         joinedload(UOMConversion.from_uom),
         joinedload(UOMConversion.to_uom),
@@ -273,7 +289,13 @@ def list_conversions(
 
 
 @router.put("/conversions/{conv_id}", response_model=UOMConversionResponse)
-def update_conversion(conv_id: int, payload: UOMConversionUpdate, db: Session = Depends(get_db)):
+def update_conversion(
+    conv_id: int,
+    payload: UOMConversionUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, "UOM", "write")
     conv = db.query(UOMConversion).filter(UOMConversion.id == conv_id).first()
     if not conv:
         raise HTTPException(404, "Conversion rule not found")
@@ -285,7 +307,12 @@ def update_conversion(conv_id: int, payload: UOMConversionUpdate, db: Session = 
 
 
 @router.delete("/conversions/{conv_id}", status_code=204)
-def delete_conversion(conv_id: int, db: Session = Depends(get_db)):
+def delete_conversion(
+    conv_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, "UOM", "write")
     conv = db.query(UOMConversion).filter(UOMConversion.id == conv_id).first()
     if not conv:
         raise HTTPException(404, "Conversion rule not found")
@@ -456,7 +483,13 @@ def lookup_uom_barcode_empty(current_user: dict = Depends(get_current_user)):
 # ══════════════════════════════════════════════════════════════
 
 @router.post("/items/{item_id}/uoms", response_model=ItemUOMConversionResponse, status_code=201)
-def add_item_uom(item_id: str, payload: ItemUOMConversionCreate, db: Session = Depends(get_db)):
+def add_item_uom(
+    item_id: str,
+    payload: ItemUOMConversionCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, "Item", "write")
     uom = db.query(UOMMaster).filter(UOMMaster.id == payload.uom_id).first()
     if not uom:
         raise HTTPException(404, f"UOM '{payload.uom_id}' not found")
@@ -477,7 +510,12 @@ def add_item_uom(item_id: str, payload: ItemUOMConversionCreate, db: Session = D
 
 
 @router.get("/items/{item_id}/uoms", response_model=List[ItemUOMConversionResponse])
-def list_item_uoms(item_id: str, db: Session = Depends(get_db)):
+def list_item_uoms(
+    item_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, "Item", "read")
     rows = (
         db.query(ItemUOMConversion)
         .options(joinedload(ItemUOMConversion.uom))
@@ -491,7 +529,14 @@ def list_item_uoms(item_id: str, db: Session = Depends(get_db)):
 
 
 @router.put("/items/{item_id}/uoms/{row_id}", response_model=ItemUOMConversionResponse)
-def update_item_uom(item_id: str, row_id: int, payload: ItemUOMConversionUpdate, db: Session = Depends(get_db)):
+def update_item_uom(
+    item_id: str,
+    row_id: int,
+    payload: ItemUOMConversionUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, "Item", "write")
     row = db.query(ItemUOMConversion).filter(
         ItemUOMConversion.id      == row_id,
         ItemUOMConversion.item_id == item_id,
@@ -507,7 +552,13 @@ def update_item_uom(item_id: str, row_id: int, payload: ItemUOMConversionUpdate,
 
 
 @router.delete("/items/{item_id}/uoms/{row_id}", status_code=204)
-def delete_item_uom(item_id: str, row_id: int, db: Session = Depends(get_db)):
+def delete_item_uom(
+    item_id: str,
+    row_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, "Item", "write")
     row = db.query(ItemUOMConversion).filter(
         ItemUOMConversion.id      == row_id,
         ItemUOMConversion.item_id == item_id,
@@ -524,13 +575,25 @@ def delete_item_uom(item_id: str, row_id: int, db: Session = Depends(get_db)):
 # ══════════════════════════════════════════════════════════════
 
 @router.get("/{uom_id}", response_model=UOMMasterResponse)
-def get_uom(uom_id: str, db: Session = Depends(get_db)):
-    return get_uom_or_404(uom_id, db)
+def get_uom(
+    uom_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    uom = get_uom_or_404(uom_id, db)
+    check_doc_permission(db, current_user, "UOM", "read", record=uom)
+    return uom
 
 
 @router.put("/{uom_id}", response_model=UOMMasterResponse)
-def update_uom(uom_id: str, payload: UOMMasterUpdate, db: Session = Depends(get_db)):
+def update_uom(
+    uom_id: str,
+    payload: UOMMasterUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     uom = get_uom_or_404(uom_id, db)
+    check_doc_permission(db, current_user, "UOM", "write", record=uom)
 
     if payload.uom_name and payload.uom_name != uom.uom_name:
         _check_duplicate_uom_name(payload.uom_name, db, exclude_id=uom_id)
@@ -550,8 +613,13 @@ def update_uom(uom_id: str, payload: UOMMasterUpdate, db: Session = Depends(get_
 
 
 @router.delete("/{uom_id}", status_code=204)
-def delete_uom(uom_id: str, db: Session = Depends(get_db)):
+def delete_uom(
+    uom_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     uom = get_uom_or_404(uom_id, db)
+    check_doc_permission(db, current_user, "UOM", "delete", record=uom)
     used = db.query(ItemUOMConversion).filter(
         ItemUOMConversion.uom_id    == uom_id,
         ItemUOMConversion.is_active == True,
@@ -563,12 +631,17 @@ def delete_uom(uom_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/{uom_id}/hierarchy")
-def get_uom_hierarchy(uom_id: str, db: Session = Depends(get_db)):
+def get_uom_hierarchy(
+    uom_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     """
     BFS over forward-only conversion rules to build the packaging tree.
     Returns every UOM reachable from this one, with cumulative factors.
     """
     base = get_uom_or_404(uom_id, db)
+    check_doc_permission(db, current_user, "UOM", "read", record=base)
     visited: dict = {}
     queue = deque([(uom_id, 1.0)])
 

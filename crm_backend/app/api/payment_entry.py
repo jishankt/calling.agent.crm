@@ -1,9 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from typing import List
 from app import models, schemas
 from app.database import engine, get_db, create_all_tables_in_all_schemas
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.api.naming_series import make_autoname
 
 create_all_tables_in_all_schemas()
@@ -11,10 +13,9 @@ create_all_tables_in_all_schemas()
 router = APIRouter(prefix="/api/payment-entries", tags=["Payment Entries"])
 
 
-from fastapi import APIRouter, Depends, HTTPException, Request
-
 @router.get("/count-by-sales-invoice/{sales_invoice_id}")
-def count_payment_entries_by_sales_invoice(sales_invoice_id: str, request: Request = None, db: Session = Depends(get_db)):
+def count_payment_entries_by_sales_invoice(sales_invoice_id: str, request: Request = None, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "PaymentEntry", "read")
     from sqlalchemy import text
     schema = getattr(db, 'active_schema', 'public')
     query_str = f"""
@@ -27,7 +28,8 @@ def count_payment_entries_by_sales_invoice(sales_invoice_id: str, request: Reque
     return {"count": result or 0}
 
 @router.get("/count-by-purchase-invoice/{purchase_invoice_id}")
-def count_payment_entries_by_purchase_invoice(purchase_invoice_id: str, request: Request = None, db: Session = Depends(get_db)):
+def count_payment_entries_by_purchase_invoice(purchase_invoice_id: str, request: Request = None, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "PaymentEntry", "read")
     from sqlalchemy import text
     schema = getattr(db, 'active_schema', 'public')
     query_str = f"""
@@ -40,7 +42,10 @@ def count_payment_entries_by_purchase_invoice(purchase_invoice_id: str, request:
     return {"count": result or 0}
 
 @router.post("/", response_model=schemas.PaymentEntry)
-def create_payment_entry(payload: schemas.PaymentEntryCreate, db: Session = Depends(get_db)):
+def create_payment_entry(payload: schemas.PaymentEntryCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "PaymentEntry", "create")
+    if payload.docstatus in ["Submitted", 1, "1"]:
+        check_doc_permission(db, current_user, "PaymentEntry", "submit")
     # Auto-generate series if it contains '#' characters
     if payload.series and '#' in payload.series:
         payload.series = make_autoname(payload.series, db)
@@ -82,29 +87,43 @@ def create_payment_entry(payload: schemas.PaymentEntryCreate, db: Session = Depe
         db.commit()
         db.refresh(db_payment_entry)
         return db_payment_entry
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=f"Failed to create Payment Entry: {str(e)}")
 
 
 @router.get("/{payment_entry_id}", response_model=schemas.PaymentEntry)
-def read_payment_entry(payment_entry_id: int, db: Session = Depends(get_db)):
+def read_payment_entry(payment_entry_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     payment_entry = db.query(models.PaymentEntry).filter(models.PaymentEntry.id == payment_entry_id).first()
     if not payment_entry:
         raise HTTPException(status_code=404, detail="Payment Entry not found")
+    check_doc_permission(db, current_user, "PaymentEntry", "read", record=payment_entry)
     return payment_entry
 
 
 @router.get("/", response_model=List[schemas.PaymentEntry])
-def list_payment_entries(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    return db.query(models.PaymentEntry).offset(skip).limit(limit).all()
+def list_payment_entries(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "PaymentEntry", "read")
+    q = db.query(models.PaymentEntry)
+    q = filter_query_by_owner(db, current_user, "PaymentEntry", q, models.PaymentEntry)
+    return q.offset(skip).limit(limit).all()
 
 
 @router.put("/{payment_entry_id}", response_model=schemas.PaymentEntry)
-def update_payment_entry(payment_entry_id: int, payload: schemas.PaymentEntryCreate, db: Session = Depends(get_db)):
+def update_payment_entry(payment_entry_id: int, payload: schemas.PaymentEntryCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     db_payment_entry = db.query(models.PaymentEntry).filter(models.PaymentEntry.id == payment_entry_id).first()
     if not db_payment_entry:
         raise HTTPException(status_code=404, detail="Payment Entry not found")
+
+    if payload.docstatus in ["Submitted", 1, "1"] and db_payment_entry.docstatus not in ["Submitted", 1, "1"]:
+        check_doc_permission(db, current_user, "PaymentEntry", "submit", record=db_payment_entry)
+    elif payload.docstatus in ["Cancelled", 2, "2"] and db_payment_entry.docstatus not in ["Cancelled", 2, "2"]:
+        check_doc_permission(db, current_user, "PaymentEntry", "cancel", record=db_payment_entry)
+    else:
+        check_doc_permission(db, current_user, "PaymentEntry", "write", record=db_payment_entry)
 
     if db_payment_entry.docstatus == "Cancelled":
         raise HTTPException(status_code=400, detail="Cannot edit a Cancelled document.")
@@ -152,16 +171,20 @@ def update_payment_entry(payment_entry_id: int, payload: schemas.PaymentEntryCre
         db.commit()
         db.refresh(db_payment_entry)
         return db_payment_entry
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=f"Failed to update Payment Entry: {str(e)}")
 
 
 @router.delete("/{payment_entry_id}", status_code=204)
-def delete_payment_entry(payment_entry_id: int, db: Session = Depends(get_db)):
+def delete_payment_entry(payment_entry_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     db_payment_entry = db.query(models.PaymentEntry).filter(models.PaymentEntry.id == payment_entry_id).first()
     if not db_payment_entry:
         raise HTTPException(status_code=404, detail="Payment Entry not found")
+    check_doc_permission(db, current_user, "PaymentEntry", "delete", record=db_payment_entry)
         
     db.query(models.PaymentEntryTax).filter(models.PaymentEntryTax.payment_entry_id == payment_entry_id).delete()
     
@@ -169,15 +192,19 @@ def delete_payment_entry(payment_entry_id: int, db: Session = Depends(get_db)):
         db.delete(db_payment_entry)
         db.commit()
         return None
+    except HTTPException:
+        db.rollback()
+        raise
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=400, detail="Cannot delete Payment Entry because it is referenced by other records.")
 
 @router.post("/{payment_entry_id}/amend")
-def amend_payment_entry(payment_entry_id: int, db: Session = Depends(get_db)):
+def amend_payment_entry(payment_entry_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     db_payment_entry = db.query(models.PaymentEntry).filter(models.PaymentEntry.id == payment_entry_id).first()
     if not db_payment_entry:
         raise HTTPException(status_code=404, detail="Payment Entry not found")
+    check_doc_permission(db, current_user, "PaymentEntry", "write", record=db_payment_entry)
         
     if db_payment_entry.docstatus != "Cancelled" and db_payment_entry.docstatus != "2" and db_payment_entry.docstatus != 2:
         raise HTTPException(status_code=400, detail="Only Cancelled payment entries can be amended")

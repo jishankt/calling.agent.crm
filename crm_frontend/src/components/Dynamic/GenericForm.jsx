@@ -1,5 +1,6 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../../config';
+import { useDocTypePermissions } from '../../hooks/usePermissions';
 
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -208,6 +209,11 @@ const modalCss = `
  * for a specific DocType. It fetches the fields via API and maps them to standard inputs.
  */
 const GenericForm = ({ doctype, docId, initialData = {}, onSubmit, onCancel }) => {
+    const { canCreate, canWrite, isAdmin } = useDocTypePermissions(doctype);
+    const isEdit = docId && docId !== 'new';
+    const canSave = isAdmin || (isEdit ? canWrite : canCreate);
+    const isWriteDenied = isEdit && !isAdmin && !canWrite;
+
     const [fields, setFields] = useState([]);
     const [formData, setFormData] = useState(initialData);
     const [loading, setLoading] = useState(true);
@@ -339,7 +345,7 @@ const GenericForm = ({ doctype, docId, initialData = {}, onSubmit, onCancel }) =
                                                         value={formData[field.fieldname] || ''} 
                                                         onChange={(e) => handleChange(e, field)}
                                                         required={field.reqd}
-                                                        disabled={field.read_only}
+                                                        disabled={field.read_only || isWriteDenied}
                                                         rows={3}
                                                     />
                                                 ) : (
@@ -348,7 +354,7 @@ const GenericForm = ({ doctype, docId, initialData = {}, onSubmit, onCancel }) =
                                                         value={formData[field.fieldname] || ''} 
                                                         onChange={(e) => handleChange(e, field)}
                                                         required={field.reqd}
-                                                        disabled={field.read_only}
+                                                        disabled={field.read_only || isWriteDenied}
                                                     />
                                                 )}
                                             </div>
@@ -369,12 +375,14 @@ const GenericForm = ({ doctype, docId, initialData = {}, onSubmit, onCancel }) =
                                 Cancel
                             </button>
                         )}
-                        <button 
-                            type="submit" 
-                            className="btn btn-primary"
-                        >
-                            Save {doctype}
-                        </button>
+                        {canSave && (
+                            <button 
+                                type="submit" 
+                                className="btn btn-primary"
+                            >
+                                Save {doctype}
+                            </button>
+                        )}
                     </div>
                 </form>
             </div>

@@ -4,6 +4,7 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import RolePermissionModal from "../rolePermissions/RolePermissionModal";
 import RecordSidebar from "../common/RecordSidebar";
+import { isAdminRoleList } from "../context/PermissionContext";
 import { MessageSquare, Star, ArrowRight, AlertCircle, Eye, Settings } from "lucide-react";
 import CustomizeFormModal from "../CustomizeFormModal";
 import CustomFormField from "../common/CustomFormField";
@@ -801,15 +802,63 @@ export default function UserDetailPage({ currentModule }) {
         }, 50);
     };
 
-    const [availableRoles] = useState([
-        { value: "user", label: "User", description: "Basic access" },
-        { value: "sales_manager", label: "Sales Manager", description: "Can manage leads & opportunities" },
-        { value: "support_agent", label: "Support Agent", description: "Can view and update tickets" },
-        { value: "admin", label: "Admin", description: "Full access except system settings" },
-        { value: "Administrator", label: "Administrator", description: "All system privileges" },
-    ]);
+    const [availableRoles, setAvailableRoles] = useState([]);
+    const [rolesLoading, setRolesLoading] = useState(false);
 
-    const token = () => localStorage.getItem('token') || localStorage.getItem('access_token');
+    const token = () => localStorage.getItem('access_token') || localStorage.getItem('token');
+
+    useEffect(() => {
+        let cancelled = false;
+        const loadRoles = async () => {
+            setRolesLoading(true);
+            const t = token();
+            if (!t) {
+                setRolesLoading(false);
+                return;
+            }
+            try {
+                let roleNames = [];
+                const rmRes = await fetch(`${API_BASE_URL}/role-master/`, {
+                    headers: { Authorization: `Bearer ${t}` }
+                });
+                if (rmRes.ok) {
+                    const rmData = await rmRes.json();
+                    if (Array.isArray(rmData)) {
+                        roleNames = rmData.map(r => (typeof r === "string" ? r : r?.role_name)).filter(Boolean);
+                    }
+                }
+                if (roleNames.length === 0) {
+                    const legacyRes = await fetch(`${API_BASE_URL}/roles/`, {
+                        headers: { Authorization: `Bearer ${t}` }
+                    });
+                    if (legacyRes.ok) {
+                        const legacyData = await legacyRes.json();
+                        if (Array.isArray(legacyData)) {
+                            roleNames = legacyData.filter(Boolean);
+                        }
+                    }
+                }
+                if (cancelled) return;
+                setAvailableRoles(prev => {
+                    const merged = Array.from(new Set([
+                        ...roleNames,
+                        ...prev.map(p => p.value),
+                    ].filter(Boolean)));
+                    return merged.map(name => ({
+                        value: name,
+                        label: name,
+                        description: "Configured via Role Permissions Manager",
+                    }));
+                });
+            } catch (err) {
+                console.error("Failed to fetch available roles:", err);
+            } finally {
+                if (!cancelled) setRolesLoading(false);
+            }
+        };
+        loadRoles();
+        return () => { cancelled = true; };
+    }, []);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -823,16 +872,17 @@ export default function UserDetailPage({ currentModule }) {
     useEffect(() => {
         const getCurrentUser = async () => {
             try {
-                const tokenStr = localStorage.getItem('token');
+                const tokenStr = token();
                 if (tokenStr) {
                     const decoded = JSON.parse(atob(tokenStr.split('.')[1]));
                     setCurrentUser({
                         id: decoded.user_id,
                         email: decoded.sub,
-                        role: decoded.role
+                        role: decoded.role,
+                        roles: decoded.roles,
                     });
 
-                    const isAdminUser = decoded.role === 'super_admin' || decoded.role === 'admin' || decoded.role === 'Administrator' || decoded.role === 'System Admin';
+                    const isAdminUser = isAdminRoleList(decoded.roles) || isAdminRoleList(decoded.role);
                     const isEditingAdmin = userId === "0";
 
                     // Fallback to true if editing admin, or if role is admin
@@ -933,15 +983,26 @@ export default function UserDetailPage({ currentModule }) {
                 ...u,
             });
 
+            // Ensure any roles assigned on the loaded user appear in availableRoles (legacy support)
+            const userAssignedRoles = Array.from(new Set([
+                ...(Array.isArray(u.roles) ? u.roles : []),
+                ...(u.role ? [u.role] : []),
+            ].filter(Boolean)));
+            if (userAssignedRoles.length > 0) {
+                setAvailableRoles(prev => {
+                    const existingSet = new Set(prev.map(r => r.value));
+                    const additions = userAssignedRoles
+                        .filter(name => !existingSet.has(name))
+                        .map(name => ({ value: name, label: name, description: "Assigned role" }));
+                    return additions.length > 0 ? [...prev, ...additions] : prev;
+                });
+            }
+
             // Set canEdit Dynamically based on actual loaded user email
-            const tokenStr = localStorage.getItem("token");
+            const tokenStr = token();
             if (tokenStr) {
                 const decoded = JSON.parse(atob(tokenStr.split(".")[1]));
-                const isAdminUser =
-                    decoded.role === "super_admin" ||
-                    decoded.role === "admin" ||
-                    decoded.role === "Administrator" ||
-                    decoded.role === "System Admin";
+                const isAdminUser = isAdminRoleList(decoded.roles) || isAdminRoleList(decoded.role);
                 const isOwnProfile = decoded.sub === u.email;
 
                 if (isOwnProfile) {
@@ -977,12 +1038,22 @@ export default function UserDetailPage({ currentModule }) {
     }, []);
 
     const toggleRole = (roleValue) => {
-        if (!canEditRoles) return; // ? was canEdit
-        setSelectedRoles(prev =>
-            prev.includes(roleValue)
-                ? prev.filter(r => r !== roleValue)
-                : [...prev, roleValue]
-        );
+        if (!canEditRoles) return;
+        setSelectedRoles(prev => {
+            let base = prev;
+            if (!prev.includes(roleValue) && prev.length === 1 && prev[0].toLowerCase() === "user" && roleValue.toLowerCase() !== "user") {
+                base = [];
+            }
+            const next = base.includes(roleValue)
+                ? base.filter(r => r !== roleValue)
+                : [...base, roleValue];
+            setFormData(f => ({
+                ...f,
+                roles: next,
+                role: next.includes(f.role) ? f.role : (next[0] || f.role || ''),
+            }));
+            return next;
+        });
     };
 
     // Load existing role when user loads
@@ -1080,8 +1151,13 @@ export default function UserDetailPage({ currentModule }) {
 
             // Only send role if current user is admin
             if (canEditRoles) {
-                payload.roles = selectedRoles;
-                payload.role = selectedRoles[0] || formData.role;
+                const syncedRoles = Array.from(new Set(
+                    (selectedRoles.length > 0 ? selectedRoles : [formData.role]).filter(Boolean)
+                ));
+                payload.roles = syncedRoles;
+                payload.role = (formData.role && syncedRoles.includes(formData.role))
+                    ? formData.role
+                    : (syncedRoles[0] || formData.role);
             }
 
             payload.custom_fields = formData.custom_fields || {};
@@ -1107,6 +1183,7 @@ export default function UserDetailPage({ currentModule }) {
                 throw new Error(err.detail || "Failed to save");
             }
             setSuccess("User updated successfully");
+            window.dispatchEvent(new Event("permissions-refresh"));
             setTimeout(() => setSuccess(""), 3000);
             fetchUser();
         } catch (err) {
@@ -1476,14 +1553,33 @@ export default function UserDetailPage({ currentModule }) {
                             <select
                                 className="form-select"
                                 name="role"
-                                value={formData.role || "user"}
-                                onChange={handleChange}
-                                disabled={!canEditRoles || isFieldReadOnly('role')}
+                                value={formData.role || ""}
+                                onChange={(e) => {
+                                    const newRole = e.target.value;
+                                    handleChange(e);
+                                    if (newRole) {
+                                        setSelectedRoles(prev => {
+                                            const isOnlyDefault = prev.length === 0 || (prev.length === 1 && prev[0].toLowerCase() === "user");
+                                            if (isOnlyDefault) {
+                                                return [newRole];
+                                            }
+                                            return [newRole, ...prev.filter(r => r !== newRole)];
+                                        });
+                                    }
+                                }}
+                                disabled={!canEditRoles || isFieldReadOnly('role') || rolesLoading}
                             >
-                                <option value="user">User</option>
-                                <option value="admin">Admin</option>
-                                <option value="manager">Manager</option>
-                                <option value="Administrator">Administrator</option>
+                                {availableRoles.length === 0 ? (
+                                    <option value={formData.role || ""}>
+                                        {rolesLoading ? "Loading roles..." : (formData.role || "No roles available")}
+                                    </option>
+                                ) : (
+                                    availableRoles.map((r) => (
+                                        <option key={r.value} value={r.value}>
+                                            {r.label}
+                                        </option>
+                                    ))
+                                )}
                             </select>
                         </div>
                     )}

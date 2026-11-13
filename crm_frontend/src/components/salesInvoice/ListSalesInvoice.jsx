@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { SALES_INVOICE_DEFAULT_SECTIONS } from "./SalesInvoiceDefaults";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
   /* --- KyleCRM Dark / Light Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1656,31 +1657,35 @@ const ListSalesInvoice = () => {
 
                             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                                 {selectedInvoices.length > 0 && viewMode === 'table' && (
-                                    <button
-                                        className="btn-primary-pill"
-                                        style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
-                                        onClick={handleBulkDelete}
-                                        disabled={deleteLoading}
-                                    >
-                                        Delete ({selectedInvoices.length})
-                                    </button>
+                                    <PermissionGuard doctype="Sales Invoice" action="delete">
+                                        <button
+                                            className="btn-primary-pill"
+                                            style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
+                                            onClick={handleBulkDelete}
+                                            disabled={deleteLoading}
+                                        >
+                                            Delete ({selectedInvoices.length})
+                                        </button>
+                                    </PermissionGuard>
                                 )}
-                                <button
-                                    className="primary-btn-3d"
-                                    onClick={() => {
-                                        sessionStorage.removeItem('siFormData');
-                                        sessionStorage.removeItem('siItemsData');
-                                        sessionStorage.removeItem('siSalesTaxesData');
-                                        sessionStorage.removeItem('siPaymentScheduleData');
-                                        navigate("/sales-invoices/new");
-                                    }}
-                                >
-                                    <div className="button-outer">
-                                        <div className="button-inner">
-                                            <span><PlusIcon /> Add {getDoctypeAlias('Sales Invoice')}</span>
+                                <PermissionGuard doctype="Sales Invoice" action="create">
+                                    <button
+                                        className="primary-btn-3d"
+                                        onClick={() => {
+                                            sessionStorage.removeItem('siFormData');
+                                            sessionStorage.removeItem('siItemsData');
+                                            sessionStorage.removeItem('siSalesTaxesData');
+                                            sessionStorage.removeItem('siPaymentScheduleData');
+                                            navigate("/sales-invoices/new");
+                                        }}
+                                    >
+                                        <div className="button-outer">
+                                            <div className="button-inner">
+                                                <span><PlusIcon /> Add {getDoctypeAlias('Sales Invoice')}</span>
+                                            </div>
                                         </div>
-                                    </div>
-                                </button>
+                                    </button>
+                                </PermissionGuard>
                             </div>
                         </div>
                     </div>
@@ -1831,15 +1836,17 @@ const ListSalesInvoice = () => {
                                                             {invoice.grandTotal}
                                                         </td>
                                                         <td style={{ textAlign: 'center' }} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-                                                            <button
-                                                                type="button"
-                                                                className="trash-btn"
-                                                                onMouseDown={(e) => deleteInvoice(e, invoice.id, invoice.status)}
-                                                                title="Delete Invoice"
-                                                                disabled={deleteLoading}
-                                                            >
-                                                                <TrashIcon />
-                                                            </button>
+                                                            <PermissionGuard doctype="Sales Invoice" action="delete">
+                                                                <button
+                                                                    type="button"
+                                                                    className="trash-btn"
+                                                                    onMouseDown={(e) => deleteInvoice(e, invoice.id, invoice.status)}
+                                                                    title="Delete Invoice"
+                                                                    disabled={deleteLoading}
+                                                                >
+                                                                    <TrashIcon />
+                                                                </button>
+                                                            </PermissionGuard>
                                                         </td>
                                                     </tr>
                                                 ))
@@ -1924,15 +1931,17 @@ const ListSalesInvoice = () => {
                                             </div>
                                             <div className="qtn-card-footer">
                                                 <span className="series-badge">{invoice.series}</span>
-                                                <button
-                                                    type="button"
-                                                    className="trash-btn"
-                                                    onMouseDown={(e) => deleteInvoice(e, invoice.id, invoice.status)}
-                                                    title="Delete Invoice"
-                                                    disabled={deleteLoading}
-                                                >
-                                                    <TrashIcon />
-                                                </button>
+                                                <PermissionGuard doctype="Sales Invoice" action="delete">
+                                                    <button
+                                                        type="button"
+                                                        className="trash-btn"
+                                                        onMouseDown={(e) => deleteInvoice(e, invoice.id, invoice.status)}
+                                                        title="Delete Invoice"
+                                                        disabled={deleteLoading}
+                                                    >
+                                                        <TrashIcon />
+                                                    </button>
+                                                </PermissionGuard>
                                             </div>
                                         </div>
                                     ))

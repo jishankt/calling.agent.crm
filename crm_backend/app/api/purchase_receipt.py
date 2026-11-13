@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from app import models, schemas
 from app.database import get_db
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.api.naming_series import make_autoname
 from app.services.stock_service import make_stock_ledger_entry, cancel_stock_ledger_entries
 from app.services.tracking_service import TrackingValidationError
@@ -13,7 +15,16 @@ router = APIRouter()
 # POST PR
 @router.post("/api/purchase-receipts", response_model=dict, status_code=201)
 @router.post("/api/purchase-receipts/", response_model=dict, status_code=201)
-def create_purchase_receipt(order: schemas.PurchaseReceiptCreate, request: Request, db: Session = Depends(get_db)):
+def create_purchase_receipt(
+    order: schemas.PurchaseReceiptCreate, 
+    request: Request, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "PurchaseReceipt", "create")
+    if order.status == "Submitted":
+        check_doc_permission(db, current_user, "PurchaseReceipt", "submit")
+
     try:
         print("DEBUG: PR Payload received -> purchase_order:", order.purchase_order)
         generated_series = make_autoname(order.series, db) if order.series and '#' in order.series else order.series
@@ -182,12 +193,22 @@ def create_purchase_receipt(order: schemas.PurchaseReceiptCreate, request: Reque
 # GET LIST
 @router.get("/api/purchase-receipts", response_model=list[schemas.PurchaseReceipt])
 @router.get("/api/purchase-receipts/", response_model=list[schemas.PurchaseReceipt])
-def get_purchase_receipts(db: Session = Depends(get_db)):
-    return db.query(models.PurchaseReceipt).order_by(models.PurchaseReceipt.id.desc()).all()
+def get_purchase_receipts(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    return filter_query_by_owner(db.query(models.PurchaseReceipt), models.PurchaseReceipt, db, current_user, "PurchaseReceipt", "read").order_by(models.PurchaseReceipt.id.desc()).all()
 
 # GENERATE SERIALS (Must precede /{order_id} to avoid path collision)
 @router.get("/api/purchase-receipts/generate-serials")
-def get_auto_serials(item_code: str, qty: int, company: Optional[str] = None, db: Session = Depends(get_db)):
+def get_auto_serials(
+    item_code: str, 
+    qty: int, 
+    company: Optional[str] = None, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "PurchaseReceipt", "read")
     if qty <= 0:
         raise HTTPException(status_code=400, detail="Qty must be greater than 0")
     if qty > 1000:
@@ -198,22 +219,39 @@ def get_auto_serials(item_code: str, qty: int, company: Optional[str] = None, db
 
 # GET SINGLE
 @router.get("/api/purchase-receipts/{order_id}", response_model=schemas.PurchaseReceipt)
-def get_purchase_receipt(order_id: int, db: Session = Depends(get_db)):
+def get_purchase_receipt(
+    order_id: int, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     db_order = db.query(models.PurchaseReceipt).filter(models.PurchaseReceipt.id == order_id).first()
     if not db_order:
         raise HTTPException(status_code=404, detail="Purchase Receipt not found")
+    check_doc_permission(db, current_user, "PurchaseReceipt", "read", record=db_order)
     return db_order
 
 # PUT
 @router.put("/api/purchase-receipts/{order_id}")
-def update_purchase_receipt(order_id: int, order: schemas.PurchaseReceiptCreate, db: Session = Depends(get_db)):
+def update_purchase_receipt(
+    order_id: int, 
+    order: schemas.PurchaseReceiptCreate, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
         db_order = db.query(models.PurchaseReceipt).filter(models.PurchaseReceipt.id == order_id).first()
         if not db_order:
             raise HTTPException(status_code=404, detail="Purchase Receipt not found")
 
-        is_submitting = order.status == "Submitted" and db_order.status == "Draft"
-        is_cancelling = order.status == "Cancelled" and db_order.status == "Submitted"
+        check_doc_permission(db, current_user, "PurchaseReceipt", "write", record=db_order)
+
+        is_submitting = order.status == "Submitted" and db_order.status != "Submitted"
+        is_cancelling = (order.status == "Cancelled" or order.status == "2") and db_order.status == "Submitted"
+
+        if is_submitting:
+            check_doc_permission(db, current_user, "PurchaseReceipt", "submit", record=db_order)
+        if is_cancelling:
+            check_doc_permission(db, current_user, "PurchaseReceipt", "cancel", record=db_order)
 
         # Update main fields
         for field, value in order.dict(exclude={"items", "taxes", "payment_schedule", "series", "amended_from", "addresses"}).items():
@@ -350,25 +388,39 @@ def update_purchase_receipt(order_id: int, order: schemas.PurchaseReceiptCreate,
 
 # DELETE
 @router.delete("/api/purchase-receipts/{order_id}", status_code=204)
-def delete_purchase_receipt(order_id: int, db: Session = Depends(get_db)):
+def delete_purchase_receipt(
+    order_id: int, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
         db_order = db.query(models.PurchaseReceipt).filter(models.PurchaseReceipt.id == order_id).first()
         if not db_order:
             raise HTTPException(status_code=404, detail="Purchase Receipt not found")
+        check_doc_permission(db, current_user, "PurchaseReceipt", "delete", record=db_order)
         db.delete(db_order)
         db.commit()
         return {"message": "Deleted successfully"}
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/api/purchase-receipts/{order_id}/amend")
-def amend_purchase_receipt(order_id: int, db: Session = Depends(get_db)):
+def amend_purchase_receipt(
+    order_id: int, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     """Amend a Cancelled purchase receipt - makes the existing document editable again (reverts to Draft)"""
     db_order = db.query(models.PurchaseReceipt).filter(models.PurchaseReceipt.id == order_id).first()
     if not db_order:
         raise HTTPException(status_code=404, detail="Purchase Receipt not found")
         
+    check_doc_permission(db, current_user, "PurchaseReceipt", "write", record=db_order)
+
     if db_order.status != "Cancelled" and db_order.status != "2" and db_order.status != 2:
         raise HTTPException(status_code=400, detail="Only Cancelled purchase receipts can be amended")
     
@@ -378,7 +430,13 @@ def amend_purchase_receipt(order_id: int, db: Session = Depends(get_db)):
     return {"message": "Purchase receipt amended successfully"}
 
 @router.get("/api/purchase-receipts/count-by-purchase-order/{purchase_order_id}")
-def count_receipts_by_purchase_order(purchase_order_id: str, request: Request = None, db: Session = Depends(get_db)):
+def count_receipts_by_purchase_order(
+    purchase_order_id: str, 
+    request: Request = None, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "PurchaseReceipt", "read")
     from sqlalchemy import text
     schema = getattr(db, 'active_schema', 'public')
     query_str = f"""

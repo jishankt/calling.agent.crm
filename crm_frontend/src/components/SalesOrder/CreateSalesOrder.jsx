@@ -27,6 +27,7 @@ import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import { getExchangeRate } from "../../services/exchangeRateService";
 import { toSnake } from "../../utils/metaEngine";
+import PermissionGuard from "../PermissionGuard";
 
 const CreateSalesOrder = () => {
   const navigate = useNavigate();
@@ -2049,16 +2050,18 @@ const CreateSalesOrder = () => {
             )}
 
             {docStatus === "Draft" && isSaved && !isDirty && (
-              <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSubmitDocument}>
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
-                      Submit
-                    </span>
+              <PermissionGuard doctype="Sales Order" action="submit">
+                <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSubmitDocument}>
+                  <div className="button-outer">
+                    <div className="button-inner">
+                      <span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                        Submit
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </button>
+                </button>
+              </PermissionGuard>
             )}
 
             {(docStatus === "Submitted" || docStatus === "Cancelled") && (
@@ -2111,15 +2114,19 @@ const CreateSalesOrder = () => {
             )}
 
             {docStatus === "Submitted" && (
-              <button type="button" className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={handleCancelDocument}>
-                Cancel
-              </button>
+              <PermissionGuard doctype="Sales Order" action="cancel">
+                <button type="button" className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={handleCancelDocument}>
+                  Cancel
+                </button>
+              </PermissionGuard>
             )}
 
             {docStatus === "Cancelled" && (
-              <button type="button" className="so-btn so-btn-primary" onClick={handleAmendDocument}>
-                Amend
-              </button>
+              <PermissionGuard doctype="Sales Order" action="amend">
+                <button type="button" className="so-btn so-btn-primary" onClick={handleAmendDocument}>
+                  Amend
+                </button>
+              </PermissionGuard>
             )}
           </div>
         </header>

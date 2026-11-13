@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
@@ -12,6 +12,7 @@ import AccountingEntriesTable from './AccountingEntriesTable';
 import AccountModal from '../accounts/AccountModal';
 import SearchableSelect from '../common/SearchableSelect';
 import ClickToCopy from '../common/ClickToCopy';
+import PermissionGuard from '../PermissionGuard';
 
 export default function DetailsJournalEntry() {
   const { id } = useParams();
@@ -484,28 +485,36 @@ export default function DetailsJournalEntry() {
           <div className="so-topbar-right">
             {formData.status !== "Submitted" && formData.status !== "Cancelled" && (
               <div style={{ display: "flex", gap: "10px" }}>
-                <button type="button" className="so-btn" style={{ background: '#cbd5e1', color: '#1e293b' }} onClick={() => handleSave()} disabled={loading}>
-                  {loading ? "Saving..." : "Save"}
-                </button>
-                <button type="button" className="so-btn so-btn-primary" onClick={() => handleSave("Submitted")} disabled={loading}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  Submit
-                </button>
+                <PermissionGuard doctype="Journal Entry" action="write">
+                  <button type="button" className="so-btn" style={{ background: '#cbd5e1', color: '#1e293b' }} onClick={() => handleSave()} disabled={loading}>
+                    {loading ? "Saving..." : "Save"}
+                  </button>
+                </PermissionGuard>
+                <PermissionGuard doctype="Journal Entry" action="submit">
+                  <button type="button" className="so-btn so-btn-primary" onClick={() => handleSave("Submitted")} disabled={loading}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    Submit
+                  </button>
+                </PermissionGuard>
               </div>
             )}
             {formData.status === "Submitted" && (
               <div style={{ display: "flex", gap: "10px" }}>
-                <button type="button" className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={() => handleSave("Cancelled")} disabled={loading}>
-                  Cancel
-                </button>
+                <PermissionGuard doctype="Journal Entry" action="cancel">
+                  <button type="button" className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={() => handleSave("Cancelled")} disabled={loading}>
+                    Cancel
+                  </button>
+                </PermissionGuard>
               </div>
             )}
             {formData.status === "Cancelled" && (
-              <button type="button" className="so-btn so-btn-primary" style={{ background: "#3b82f6" }} onClick={handleAmend} disabled={loading}>
-                Amend
-              </button>
+              <PermissionGuard doctype="Journal Entry" action="amend">
+                <button type="button" className="so-btn so-btn-primary" style={{ background: "#3b82f6" }} onClick={handleAmend} disabled={loading}>
+                  Amend
+                </button>
+              </PermissionGuard>
             )}
                       <div style={{ position: "relative" }} ref={actionMenuRef}>
               <button

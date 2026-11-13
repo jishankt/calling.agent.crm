@@ -198,11 +198,14 @@ def google_auth(data: schemas.GoogleLoginRequest, db: Session = Depends(get_db))
         print(f"[auth.py AFTER COMMIT] Schema: {curr_schema}, DB google_access_token: {bool(re_user.google_access_token)}, DB google_refresh_token: {bool(re_user.google_refresh_token)}, DB gcal_email: {re_user.gcal_email}")
 
         if user.company_name:
+            from app.permissions import normalize_roles
+            effective_roles = normalize_roles(getattr(user, "roles", None), user.role)
             expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
             to_encode = {
                 "sub": user.email,
                 "email": user.email,
-                "role": user.role,
+                "role": effective_roles[0] if effective_roles else user.role,
+                "roles": effective_roles,
                 "user_id": user.id,
                 "company_name": user.company_name,
                 "company_id": user.company_id,
@@ -512,11 +515,14 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
                 f.write(f"Error seeding tenant schema: {seed_err}\n")
                 traceback.print_exc(file=f)
 
+        from app.permissions import normalize_roles
+        onboarding_roles = normalize_roles(getattr(user, "roles", None), user.role)
         access_token = create_access_token(
             data={
                 "sub": user.email, 
                 "user_id": user.id,
-                "role": user.role, 
+                "role": onboarding_roles[0] if onboarding_roles else user.role,
+                "roles": onboarding_roles,
                 "company_name": data.company_name,
                 "company_id": user.company_id,
                 "trial_ends_at": trial_end_date.isoformat(),
@@ -540,6 +546,48 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
             status_code=500, 
             detail=f"Failed to update onboarding data: {str(e)}"
         )
+
+
+def resolve_tenant_schema_for_user(db: Session, company_id: Optional[str], user_id: Optional[int] = None) -> Optional[str]:
+    """
+    Safely resolves the comp_<id> schema name for a given company_id or user_id.
+    Validates schema against information_schema to prevent SQL errors.
+    """
+    if not company_id and not user_id:
+        return None
+
+    candidates = []
+    if company_id and str(company_id).isdigit():
+        candidates.append(f"comp_{company_id}")
+
+    if company_id:
+        try:
+            row = db.execute(
+                text("SELECT owner_id FROM public.companies WHERE id = :cid LIMIT 1"),
+                {"cid": str(company_id)}
+            ).fetchone()
+            if row and row[0]:
+                candidates.append(f"comp_{row[0]}")
+        except Exception:
+            db.rollback()
+
+    if user_id:
+        candidates.append(f"comp_{user_id}")
+
+    for cand in candidates:
+        try:
+            exists = db.execute(
+                text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :s LIMIT 1"),
+                {"s": cand}
+            ).scalar()
+            if exists:
+                return cand
+        except Exception:
+            db.rollback()
+            continue
+
+    return None
+
 
 @router.post("/api/login")
 async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
@@ -576,6 +624,7 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
             "sub": "admin@example.com",
             "email": "admin@example.com",
             "role": "super_admin",
+            "roles": ["super_admin"],
             "user_id": admin_user.id,
             "trial_ends_at": admin_user.trial_ends_at.isoformat() if admin_user.trial_ends_at else None,
             "has_password": True,
@@ -583,7 +632,6 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
         }
         encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
         return {"access_token": encoded_jwt, "token_type": "bearer"}
-
 
     # ---------------------------------------------------------
     username_clean = (form_data.username or "").strip()
@@ -597,37 +645,45 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
             )).fetchall()
             tenant_schemas = [row[0] for row in schemas_res]
             for schema in tenant_schemas:
-                tenant_user_row = db.execute(text(
-                    f"SELECT id, email, hashed_password, first_name, last_name, role, company_id FROM {schema}.users WHERE LOWER(email) = :e"
-                ), {"e": username_clean.lower()}).fetchone()
-                
-                if tenant_user_row and tenant_user_row[2]:
-                    t_id, t_email, t_hashed, t_fn, t_ln, t_role, t_cid = tenant_user_row
-                    if verify_password(form_data.password, t_hashed):
-                        company_name_row = db.execute(text(f"SELECT company_name FROM {schema}.companies LIMIT 1")).fetchone()
-                        co_name = company_name_row[0] if company_name_row else None
-                        
-                        if not user:
-                            user = User(
-                                email=t_email,
-                                hashed_password=t_hashed,
-                                first_name=t_fn or "",
-                                last_name=t_ln or "",
-                                role=t_role or "user",
-                                company_id=str(t_cid) if t_cid else None,
-                                company_name=co_name
-                            )
-                            db.add(user)
-                        else:
-                            user.hashed_password = t_hashed
-                            if t_cid:
-                                user.company_id = str(t_cid)
-                            if co_name:
-                                user.company_name = co_name
-                        db.commit()
-                        db.refresh(user)
-                        break
+                try:
+                    tenant_user_row = db.execute(text(
+                        f'SELECT id, email, hashed_password, first_name, last_name, role, roles, company_id FROM "{schema}".users WHERE LOWER(email) = :e'
+                    ), {"e": username_clean.lower()}).fetchone()
+                    
+                    if tenant_user_row and tenant_user_row[2]:
+                        t_id, t_email, t_hashed, t_fn, t_ln, t_role, t_roles, t_cid = tenant_user_row
+                        if verify_password(form_data.password, t_hashed):
+                            from app.permissions import normalize_roles
+                            company_name_row = db.execute(text(f'SELECT company_name FROM "{schema}".companies LIMIT 1')).fetchone()
+                            co_name = company_name_row[0] if company_name_row else None
+                            resolved_t_roles = normalize_roles(t_roles if isinstance(t_roles, list) else None, t_role or "user")
+                            primary_t_role = resolved_t_roles[0] if resolved_t_roles else (t_role or "user")
+                            
+                            if not user:
+                                user = User(
+                                    email=t_email,
+                                    hashed_password=t_hashed,
+                                    first_name=t_fn or "",
+                                    last_name=t_ln or "",
+                                    role=primary_t_role,
+                                    roles=resolved_t_roles,
+                                    company_id=str(t_cid) if t_cid else None
+                                )
+                                db.add(user)
+                            else:
+                                user.hashed_password = t_hashed
+                                user.role = primary_t_role
+                                user.roles = resolved_t_roles
+                                if t_cid:
+                                    user.company_id = str(t_cid)
+                            db.commit()
+                            db.refresh(user)
+                            break
+                except Exception as inner_e:
+                    db.rollback()
+                    continue
         except Exception as fallback_err:
+            db.rollback()
             print(f"Error in tenant user login fallback: {fallback_err}")
 
     if not user or not verify_password(form_data.password, user.hashed_password):
@@ -653,12 +709,49 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
         else:
             trial_starts_at_str = user.created_at.isoformat() if hasattr(user, 'created_at') and user.created_at else None
 
+    from app.permissions import normalize_roles
+    login_roles = normalize_roles(getattr(user, "roles", None), user.role)
+    # Also consult tenant schema user row if company_id is set so tenant role assignments reflect in JWT on login
+    t_schema = resolve_tenant_schema_for_user(db, user.company_id, user.id)
+    if t_schema:
+        try:
+            t_row = db.execute(
+                text(f'SELECT role, roles, company_id FROM "{t_schema}".users WHERE LOWER(email) = :e LIMIT 1'),
+                {"e": (user.email or "").lower()}
+            ).fetchone()
+            if t_row:
+                login_roles = normalize_roles(t_row[1] if isinstance(t_row[1], list) else None, t_row[0] or user.role)
+                if not user.company_id and t_row[2]:
+                    user.company_id = str(t_row[2])
+                    db.commit()
+        except Exception:
+            db.rollback()
+
+    safe_company_name = None
+    try:
+        if user.company:
+            safe_company_name = user.company.company_name
+    except Exception:
+        db.rollback()
+
+    if not safe_company_name and user.company_id:
+        try:
+            c_row = db.execute(
+                text("SELECT company_name FROM public.companies WHERE id = :cid LIMIT 1"),
+                {"cid": str(user.company_id)}
+            ).fetchone()
+            if c_row and c_row[0]:
+                safe_company_name = c_row[0]
+        except Exception:
+            db.rollback()
+
     to_encode = {
         "sub": user.email,
         "email": user.email,        
-        "role": user.role,
+        "role": login_roles[0] if login_roles else user.role,
+        "roles": login_roles,
         "user_id": user.id,
-        "company_name": user.company_name,
+        "company_name": safe_company_name,
         "company_id": user.company_id,
         "trial_ends_at": user.trial_ends_at.isoformat() if user.trial_ends_at else None, 
         "trial_starts_at": trial_starts_at_str,
@@ -905,12 +998,49 @@ async def refresh_trial_token(current_user: User = Depends(get_current_user), db
         else:
             trial_starts_at_str = user.created_at.isoformat() if hasattr(user, 'created_at') and user.created_at else None
 
+    from app.permissions import normalize_roles
+    login_roles = normalize_roles(getattr(user, "roles", None), user.role)
+    # Also consult tenant schema user row if company_id is set so tenant role assignments reflect in JWT on login
+    t_schema = resolve_tenant_schema_for_user(db, user.company_id, user.id)
+    if t_schema:
+        try:
+            t_row = db.execute(
+                text(f'SELECT role, roles, company_id FROM "{t_schema}".users WHERE LOWER(email) = :e LIMIT 1'),
+                {"e": (user.email or "").lower()}
+            ).fetchone()
+            if t_row:
+                login_roles = normalize_roles(t_row[1] if isinstance(t_row[1], list) else None, t_row[0] or user.role)
+                if not user.company_id and t_row[2]:
+                    user.company_id = str(t_row[2])
+                    db.commit()
+        except Exception:
+            db.rollback()
+
+    safe_company_name = None
+    try:
+        if user.company:
+            safe_company_name = user.company.company_name
+    except Exception:
+        db.rollback()
+
+    if not safe_company_name and user.company_id:
+        try:
+            c_row = db.execute(
+                text("SELECT company_name FROM public.companies WHERE id = :cid LIMIT 1"),
+                {"cid": str(user.company_id)}
+            ).fetchone()
+            if c_row and c_row[0]:
+                safe_company_name = c_row[0]
+        except Exception:
+            db.rollback()
+
     to_encode = {
         "sub": user.email,
         "email": user.email,        
-        "role": user.role,
+        "role": login_roles[0] if login_roles else user.role,
+        "roles": login_roles,
         "user_id": user.id,
-        "company_name": user.company_name,
+        "company_name": safe_company_name,
         "company_id": user.company_id,
         "trial_ends_at": user.trial_ends_at.isoformat() if user.trial_ends_at else None, 
         "trial_starts_at": trial_starts_at_str,

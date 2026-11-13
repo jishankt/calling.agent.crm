@@ -27,6 +27,7 @@ import CountryCreateForm from "../country/CountryCreateForm";
 import GlobalAddressSection from '../common/GlobalAddressSection';
 import SearchableSelect from '../common/SearchableSelect';
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
+import { usePermissions } from "../../hooks/usePermissions";
 import AddSalutation from "../subModals/AddSalutation";
 import NewGenderPage from "../subModals/NewGenderPage";
 import CustomerGroupModal from "../customer/CustomerGroupModal";
@@ -1691,6 +1692,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   const scrollToSection = handleStepClick;
 
   const customerCustom = useDocTypeCustomization("Customer", {
+    isNew: !editingCustomer,
     custom_fields: initState?.custom_fields || initState?.customFields
   });
   const {
@@ -1857,6 +1859,8 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   const [salesPersonsData, setSalesPersonsData] = useState([]);
 
   const companyCurrency = useCompanyCurrency();
+  const { hasPermission, loaded: permissionsLoaded } = usePermissions();
+  const canSubmitCustomer = permissionsLoaded && hasPermission("Customer", editingCustomer ? "write" : "create");
 
   // Main Form Data
   const [formData, setFormData] = useState({
@@ -3143,22 +3147,24 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
           >
             Cancel
           </button>
-          <button
-            type="button"
-            className="primary-btn-3d clp-save-btn-compact"
-            onClick={handleSubmit}
-            disabled={saving}
-          >
-            <div className="button-outer">
-              <div className="button-inner">
-                <span>
-                  <Check size={13} strokeWidth={2.5} />
-                  <span className="save-text-desktop">{saving ? 'Saving...' : (editingCustomer ? 'Update Customer' : 'Save Customer')}</span>
-                  <span className="save-text-mobile">{saving ? '...' : 'Save'}</span>
-                </span>
+          {canSubmitCustomer && (
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSubmit}
+              disabled={saving}
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <Check size={13} strokeWidth={2.5} />
+                    <span className="save-text-desktop">{saving ? 'Saving...' : (editingCustomer ? 'Update Customer' : 'Save Customer')}</span>
+                    <span className="save-text-mobile">{saving ? '...' : 'Save'}</span>
+                  </span>
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
+          )}
 
           {/* 3-Dots Action Menu */}
           <div style={{ position: 'relative' }} ref={moreMenuRef}>
@@ -4792,15 +4798,17 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                         <ChevronLeft size={14} /> Previous
                       </button>
                       {isCurLastStep ? (
-                        <button
-                          type="button"
-                          className="clp-btn clp-btn-primary"
-                          onClick={handleSubmit}
-                          disabled={saving}
-                        >
-                          <Check size={14} strokeWidth={2.5} style={{ marginRight: 4 }} />
-                          {saving ? 'Saving...' : (editingCustomer ? 'Update Customer' : 'Save Customer')}
-                        </button>
+                        canSubmitCustomer ? (
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-primary"
+                            onClick={handleSubmit}
+                            disabled={saving}
+                          >
+                            <Check size={14} strokeWidth={2.5} style={{ marginRight: 4 }} />
+                            {saving ? 'Saving...' : (editingCustomer ? 'Update Customer' : 'Save Customer')}
+                          </button>
+                        ) : null
                       ) : (
                         <button type="button" className="clp-btn clp-btn-primary" onClick={handleNextStep}>
                           Next <ChevronRight size={14} />
@@ -4853,15 +4861,17 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     <ChevronLeft size={14} /> Previous
                   </button>
                   {STEP_CONFIG.findIndex(s => s.id === 'sec-8' || s.key === 'sec-8') === STEP_CONFIG.length - 1 ? (
-                    <button
-                      type="button"
-                      className="clp-btn clp-btn-primary"
-                      onClick={handleSubmit}
-                      disabled={saving}
-                    >
-                      <Check size={14} strokeWidth={2.5} style={{ marginRight: 4 }} />
-                      {saving ? 'Saving...' : (editingCustomer ? 'Update Customer' : 'Save Customer')}
-                    </button>
+                    canSubmitCustomer ? (
+                      <button
+                        type="button"
+                        className="clp-btn clp-btn-primary"
+                        onClick={handleSubmit}
+                        disabled={saving}
+                      >
+                        <Check size={14} strokeWidth={2.5} style={{ marginRight: 4 }} />
+                        {saving ? 'Saving...' : (editingCustomer ? 'Update Customer' : 'Save Customer')}
+                      </button>
+                    ) : null
                   ) : (
                     <button type="button" className="clp-btn clp-btn-primary" onClick={handleNextStep}>
                       Next <ChevronRight size={14} />

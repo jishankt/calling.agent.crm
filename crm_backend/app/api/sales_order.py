@@ -1,8 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
 from sqlalchemy.orm import Session
 from sqlalchemy import text
+from typing import List, Optional
 from app import models, schemas
 from app.database import get_db
+from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.api.naming_series import make_autoname
 
 
@@ -62,7 +65,15 @@ def validate_order_submission(db: Session, order_data: dict, customer_record):
 
 # POST SO
 @router.post("/api/sales-orders/", response_model=dict, status_code=201)
-def create_sales_order(order: schemas.SalesOrderCreate, request: Request, db: Session = Depends(get_db)):
+def create_sales_order(
+    order: schemas.SalesOrderCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "SalesOrder", "create")
+    if getattr(order, 'doc_status', None) == "Submitted":
+        check_doc_permission(db, current_user, "SalesOrder", "submit")
     try:
         order_data = order.dict()
         
@@ -223,7 +234,17 @@ from typing import List, Optional
 from fastapi import APIRouter, UploadFile, File
 
 @router.post("/api/sales-orders/{order_id}/upload")
-async def upload_attachments(order_id: int, files: List[UploadFile] = File(...)):
+async def upload_attachments(
+    order_id: int,
+    files: List[UploadFile] = File(...),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    order = db.query(models.SalesOrder).filter(models.SalesOrder.id == order_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Sales Order not found")
+    check_doc_permission(db, current_user, "SalesOrder", "write", record=order)
+
     for file in files:
         file_location = f"storage/uploads/{order_id}_{file.filename}"
         with open(file_location, "wb+") as file_object:
@@ -235,13 +256,19 @@ async def upload_attachments(order_id: int, files: List[UploadFile] = File(...))
 # GET SO
 
 @router.get("/api/sales-orders/", response_model=list[schemas.SalesOrder])
-def get_sales_orders(lead_id: Optional[str] = None, db: Session = Depends(get_db)):
+def get_sales_orders(
+    lead_id: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
-        query = db.query(models.SalesOrder)
+        query = filter_query_by_owner(db.query(models.SalesOrder), models.SalesOrder, db, current_user, "SalesOrder", "read")
         if lead_id:
             query = query.filter(models.SalesOrder.lead_id == lead_id)
         orders = query.order_by(models.SalesOrder.id.desc()).all()
         return orders
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Error fetching sales orders: {str(e)}")
 
@@ -249,21 +276,38 @@ def get_sales_orders(lead_id: Optional[str] = None, db: Session = Depends(get_db
 # GET A SPECIFIC ORDER
 
 @router.get("/api/sales-orders/{order_id}", response_model=schemas.SalesOrder)
-def get_sales_order(order_id: int, db: Session = Depends(get_db)):
+def get_sales_order(
+    order_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     order = db.query(models.SalesOrder).filter(models.SalesOrder.id == order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Sales Order not found")
+    check_doc_permission(db, current_user, "SalesOrder", "read", record=order)
     return order
 
 
 @router.put("/api/sales-orders/{order_id}", response_model=dict)
-def update_sales_order(order_id: int, order: schemas.SalesOrderCreate, db: Session = Depends(get_db)):
+def update_sales_order(
+    order_id: int,
+    order: schemas.SalesOrderCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     try:
         db_order = db.query(models.SalesOrder).filter(models.SalesOrder.id == order_id).first()
         if not db_order:
             raise HTTPException(status_code=404, detail="Sales Order not found")
 
-        is_submitting = order.doc_status == "Submitted" and db_order.doc_status == "Draft"
+        check_doc_permission(db, current_user, "SalesOrder", "write", record=db_order)
+
+        is_submitting = order.doc_status == "Submitted" and db_order.doc_status != "Submitted"
+        is_cancelling = order.doc_status == "Cancelled" and db_order.doc_status == "Submitted"
+        if is_submitting:
+            check_doc_permission(db, current_user, "SalesOrder", "submit", record=db_order)
+        if is_cancelling:
+            check_doc_permission(db, current_user, "SalesOrder", "cancel", record=db_order)
         
         if is_submitting:
             from app.models import Customer
@@ -376,12 +420,18 @@ def update_sales_order(order_id: int, order: schemas.SalesOrderCreate, db: Sessi
 
 
 @router.post("/api/sales-orders/{order_id}/amend")
-def amend_sales_order(order_id: int, db: Session = Depends(get_db)):
+def amend_sales_order(
+    order_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     """Amend a Cancelled sales order - makes the existing document editable again (reverts to Draft)"""
     db_order = db.query(models.SalesOrder).filter(models.SalesOrder.id == order_id).first()
     if not db_order:
         raise HTTPException(status_code=404, detail="Sales Order not found")
         
+    check_doc_permission(db, current_user, "SalesOrder", "write", record=db_order)
+
     if db_order.doc_status != "Cancelled" and db_order.doc_status != "2" and db_order.doc_status != 2:
         raise HTTPException(status_code=400, detail="Only Cancelled sales orders can be amended")
     
@@ -392,10 +442,16 @@ def amend_sales_order(order_id: int, db: Session = Depends(get_db)):
     return {"message": "Sales order amended successfully"}
 
 @router.delete("/api/sales-orders/{order_id}", response_model=dict)
-def delete_sales_order(order_id: int, db: Session = Depends(get_db)):
+def delete_sales_order(
+    order_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     db_order = db.query(models.SalesOrder).filter(models.SalesOrder.id == order_id).first()
     if not db_order:
         raise HTTPException(status_code=404, detail="Sales Order not found")
+
+    check_doc_permission(db, current_user, "SalesOrder", "delete", record=db_order)
 
     try:
         db.query(models.SalesOrderItem).filter(models.SalesOrderItem.sales_order_id == order_id).delete()

@@ -3303,7 +3303,13 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     if (validateForm) {
       const validation = validateForm(formData, customFieldValues);
       if (!validation.valid) {
-        setError(validation.message || `Please fill in required fields: ${validation.errors.join(', ')}`);
+        const errorMsg =
+          validation.error ||
+          validation.message ||
+          (Array.isArray(validation.errors) && validation.errors.length > 0
+            ? `Please fill in required fields: ${validation.errors.join(', ')}`
+            : "Please fill in all required fields.");
+        setError(errorMsg);
         return;
       }
     }

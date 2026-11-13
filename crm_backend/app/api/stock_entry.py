@@ -9,6 +9,7 @@ from app.database import get_db
 from app.models import StockEntry, StockEntryItem, ItemMaster, Warehouse, User, StockEntryType
 from app.schemas import StockEntryCreate, StockEntryUpdate, StockEntryResponse
 from app.auth import get_current_user
+from app.permissions import check_doc_permission, filter_query_by_owner
 from app.standard_reports.core.stock_balance.stock_balance import execute as get_stock_balance
 from app.services.stock_service import make_stock_ledger_entry, cancel_stock_ledger_entries
 from app.services.tracking_service import TrackingValidationError
@@ -18,6 +19,7 @@ router = APIRouter()
 
 @router.post("/", response_model=StockEntryResponse, status_code=status.HTTP_201_CREATED)
 def create_stock_entry(entry: StockEntryCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "StockEntry", "create")
     try:
         # Generate ID based on series if available
         if entry.series:
@@ -86,13 +88,17 @@ def create_stock_entry(entry: StockEntryCreate, db: Session = Depends(get_db), c
 
 @router.get("/", response_model=List[StockEntryResponse])
 def list_stock_entries(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    return db.query(StockEntry).order_by(StockEntry.created_at.desc()).offset(skip).limit(limit).all()
+    check_doc_permission(db, current_user, "StockEntry", "read")
+    q = db.query(StockEntry)
+    q = filter_query_by_owner(db, current_user, "StockEntry", q, StockEntry)
+    return q.order_by(StockEntry.created_at.desc()).offset(skip).limit(limit).all()
 
 @router.get("/{id}", response_model=StockEntryResponse)
 def get_stock_entry(id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     entry = db.query(StockEntry).filter(StockEntry.id == id).first()
     if not entry:
         raise HTTPException(status_code=404, detail="Stock Entry not found")
+    check_doc_permission(db, current_user, "StockEntry", "read", record=entry)
     return entry
 
 @router.put("/{id}", response_model=StockEntryResponse)
@@ -100,6 +106,7 @@ def update_stock_entry(id: str, entry_update: StockEntryUpdate, db: Session = De
     db_entry = db.query(StockEntry).filter(StockEntry.id == id).first()
     if not db_entry:
         raise HTTPException(status_code=404, detail="Stock Entry not found")
+    check_doc_permission(db, current_user, "StockEntry", "write", record=db_entry)
     
     if db_entry.status != "Draft":
         raise HTTPException(status_code=400, detail="Only Draft entries can be updated")
@@ -143,6 +150,7 @@ def submit_stock_entry(id: str, db: Session = Depends(get_db), current_user: Use
     db_entry = db.query(StockEntry).filter(StockEntry.id == id).first()
     if not db_entry:
         raise HTTPException(status_code=404, detail="Stock Entry not found")
+    check_doc_permission(db, current_user, "StockEntry", "submit", record=db_entry)
     
     if db_entry.status != "Draft":
         raise HTTPException(status_code=400, detail="Only Draft entries can be submitted")
@@ -315,6 +323,7 @@ def cancel_stock_entry(id: str, db: Session = Depends(get_db), current_user: Use
     db_entry = db.query(StockEntry).filter(StockEntry.id == id).first()
     if not db_entry:
         raise HTTPException(status_code=404, detail="Stock Entry not found")
+    check_doc_permission(db, current_user, "StockEntry", "cancel", record=db_entry)
     
     if db_entry.status != "Submitted":
         raise HTTPException(status_code=400, detail="Only Submitted entries can be cancelled")
@@ -356,6 +365,7 @@ def amend_stock_entry(id: str, db: Session = Depends(get_db), current_user: User
     db_entry = db.query(StockEntry).filter(StockEntry.id == id).first()
     if not db_entry:
         raise HTTPException(status_code=404, detail="Stock Entry not found")
+    check_doc_permission(db, current_user, "StockEntry", "write", record=db_entry)
 
     if db_entry.status != "Cancelled":
         raise HTTPException(status_code=400, detail="Only Cancelled stock entries can be amended")
@@ -371,6 +381,7 @@ def delete_stock_entry(id: str, db: Session = Depends(get_db), current_user: Use
     db_entry = db.query(StockEntry).filter(StockEntry.id == id).first()
     if not db_entry:
         raise HTTPException(status_code=404, detail="Stock Entry not found")
+    check_doc_permission(db, current_user, "StockEntry", "delete", record=db_entry)
         
     if db_entry.status not in ["Draft", "Cancelled"]:
         raise HTTPException(status_code=400, detail="Only Draft or Cancelled entries can be deleted")
