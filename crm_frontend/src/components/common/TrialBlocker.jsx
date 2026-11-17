@@ -17,11 +17,26 @@ const TrialBlocker = ({ children }) => {
     if (token) {
       try {
         const decoded = JSON.parse(atob(token.split('.')[1]));
+        // If user is whitelisted for unlimited trial or super_admin, never expire
+        if (decoded.is_unlimited_trial || decoded.role === 'super_admin' || decoded.role === 'superadmin') {
+          setIsExpired(false);
+          setIsFuture(false);
+          return;
+        }
+
         if (decoded.trial_ends_at) {
           const trialEndsAt = new Date(decoded.trial_ends_at);
           const today = new Date();
           const diffTime = trialEndsAt - today;
           const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+          // If the user's trial is active and has days left, grant access immediately!
+          // Only show 'Trial Starting Soon' if they are expired AND a future start date was explicitly approved.
+          if (diffDays > 0) {
+            setIsFuture(false);
+            setIsExpired(false);
+            return;
+          }
 
           if (decoded.trial_starts_at) {
             const trialStartsAt = new Date(decoded.trial_starts_at);
@@ -31,7 +46,7 @@ const TrialBlocker = ({ children }) => {
             if (todayDate < trialStartsAt) {
               setIsFuture(true);
               setFutureStartDate(trialStartsAt.toLocaleDateString());
-              return; // Don't check for expiration if it hasn't even started
+              return;
             }
           }
 
@@ -266,19 +281,29 @@ const TrialBlocker = ({ children }) => {
                   cursor: isPending ? "not-allowed" : "pointer",
                 }}
                 onClick={async () => {
+                  if (!userEmail) {
+                    alert("User email not found in session. Please log in again.");
+                    return;
+                  }
                   setIsSubmitting(true);
                   try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 10000);
+
                     const response = await fetch(`${API_BASE_URL}/request-trial-extension`, {
                       method: "POST",
                       headers: {
                         "Content-Type": "application/json"
                       },
-                      body: JSON.stringify({ email: userEmail, requested_days: parseInt(requestedDays) })
+                      body: JSON.stringify({ email: userEmail, requested_days: parseInt(requestedDays) || 7 }),
+                      signal: controller.signal
                     });
+                    clearTimeout(timeoutId);
+
                     if (response.ok) {
                       setIsPending(true);
                     } else {
-                      const data = await response.json();
+                      const data = await response.json().catch(() => ({}));
                       if (data.detail && data.detail.toLowerCase().includes("pending")) {
                         setIsPending(true);
                       } else {
@@ -286,7 +311,8 @@ const TrialBlocker = ({ children }) => {
                       }
                     }
                   } catch (err) {
-                    alert("An error occurred. Please try again.");
+                    console.error("Trial request error:", err);
+                    alert(err.name === 'AbortError' ? "Request timed out. Please check your backend connection." : "An error occurred. Please try again.");
                   } finally {
                     setIsSubmitting(false);
                   }

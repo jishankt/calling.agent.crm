@@ -12,7 +12,7 @@ import {
   ChevronRight, ChevronLeft, Link as LinkIcon, Globe, Mail, Phone, Hash, DollarSign,
   TrendingUp, MapPin, Check, MoreVertical, Printer, Settings, Calendar, Building,
   Layers, Shield, Clock, ExternalLink, Copy, CheckCircle, AlertTriangle, UploadCloud,
-  File, Sparkles, Download, Users, Search
+  File, Sparkles, Download, Users, Search, MessageCircle
 } from "lucide-react";
 import ItemTable from "../item/ItemTable";
 import GlobalAddressSection from "../common/GlobalAddressSection";
@@ -3492,6 +3492,34 @@ export default function DetailOpportunityPage() {
                 )}
               </div>
             )}
+
+            {/* WhatsApp Button */}
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              title="WhatsApp"
+              onClick={() => {
+                // Standalone UI button
+              }}
+              style={{
+                backgroundColor: "rgba(37, 211, 102, 0.25)"
+              }}
+            >
+              <div className="button-outer">
+                <div
+                  className="button-inner"
+                  style={{
+                    backgroundImage: "linear-gradient(135deg, #25D366 0%, #128C7E 100%)",
+                    borderColor: "rgba(255, 255, 255, 0.4)"
+                  }}
+                >
+                  <span style={{ color: "#ffffff", fontWeight: 700 }}>
+                    <MessageCircle size={13} strokeWidth={2.5} />
+                    WhatsApp
+                  </span>
+                </div>
+              </div>
+            </button>
           </div>
         </header>
 

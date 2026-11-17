@@ -18,7 +18,8 @@ import {
   UploadCloud, Grid,
   LayoutDashboard, Info, Users, Link, Activity, GitBranch, History, GripVertical, Settings, Check,
   Folder, Award, Ban, Star, Copy, Circle, Edit3, Building, Sparkles, File, FileSpreadsheet,
-  AlertTriangle, CheckCircle2, TrendingUp, Radio, MoreHorizontal, ExternalLink, Eye, EyeOff, Repeat, CalendarPlus
+  AlertTriangle, CheckCircle2, TrendingUp, Radio, MoreHorizontal, ExternalLink, Eye, EyeOff, Repeat, CalendarPlus,
+  MessageCircle
 } from "lucide-react";
 import "react-datepicker/dist/react-datepicker.css";
 import { useGoogleLogin } from "@react-oauth/google";
@@ -11995,16 +11996,15 @@ export default function LeadScreen() {
             <select
               className="clp-select"
               value={form.status}
-              disabled={!allowManualStatusChange}
               title={!allowManualStatusChange ? "Lead status manual change is Inactive (Read-Only) in Lead Settings" : ""}
+              disabled={!allowManualStatusChange || finalReadOnly}
               style={{
                 backgroundColor: !allowManualStatusChange ? 'var(--clp-bg-subtle, #f3f4f6)' : undefined,
                 cursor: !allowManualStatusChange ? 'not-allowed' : undefined,
-                opacity: !allowManualStatusChange ? 0.8 : 1
+                opacity: !allowManualStatusChange ? 0.8 : 1,
+                ...(readOnlyInputStyle || {})
               }}
               onChange={e => handleChange('status', e.target.value)}
-              disabled={finalReadOnly}
-              style={readOnlyInputStyle}
             >
               {STATUS_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
             </select>
@@ -14283,6 +14283,34 @@ export default function LeadScreen() {
                 )}
               </div>
             )}
+
+            {/* WhatsApp Button */}
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              title="WhatsApp"
+              onClick={() => {
+                // Standalone UI button - no API or external link
+              }}
+              style={{
+                backgroundColor: "rgba(37, 211, 102, 0.25)"
+              }}
+            >
+              <div className="button-outer">
+                <div
+                  className="button-inner"
+                  style={{
+                    backgroundImage: "linear-gradient(135deg, #25D366 0%, #128C7E 100%)",
+                    borderColor: "rgba(255, 255, 255, 0.4)"
+                  }}
+                >
+                  <span style={{ color: "#ffffff", fontWeight: 700 }}>
+                    <MessageCircle size={13} strokeWidth={2.5} />
+                    WhatsApp
+                  </span>
+                </div>
+              </div>
+            </button>
           </div>
         </div>
 

@@ -695,6 +695,14 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
 
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     
+    # Auto-adjust unlimited trial users to 365 days if previously set higher
+    if (user.custom_fields and user.custom_fields.get("is_unlimited_trial")) or (user.trial_ends_at and (user.trial_ends_at.replace(tzinfo=timezone.utc) - datetime.now(timezone.utc)).days > 366):
+        user.trial_ends_at = datetime.now(timezone.utc) + timedelta(days=365)
+        cf = dict(user.custom_fields or {})
+        cf["is_unlimited_trial"] = True
+        user.custom_fields = cf
+        db.commit()
+
     trial_starts_at_str = None
     if user.trial_ends_at:
         from app.models import TrialExtensionRequest
@@ -832,6 +840,18 @@ async def request_trial_extension(request: dict, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == email).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
+
+    # Check if user already has an active trial or unlimited trial
+    now = datetime.now(timezone.utc)
+    user_end = user.trial_ends_at.replace(tzinfo=timezone.utc) if user.trial_ends_at else None
+    if user.custom_fields and user.custom_fields.get("is_unlimited_trial"):
+        raise HTTPException(status_code=400, detail="You already have an unlimited trial active.")
+    if user_end and user_end > now:
+        remaining_days = (user_end - now).days
+        raise HTTPException(
+            status_code=400, 
+            detail=f"You already have an active trial period with {remaining_days} days remaining."
+        )
         
     # Check if a pending request already exists
     existing = db.query(TrialExtensionRequest).filter(
@@ -869,15 +889,16 @@ async def request_trial_extension(request: dict, db: Session = Depends(get_db)):
         subtype=MessageType.html
     )
     
+    # Send email in background if configured, don't block response
     try:
         conf = get_mail_config(db)
-        fm = FastMail(conf)
-        await fm.send_message(message)
+        if conf and getattr(conf, "MAIL_SERVER", None):
+            fm = FastMail(conf)
+            import asyncio
+            asyncio.create_task(fm.send_message(message))
     except Exception as e:
-        print(f"Error sending trial extension request email: {e}")
-        # Proceed even if email fails, since it's saved in DB
-        pass
-        
+        print(f"Trial extension email skipped/failed: {e}")
+
     return {"status": "success", "detail": "Trial extension request sent successfully."}
 
 from fastapi import Header
@@ -890,7 +911,8 @@ def get_trial_extensions(db: Session = Depends(get_db), authorization: str = Hea
     token = authorization.split(" ")[1]
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        if payload.get("role") != "super_admin":
+        role = payload.get("role") or ""
+        if role not in ADMIN_ROLES and role != "admins":
             raise HTTPException(status_code=403, detail="Not authorized")
     except:
         raise HTTPException(status_code=401, detail="Invalid token")
@@ -919,22 +941,26 @@ def update_trial_extension(req_id: str, request: dict, db: Session = Depends(get
     token = authorization.split(" ")[1]
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        if payload.get("role") != "super_admin":
+        role = payload.get("role") or ""
+        if role not in ADMIN_ROLES and role != "admins":
             raise HTTPException(status_code=403, detail="Not authorized")
     except:
         raise HTTPException(status_code=401, detail="Invalid token")
         
-    action = request.get("action") # "approve" or "reject"
+    action = request.get("action") # "approve", "reject", or "edit_date"
     approved_until = request.get("approved_until")
-    if action not in ["approve", "reject"]:
+    if action not in ["approve", "reject", "edit_date"]:
         raise HTTPException(status_code=400, detail="Invalid action")
         
     extension_req = db.query(TrialExtensionRequest).filter(TrialExtensionRequest.id == req_id).first()
     if not extension_req:
         raise HTTPException(status_code=404, detail="Request not found")
         
-    if extension_req.status != "pending":
+    if action in ["approve", "reject"] and extension_req.status != "pending":
         raise HTTPException(status_code=400, detail="Request already processed")
+        
+    if action == "edit_date" and extension_req.status != "approved":
+        raise HTTPException(status_code=400, detail="Only approved requests can have their dates edited")
         
     user = db.query(User).filter(User.id == extension_req.user_id).first()
     
@@ -954,11 +980,126 @@ def update_trial_extension(req_id: str, request: dict, db: Session = Depends(get
                 else:
                     current_end = current_end.replace(tzinfo=timezone.utc)
                 user.trial_ends_at = current_end + timedelta(days=extension_req.requested_days)
+    elif action == "edit_date":
+        if not approved_until:
+            raise HTTPException(status_code=400, detail="approved_until date is required")
+        if user:
+            # Check if extension is not over the date (i.e. trial_ends_at has not passed)
+            now = datetime.now(timezone.utc)
+            user_end = user.trial_ends_at.replace(tzinfo=timezone.utc) if user.trial_ends_at else None
+            if user_end and user_end < now:
+                raise HTTPException(status_code=400, detail="Cannot edit date because the trial extension has already expired")
+            start_dt = datetime.strptime(approved_until, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+            user.trial_ends_at = start_dt + timedelta(days=extension_req.requested_days)
     else:
         extension_req.status = "rejected"
         
     db.commit()
     return {"status": "success", "message": f"Request {action}d successfully"}
+
+# ── Unlimited Trial Whitelist Endpoints ──
+@router.get("/api/admin/unlimited-trial-users")
+def get_unlimited_trial_users(db: Session = Depends(get_db), authorization: str = Header(None)):
+    from app.models import User
+    if not authorization:
+        raise HTTPException(status_code=401)
+    token = authorization.split(" ")[1]
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        role = payload.get("role") or ""
+        if role not in ADMIN_ROLES and role != "admins":
+            raise HTTPException(status_code=403, detail="Not authorized")
+    except:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    users = db.query(User).filter(User.custom_fields["is_unlimited_trial"].as_boolean() == True).all()
+    # Fallback to in-memory filter if json query varies by dialect
+    if not users:
+        all_u = db.query(User).all()
+        users = [u for u in all_u if isinstance(u.custom_fields, dict) and u.custom_fields.get("is_unlimited_trial") is True]
+
+    return [{
+        "id": u.id,
+        "email": u.email,
+        "first_name": u.first_name,
+        "last_name": u.last_name,
+        "role": u.role,
+        "is_unlimited_trial": True
+    } for u in users]
+
+@router.post("/api/admin/unlimited-trial-users")
+def add_unlimited_trial_user(payload: dict, db: Session = Depends(get_db), authorization: str = Header(None)):
+    from app.models import User
+    if not authorization:
+        raise HTTPException(status_code=401)
+    token = authorization.split(" ")[1]
+    try:
+        jwt_payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        role = jwt_payload.get("role") or ""
+        if role not in ADMIN_ROLES and role != "admins":
+            raise HTTPException(status_code=403, detail="Not authorized")
+    except:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    target_email = payload.get("email", "").strip()
+    if not target_email:
+        raise HTTPException(status_code=400, detail="Email is required")
+
+    # If user copied email with name like "test1@gmail.com (User )", extract just the email
+    import re
+    email_match = re.search(r'[\w\.-]+@[\w\.-]+\.\w+', target_email)
+    clean_email = email_match.group(0) if email_match else target_email
+
+    user = db.query(User).filter(func.lower(User.email) == clean_email.lower()).first()
+    if not user:
+        raise HTTPException(status_code=404, detail=f"User with email '{clean_email}' not found")
+
+    cf = dict(user.custom_fields or {})
+    # Check if already has unlimited trial or active trial period
+    now = datetime.now(timezone.utc)
+    user_end = user.trial_ends_at.replace(tzinfo=timezone.utc) if user.trial_ends_at else None
+    if cf.get("is_unlimited_trial"):
+        raise HTTPException(status_code=400, detail=f"User '{user.email}' already has an unlimited trial.")
+    if user_end and user_end > now:
+        remaining_days = (user_end - now).days
+        raise HTTPException(
+            status_code=400, 
+            detail=f"User '{user.email}' already has an active trial with {remaining_days} days left."
+        )
+
+    cf["is_unlimited_trial"] = True
+    user.custom_fields = cf
+    # Set trial_ends_at to 365 days in future
+    user.trial_ends_at = datetime.now(timezone.utc) + timedelta(days=365)
+    db.commit()
+
+    return {"status": "success", "detail": f"Unlimited trial granted to {user.email}"}
+
+@router.delete("/api/admin/unlimited-trial-users/{user_id}")
+def remove_unlimited_trial_user(user_id: int, db: Session = Depends(get_db), authorization: str = Header(None)):
+    from app.models import User
+    if not authorization:
+        raise HTTPException(status_code=401)
+    token = authorization.split(" ")[1]
+    try:
+        jwt_payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        role = jwt_payload.get("role") or ""
+        if role not in ADMIN_ROLES and role != "admins":
+            raise HTTPException(status_code=403, detail="Not authorized")
+    except:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    cf = dict(user.custom_fields or {})
+    cf["is_unlimited_trial"] = False
+    user.custom_fields = cf
+    db.commit()
+
+    return {"status": "success", "detail": f"Unlimited trial removed for {user.email}"}
+
 @router.get("/api/trial-extension-status")
 def get_trial_extension_status(email: str, db: Session = Depends(get_db)):
     from app.models import User, TrialExtensionRequest
@@ -984,6 +1125,14 @@ async def refresh_trial_token(current_user: User = Depends(get_current_user), db
         
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     
+    # Auto-adjust unlimited trial users to 365 days if previously set higher
+    if (user.custom_fields and user.custom_fields.get("is_unlimited_trial")) or (user.trial_ends_at and (user.trial_ends_at.replace(tzinfo=timezone.utc) - datetime.now(timezone.utc)).days > 366):
+        user.trial_ends_at = datetime.now(timezone.utc) + timedelta(days=365)
+        cf = dict(user.custom_fields or {})
+        cf["is_unlimited_trial"] = True
+        user.custom_fields = cf
+        db.commit()
+
     trial_starts_at_str = None
     if user.trial_ends_at:
         from app.models import TrialExtensionRequest

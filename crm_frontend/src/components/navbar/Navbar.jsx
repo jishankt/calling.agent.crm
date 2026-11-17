@@ -2546,10 +2546,10 @@ export default function Navbar() {
       try {
         let history = JSON.parse(saved);
         // Filter out buggy D B suffixes and obsolete notification duplicates
-        history = history.filter(h => 
-          !h.title.includes(" D B") && 
-          h.title !== "Notifications & Messages" && 
-          h.title !== "Notifications" && 
+        history = history.filter(h =>
+          !h.title.includes(" D B") &&
+          h.title !== "Notifications & Messages" &&
+          h.title !== "Notifications" &&
           h.title !== "Reminders" &&
           !h.path.toLowerCase().includes("/app/dynamic/universalnotification")
         );

@@ -29,6 +29,98 @@ const SystemSettings = () => {
   const [loadingRequests, setLoadingRequests] = useState(false);
   const [approvedDates, setApprovedDates] = useState({});
 
+  // Unlimited Trial State
+  const [unlimitedUsers, setUnlimitedUsers] = useState([]);
+  const [newUnlimitedEmail, setNewUnlimitedEmail] = useState("");
+  const [addingUnlimited, setAddingUnlimited] = useState(false);
+
+  const formatDateDDMMYYYY = (dateVal) => {
+    if (!dateVal) return "";
+    const d = new Date(dateVal);
+    if (isNaN(d.getTime())) return "";
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    return `${day}/${month}/${year}`;
+  };
+
+  const fetchUnlimitedUsers = async () => {
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const res = await fetch(`${API_BASE_URL}/admin/unlimited-trial-users`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setUnlimitedUsers(data);
+      }
+    } catch (err) {
+      console.error("Error fetching unlimited trial users:", err);
+    }
+  };
+
+  const handleAddUnlimitedUser = async () => {
+    let rawInput = newUnlimitedEmail.trim();
+    // Auto extract clean email if copied with name like "test1@gmail.com (User )"
+    const match = rawInput.match(/[\w\.-]+@[\w\.-]+\.\w+/);
+    const cleanEmail = match ? match[0].toLowerCase() : rawInput.toLowerCase();
+
+    if (!cleanEmail) {
+      alert("Please enter a user email.");
+      return;
+    }
+    // Prevent duplicate email check on frontend
+    if (unlimitedUsers.some(u => u.email.toLowerCase() === cleanEmail)) {
+      alert(`User "${cleanEmail}" already has an unlimited trial active.`);
+      return;
+    }
+    setAddingUnlimited(true);
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const res = await fetch(`${API_BASE_URL}/admin/unlimited-trial-users`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ email: cleanEmail })
+      });
+      if (res.ok) {
+        alert("Unlimited trial granted successfully!");
+        setNewUnlimitedEmail("");
+        fetchUnlimitedUsers();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        alert(data.detail || "Failed to grant unlimited trial.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Network error.");
+    } finally {
+      setAddingUnlimited(false);
+    }
+  };
+
+  const handleRemoveUnlimitedUser = async (userId, email) => {
+    if (!window.confirm(`Revoke unlimited trial for ${email}?`)) return;
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const res = await fetch(`${API_BASE_URL}/admin/unlimited-trial-users/${userId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        alert("Unlimited trial revoked.");
+        fetchUnlimitedUsers();
+      } else {
+        alert("Failed to revoke unlimited trial.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Network error.");
+    }
+  };
+
   const fetchTrialRequests = async () => {
     setLoadingRequests(true);
     try {
@@ -72,6 +164,7 @@ const SystemSettings = () => {
   useEffect(() => {
     if (activeTab === 'Trial Extensions') {
       fetchTrialRequests();
+      fetchUnlimitedUsers();
     }
   }, [activeTab]);
 
@@ -475,7 +568,7 @@ const SystemSettings = () => {
                                 {req.requested_days} days
                                 {req.status === 'approved' && req.trial_ends_at && (
                                   <div style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>
-                                    ({new Date(new Date(req.trial_ends_at).getTime() - req.requested_days * 24 * 60 * 60 * 1000).toLocaleDateString()} to {new Date(req.trial_ends_at).toLocaleDateString()})
+                                    ({formatDateDDMMYYYY(new Date(req.trial_ends_at).getTime() - req.requested_days * 24 * 60 * 60 * 1000)} to {formatDateDDMMYYYY(req.trial_ends_at)})
                                   </div>
                                 )}
                               </td>
@@ -492,7 +585,7 @@ const SystemSettings = () => {
                                 </span>
                               </td>
                               <td style={{ padding: "10px", fontSize: "13px", color: "#64748b" }}>
-                                {new Date(req.created_at).toLocaleDateString()}
+                                {formatDateDDMMYYYY(req.created_at)}
                               </td>
                               <td style={{ padding: "10px" }}>
                                 {req.status === 'pending' && (
@@ -509,6 +602,38 @@ const SystemSettings = () => {
                                     <button type="button" onClick={() => handleActionRequest(req.id, 'reject')} style={{ padding: "6px 12px", background: "#ef4444", color: "white", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px", fontWeight: "600" }}>Reject</button>
                                   </div>
                                 )}
+                                {req.status === 'approved' && (() => {
+                                  const isExpired = req.trial_ends_at && new Date(req.trial_ends_at) < new Date();
+                                  if (isExpired) {
+                                    return <span style={{ fontSize: "12px", color: "#94a3b8", fontStyle: "italic" }}>Expired</span>;
+                                  }
+                                  return (
+                                    <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                                      <input
+                                        type="date"
+                                        className="ss-input"
+                                        style={{ width: "130px", height: "30px", padding: "0 8px" }}
+                                        value={approvedDates[req.id] || (req.trial_ends_at ? new Date(new Date(req.trial_ends_at).getTime() - req.requested_days * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : "")}
+                                        onChange={(e) => setApprovedDates(prev => ({ ...prev, [req.id]: e.target.value }))}
+                                        title="Edit extension start date"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const chosenDate = approvedDates[req.id] || (req.trial_ends_at ? new Date(new Date(req.trial_ends_at).getTime() - req.requested_days * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : "");
+                                          if (!chosenDate) {
+                                            alert("Please select a date.");
+                                            return;
+                                          }
+                                          handleActionRequest(req.id, 'edit_date', chosenDate);
+                                        }}
+                                        style={{ padding: "5px 10px", background: "#2563eb", color: "white", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px", fontWeight: "600" }}
+                                      >
+                                        Update Date
+                                      </button>
+                                    </div>
+                                  );
+                                })()}
                               </td>
                             </tr>
                           ))}
@@ -516,6 +641,122 @@ const SystemSettings = () => {
                       </table>
                     </div>
                   )}
+
+                  {/* ── Separate Section: Unlimited Trial Whitelist ── */}
+                  <div style={{ marginTop: "40px", paddingTop: "28px", borderTop: "2px solid #e2e8f0" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px", flexWrap: "wrap", gap: "10px" }}>
+                      <div>
+                        <h5 style={{ fontFamily: "'Sora', sans-serif", fontSize: 15, fontWeight: 700, color: "#0f172a", margin: 0 }}>
+                          Unlimited Trial (Never Expiring)
+                        </h5>
+                        <p style={{ fontSize: "12.5px", color: "#64748b", margin: "4px 0 0 0" }}>
+                          Authorize specific admin / user emails to have permanent trial access without ever expiring.
+                        </p>
+                      </div>
+
+                      <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                        <input
+                          type="email"
+                          className="ss-input"
+                          placeholder="Enter user email e.g. admin@example.com"
+                          value={newUnlimitedEmail}
+                          onChange={(e) => setNewUnlimitedEmail(e.target.value)}
+                          style={{ width: "260px", height: "34px", fontSize: "12.5px" }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleAddUnlimitedUser();
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={handleAddUnlimitedUser}
+                          disabled={addingUnlimited}
+                          style={{
+                            padding: "0 14px",
+                            height: "34px",
+                            background: "#099268",
+                            color: "white",
+                            border: "none",
+                            borderRadius: "6px",
+                            cursor: addingUnlimited ? "not-allowed" : "pointer",
+                            fontSize: "12.5px",
+                            fontWeight: "600",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px"
+                          }}
+                        >
+                          {addingUnlimited ? "Adding..." : "+ Grant Unlimited Trial"}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div style={{ overflowX: "auto", background: "#f8fafc", borderRadius: "8px", border: "1px solid #e2e8f0", padding: "12px" }}>
+                      {unlimitedUsers.length === 0 ? (
+                        <div style={{ textAlign: "center", padding: "16px", color: "#94a3b8", fontSize: "13px" }}>
+                          No users on unlimited trial yet. Add an email above to grant perpetual access.
+                        </div>
+                      ) : (
+                        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                          <thead>
+                            <tr style={{ borderBottom: "1px solid #cbd5e1" }}>
+                              <th style={{ textAlign: "left", padding: "8px 10px", fontSize: "12px", color: "#475569" }}>User</th>
+                              <th style={{ textAlign: "left", padding: "8px 10px", fontSize: "12px", color: "#475569" }}>Role</th>
+                              <th style={{ textAlign: "left", padding: "8px 10px", fontSize: "12px", color: "#475569" }}>Status</th>
+                              <th style={{ textAlign: "right", padding: "8px 10px", fontSize: "12px", color: "#475569" }}>Action</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {unlimitedUsers.map((u) => (
+                              <tr key={u.id} style={{ borderBottom: "1px solid #e2e8f0" }}>
+                                <td style={{ padding: "8px 10px", fontSize: "13px", color: "#1e293b", fontWeight: 500 }}>
+                                  {u.email} {u.first_name ? `(${u.first_name} ${u.last_name || ""})` : ""}
+                                </td>
+                                <td style={{ padding: "8px 10px", fontSize: "12.5px", color: "#64748b" }}>
+                                  {u.role}
+                                </td>
+                                <td style={{ padding: "8px 10px" }}>
+                                  <span style={{
+                                    padding: "3px 8px",
+                                    borderRadius: "4px",
+                                    fontSize: "11px",
+                                    fontWeight: 700,
+                                    background: "#dcfce7",
+                                    color: "#15803d",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "4px"
+                                  }}>
+                                    <span>∞</span> Unlimited
+                                  </span>
+                                </td>
+                                <td style={{ padding: "8px 10px", textAlign: "right" }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveUnlimitedUser(u.id, u.email)}
+                                    style={{
+                                      padding: "4px 8px",
+                                      background: "#fee2e2",
+                                      color: "#dc2626",
+                                      border: "1px solid #fca5a5",
+                                      borderRadius: "4px",
+                                      fontSize: "11.5px",
+                                      cursor: "pointer",
+                                      fontWeight: 600
+                                    }}
+                                  >
+                                    Revoke
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
 
