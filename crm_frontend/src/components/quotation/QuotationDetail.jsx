@@ -26,6 +26,7 @@ import { useDocTypeCustomization } from '../../hooks/useDocTypeCustomization';
 import DynamicCustomField from '../common/DynamicCustomField';
 import { discoverFormLayoutFromDOM } from '../../utils/globalLayoutDiscovery';
 import PermissionGuard from '../PermissionGuard';
+import WhatsAppChatWidget from '../whatsapp/WhatsAppChatWidget';
 
 import {
   FileText, Check, ChevronDown, ChevronRight, ChevronLeft, User, DollarSign,
@@ -1573,6 +1574,7 @@ const QuotationDetail = () => {
   // Header Dropdowns
   const [isTopCreateMenuOpen, setIsTopCreateMenuOpen] = useState(false);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const [isWhatsAppOpen, setIsWhatsAppOpen] = useState(false);
   const topCreateMenuRef = useRef(null);
   const moreMenuRef = useRef(null);
 
@@ -5209,7 +5211,7 @@ const QuotationDetail = () => {
               className="primary-btn-3d clp-save-btn-compact"
               title="WhatsApp"
               onClick={() => {
-                // Standalone UI button
+                setIsWhatsAppOpen(true);
               }}
               style={{
                 backgroundColor: "rgba(37, 211, 102, 0.25)"
@@ -7176,6 +7178,29 @@ const QuotationDetail = () => {
           </div>
         </div>
       )}
+
+      {/* WhatsApp Live Chat Drawer */}
+      <WhatsAppChatWidget
+        isOpen={isWhatsAppOpen}
+        onClose={() => setIsWhatsAppOpen(false)}
+        phoneNumber={
+          partyPhone ||
+          selectedPartyObj?.whatsapp ||
+          selectedPartyObj?.whatsapp_no ||
+          header?.contact_phone ||
+          header?.mobile_no ||
+          header?.phone ||
+          header?.customer_phone ||
+          ""
+        }
+        countryCode={selectedPartyObj?.country_code || header?.country_code || null}
+        contactName={
+          partyDisplay && partyDisplay !== "Not Specified"
+            ? partyDisplay
+            : header?.customer_name || header?.party_name || "Customer"
+        }
+        entityType="Quotation"
+      />
     </>
   );
 };

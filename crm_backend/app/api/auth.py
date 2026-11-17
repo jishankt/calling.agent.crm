@@ -705,17 +705,21 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
 
     trial_starts_at_str = None
     if user.trial_ends_at:
-        from app.models import TrialExtensionRequest
-        latest_ext = db.query(TrialExtensionRequest).filter(
-            TrialExtensionRequest.user_id == user.id,
-            TrialExtensionRequest.status == "approved"
-        ).order_by(TrialExtensionRequest.updated_at.desc()).first()
-        
-        if latest_ext:
-            start_dt = user.trial_ends_at - timedelta(days=latest_ext.requested_days)
-            trial_starts_at_str = start_dt.isoformat()
-        else:
+        is_unlimited = bool(user.custom_fields and user.custom_fields.get("is_unlimited_trial"))
+        if is_unlimited:
             trial_starts_at_str = user.created_at.isoformat() if hasattr(user, 'created_at') and user.created_at else None
+        else:
+            from app.models import TrialExtensionRequest
+            latest_ext = db.query(TrialExtensionRequest).filter(
+                TrialExtensionRequest.user_id == user.id,
+                TrialExtensionRequest.status == "approved"
+            ).order_by(TrialExtensionRequest.updated_at.desc()).first()
+            
+            if latest_ext:
+                start_dt = user.trial_ends_at - timedelta(days=latest_ext.requested_days)
+                trial_starts_at_str = start_dt.isoformat()
+            else:
+                trial_starts_at_str = user.created_at.isoformat() if hasattr(user, 'created_at') and user.created_at else None
 
     from app.permissions import normalize_roles
     login_roles = normalize_roles(getattr(user, "roles", None), user.role)
@@ -763,6 +767,7 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
         "company_id": user.company_id,
         "trial_ends_at": user.trial_ends_at.isoformat() if user.trial_ends_at else None, 
         "trial_starts_at": trial_starts_at_str,
+        "is_unlimited_trial": bool(user.custom_fields and user.custom_fields.get("is_unlimited_trial")),
         "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password),
         "is_google_auth": bool(user.custom_fields and user.custom_fields.get("auth_provider") == "google"),
         "exp": expire
@@ -1135,17 +1140,21 @@ async def refresh_trial_token(current_user: User = Depends(get_current_user), db
 
     trial_starts_at_str = None
     if user.trial_ends_at:
-        from app.models import TrialExtensionRequest
-        latest_ext = db.query(TrialExtensionRequest).filter(
-            TrialExtensionRequest.user_id == user.id,
-            TrialExtensionRequest.status == "approved"
-        ).order_by(TrialExtensionRequest.updated_at.desc()).first()
-        
-        if latest_ext:
-            start_dt = user.trial_ends_at - timedelta(days=latest_ext.requested_days)
-            trial_starts_at_str = start_dt.isoformat()
-        else:
+        is_unlimited = bool(user.custom_fields and user.custom_fields.get("is_unlimited_trial"))
+        if is_unlimited:
             trial_starts_at_str = user.created_at.isoformat() if hasattr(user, 'created_at') and user.created_at else None
+        else:
+            from app.models import TrialExtensionRequest
+            latest_ext = db.query(TrialExtensionRequest).filter(
+                TrialExtensionRequest.user_id == user.id,
+                TrialExtensionRequest.status == "approved"
+            ).order_by(TrialExtensionRequest.updated_at.desc()).first()
+            
+            if latest_ext:
+                start_dt = user.trial_ends_at - timedelta(days=latest_ext.requested_days)
+                trial_starts_at_str = start_dt.isoformat()
+            else:
+                trial_starts_at_str = user.created_at.isoformat() if hasattr(user, 'created_at') and user.created_at else None
 
     from app.permissions import normalize_roles
     login_roles = normalize_roles(getattr(user, "roles", None), user.role)
@@ -1193,6 +1202,7 @@ async def refresh_trial_token(current_user: User = Depends(get_current_user), db
         "company_id": user.company_id,
         "trial_ends_at": user.trial_ends_at.isoformat() if user.trial_ends_at else None, 
         "trial_starts_at": trial_starts_at_str,
+        "is_unlimited_trial": bool(user.custom_fields and user.custom_fields.get("is_unlimited_trial")),
         "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password),
         "is_google_auth": bool(user.custom_fields and user.custom_fields.get("auth_provider") == "google"),
         "exp": expire

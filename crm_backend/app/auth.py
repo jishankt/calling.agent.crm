@@ -94,23 +94,40 @@ async def get_current_user(request: Request, token: str = Depends(oauth2_scheme)
         allowed_paths = ["/api/login", "/api/auth", "/api/billing", "/api/users/me"]
         path = request.url.path
         
-        if trial_starts_at_str:
-            trial_starts_at = datetime.fromisoformat(trial_starts_at_str)
-            if datetime.now(timezone.utc).date() < trial_starts_at.date():
-                if not any(path.startswith(allowed) for allowed in allowed_paths):
-                    raise HTTPException(
-                        status_code=403,
-                        detail=f"Your trial extension begins on {trial_starts_at.strftime('%Y-%m-%d')}."
-                    )
-                    
-        if trial_ends_at_str:
-            trial_ends_at = datetime.fromisoformat(trial_ends_at_str)
-            if datetime.now(timezone.utc) > trial_ends_at:
-                if not any(path.startswith(allowed) for allowed in allowed_paths):
-                    raise HTTPException(
-                        status_code=403,
-                        detail="Trial Expired. Please upgrade to continue."
-                    )
+        # Super admin and unlimited trial bypass
+        role = payload.get("role") or ""
+        is_unlimited = bool(payload.get("is_unlimited_trial"))
+        if not is_unlimited and trial_ends_at_str:
+            try:
+                ends_dt = datetime.fromisoformat(trial_ends_at_str)
+                if (ends_dt - datetime.now(timezone.utc)).days > 60:
+                    is_unlimited = True
+            except Exception:
+                pass
+
+        if not is_unlimited and role not in ["super_admin", "superadmin"]:
+            trial_ends_at = None
+            if trial_ends_at_str:
+                trial_ends_at = datetime.fromisoformat(trial_ends_at_str)
+
+            if trial_starts_at_str:
+                trial_starts_at = datetime.fromisoformat(trial_starts_at_str)
+                # Only check future start date if the user does NOT have an active trial right now
+                if not (trial_ends_at and datetime.now(timezone.utc) < trial_ends_at):
+                    if datetime.now(timezone.utc).date() < trial_starts_at.date():
+                        if not any(path.startswith(allowed) for allowed in allowed_paths):
+                            raise HTTPException(
+                                status_code=403,
+                                detail=f"Your trial extension begins on {trial_starts_at.strftime('%Y-%m-%d')}."
+                            )
+                        
+            if trial_ends_at:
+                if datetime.now(timezone.utc) > trial_ends_at:
+                    if not any(path.startswith(allowed) for allowed in allowed_paths):
+                        raise HTTPException(
+                            status_code=403,
+                            detail="Trial Expired. Please upgrade to continue."
+                        )
 
         return {
             "email": email,

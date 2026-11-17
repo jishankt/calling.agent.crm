@@ -23,6 +23,7 @@ import NewSourcePage from "../subModals/NewSourcePage";
 import { resolveDocumentLayout } from "../../utils/metaEngine";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
+import WhatsAppChatWidget from "../whatsapp/WhatsAppChatWidget";
 
 /* ─────────────────────────────────────────────────────────────
    DESIGN TOKENS & STYLES (Strictly matching LeadScreen.jsx)
@@ -2345,6 +2346,7 @@ export default function DetailOpportunityPage() {
 
   // Header Dropdowns
   const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
+  const [isWhatsAppOpen, setIsWhatsAppOpen] = useState(false);
   const [isTopCreateMenuOpen, setIsTopCreateMenuOpen] = useState(false);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const [isCustomizeMode, setIsCustomizeMode] = useState(false);
@@ -3499,7 +3501,7 @@ export default function DetailOpportunityPage() {
               className="primary-btn-3d clp-save-btn-compact"
               title="WhatsApp"
               onClick={() => {
-                // Standalone UI button
+                setIsWhatsAppOpen(true);
               }}
               style={{
                 backgroundColor: "rgba(37, 211, 102, 0.25)"
@@ -5580,6 +5582,29 @@ export default function DetailOpportunityPage() {
           </div>
         </div>
       )}
+
+      {/* WhatsApp Live Chat Drawer */}
+      <WhatsAppChatWidget
+        isOpen={isWhatsAppOpen}
+        onClose={() => setIsWhatsAppOpen(false)}
+        phoneNumber={
+          formData?.primaryContactNumber ||
+          formData?.contactPhone ||
+          formData?.whatsapp ||
+          formData?.alternativeNumber ||
+          (formData?.contactPhoneCode ? `${formData.contactPhoneCode}${formData.contactPhone}` : "") ||
+          ""
+        }
+        countryCode={formData?.contactPhoneCode || null}
+        contactName={
+          formData?.contactPerson ||
+          companyDisplayName ||
+          formData?.company ||
+          formData?.title ||
+          "Opportunity Contact"
+        }
+        entityType="Opportunity"
+      />
     </>
   );
 }

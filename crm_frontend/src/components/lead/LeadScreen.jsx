@@ -33,6 +33,7 @@ import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
 import NewGenderPage from "../subModals/NewGenderPage";
 import AddSalutation from "../subModals/AddSalutation";
+import WhatsAppChatWidget from "../whatsapp/WhatsAppChatWidget";
 import CountryCreateForm from "../country/CountryCreateForm";
 import NewTerritoryPage from "../territory/NewTerritoryPage";
 import IndustryModal from "../industry/IndustryModal";
@@ -8568,6 +8569,7 @@ export default function LeadScreen() {
   const [saving, setSaving] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
+  const [isWhatsAppOpen, setIsWhatsAppOpen] = useState(false);
   const [form, setForm] = useState(null);
 
   const userManuallySetCurrencyRef = useRef(false);
@@ -14290,7 +14292,7 @@ export default function LeadScreen() {
               className="primary-btn-3d clp-save-btn-compact"
               title="WhatsApp"
               onClick={() => {
-                // Standalone UI button - no API or external link
+                setIsWhatsAppOpen(true);
               }}
               style={{
                 backgroundColor: "rgba(37, 211, 102, 0.25)"
@@ -19481,6 +19483,32 @@ export default function LeadScreen() {
           </div>
         </div>
       )}
+
+      {/* WhatsApp Live Chat Drawer */}
+      <WhatsAppChatWidget
+        isOpen={isWhatsAppOpen}
+        onClose={() => setIsWhatsAppOpen(false)}
+        phoneNumber={
+          form?.whatsapp ||
+          form?.mobileNo ||
+          form?.phone ||
+          (form?.whatsappCode ? `${form.whatsappCode}${form.whatsapp}` : "") ||
+          lead?.whatsapp ||
+          lead?.mobile_no ||
+          lead?.phone ||
+          lead?.custom_fields?.primary_contact_number ||
+          ""
+        }
+        countryCode={form?.whatsappCode || form?.countryCode || lead?.country_code || null}
+        contactName={
+          form?.organizationName ||
+          form?.company ||
+          (form?.firstName ? `${form.firstName} ${form.lastName || ""}`.trim() : "") ||
+          lead?.organization_name ||
+          "Lead"
+        }
+        entityType="Lead"
+      />
     </>
   );
 }
