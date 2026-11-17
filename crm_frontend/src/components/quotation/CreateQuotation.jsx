@@ -17,6 +17,7 @@ import { discoverFormLayoutFromDOM } from '../../utils/globalLayoutDiscovery';
 import { isMatchingSection, toSnake } from '../../utils/metaEngine';
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from '../salestaxtable/SalesTaxTable';
 import PaymentScheduleTable from '../payment/PaymentScheduleTable';
+import { calculateDueDate, generateScheduleFromTemplate } from '../../utils/paymentTermsHelper';
 import TermsandCondition from '../Terms/TermsandCondition';
 import SearchableSelect from '../common/SearchableSelect';
 import { useCompanyCurrency } from '../../hooks/useCompanyCurrency';
@@ -862,6 +863,33 @@ const CreateQuotation = () => {
     fetchOpportunities();
   }, []);
 
+  const calculateDueDateFromBase = (termValue, termObj, baseDateStr) => {
+    return calculateDueDate(baseDateStr, termValue, termObj, paymentTermsList);
+  };
+
+  const saveFormStateToStorage = () => {
+    const state = {
+      header,
+      items,
+      addresses,
+      taxes,
+      totals,
+      termsData,
+      paymentSchedules,
+      moreInfoData,
+      activeTab,
+      selectedParty,
+      quotationTo,
+      partySearch,
+    };
+    sessionStorage.setItem('quotationCreateFormState', JSON.stringify(state));
+  };
+
+  const launchItemCreationForm = (rowIndex) => {
+    setPendingItemRowIndex(rowIndex);
+    setShowItemModal(true);
+  };
+
   // Autosave create form state to sessionStorage
   useEffect(() => {
     if (!hasRestored) {
@@ -895,7 +923,16 @@ const CreateQuotation = () => {
         const navOppId = location.state?.opportunityId || opportunityId;
         const navCust = location.state?.customer;
 
-        if (navLeadId || navOppId || navCust) {
+        const hasNewlyCreated = !!(
+          sessionStorage.getItem('newlyCreatedPaymentTermsTemplate') ||
+          sessionStorage.getItem('newlyCreatedTaxCategory') ||
+          sessionStorage.getItem('newlyCreatedSalesTaxesTemplate') ||
+          sessionStorage.getItem('newlyCreatedPriceList') ||
+          sessionStorage.getItem('newlyCreatedCustomer') ||
+          sessionStorage.getItem('itemTableCreatedItem')
+        );
+
+        if (!hasNewlyCreated && (navLeadId || navOppId || navCust)) {
           if (
             (navLeadId && String(parsed.selectedParty) !== String(navLeadId)) ||
             (navOppId && String(parsed.moreInfoData?.opportunity) !== String(navOppId)) ||
@@ -920,16 +957,29 @@ const CreateQuotation = () => {
               let createdItem = parsedItem.data || parsedItem.item || parsedItem.result || parsedItem;
               if (Array.isArray(createdItem) && createdItem.length > 0) createdItem = createdItem[0];
               const rowIndex = parseInt(rowIndexStr, 10);
-              if (restoredItems[rowIndex]) {
+              const newItemObj = {
+                item_code: createdItem.item_code || createdItem.name || createdItem.id || '',
+                item_name: createdItem.item_name || createdItem.name || "",
+                description: createdItem.description || createdItem.item_name || createdItem.name || "",
+                uom: createdItem.stock_uom_name || createdItem.uom || "Nos",
+                rate: parseFloat(createdItem.selling_price || createdItem.standard_rate || 0) || 0,
+                qty: 1,
+                amount: parseFloat(createdItem.selling_price || createdItem.standard_rate || 0) || 0,
+                valuation_rate: parseFloat(createdItem.valuation_rate || 0) || 0,
+                conversion_factor: 1.0,
+                warehouse: createdItem.default_warehouse_name || ''
+              };
+
+              if (isNaN(rowIndex) || rowIndex < 0 || rowIndex >= restoredItems.length) {
+                restoredItems.push(newItemObj);
+              } else {
+                const currentQty = parseFloat(restoredItems[rowIndex].qty) || 1;
                 restoredItems[rowIndex] = {
                   ...restoredItems[rowIndex],
-                  item_code: createdItem.item_code || createdItem.name || createdItem.id,
-                  item_name: createdItem.item_name || createdItem.name || "",
-                  description: createdItem.description || createdItem.item_name || createdItem.name || "",
-                  uom: createdItem.stock_uom_name || createdItem.uom || "Nos",
-                  rate: createdItem.selling_price || createdItem.standard_rate || 0
+                  ...newItemObj,
+                  qty: currentQty,
+                  amount: currentQty * (newItemObj.rate || 0)
                 };
-                restoredItems[rowIndex].amount = (parseFloat(restoredItems[rowIndex].qty) || 0) * (parseFloat(restoredItems[rowIndex].rate) || 0);
               }
               parsed.items = restoredItems;
               updatedParsed = true;
@@ -983,15 +1033,22 @@ const CreateQuotation = () => {
           fetch(`${API_BASE_URL}/payment-terms-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
             .then(res => res.json())
             .then(data => {
-              const ptFull = data.find(t => t.template_name === newPaymentTermsTemplate);
+              const ptFull = data.find(t => t.template_name === newPaymentTermsTemplate || t.name === newPaymentTermsTemplate);
               if (ptFull && ptFull.rows) {
-                const newSchedules = ptFull.rows.map(row => ({
-                  payment_term: row.payment_term?.term_name || '',
-                  description: row.payment_term?.description || '',
-                  due_date: '',
-                  invoice_portion: parseFloat(row.invoice_portion) || 0,
-                  payment_amount: 0
-                }));
+                const currentNetTotal = (parsed.totals?.grand_total || totals.grand_total || 0);
+                const newSchedules = ptFull.rows.map(row => {
+                  const portion = parseFloat(row.invoice_portion) || 0;
+                  const termName = row.payment_term?.term_name || row.payment_term?.name || '';
+                  const dueDate = calculateDueDateFromBase(termName, row.payment_term, parsed.header?.date || header.date);
+                  return {
+                    id: Date.now() + Math.random(),
+                    payment_term: termName,
+                    description: row.payment_term?.description || '',
+                    due_date: dueDate,
+                    invoice_portion: portion,
+                    payment_amount: (currentNetTotal * (portion / 100)).toFixed(2)
+                  };
+                });
                 setPaymentSchedules(newSchedules);
                 // Also update the parsed state and save it
                 parsed.paymentSchedules = newSchedules;
@@ -1089,15 +1146,22 @@ const CreateQuotation = () => {
         fetch(`${API_BASE_URL}/payment-terms-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
           .then(res => res.json())
           .then(data => {
-            const ptFull = data.find(t => t.template_name === newPaymentTermsTemplate);
+            const ptFull = data.find(t => t.template_name === newPaymentTermsTemplate || t.name === newPaymentTermsTemplate);
             if (ptFull && ptFull.rows) {
-              setPaymentSchedules(ptFull.rows.map(row => ({
-                payment_term: row.payment_term?.term_name || '',
-                description: row.payment_term?.description || '',
-                due_date: '',
-                invoice_portion: parseFloat(row.invoice_portion) || 0,
-                payment_amount: 0
-              })));
+              const currentNetTotal = (totals.grand_total || 0);
+              setPaymentSchedules(ptFull.rows.map(row => {
+                const portion = parseFloat(row.invoice_portion) || 0;
+                const termName = row.payment_term?.term_name || row.payment_term?.name || '';
+                const dueDate = calculateDueDateFromBase(termName, row.payment_term, header.date);
+                return {
+                  id: Date.now() + Math.random(),
+                  payment_term: termName,
+                  description: row.payment_term?.description || '',
+                  due_date: dueDate,
+                  invoice_portion: portion,
+                  payment_amount: (currentNetTotal * (portion / 100)).toFixed(2)
+                };
+              }));
             }
           });
 
@@ -1220,6 +1284,21 @@ const CreateQuotation = () => {
           if (prefillData.addresses && prefillData.addresses.length > 0) {
             hasPrefilledAddresses.current = true;
             setAddresses(prefillData.addresses);
+          }
+
+          if (prefillData.items && prefillData.items.length > 0) {
+            setItems(prefillData.items.map(item => ({
+              item_code: item.item_code || '',
+              item_name: item.description || item.item_name || '',
+              description: item.description || '',
+              qty: item.qty || 0,
+              rate: item.rate || 0,
+              amount: (item.qty || 0) * (item.rate || 0),
+              uom: item.uom || '', stock_uom: item.stock_uom || '',
+              conversion_factor: item.conversion_factor || 1.0,
+              warehouse: item.warehouse || '',
+              valuation_rate: item.valuation_rate || 0
+            })));
           }
         } catch (e) {
           console.error("Failed to apply immediate prefill:", e);
@@ -1699,18 +1778,7 @@ const CreateQuotation = () => {
   const applyPaymentTermsTemplate = (templateName, templateList) => {
     const ptFull = templateList.find(t => t.template_name === templateName || t.name === templateName);
     if (ptFull && ptFull.rows && ptFull.rows.length > 0) {
-      const newSchedules = ptFull.rows.map(row => {
-        const portion = parseFloat(row.invoice_portion) || 0;
-        const termData = row.payment_term || {};
-        return {
-          id: Date.now() + Math.random(),
-          payment_term: termData.term_name || termData.name || '',
-          description: termData.description || '',
-          due_date: row.due_date || null,
-          invoice_portion: String(portion),
-          payment_amount: (totals.grand_total * (portion / 100)).toFixed(2)
-        };
-      });
+      const newSchedules = generateScheduleFromTemplate(ptFull, totals.grand_total, header.date, paymentTermsList);
       setPaymentSchedules(newSchedules);
     }
   };
@@ -1782,7 +1850,16 @@ const CreateQuotation = () => {
     }
 
     if (typeof validateForm === 'function') {
-      const formValidation = validateForm({ ...header, customer: selectedParty, quotation_to: quotationTo }, customFieldValues);
+      const formValidation = validateForm({
+        ...header,
+        ...moreInfoData,
+        status: moreInfoData?.status || 'Draft',
+        customer: selectedParty,
+        quotation_to: quotationTo,
+        items: cleanedItems,
+        item_details: cleanedItems,
+        taxes: cleanedTaxes
+      }, customFieldValues);
       if (!formValidation.valid) {
         alert(formValidation.error);
         return;
@@ -2390,6 +2467,7 @@ const CreateQuotation = () => {
                       currency={header.currency || ""}
                       sectionNumber={sectionNumbers['items_section'] || '03'}
                       isReadOnly={getFieldProperty('items', {}).read_only}
+                      onCreateNewItem={launchItemCreationForm}
                     />
                   </div>
                 )}
@@ -2910,6 +2988,7 @@ const CreateQuotation = () => {
                                   options={paymentTermsTemplateList.map(pt => ({ value: pt.template_name || pt.name, label: pt.template_name || pt.name }))}
                                   placeholder="Search Template..."
                                   onCreateNew={() => {
+                                    saveFormStateToStorage();
                                     navigate('/create-payment-terms-template', { state: { returnUrl: '/quotations/new' + (location.search || '') } });
                                   }}
                                   createNewText="+ Create a new Template"
@@ -2924,6 +3003,7 @@ const CreateQuotation = () => {
                               payment_schedule={paymentSchedules}
                               setPaymentSchedule={setPaymentSchedules}
                               paymentTermsList={paymentTermsList}
+                              baseDate={header.date}
                             />
                           </div>
                         </>
@@ -3321,6 +3401,85 @@ const CreateQuotation = () => {
           onSave={() => {
             refreshCustomLayout();
           }}
+        />
+      )}
+
+      {showItemModal && (
+        <ItemModal
+          isOpen={showItemModal}
+          onClose={() => {
+            setShowItemModal(false);
+            sessionStorage.removeItem('navigatingFromItemModal');
+            sessionStorage.removeItem('itemModalOpen');
+            sessionStorage.removeItem('itemModalFormData');
+            sessionStorage.removeItem('itemModalActiveTab');
+            sessionStorage.removeItem('itemModalReturnPath');
+            sessionStorage.removeItem('itemReturnUrl');
+            fetchItemMaster();
+            setPendingItemRowIndex(null);
+          }}
+          onSubmit={(newItem) => {
+            setShowItemModal(false);
+            sessionStorage.removeItem('navigatingFromItemModal');
+            sessionStorage.removeItem('itemModalOpen');
+            sessionStorage.removeItem('itemModalFormData');
+            sessionStorage.removeItem('itemModalActiveTab');
+            sessionStorage.removeItem('itemModalReturnPath');
+            sessionStorage.removeItem('itemReturnUrl');
+            fetchItemMaster();
+            const rowIdx = pendingItemRowIndex;
+            if (newItem) {
+              setItems(prevItems => {
+                const updatedItems = Array.isArray(prevItems) && prevItems.length > 0 ? [...prevItems] : [{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }];
+                let targetIndex = (rowIdx !== null && rowIdx !== undefined && rowIdx >= 0) ? rowIdx : -1;
+                if (targetIndex === -1) {
+                  targetIndex = updatedItems.findIndex(r => !r.item_code);
+                  if (targetIndex === -1) targetIndex = updatedItems.length;
+                }
+
+                const itemRate = parseFloat(newItem.standard_rate || newItem.selling_price || 0) || 0;
+                const itemCode = newItem.item_code || newItem.name || newItem.id || '';
+                const itemName = newItem.item_name || newItem.name || '';
+                const itemDesc = newItem.description || newItem.item_name || newItem.name || '';
+                const itemUom = newItem.stock_uom_name || newItem.sales_uom_name || newItem.uom || 'Nos';
+
+                if (targetIndex >= updatedItems.length) {
+                  updatedItems.push({
+                    item_code: itemCode,
+                    item_name: itemName,
+                    description: itemDesc,
+                    uom: itemUom,
+                    stock_uom: newItem.stock_uom_name || itemUom,
+                    valuation_rate: parseFloat(newItem.valuation_rate || 0) || 0,
+                    rate: itemRate,
+                    warehouse: newItem.default_warehouse_name || '',
+                    conversion_factor: 1.0,
+                    qty: 1,
+                    amount: itemRate,
+                  });
+                } else {
+                  const currentQty = parseFloat(updatedItems[targetIndex]?.qty) || 1;
+                  updatedItems[targetIndex] = {
+                    ...updatedItems[targetIndex],
+                    item_code: itemCode,
+                    item_name: itemName,
+                    description: itemDesc,
+                    uom: itemUom,
+                    stock_uom: newItem.stock_uom_name || itemUom,
+                    valuation_rate: parseFloat(newItem.valuation_rate || 0) || 0,
+                    rate: itemRate,
+                    warehouse: newItem.default_warehouse_name || '',
+                    conversion_factor: 1.0,
+                    qty: currentQty,
+                    amount: currentQty * itemRate,
+                  };
+                }
+                return updatedItems;
+              });
+            }
+            setPendingItemRowIndex(null);
+          }}
+          isEditing={false}
         />
       )}
 

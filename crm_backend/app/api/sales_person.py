@@ -31,7 +31,10 @@ def create_sales_person(sales_person: schemas.SalesPersonCreate, db: Session = D
     if not sales_person_data.get("user_id"):
         sales_person_data["user_id"] = current_user.get("email")
 
-    db_sales_person = models.SalesPersonDB(**sales_person_data)
+    model_cols = {c.name for c in models.SalesPersonDB.__table__.columns}
+    filtered_data = {k: v for k, v in sales_person_data.items() if k in model_cols}
+
+    db_sales_person = models.SalesPersonDB(**filtered_data)
 
     # 2. Add the child rows (Targets)
     for target in sales_person.targets:

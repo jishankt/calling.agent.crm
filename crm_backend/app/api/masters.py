@@ -1337,17 +1337,23 @@ def create_price_list(
     price_list_dict['price_list_name'] = clean_name
     price_list_dict['created_by'] = current_user.get("email")
     
+    # Defensive: only pass columns that exist on the PriceList model
+    model_columns = {c.name for c in PriceList.__table__.columns}
+    filtered_price_list_dict = {k: v for k, v in price_list_dict.items() if k in model_columns}
+    
     try:
-        new_price_list = PriceList(**price_list_dict)
+        new_price_list = PriceList(**filtered_price_list_dict)
         db.add(new_price_list)
         db.commit()
         db.refresh(new_price_list)
         
         from app.models import PriceListItem
         if items_data:
+            item_cols = {c.name for c in PriceListItem.__table__.columns}
             for item_data in items_data:
                 item_data['price_list_id'] = new_price_list.id
-                db.add(PriceListItem(**item_data))
+                filt_item = {k: v for k, v in item_data.items() if k in item_cols}
+                db.add(PriceListItem(**filt_item))
             db.commit()
             db.refresh(new_price_list)
         
@@ -1365,6 +1371,9 @@ def create_price_list(
     except IntegrityError as e:
         db.rollback()
         raise HTTPException(400, f"Price list '{clean_name}' already exists (database constraint)")
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(500, f"Error saving price list: {str(e)}")
 
 @router.put("/api/price-lists/{price_list_id}", response_model=PriceListResponse)
 def update_price_list(

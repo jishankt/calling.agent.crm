@@ -425,7 +425,8 @@ export function createGlobalFrm(doctype, options = {}) {
   const globalFrm = {
     doctype,
     get doc() {
-      return { doctype, ...readCurrentDocFromDOM(), ...globalFrm._internal_doc };
+      const activeRecord = (typeof window !== 'undefined' && window.__activeRecordData) ? window.__activeRecordData : {};
+      return { doctype, ...activeRecord, ...readCurrentDocFromDOM(), ...globalFrm._internal_doc };
     },
     _internal_doc: {},
 
@@ -537,10 +538,50 @@ export function createGlobalFrm(doctype, options = {}) {
     },
 
     /**
-     * Injects an action button into the active form header bar
+     * Injects an action button into the active form header bar or a dropdown menu group (e.g., 'Create')
      */
     add_custom_button(label, onClick, group = null) {
       if (!label || typeof onClick !== 'function') return;
+
+      const groupNormalized = group ? String(group).trim().toLowerCase() : null;
+
+      // When group is 'Create' (or 'Actions'), attach inside the Create dropdown menu
+      if (groupNormalized === 'create') {
+        const createMenuWrap = document.querySelector('.top-create-menu-wrap');
+        if (createMenuWrap) {
+          const insertOptionIntoMenu = (menuDropdown) => {
+            const optId = `cs-create-opt-${label.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+            if (menuDropdown.querySelector(`#${optId}`)) return;
+
+            const item = document.createElement('div');
+            item.id = optId;
+            item.style.cssText = 'padding: 8px 12px; font-size: 13px; cursor: pointer; border-radius: 6px; display: flex; align-items: center; gap: 8px; color: var(--lp-dropdown-text, #1e293b);';
+            item.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg> <span>${label}</span>`;
+
+            item.addEventListener('mouseenter', () => { item.style.background = 'var(--lp-dropdown-hover, #f1f5f9)'; });
+            item.addEventListener('mouseleave', () => { item.style.background = 'transparent'; });
+            item.addEventListener('click', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onClick();
+            });
+
+            menuDropdown.appendChild(item);
+          };
+
+          // Watch for when Create dropdown is clicked/opened
+          const observer = new MutationObserver(() => {
+            const dropdown = createMenuWrap.querySelector('div[style*="position: absolute"]');
+            if (dropdown) insertOptionIntoMenu(dropdown);
+          });
+          observer.observe(createMenuWrap, { childList: true, subtree: true });
+
+          // Also inject immediately if dropdown is currently open
+          const existingDropdown = createMenuWrap.querySelector('div[style*="position: absolute"]');
+          if (existingDropdown) insertOptionIntoMenu(existingDropdown);
+          return;
+        }
+      }
 
       const actionBars = [
         document.querySelector('.clp-header-actions'),

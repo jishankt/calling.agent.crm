@@ -4269,13 +4269,15 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                 <input
                   type="text"
                   className="clp-input clp-input-with-prefix"
-                  style={{ paddingRight: formData.website ? "36px" : "12px" }}
                   value={formData.website}
                   onChange={(e) => handleChange("website", e.target.value)}
                   placeholder="https://example.com"
                   disabled={finalReadOnly}
                   readOnly={finalReadOnly}
-                  style={readOnlyInputStyle}
+                  style={{
+                    paddingRight: formData.website ? "36px" : "12px",
+                    ...(readOnlyInputStyle || {})
+                  }}
                 />
                 {formData.website && (
                   <a
@@ -4735,12 +4737,12 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         const errorMsg = validateSection(STEP_CONFIG[i].id);
         if (errorMsg) {
           setError(errorMsg);
-          scrollToSection(STEP_CONFIG[i].id);
-          return;
+          break;
         }
       }
+    } else {
+      setError("");
     }
-    setError("");
     scrollToSection(targetStepId);
   };
 
@@ -4756,9 +4758,9 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
       const errorMsg = validateSection(STEP_CONFIG[currentStepIndex].id);
       if (errorMsg) {
         setError(errorMsg);
-        return;
+      } else {
+        setError("");
       }
-      setError("");
       scrollToSection(STEP_CONFIG[currentStepIndex + 1].id);
     }
   };

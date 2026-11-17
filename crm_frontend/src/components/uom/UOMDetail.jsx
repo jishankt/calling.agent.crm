@@ -419,9 +419,13 @@ export default function UOMDetail() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const customValErr = uomCustom?.validateRequiredFields?.();
-      if (customValErr) {
-        alert(customValErr);
+      const customValErrors = uomCustom?.validateRequiredFields ? uomCustom.validateRequiredFields(editData) : [];
+      if (Array.isArray(customValErrors) && customValErrors.length > 0) {
+        alert(customValErrors[0]);
+        setSaving(false);
+        return;
+      } else if (typeof customValErrors === 'string' && customValErrors) {
+        alert(customValErrors);
         setSaving(false);
         return;
       }

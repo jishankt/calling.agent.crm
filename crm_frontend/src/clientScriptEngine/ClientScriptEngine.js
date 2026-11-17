@@ -118,6 +118,36 @@ export function initializeClientScripts(scriptRecords, targetDocType) {
     set validated(val) {
       globalFrappeValidated = Boolean(val);
     },
+    set_route: (...args) => {
+      let route = '';
+      let state = {};
+
+      if (args.length === 1 && typeof args[0] === 'string') {
+        route = args[0];
+      } else if (args.length === 1 && Array.isArray(args[0])) {
+        const parts = args[0];
+        route = '/' + parts.map(p => String(p).toLowerCase().replace(/\s+/g, '-')).join('/');
+      } else if (args.length >= 2 && Array.isArray(args[0])) {
+        const parts = args[0];
+        route = '/' + parts.map(p => String(p).toLowerCase().replace(/\s+/g, '-')).join('/');
+        if (typeof args[1] === 'object') {
+          state = args[1];
+        }
+      } else if (args.length >= 2 && typeof args[0] === 'string' && typeof args[1] === 'object') {
+        route = args[0];
+        state = args[1];
+      } else if (args.length > 1) {
+        route = '/' + args.filter(a => typeof a === 'string').map(p => String(p).toLowerCase().replace(/\s+/g, '-')).join('/');
+      }
+
+      if (!route.startsWith('/')) route = '/' + route;
+
+      if (typeof window !== 'undefined' && typeof window.__appNavigate === 'function') {
+        window.__appNavigate(route, { state });
+      } else if (typeof window !== 'undefined') {
+        window.location.href = route;
+      }
+    },
     ui: {
       form: {
         on: formOnHandler

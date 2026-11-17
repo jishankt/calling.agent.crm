@@ -79,6 +79,7 @@ const CreateSalesOrder = () => {
   });
 
   const salesOrderCustom = useDocTypeCustomization("SalesOrder", {
+    form: formData,
     custom_fields: formData.custom_fields
   });
   const {
@@ -1308,7 +1309,7 @@ const CreateSalesOrder = () => {
     if (e) e.preventDefault();
 
     if (typeof validateForm === 'function') {
-      const formValidation = validateForm(formData, salesOrderCustom.customFieldValues);
+      const formValidation = validateForm({ ...formData, items }, salesOrderCustom.customFieldValues);
       if (!formValidation.valid) {
         alert(formValidation.error);
         return;

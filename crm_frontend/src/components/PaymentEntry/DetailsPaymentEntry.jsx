@@ -1,3 +1,4 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
@@ -763,170 +764,397 @@ const DetailsPaymentEntry = () => {
         }
     };
 
-    // --- CSS Styles ---
+    // --- CSS Styles (Matching Delivery Note & CLP Theme) ---
     const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    .so-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; }
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
     
-    .so-topbar { height: 58px; padding: 0 24px; border-bottom: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 20; }
-    .so-topbar-left { display: flex; align-items: center; gap: 12px; }
-    .so-topbar-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #0e8a66, #0a6b50); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .so-topbar-title { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; color: #1c1b2e; }
-    .so-topbar-sub { font-size: 12px; color: #9b98b8; font-weight: 400; margin-left: 6px; }
-    .so-topbar-right { display: flex; align-items: center; gap: 10px; }
-    
-    .so-btn { height: 36px; padding: 0 18px; border-radius: 7px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.18s; border: none; display: flex; align-items: center; gap: 7px; outline: none; }
-    .so-btn-primary { background: #099268; color: #ffffff; border: 1px solid transparent; }
-    .so-btn-primary:hover { background: #087f5b; }
-    .so-btn-danger { background: #ef4444; color: #ffffff; border: 1px solid transparent; }
-    .so-btn-danger:hover { background: #dc2626; }
-    .so-btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 7px; background: #ffffff; border: 1px solid #e2e8f0; color: #64748b; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.18s; }
-    
-    .so-body { flex: 1; display: flex; overflow: hidden; }
-    
-    .so-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
-    .so-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
-    .so-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
-    .so-section-badge { background: #099268; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .so-card-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
-    .so-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
-    .so-fg { display: flex; flex-direction: column; gap: 6px; }
-    .so-label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
-    .so-star { color: #ef4444; }
-    .so-input, .so-select { height: 38px; padding: 0 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s; }
-    .so-input:focus, .so-select:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
-    .so-input:disabled, .so-select:disabled { background: #f8fafc; color: #64748b; cursor: not-allowed; }
-    
-    .so-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; }
-    .so-table { min-width: 820px; width: 100%; border-collapse: collapse; }
-    .so-table th { background: #f8fafc; padding: 10px 13px; font-size: 11.5px; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; white-space: nowrap; text-align: left; }
-    .so-table td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-    .so-ti { width: 100%; height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-family: 'DM Sans', sans-serif; background: transparent; outline: none; color: #1e293b; transition: border-color 0.15s; }
-    .so-ti:hover, .so-ti:focus { border-color: #cbd5e1; background: #ffffff; }
-    .so-ti.num { border: 1px solid #e2e8f0; text-align: right; background: #fafafa; }
-    .so-ti:disabled { background: #f8fafc; color: #64748b; }
-    .del-btn { cursor: pointer; color: #cbd5e1; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; background: none; border: none; padding: 4px; border-radius: 4px; }
-    .del-btn:hover { color: #ef4444; background: #fef2f2; }
-    .so-btn-ghost { background: #ffffff; border: 1px solid #e2e8f0; color: #475569; padding: 5px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer; margin-top: 14px; }
-    .so-btn-ghost:hover { background: #f8fafc; }
-    .so-divider { border: 0; border-top: 1px solid #e9ecf2; margin: 16px 0; }
-    .so-totals-row { display: flex; justify-content: flex-end; margin-top: 16px; }
+    .pe-page {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+        background: var(--clp-page-bg, #f8f9fa);
+        min-height: 100vh;
+        color: var(--clp-text-primary, #1e293b);
+    }
+
+    .pe-workspace {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 16px 24px 32px;
+        box-sizing: border-box;
+        width: 100%;
+    }
+
+    .so-card {
+        background: var(--clp-card-bg, #ffffff);
+        border: 1px solid var(--clp-card-border, #e9ecef);
+        border-radius: 12px;
+        box-shadow: var(--clp-card-shadow, 0 1px 3px rgba(0, 0, 0, 0.05));
+        margin-bottom: 16px;
+        padding: 20px 24px;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .so-card-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+    }
+
+    .so-section-badge {
+        background: var(--clp-primary, #2563eb);
+        color: #ffffff;
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        font-size: 11.5px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .so-card-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--clp-text-primary, #0f172a);
+        letter-spacing: -0.01em;
+    }
+
+    .so-two-col {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px 24px;
+    }
+
+    @media (max-width: 900px) {
+        .pe-workspace {
+            padding: 12px 14px 24px;
+        }
+        .so-card {
+            padding: 16px;
+        }
+        .so-two-col {
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+    }
+
+    .so-fg {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .so-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--clp-text-muted, #64748b);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .so-star {
+        color: #ef4444;
+    }
+
+    .so-input, .so-select {
+        height: 36px;
+        padding: 0 12px;
+        border: 1px solid var(--clp-input-border, #cbd5e1);
+        border-radius: 8px;
+        font-size: 13px;
+        font-family: inherit;
+        color: var(--clp-text-primary, #1e293b);
+        background: var(--clp-input-bg, #ffffff);
+        outline: none;
+        width: 100%;
+        box-sizing: border-box;
+        transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .so-input:focus, .so-select:focus {
+        border-color: var(--clp-primary, #2563eb);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .so-input:disabled, .so-select:disabled {
+        background: var(--clp-input-disabled-bg, #f8fafc);
+        color: var(--clp-text-muted, #94a3b8);
+        cursor: not-allowed;
+    }
+
+    .so-table-wrap {
+        border: 1px solid var(--clp-border, #e2e8f0);
+        border-radius: 8px;
+        overflow-x: auto;
+    }
+
+    .so-table {
+        min-width: 820px;
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .so-table th {
+        background: var(--clp-card-header-bg, #f8fafc);
+        padding: 10px 14px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--clp-text-secondary, #475569);
+        border-bottom: 1px solid var(--clp-border, #e2e8f0);
+        white-space: nowrap;
+        text-align: left;
+    }
+
+    .so-table td {
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+        vertical-align: middle;
+    }
+
+    .so-ti {
+        width: 100%;
+        height: 32px;
+        padding: 0 9px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        font-size: 13px;
+        font-family: inherit;
+        background: transparent;
+        outline: none;
+        color: var(--clp-text-primary, #1e293b);
+        transition: border-color 0.15s;
+    }
+
+    .so-ti:hover, .so-ti:focus {
+        border-color: var(--clp-input-border, #cbd5e1);
+        background: var(--clp-input-bg, #ffffff);
+    }
+
+    .so-ti.num {
+        border: 1px solid var(--clp-border, #e2e8f0);
+        text-align: right;
+        background: var(--clp-card-header-bg, #fafafa);
+    }
+
+    .so-ti:disabled {
+        background: var(--clp-input-disabled-bg, #f8fafc);
+        color: var(--clp-text-muted, #94a3b8);
+    }
+
+    .del-btn {
+        cursor: pointer;
+        color: var(--clp-text-muted, #94a3b8);
+        font-size: 15px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        border: none;
+        padding: 4px;
+        border-radius: 6px;
+        transition: all 0.15s;
+    }
+
+    .del-btn:hover {
+        color: #ef4444;
+        background: #fee2e2;
+    }
+
+    .so-btn-ghost {
+        background: var(--clp-card-bg, #ffffff);
+        border: 1px solid var(--clp-border, #e2e8f0);
+        color: var(--clp-text-primary, #475569);
+        padding: 6px 14px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 14px;
+        transition: all 0.15s;
+    }
+
+    .so-btn-ghost:hover {
+        background: var(--clp-card-header-bg, #f8fafc);
+        border-color: var(--clp-input-border, #cbd5e1);
+    }
+
+    .so-divider {
+        border: 0;
+        border-top: 1px solid var(--clp-border-subtle, #e9ecf2);
+        margin: 16px 0;
+    }
+
+    .so-totals-row {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 16px;
+    }
+
+    /* Primary Save Button Styling (Matching Delivery Note) */
+    .primary-btn-3d {
+        all: unset;
+        cursor: pointer;
+        position: relative;
+        border-radius: 6px;
+        background-color: rgba(37, 99, 235, 0.25);
+        display: inline-block;
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+    }
+
+    .primary-btn-3d .button-outer {
+        position: relative;
+        z-index: 1;
+        border-radius: inherit;
+        transition: box-shadow 300ms ease;
+    }
+
+    .primary-btn-3d .button-inner {
+        position: relative;
+        z-index: 1;
+        border-radius: inherit;
+        padding: 0 12px !important;
+        height: 30px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        box-sizing: border-box !important;
+        background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.45) !important;
+        box-shadow: 0 1px 4px rgba(37, 99, 235, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.5) !important;
+    }
+
+    .primary-btn-3d .button-inner span {
+        font-family: inherit;
+        font-weight: 600 !important;
+        font-size: 11.5px !important;
+        color: #ffffff !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+    }
   `;
 
     return (
         <>
+            <div className="clp-page pe-page">
             <style>{css}</style>
-            <div className="so-shell">
 
-                {/* TOP BAR */}
-                <div className="so-topbar">
-                    <div className="so-topbar-left">
-                        <div className="so-topbar-icon">
-                            <svg viewBox="0 0 24 24" style={{ width: 15, height: 15, stroke: "#fff", fill: "none", strokeWidth: 2 }}>
-                                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+            {/* TOP BAR */}
+            <header className="clp-header">
+                <div className="clp-header-left">
+                    <button
+                        type="button"
+                        className="uiverse-back-btn"
+                        onClick={() => navigate('/payment-entries')}
+                        title="Go Back"
+                    >
+                        <div className="green-box">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                                <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                                <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
                             </svg>
                         </div>
-                        <span className="so-topbar-title" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                            <span onClick={() => navigate('/payment-entries')} style={{ cursor: 'pointer', color: '#64748b', fontSize: '13px', fontWeight: 500, textDecoration: 'underline' }}>Payment Entries</span> <span style={{ color: '#cbd5e1' }}>/</span>
-                            <span>{formData.series ? `${formData.series} (${id})` : `PE-${id}`}</span>
-                            <span className="so-topbar-sub">
+                        <span className="btn-label">Go Back</span>
+                    </button>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                        <div className="clp-title-row">
+                            <h1 className="clp-title">
+                                {formData.series ? `${formData.series} (${id})` : `Payment Entry ${id}`}
+                            </h1>
+                            <span className="clp-status-pill">
+                                <span className="clp-status-dot" />
                                 {`${docStatus}${isDirty ? " (Unsaved Changes)" : ""}`}
                             </span>
-                        </span>
-                    </div>
-                    <div className="so-topbar-right">
-                        {docStatus === "Draft" && (
-                            <PermissionGuard doctype="Payment Entry" action="write">
-                                <button type="button" className="so-btn so-btn-primary" onClick={handleSave} disabled={loading || isReadOnly}>
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                        <polyline points="20 6 9 17 4 12" />
-                                    </svg>
-                                    {loading ? "Saving..." : "Update"}
-                                </button>
-                            </PermissionGuard>
-                        )}
-
-                        {docStatus === "Draft" && !isDirty && (
-                            <PermissionGuard doctype="Payment Entry" action="submit">
-                                <button type="button" className="so-btn so-btn-primary" onClick={handleSubmitDocument} disabled={loading}>
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                        <polyline points="20 6 9 17 4 12" />
-                                    </svg>
-                                    {loading ? "Submitting..." : "Submit"}
-                                </button>
-                            </PermissionGuard>
-                        )}
-
-                        {docStatus === "Submitted" && (
-                            <PermissionGuard doctype="Payment Entry" action="cancel">
-                                <button type="button" className="so-btn so-btn-danger" onClick={handleCancelDocument} disabled={loading}>
-                                    {loading ? "Cancelling..." : "Cancel"}
-                                </button>
-                            </PermissionGuard>
-                        )}
-
-                        {docStatus === "Cancelled" && (
-                            <PermissionGuard doctype="Payment Entry" action="amend">
-                                <button type="button" className="so-btn so-btn-primary" onClick={handleAmendDocument} disabled={loading}>
-                                    {loading ? "Amending..." : "Amend"}
-                                </button>
-                            </PermissionGuard>
-                        )}
-
-                        {/* 3-Dots Action Menu */}
-                        <div style={{ position: 'relative' }} ref={moreMenuRef}>
-                            <button
-                                type="button"
-                                className="so-btn-icon"
-                                onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
-                                title="More Actions"
-                            >
-                                <MoreVertical size={16} />
-                            </button>
-                            {isMoreMenuOpen && (
-                                <div style={{
-                                    position: 'absolute',
-                                    top: 'calc(100% + 4px)',
-                                    right: 0,
-                                    background: '#ffffff',
-                                    border: '1px solid #e2e8f0',
-                                    borderRadius: '8px',
-                                    boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
-                                    zIndex: 1000,
-                                    minWidth: '170px',
-                                    padding: '6px'
-                                }}>
-                                    <div
-                                        onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
-                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#1e293b' }}
-                                        onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                                    >
-                                        <Settings size={14} /> Customize Form
-                                    </div>
-                                    <div
-                                        onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
-                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#1e293b' }}
-                                        onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                                    >
-                                        <Printer size={14} /> Print
-                                    </div>
-                                </div>
-                            )}
                         </div>
-
-                        <button type="button" className="so-btn-icon" onClick={() => navigate('/payment-entries')}>✕</button>
                     </div>
                 </div>
 
-                {/* body */}
-                <div className="so-body">
+                <div className="clp-header-actions">
+                    <button
+                        type="button"
+                        className="clp-btn clp-btn-secondary"
+                        onClick={handleOpenCustomize}
+                        style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                    >
+                        <Settings size={14} /> Customize Form
+                    </button>
 
-                    {/* MAIN CONTENT */}
-                    <main className="so-main">
-                        <form id="payment-entry-details-form" style={{ display: 'flex', flexDirection: 'column' }}>
+                    <button
+                        type="button"
+                        className="clp-btn clp-btn-secondary"
+                        onClick={() => window.print()}
+                        style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                    >
+                        <Printer size={14} /> Print
+                    </button>
+
+                    {docStatus === "Draft" && (
+                        <PermissionGuard doctype="Payment Entry" action="write">
+                            <button type="button" className="primary-btn-3d" onClick={handleSave} disabled={loading || isReadOnly}>
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                                                <polyline points="20 6 9 17 4 12" />
+                                            </svg>
+                                            {loading ? "Saving..." : "Update Payment Entry"}
+                                        </span>
+                                    </div>
+                                </div>
+                            </button>
+                        </PermissionGuard>
+                    )}
+
+                    {docStatus === "Draft" && !isDirty && (
+                        <PermissionGuard doctype="Payment Entry" action="submit">
+                            <button
+                                type="button"
+                                className="clp-btn-action clp-btn-submit"
+                                onClick={handleSubmitDocument}
+                                disabled={loading}
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                    <polyline points="22 4 12 14.01 9 11.01" />
+                                </svg>
+                                <span>{loading ? "Submitting..." : "Submit"}</span>
+                            </button>
+                        </PermissionGuard>
+                    )}
+
+                    {docStatus === "Submitted" && (
+                        <PermissionGuard doctype="Payment Entry" action="cancel">
+                            <button type="button" className="clp-btn clp-btn-primary" style={{ background: "#dc2626" }} onClick={handleCancelDocument} disabled={loading}>
+                                {loading ? "Cancelling..." : "Cancel"}
+                            </button>
+                        </PermissionGuard>
+                    )}
+
+                    {docStatus === "Cancelled" && (
+                        <PermissionGuard doctype="Payment Entry" action="amend">
+                            <button type="button" className="clp-btn clp-btn-primary" onClick={handleAmendDocument} disabled={loading}>
+                                {loading ? "Amending..." : "Amend"}
+                            </button>
+                        </PermissionGuard>
+                    )}
+                </div>
+            </header>
+
+            {/* WORKSPACE */}
+            <div className="pe-workspace">
+                <main style={{ width: '100%' }}>
+                    <form id="payment-entry-details-form" style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
 
                             {/* 1. Type of Payment */}
                             {!paymentEntryCustom?.isSectionHidden('type_of_payment') && (
@@ -1470,8 +1698,8 @@ const DetailsPaymentEntry = () => {
                             })}
 
                         </form>
-                    </main>
-                </div>
+                </main>
+            </div>
             </div>
 
             {/* Customization Modal */}

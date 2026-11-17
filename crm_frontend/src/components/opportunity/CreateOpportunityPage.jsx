@@ -1879,7 +1879,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const isEditMode = !!pageInitialData?.id;
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const [activeStep, setActiveStep] = useState('main_info');
+  const [activeStep, setActiveStep] = useState(() => {
+    return sessionStorage.getItem('oppActiveStep') || 'main_info';
+  });
   const [collapsedSections, setCollapsedSections] = useState({});
 
   const [loading, setLoading] = useState(false);
@@ -1912,7 +1914,15 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     prepareCustomFieldsForSave
   } = oppCustom;
   const [customValues, setCustomValues] = useState(() => {
-    return pageInitialData?.custom_fields || {};
+    if (pageInitialData?.custom_fields) {
+      sessionStorage.removeItem('oppCustomValues');
+      return pageInitialData.custom_fields;
+    }
+    const savedCustom = sessionStorage.getItem('oppCustomValues');
+    if (savedCustom) {
+      try { return JSON.parse(savedCustom); } catch (e) { }
+    }
+    return {};
   });
 
   // Submodals
@@ -1971,6 +1981,16 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         company: pageInitialData.company || localStorage.getItem('setup_company_name') || '',
         opportunityFrom: pageInitialData.opportunityFrom || pageInitialData.opportunity_from || '',
       };
+    }
+    const savedFormStr = sessionStorage.getItem('oppFormData');
+    if (savedFormStr) {
+      try {
+        const parsed = JSON.parse(savedFormStr);
+        return {
+          ...defaultFormState,
+          ...parsed
+        };
+      } catch (e) { }
     }
     return {
       ...defaultFormState,
@@ -2043,11 +2063,22 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     sessionStorage.setItem('oppAddressesData', JSON.stringify(addresses));
   }, [addresses]);
 
+  useEffect(() => {
+    sessionStorage.setItem('oppCustomValues', JSON.stringify(customValues));
+  }, [customValues]);
+
+  useEffect(() => {
+    sessionStorage.setItem('oppActiveStep', activeStep);
+  }, [activeStep]);
+
   // Launch Item Creation hook
   const launchItemCreationForm = (rowIndex) => {
     sessionStorage.setItem('itemTableRowIndex', rowIndex);
     sessionStorage.setItem('oppFormData', JSON.stringify(formData));
     sessionStorage.setItem('oppItemsData', JSON.stringify(items));
+    sessionStorage.setItem('oppAddressesData', JSON.stringify(addresses));
+    sessionStorage.setItem('oppCustomValues', JSON.stringify(customValues));
+    sessionStorage.setItem('oppActiveStep', activeStep);
     sessionStorage.setItem('itemTableReturnUrl', window.location.pathname + window.location.search);
     navigate('/create-item');
   };
@@ -2503,6 +2534,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         sessionStorage.removeItem('oppFormData');
         sessionStorage.removeItem('oppItemsData');
         sessionStorage.removeItem('oppAddressesData');
+        sessionStorage.removeItem('oppCustomValues');
+        sessionStorage.removeItem('oppActiveStep');
 
         alert(`Opportunity successfully ${isEdit ? 'updated' : 'created'}!`);
         const newOppId = data?.id || data?.opportunity_id || data?.data?.id || (data?.opportunity && data.opportunity.id);
@@ -2525,6 +2558,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     sessionStorage.removeItem('oppFormData');
     sessionStorage.removeItem('oppItemsData');
     sessionStorage.removeItem('oppAddressesData');
+    sessionStorage.removeItem('oppCustomValues');
+    sessionStorage.removeItem('oppActiveStep');
     if (onClose) {
       onClose();
     } else {

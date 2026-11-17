@@ -511,7 +511,9 @@ const DetailsSalesInvoice = () => {
                     company_contact_person: prev.company_contact_person || "",
                     company_trn: prev.company_trn || "",
                     company_address_display: prev.company_address_display || "",
-                    price_list: prev.price_list || selectedCustomerObj.price_list || ""
+                    price_list: prev.price_list || selectedCustomerObj.price_list || "",
+                    debit_to: prev.debit_to || selectedCustomerObj.default_receivable_account || selectedCustomerObj.receivable_account || prev.receivable_account || "",
+                    receivable_account: prev.receivable_account || selectedCustomerObj.default_receivable_account || selectedCustomerObj.receivable_account || prev.debit_to || ""
                 }));
 
             } catch (err) {
@@ -882,9 +884,12 @@ const DetailsSalesInvoice = () => {
 
         if (typeof validateSIForm === 'function') {
             const valError = validateSIForm(formData);
-            if (valError) {
-                alert(valError);
-                return;
+            if (valError && (valError.valid === false || typeof valError === 'string')) {
+                const msg = typeof valError === 'string' ? valError : (valError.error || valError.message);
+                if (msg) {
+                    alert(msg);
+                    return;
+                }
             }
         }
 
@@ -1266,9 +1271,24 @@ const DetailsSalesInvoice = () => {
                 fetch(`${API_BASE_URL}/accounts`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
                     .then(data => {
-                        if (Array.isArray(data)) setAccounts(data);
-                        else if (data && Array.isArray(data.data)) setAccounts(data.data);
-                        else setAccounts([]);
+                        let accList = [];
+                        if (Array.isArray(data)) accList = data;
+                        else if (data && Array.isArray(data.data)) accList = data.data;
+                        setAccounts(accList);
+                        setFormData(prev => {
+                            if (!prev.debit_to && !prev.receivable_account && accList.length > 0) {
+                                const defaultDebit = accList.find(a => 
+                                    (a.account_type && a.account_type.toLowerCase() === 'receivable') ||
+                                    (a.account_name && a.account_name.toLowerCase().includes('debtor')) ||
+                                    (a.name && a.name.toLowerCase().includes('debtor'))
+                                ) || accList[0];
+                                const chosenVal = defaultDebit?.account_name || defaultDebit?.name || defaultDebit?.id;
+                                if (chosenVal) {
+                                    return { ...prev, debit_to: chosenVal, receivable_account: chosenVal };
+                                }
+                            }
+                            return prev;
+                        });
                     })
                     .catch(err => console.error("Error fetching accounts:", err));
 
@@ -1898,6 +1918,76 @@ const DetailsSalesInvoice = () => {
 
                     <div className="clp-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         {docStatus === "Submitted" && (
+                            <div style={{ position: "relative" }}>
+                                <button
+                                    type="button"
+                                    className="top-create-dropdown-btn"
+                                    style={{
+                                        height: '32px', padding: '0 12px',
+                                        background: 'var(--clp-card-bg)', border: '1px solid var(--clp-border)', borderRadius: '8px',
+                                        fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-primary)', cursor: 'pointer',
+                                        display: 'flex', alignItems: 'center', gap: '6px'
+                                    }}
+                                    onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
+                                    onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
+                                >
+                                    <Plus size={13} />
+                                    <span>Create</span>
+                                    <ChevronDown size={13} style={{ transform: isCreateDropdownOpen ? 'rotate(180deg)' : 'none', transition: '0.2s' }} />
+                                </button>
+                                {isCreateDropdownOpen && (
+                                    <div style={{
+                                        position: "absolute", top: "calc(100% + 4px)", right: 0,
+                                        background: "var(--clp-card-bg)", border: "1px solid var(--clp-border)", borderRadius: "8px",
+                                        boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)", zIndex: 50, minWidth: "160px"
+                                    }}>
+                                        <div
+                                            style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid var(--clp-border-subtle)", fontSize: "13px", color: "var(--clp-text-primary)" }}
+                                            onMouseEnter={(e) => { e.currentTarget.style.background = "var(--clp-card-subtle)"; }}
+                                            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                                            onMouseDown={() => navigate(`/delivery-notes/new?sales_invoice_id=${formData.series || id}`, {
+                                                state: {
+                                                    sourceData: {
+                                                        ...formData,
+                                                        isFromSalesInvoice: true,
+                                                        sales_invoice_id: formData.series || id,
+                                                        items,
+                                                        taxes,
+                                                        payment_schedule,
+                                                        addresses,
+                                                        sales_team: salesTeam
+                                                    }
+                                                }
+                                            })}
+                                        >
+                                            Delivery Note
+                                        </div>
+                                        <div
+                                            style={{ padding: "10px 16px", cursor: "pointer", fontSize: "13px", color: "var(--clp-text-primary)" }}
+                                            onMouseEnter={(e) => { e.currentTarget.style.background = "var(--clp-card-subtle)"; }}
+                                            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                                            onMouseDown={() => navigate(`/payment-entries/new?sales_invoice_id=${formData.series || id}`, {
+                                                state: {
+                                                    sourceData: {
+                                                        ...formData,
+                                                        isFromSalesInvoice: true,
+                                                        sales_invoice_id: formData.series || id,
+                                                        taxes,
+                                                        items,
+                                                        payment_schedule,
+                                                        addresses
+                                                    }
+                                                }
+                                            })}
+                                        >
+                                            Payment Entry
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {docStatus === "Submitted" && (
                             <PermissionGuard doctype="Sales Invoice" action="cancel">
                                 <button type="button" className="clp-btn clp-btn-primary" onClick={handleCancelDocument} style={{ background: "#dc2626" }}>Cancel Invoice</button>
                             </PermissionGuard>
@@ -1913,26 +2003,11 @@ const DetailsSalesInvoice = () => {
                             <PermissionGuard doctype="Sales Invoice" action="submit">
                                 <button
                                     type="button"
-                                    className="clp-btn clp-btn-primary"
+                                    className="clp-btn-action clp-btn-submit"
                                     onClick={handleSubmitDocument}
-                                    style={{
-                                        background: "#16a34a",
-                                        color: "#ffffff",
-                                        fontWeight: 700,
-                                        fontSize: "13px",
-                                        padding: "6px 18px",
-                                        borderRadius: "9999px",
-                                        border: "none",
-                                        cursor: "pointer",
-                                        display: "inline-flex",
-                                        alignItems: "center",
-                                        gap: "6px",
-                                        boxShadow: "0 2px 8px rgba(22, 163, 74, 0.35)",
-                                        transition: "all 0.15s ease"
-                                    }}
                                 >
-                                    <Check size={14} strokeWidth={2.5} />
-                                    Submit
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                                    <span>Submit</span>
                                 </button>
                             </PermissionGuard>
                         ) : docStatus === "Draft" ? (

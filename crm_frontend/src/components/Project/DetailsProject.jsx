@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { MoreVertical, Settings } from "lucide-react";
@@ -244,9 +244,12 @@ const DetailProject = () => {
       return;
     }
 
-    const customValErr = projectCustom?.validateRequiredFields?.(formData.custom_fields);
-    if (customValErr) {
-      alert(customValErr);
+    const customValErrors = projectCustom?.validateRequiredFields ? projectCustom.validateRequiredFields(formData) : [];
+    if (Array.isArray(customValErrors) && customValErrors.length > 0) {
+      alert(customValErrors[0]);
+      return;
+    } else if (typeof customValErrors === 'string' && customValErrors) {
+      alert(customValErrors);
       return;
     }
 

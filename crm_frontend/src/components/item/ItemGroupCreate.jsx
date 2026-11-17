@@ -1,33 +1,1273 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from 'react-router-dom';
 import {
   X,
-  Folder,
   Plus,
   Trash2,
-  AlertCircle,
   CheckCircle2,
   RefreshCw,
-  Save,
   Eye,
   ChevronDown,
-  ChevronUp,
-  MoreVertical,
-  Settings
+  ChevronUp
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
-import CustomizeFormModal from "../CustomizeFormModal";
-import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
-import DynamicCustomField from "../common/DynamicCustomField";
-import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
-// Import your modal components
+// Sub-modals
 import CompanyCreateModal from "../company/CompanyCreateModal";
 import PriceListModal from "../priceList/PriceListModal";
 import TaxCategoryModal from "../tax/TaxCategoryModal";
 import TaxTemplateModal from "../tax/TaxTemplateModal";
 import WarehouseModal from "../warehouse/WarehouseModal";
+
+const modalCss = `
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { 
+    box-sizing: border-box; 
+    margin: 0; 
+    padding: 0; 
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .modal-overlay {
+    position: fixed;
+    top: 64px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100005;
+    backdrop-filter: blur(4px);
+    animation: fadeIn 0.25s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .modal-container {
+    background: var(--clp-bg, #f8fafc);
+    color: var(--clp-text-primary, #0f172a);
+    width: 100vw;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 13.5px;
+    position: relative;
+    animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Header (Matching ItemModal Standards) */
+  .clp-header, .modal-header {
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 0 24px !important;
+    border-bottom: 1px solid var(--clp-border, #e2e8f0);
+    background: var(--clp-header-bg, #ffffff);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .clp-header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  /* Back Button (Exact from ItemModal / CreateEmployee) */
+  .uiverse-back-btn {
+    position: relative;
+    height: 28px !important;
+    width: 98px !important;
+    background: var(--clp-card-bg, #ffffff);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 7px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 10px !important;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+    box-sizing: border-box;
+  }
+
+  .uiverse-back-btn:hover {
+    border-color: #2563eb;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+  }
+
+  .uiverse-back-btn .green-box,
+  .uiverse-back-btn .back-arrow-box {
+    position: absolute;
+    left: 2.5px !important;
+    top: 2.5px !important;
+    height: 21px !important;
+    width: 21px !important;
+    background: #2563eb;
+    border-radius: 5px !important;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 4.5px !important;
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 10;
+    box-sizing: border-box;
+  }
+
+  .uiverse-back-btn:hover .green-box,
+  .uiverse-back-btn:hover .back-arrow-box {
+    width: calc(100% - 5px) !important;
+    background: #2563eb;
+  }
+
+  .uiverse-back-btn .back-arrow-icon {
+    width: 11px !important;
+    height: 11px !important;
+    fill: #ffffff;
+    stroke: none;
+    flex-shrink: 0;
+  }
+
+  .uiverse-back-btn .btn-label {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: var(--clp-text-primary, #1e293b);
+    z-index: 11;
+    transition: color 0.3s ease;
+    user-select: none;
+    position: relative;
+    pointer-events: none;
+    padding-left: 20px !important;
+    font-family: 'DM Sans', sans-serif !important;
+  }
+
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+
+  .clp-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .clp-title,
+  .modal-header h2 {
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+    color: var(--clp-text-primary, #0f172a);
+    letter-spacing: -0.01em;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: 'DM Sans', sans-serif !important;
+  }
+
+  .clp-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px !important;
+    padding: 2px 7px !important;
+    border-radius: 6px !important;
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+
+  .clp-status-dot {
+    width: 5px !important;
+    height: 5px !important;
+    border-radius: 50%;
+    background: #94a3b8;
+    flex-shrink: 0;
+  }
+
+  .clp-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .clp-btn,
+  .clp-btn-ghost,
+  .btn-secondary {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 10px !important;
+    border-radius: 6px !important;
+    border: 1px solid var(--clp-border, #cbd5e1) !important;
+    background: var(--clp-btn-ghost-bg, #f1f5f9) !important;
+    color: var(--clp-btn-ghost-text, #334155) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    font-family: 'Inter', sans-serif !important;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    outline: none;
+    white-space: nowrap;
+    box-sizing: border-box;
+  }
+
+  .clp-btn-ghost:hover,
+  .btn-secondary:hover {
+    background: var(--clp-btn-ghost-hover, #e2e8f0) !important;
+    border-color: #94a3b8 !important;
+    color: var(--clp-text-primary, #0f172a) !important;
+  }
+
+  /* 3D Primary Button (Exact from ItemModal / CreateEmployee) */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    position: relative;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.5);
+    box-shadow: -0.1em -0.1em 0.1em -0.05em rgba(5, 5, 5, 0.18), 0.025em 0.025em 0.05em 0 rgba(5, 5, 5, 0.08);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .primary-btn-3d .button-inner,
+  .clp-save-btn-compact .button-inner {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 11px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 6px);
+  }
+
+  .primary-btn-3d .button-inner span,
+  .clp-save-btn-compact .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif !important;
+    letter-spacing: -0.01em;
+    font-weight: 600 !important;
+    font-size: 11px !important;
+    color: #ffffff !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+  }
+
+  .modal-body-wrapper {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    background: var(--clp-bg, #f8fafc);
+  }
+
+  .modal-content-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px 40px !important;
+    background: var(--clp-bg, #f8fafc);
+    box-sizing: border-box;
+  }
+
+  .modal-content-area::-webkit-scrollbar {
+    width: 6px;
+  }
+  .modal-content-area::-webkit-scrollbar-thumb {
+    background: var(--clp-border, #cbd5e1);
+    border-radius: 3px;
+  }
+
+  .close-btn {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 7px;
+    background: var(--clp-card-bg, #ffffff);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--clp-text-muted, #64748b);
+    font-size: 14px !important;
+    font-weight: 600;
+    transition: all 0.15s ease;
+  }
+
+  .close-btn:hover {
+    background: var(--clp-card-hover, #f1f5f9);
+    color: var(--clp-text-primary, #0f172a);
+    border-color: var(--clp-border-focus, #cbd5e1);
+  }
+
+  .two-col-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    column-gap: 36px !important;
+    row-gap: 16px !important;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px !important;
+    margin-bottom: 0;
+    width: 100%;
+  }
+
+  .form-group label {
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    color: var(--clp-text-secondary, #475569);
+    display: flex;
+    align-items: center;
+    gap: 3px !important;
+    font-family: inherit !important;
+  }
+
+  .required-star {
+    color: #ef4444;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    margin-left: 2px;
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group .searchable-input {
+    height: 32px !important;
+    padding: 0 10px !important;
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    border-radius: 7px !important;
+    font-size: 12px !important;
+    font-family: inherit !important;
+    color: var(--clp-text-primary, #0f172a);
+    background: var(--clp-input-bg, #ffffff);
+    transition: all 0.15s ease;
+    outline: none;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .form-group textarea {
+    min-height: 72px !important;
+    background: var(--clp-input-bg, #ffffff);
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    border-radius: 7px !important;
+    padding: 8px 10px !important;
+    color: var(--clp-text-primary, #0f172a);
+    font-size: 12px !important;
+    font-family: inherit !important;
+    outline: none;
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+  }
+
+  .form-group input:hover,
+  .form-group select:hover,
+  .form-group .searchable-input:hover {
+    border-color: var(--clp-input-hover, #94a3b8);
+  }
+
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group .searchable-input:focus {
+    border-color: var(--clp-border-focus, #2563eb);
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring, rgba(37, 99, 235, 0.18));
+    background: var(--clp-input-bg, #ffffff);
+  }
+
+  .form-group input::placeholder,
+  .form-group .searchable-input::placeholder {
+    color: var(--clp-text-muted, #94a3b8);
+  }
+
+  .searchable-wrapper {
+    position: relative;
+    width: 100%;
+  }
+
+  .dropdown-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: var(--clp-card-bg, #ffffff);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 8px;
+    box-shadow: var(--clp-card-elevated-shadow, 0 4px 12px rgba(0, 0, 0, 0.08));
+    z-index: 100;
+    overflow-y: auto;
+    max-height: 250px;
+    animation: dropdownFade 0.15s ease;
+  }
+
+  @keyframes dropdownFade {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .dropdown-item {
+    padding: 8px 12px !important;
+    cursor: pointer;
+    font-size: 12.5px !important;
+    line-height: 1.4 !important;
+    min-height: 34px !important;
+    font-family: inherit !important;
+    color: var(--clp-text-primary, #334155);
+    transition: background 0.15s ease;
+    border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .dropdown-item:hover {
+    background: var(--clp-card-hover, #f8fafc) !important;
+    color: var(--clp-primary, #2563eb) !important;
+  }
+
+  .modal-footer {
+    height: 48px !important;
+    padding: 0 24px;
+    border-top: 1px solid var(--clp-border, #e2e8f0);
+    background: var(--clp-header-bg, #ffffff);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  .modal-footer span {
+    font-size: 12px;
+    color: var(--clp-text-muted, #64748b);
+    font-weight: 400;
+  }
+
+  .btn {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 10px !important;
+    border-radius: 6px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif !important;
+    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px !important;
+    outline: none;
+    box-sizing: border-box;
+  }
+
+  .btn-primary {
+    background: var(--clp-primary, #2563eb);
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: 0 2px 6px var(--clp-primary-glow, rgba(37, 99, 235, 0.25));
+  }
+
+  .btn-primary:hover {
+    background: var(--clp-primary-hover, #1d4ed8);
+    box-shadow: 0 4px 12px var(--clp-primary-glow, rgba(37, 99, 235, 0.35));
+    transform: translateY(-1px);
+  }
+
+  .sub-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100010;
+    backdrop-filter: blur(4px);
+  }
+
+  .form-section-card {
+    background: var(--clp-card-bg, #ffffff);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 10px;
+    padding: 0;
+    margin-bottom: 16px;
+    box-shadow: var(--clp-card-shadow, 0 1px 3px rgba(0, 0, 0, 0.05));
+    overflow: visible;
+  }
+
+  .section-title-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px !important;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+    background: var(--clp-card-header-bg, #f8fafc);
+    border-radius: 9px 9px 0 0;
+    margin-bottom: 0;
+  }
+
+  .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .clp-section-title,
+  .section-title-wrapper h3 {
+    font-family: 'DM Sans', sans-serif !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    color: var(--clp-text-primary, #0f172a);
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .clp-section-desc {
+    font-family: inherit !important;
+    font-size: 11px !important;
+    color: var(--clp-text-secondary, #64748b);
+    margin: 0;
+    font-weight: 400 !important;
+  }
+
+  .section-number {
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    border-radius: 5px !important;
+    background: var(--clp-primary-tint, #eff6ff);
+    color: var(--clp-primary, #2563eb);
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: 1px solid var(--clp-primary-glow, rgba(37, 99, 235, 0.25));
+    flex-shrink: 0;
+    font-family: 'DM Sans', sans-serif !important;
+  }
+
+  .section-body-content {
+    padding: 13px 18px;
+    background: var(--clp-card-bg, #ffffff);
+    border-radius: 0 0 9px 9px;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  .checkbox-wrapper {
+    display: flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    cursor: pointer;
+    padding: 2px 0;
+    font-weight: 600 !important;
+    font-size: 12px !important;
+    color: var(--clp-text-primary, #0f172a);
+    font-family: inherit !important;
+    user-select: none;
+  }
+
+  .checkbox-wrapper input[type="checkbox"] {
+    width: 15px !important;
+    height: 15px !important;
+    min-width: 15px !important;
+    min-height: 15px !important;
+    max-width: 15px !important;
+    max-height: 15px !important;
+    border-radius: 4px !important;
+    accent-color: var(--clp-primary, #2563eb);
+    cursor: pointer;
+    margin: 0 !important;
+    flex-shrink: 0;
+  }
+
+  .child-table-container {
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 8px !important;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .child-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px !important;
+    font-family: inherit !important;
+  }
+
+  .child-table th {
+    background: var(--clp-card-header-bg, #f8fafc);
+    padding: 8px 12px !important;
+    text-align: left;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.02em !important;
+    text-transform: uppercase !important;
+    color: var(--clp-text-secondary, #475569);
+    border-bottom: 1px solid var(--clp-border, #e2e8f0);
+  }
+
+  .child-table td {
+    padding: 6px 10px !important;
+    border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+    font-size: 12px !important;
+    color: var(--clp-text-primary, #0f172a);
+    vertical-align: middle;
+  }
+
+  .child-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .child-table td input,
+  .child-table td select {
+    width: 100%;
+    height: 28px !important;
+    padding: 0 8px !important;
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    border-radius: 6px !important;
+    font-size: 11.5px !important;
+    font-family: inherit !important;
+    color: var(--clp-text-primary, #0f172a);
+    background: var(--clp-input-bg, #ffffff);
+    outline: none;
+    transition: all 0.15s ease;
+  }
+
+  .child-table td input:focus,
+  .child-table td select:focus {
+    border-color: var(--clp-border-focus, #2563eb);
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring, rgba(37, 99, 235, 0.18));
+  }
+
+  .add-row-btn {
+    margin-top: 10px;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 12px !important;
+    background: var(--clp-card-bg, white);
+    border: 1.5px dashed var(--clp-primary, #2563eb);
+    border-radius: 6px !important;
+    color: var(--clp-primary, #2563eb);
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    font-family: inherit !important;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px !important;
+    transition: all 0.15s;
+  }
+
+  .add-row-btn:hover {
+    background: var(--clp-primary-tint, #eff6ff);
+    border-color: var(--clp-primary-hover, #1d4ed8);
+    color: var(--clp-primary-hover, #1d4ed8);
+  }
+
+  .delete-row-btn {
+    padding: 4px !important;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #ef4444;
+    border-radius: 4px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .delete-row-btn:hover {
+    background: rgba(239, 68, 68, 0.12);
+  }
+
+  .child-table-empty {
+    padding: 24px 16px !important;
+    text-align: center;
+    color: var(--clp-text-muted, #94a3b8);
+    font-size: 12px !important;
+  }
+
+  .helper-text {
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    color: var(--clp-text-muted, #94a3b8);
+    margin-top: 2px !important;
+    font-weight: 400;
+    font-family: inherit !important;
+  }
+
+  .cc-spinner {
+    width: 13px;
+    height: 13px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: #ffffff;
+    animation: spin 0.8s linear infinite;
+  }
+
+  .adv-search-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100010;
+    backdrop-filter: blur(4px);
+  }
+
+  .adv-search-modal {
+    background: var(--clp-card-bg, white);
+    border-radius: 12px;
+    width: 600px;
+    max-width: 90vw;
+    max-height: 80vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--clp-border, #e2e8f0);
+  }
+
+  .adv-search-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--clp-border, #e2e8f0);
+    background: var(--clp-header-bg, #ffffff);
+  }
+
+  .adv-search-header h4 {
+    margin: 0;
+    font-family: 'DM Sans', sans-serif !important;
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+    color: var(--clp-text-primary, #0f172a);
+  }
+
+  .adv-search-close {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 6px;
+    background: var(--clp-card-subtle, #f8fafc);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    font-size: 16px !important;
+    cursor: pointer;
+    color: var(--clp-text-muted, #64748b);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .adv-search-close:hover {
+    background: var(--clp-card-hover, #f1f5f9);
+    color: var(--clp-text-primary, #0f172a);
+    border-color: var(--clp-border-focus, #cbd5e1);
+  }
+
+  .adv-search-body {
+    padding: 20px;
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background: var(--clp-bg, #f8fafc);
+  }
+
+  .adv-search-field label {
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    color: var(--clp-text-secondary, #475569);
+    display: block;
+    margin-bottom: 4px;
+    font-family: inherit !important;
+  }
+
+  .adv-search-input {
+    width: 100%;
+    height: 32px !important;
+    padding: 0 10px !important;
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    border-radius: 7px !important;
+    font-size: 12px !important;
+    font-family: inherit !important;
+    color: var(--clp-text-primary, #0f172a);
+    background: var(--clp-input-bg, #ffffff);
+    outline: none;
+  }
+
+  .adv-search-input:focus {
+    border-color: var(--clp-border-focus, #2563eb);
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring, rgba(37, 99, 235, 0.18));
+  }
+
+  .adv-search-hint {
+    font-size: 11px !important;
+    color: var(--clp-text-muted, #94a3b8);
+    margin-top: 4px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .adv-search-hint code {
+    background: var(--clp-card-subtle, #f1f5f9);
+    padding: 1px 4px;
+    border-radius: 4px;
+    color: var(--clp-primary, #2563eb);
+  }
+
+  .adv-search-results {
+    max-height: 250px;
+    overflow-y: auto;
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 6px;
+    background: var(--clp-card-bg, #ffffff);
+  }
+
+  .adv-search-result-item {
+    padding: 8px 12px !important;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+    color: var(--clp-text-primary, #0f172a);
+    font-size: 12.5px !important;
+  }
+
+  .adv-search-result-item:hover {
+    background: var(--clp-card-hover, #f8fafc);
+    color: var(--clp-primary, #2563eb);
+  }
+
+  .adv-search-empty {
+    padding: 24px;
+    text-align: center;
+    color: var(--clp-text-muted, #94a3b8);
+    font-size: 12px !important;
+  }
+
+  .adv-search-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Responsive Rules */
+  @media (max-width: 1024px) {
+    .clp-header, .modal-header { padding: 0 16px !important; }
+    .modal-content-area { padding: 16px 16px 36px !important; }
+    .two-col-grid { column-gap: 24px !important; }
+  }
+
+  @media (max-width: 768px) {
+    .clp-header, .modal-header {
+      height: 48px !important;
+      min-height: 48px !important;
+      padding: 0 12px !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+    }
+    .clp-header-left {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      gap: 8px !important;
+      overflow: hidden !important;
+    }
+    .clp-title-row {
+      gap: 8px !important;
+      overflow: hidden !important;
+    }
+    .uiverse-back-btn {
+      width: 90px !important;
+      min-width: 90px !important;
+      height: 28px !important;
+    }
+    .uiverse-back-btn .btn-label {
+      font-size: 10.5px !important;
+      padding-left: 18px !important;
+    }
+    .uiverse-back-btn .green-box,
+    .uiverse-back-btn .back-arrow-box {
+      width: 20px !important;
+      height: 20px !important;
+    }
+    .clp-title, .modal-header h2 {
+      font-size: 13px !important;
+      max-width: 130px !important;
+    }
+    .two-col-grid {
+      grid-template-columns: 1fr !important;
+      column-gap: 0 !important;
+      row-gap: 14px !important;
+    }
+    .modal-content-area {
+      padding: 12px 10px 32px !important;
+    }
+  }
+
+  /* ═════════════════════════════════════════════════════════
+     EXPLICIT DARK THEME OVERRIDES (Exact from ItemModal)
+     ═════════════════════════════════════════════════════════ */
+  html[data-theme="dark"] .modal-overlay,
+  [data-theme="dark"] .modal-overlay,
+  html[data-theme="dark"] .sub-modal-overlay,
+  [data-theme="dark"] .sub-modal-overlay,
+  html[data-theme="dark"] .adv-search-overlay,
+  [data-theme="dark"] .adv-search-overlay {
+    background: rgba(0, 0, 0, 0.75);
+  }
+
+  html[data-theme="dark"] .modal-container,
+  [data-theme="dark"] .modal-container {
+    background: #0B1118 !important;
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .modal-header,
+  [data-theme="dark"] .modal-header,
+  html[data-theme="dark"] .clp-header,
+  [data-theme="dark"] .clp-header {
+    background: #0D141D !important;
+    border-bottom: 1px solid #263445 !important;
+  }
+
+  html[data-theme="dark"] .modal-header h2,
+  [data-theme="dark"] .modal-header h2,
+  html[data-theme="dark"] .clp-title,
+  [data-theme="dark"] .clp-title {
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .modal-body-wrapper,
+  [data-theme="dark"] .modal-body-wrapper,
+  html[data-theme="dark"] .modal-content-area,
+  [data-theme="dark"] .modal-content-area {
+    background: #0B1118 !important;
+  }
+
+  html[data-theme="dark"] .form-section-card,
+  [data-theme="dark"] .form-section-card {
+    background: #111A24 !important;
+    border: 1px solid #263445 !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25) !important;
+  }
+
+  html[data-theme="dark"] .section-title-wrapper,
+  [data-theme="dark"] .section-title-wrapper {
+    background: #111A24 !important;
+    border-bottom: 1px solid #1E293B !important;
+  }
+
+  html[data-theme="dark"] .clp-section-title,
+  html[data-theme="dark"] .section-title-wrapper h3,
+  [data-theme="dark"] .clp-section-title,
+  [data-theme="dark"] .section-title-wrapper h3 {
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .clp-section-desc,
+  [data-theme="dark"] .clp-section-desc {
+    color: #94A3B8 !important;
+  }
+
+  html[data-theme="dark"] .section-number,
+  [data-theme="dark"] .section-number {
+    background: rgba(0, 168, 120, 0.14) !important;
+    color: #00A878 !important;
+    border-color: rgba(0, 168, 120, 0.3) !important;
+  }
+
+  html[data-theme="dark"] .section-body-content,
+  [data-theme="dark"] .section-body-content {
+    background: #111A24 !important;
+  }
+
+  html[data-theme="dark"] .form-group label,
+  [data-theme="dark"] .form-group label {
+    color: #94A3B8 !important;
+  }
+
+  html[data-theme="dark"] .form-group input,
+  html[data-theme="dark"] .form-group select,
+  html[data-theme="dark"] .form-group .searchable-input,
+  html[data-theme="dark"] .form-group textarea,
+  [data-theme="dark"] .form-group input,
+  [data-theme="dark"] .form-group select,
+  [data-theme="dark"] .form-group .searchable-input,
+  [data-theme="dark"] .form-group textarea {
+    background: #0D151F !important;
+    border: 1px solid #2A3B4E !important;
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .form-group input:focus,
+  html[data-theme="dark"] .form-group select:focus,
+  html[data-theme="dark"] .form-group .searchable-input:focus,
+  html[data-theme="dark"] .form-group textarea:focus,
+  [data-theme="dark"] .form-group input:focus,
+  [data-theme="dark"] .form-group select:focus,
+  [data-theme="dark"] .form-group .searchable-input:focus,
+  [data-theme="dark"] .form-group textarea:focus {
+    background: #0D151F !important;
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.22) !important;
+  }
+
+  html[data-theme="dark"] .form-group input::placeholder,
+  html[data-theme="dark"] .form-group .searchable-input::placeholder,
+  [data-theme="dark"] .form-group input::placeholder,
+  [data-theme="dark"] .form-group .searchable-input::placeholder {
+    color: #64748B !important;
+  }
+
+  html[data-theme="dark"] .dropdown-list,
+  [data-theme="dark"] .dropdown-list {
+    background: #111A24 !important;
+    border: 1px solid #263445 !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4) !important;
+  }
+
+  html[data-theme="dark"] .dropdown-item,
+  [data-theme="dark"] .dropdown-item {
+    color: #F1F5F9 !important;
+    border-bottom: 1px solid #1E293B !important;
+  }
+
+  html[data-theme="dark"] .dropdown-item:hover,
+  [data-theme="dark"] .dropdown-item:hover {
+    background: #151F2B !important;
+    color: #00A878 !important;
+  }
+
+  html[data-theme="dark"] .checkbox-wrapper,
+  [data-theme="dark"] .checkbox-wrapper {
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .checkbox-wrapper input[type="checkbox"],
+  [data-theme="dark"] .checkbox-wrapper input[type="checkbox"] {
+    accent-color: #00A878 !important;
+  }
+
+  html[data-theme="dark"] .child-table-container,
+  [data-theme="dark"] .child-table-container {
+    border: 1px solid #263445 !important;
+  }
+
+  html[data-theme="dark"] .child-table th,
+  [data-theme="dark"] .child-table th {
+    background: #111A24 !important;
+    color: #94A3B8 !important;
+    border-bottom: 1px solid #263445 !important;
+  }
+
+  html[data-theme="dark"] .child-table td,
+  [data-theme="dark"] .child-table td {
+    border-bottom: 1px solid #1E293B !important;
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .child-table td input,
+  html[data-theme="dark"] .child-table td select,
+  [data-theme="dark"] .child-table td input,
+  [data-theme="dark"] .child-table td select {
+    background: #0D151F !important;
+    border: 1px solid #2A3B4E !important;
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .child-table td input:focus,
+  html[data-theme="dark"] .child-table td select:focus,
+  [data-theme="dark"] .child-table td input:focus,
+  [data-theme="dark"] .child-table td select:focus {
+    background: #0D151F !important;
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.22) !important;
+  }
+
+  html[data-theme="dark"] .add-row-btn,
+  [data-theme="dark"] .add-row-btn {
+    background: #111A24 !important;
+    border: 1.5px dashed #00A878 !important;
+    color: #00A878 !important;
+  }
+
+  html[data-theme="dark"] .add-row-btn:hover,
+  [data-theme="dark"] .add-row-btn:hover {
+    background: rgba(0, 168, 120, 0.14) !important;
+    border-color: #008F66 !important;
+    color: #008F66 !important;
+  }
+
+  html[data-theme="dark"] .modal-footer,
+  [data-theme="dark"] .modal-footer {
+    background: #0D141D !important;
+    border-top: 1px solid #263445 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-modal,
+  [data-theme="dark"] .adv-search-modal {
+    background: #111A24 !important;
+    border: 1px solid #263445 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-header,
+  [data-theme="dark"] .adv-search-header {
+    background: #0D141D !important;
+    border-bottom: 1px solid #263445 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-header h4,
+  [data-theme="dark"] .adv-search-header h4 {
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-close,
+  [data-theme="dark"] .adv-search-close {
+    background: #151F2B !important;
+    border: 1px solid #263445 !important;
+    color: #64748B !important;
+  }
+
+  html[data-theme="dark"] .adv-search-close:hover,
+  [data-theme="dark"] .adv-search-close:hover {
+    background: #1A2737 !important;
+    color: #F1F5F9 !important;
+    border-color: #00A878 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-body,
+  [data-theme="dark"] .adv-search-body {
+    background: #0B1118 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-field label,
+  [data-theme="dark"] .adv-search-field label {
+    color: #94A3B8 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-input,
+  [data-theme="dark"] .adv-search-input {
+    background: #0D151F !important;
+    border: 1px solid #2A3B4E !important;
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-input:focus,
+  [data-theme="dark"] .adv-search-input:focus {
+    background: #0D151F !important;
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.22) !important;
+  }
+
+  html[data-theme="dark"] .adv-search-hint,
+  [data-theme="dark"] .adv-search-hint {
+    color: #64748B !important;
+  }
+
+  html[data-theme="dark"] .adv-search-hint code,
+  [data-theme="dark"] .adv-search-hint code {
+    background: #151F2B !important;
+    color: #00A878 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-results,
+  [data-theme="dark"] .adv-search-results {
+    border-color: #263445 !important;
+    background: #111A24 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-result-item,
+  [data-theme="dark"] .adv-search-result-item {
+    border-bottom-color: #1E293B !important;
+    color: #F1F5F9 !important;
+  }
+
+  html[data-theme="dark"] .adv-search-empty,
+  [data-theme="dark"] .adv-search-empty {
+    color: #64748B !important;
+  }
+`;
 
 const INITIAL_FORM = {
   name: "",
@@ -36,11 +1276,10 @@ const INITIAL_FORM = {
   is_group: false,
   is_active: true,
   defaults: [{ company_id: "", warehouse_id: "", price_list_id: "" }],
-  taxes: [{ item_tax_template_id: "", tax_category: "", valid_from: "", min_net_rate: "", max_net_rate: "" }],
-  custom_fields: {}
+  taxes: [{ item_tax_template_id: "", tax_category: "", valid_from: "", min_net_rate: "", max_net_rate: "" }]
 };
 
-// SearchableSelect component - dropdown always downwards but not clipped
+// SearchableSelect component (Exact replica of ItemModal SearchableSelect with portal dropdown)
 function SearchableSelect({
   options = [],
   value,
@@ -57,8 +1296,22 @@ function SearchableSelect({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0, width: 0 });
+
   const dropdownRef = useRef(null);
   const inputRef = useRef(null);
+  const wrapperRef = useRef(null);
+
+  const updateDropdownPosition = () => {
+    if (inputRef.current) {
+      const rect = inputRef.current.getBoundingClientRect();
+      setDropdownPosition({
+        top: rect.bottom + 4,
+        left: rect.left,
+        width: rect.width
+      });
+    }
+  };
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -76,118 +1329,157 @@ function SearchableSelect({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const displayValue = value || searchTerm;
+  useEffect(() => {
+    if (!isOpen || !inputRef.current) return;
 
-  const filteredOptions = (options || []).filter(opt => {
-    if (!opt) return false;
+    updateDropdownPosition();
+
+    const handleScroll = () => {
+      updateDropdownPosition();
+    };
+
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', handleScroll);
+
+    const resizeObserver = new ResizeObserver(() => {
+      updateDropdownPosition();
+    });
+
+    resizeObserver.observe(inputRef.current);
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleScroll);
+      resizeObserver.disconnect();
+    };
+  }, [isOpen]);
+
+  const safeOptions = Array.isArray(options) ? options : [];
+  const filteredOptions = safeOptions.filter(opt => {
+    if (!opt && opt !== 0) return false;
     return opt.toString().toLowerCase().includes((searchTerm || "").toLowerCase());
   });
 
   return (
-    <div className="searchable-wrapper" style={{ width: '100%', position: 'relative' }}>
+    <div style={{ position: 'relative', width: '100%' }}>
       {label && (
-        <label className={`itemgroup-label ${required ? 'itemgroup-label-required' : ''}`}>
+        <label>
           {label}
+          {required && <span className="required-star"> *</span>}
         </label>
       )}
-      <div style={{ display: "flex", gap: "8px", alignItems: "center", width: '100%' }}>
-        <div style={{ flex: 1, position: "relative" }}>
+      <div ref={wrapperRef} style={{ display: "flex", gap: "6px", alignItems: "center", width: "100%" }}>
+        <div className="searchable-wrapper" style={{ flex: 1, position: 'relative', width: "100%" }}>
           <input
             ref={inputRef}
             type="text"
-            className="itemgroup-input"
-            value={displayValue}
-            onClick={() => !loading && setIsOpen(true)}
+            className="searchable-input"
+            value={isOpen ? searchTerm : (value || searchTerm)}
+            onMouseDown={() => {
+              if (!loading) {
+                setSearchTerm('');
+                updateDropdownPosition();
+                setIsOpen(true);
+              }
+            }}
+            onClick={() => {
+              if (!loading) {
+                setSearchTerm('');
+                setIsOpen(true);
+              }
+            }}
             onChange={(e) => {
-              setSearchTerm(e.target.value);
-              onChange(e.target.value);
+              const newVal = e.target.value;
+              setSearchTerm(newVal);
+              if (!newVal) {
+                onChange(newVal);
+              }
               setIsOpen(true);
             }}
             placeholder={loading ? `Loading ${entityName}...` : placeholder}
             disabled={loading}
-            style={{ width: '100%' }}
+            autoComplete="off"
           />
 
-          {isOpen && !loading && (
+          {isOpen && !loading && createPortal(
             <div
               ref={dropdownRef}
-              className="dropdown-list"
               style={{
-                position: "absolute",
-                top: "100%",
-                left: 0,
-                right: 0,
+                position: 'fixed',
+                top: dropdownPosition.top + 'px',
+                left: dropdownPosition.left + 'px',
+                width: dropdownPosition.width + 'px',
                 zIndex: 999999,
-                marginTop: "4px",
+                background: 'var(--clp-card-bg, #ffffff)',
+                border: '1px solid var(--clp-border, #e2e8f0)',
+                borderRadius: '8px',
+                boxShadow: 'var(--clp-card-elevated-shadow, 0 10px 25px rgba(15, 14, 30, 0.08))',
+                overflow: 'hidden',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'stretch',
+                textAlign: 'left',
+                maxHeight: '250px',
+                animation: 'dropdownFade 0.2s ease',
+                pointerEvents: 'auto'
               }}
             >
-              <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0", background: "white" }}>
-                <input
-                  type="text"
-                  className="itemgroup-input"
-                  style={{
-                    width: "100%",
-                    height: "36px",
-                    fontSize: "13px",
-                    padding: "0 12px",
-                  }}
-                  placeholder="Search..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  onClick={(e) => e.stopPropagation()}
-                  autoFocus
-                />
-              </div>
-              <div style={{ maxHeight: "250px", overflowY: "auto" }}>
+              <div style={{ flex: 1, overflowY: 'auto', maxHeight: '250px', width: '100%', textAlign: 'left' }}>
                 {filteredOptions.length > 0 ? (
-                  filteredOptions.slice(0, 20).map((opt) => (
+                  filteredOptions.slice(0, 20).map(opt => (
                     <div
                       key={opt}
                       className="dropdown-item"
+                      style={{ textAlign: 'left', alignItems: 'flex-start', justifyContent: 'center', width: '100%', boxSizing: 'border-box' }}
                       onMouseDown={(e) => {
                         e.preventDefault();
                         onChange(opt);
-                        setIsOpen(false);
                         setSearchTerm("");
+                        setIsOpen(false);
                       }}
                     >
                       {opt}
                     </div>
                   ))
                 ) : (
-                  <div
-                    className="dropdown-item"
-                    style={{ color: "#868e96", fontStyle: "italic" }}
-                  >
-                    No results found
+                  <div className="dropdown-item" style={{ color: "var(--clp-text-muted, #94a3b8)", fontStyle: "italic", textAlign: 'left', alignItems: 'flex-start', width: '100%', boxSizing: 'border-box' }}>
+                    {searchTerm.trim() ? "No results found" : "Type to search..."}
                   </div>
                 )}
               </div>
-              <div style={{ borderTop: "1px solid #e2e8f0", background: "white" }}>
-                <div
-                  className="dropdown-item"
-                  style={{ color: "#0e8a66", fontWeight: 600 }}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    onCreateNew?.();
-                    setIsOpen(false);
-                  }}
-                >
-                  + Create {getDoctypeAlias('New')} {entityName}
+
+              {(onCreateNew || onAdvancedSearch) && (
+                <div style={{ borderTop: '1px solid var(--clp-border-subtle, #e2e8f0)', margin: '2px 0 0 0' }}>
+                  {onCreateNew && (
+                    <div
+                      className="dropdown-item"
+                      style={{ color: "var(--clp-primary, #2563eb)", fontWeight: 600, textAlign: 'left', alignItems: 'flex-start', width: '100%', boxSizing: 'border-box' }}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        onCreateNew();
+                        setIsOpen(false);
+                      }}
+                    >
+                      + Create {getDoctypeAlias('New')} {entityName}
+                    </div>
+                  )}
+                  {onAdvancedSearch && (
+                    <div
+                      className="dropdown-item"
+                      style={{ color: "var(--clp-primary, #2563eb)", fontWeight: 600, textAlign: 'left', alignItems: 'flex-start', width: '100%', boxSizing: 'border-box' }}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        onAdvancedSearch();
+                        setIsOpen(false);
+                      }}
+                    >
+                      🔍 Advanced Search
+                    </div>
+                  )}
                 </div>
-                <div
-                  className="dropdown-item"
-                  style={{ color: "#0e8a66", fontWeight: 600 }}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    onAdvancedSearch?.();
-                    setIsOpen(false);
-                  }}
-                >
-                  🔍 Advanced Search
-                </div>
-              </div>
-            </div>
+              )}
+            </div>,
+            document.body
           )}
         </div>
 
@@ -196,21 +1488,23 @@ function SearchableSelect({
             type="button"
             onClick={onNavigateToDetail}
             style={{
-              height: "44px",
-              width: "44px",
-              padding: "0",
-              border: "1.5px solid #e2e8f0",
-              borderRadius: "10px",
-              background: "#fff",
+              height: "28px",
+              width: "28px",
+              minWidth: "28px",
+              padding: 0,
+              border: "1px solid var(--clp-border, #cbd5e1)",
+              borderRadius: "6px",
+              background: "var(--clp-card-bg, #ffffff)",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               flexShrink: 0,
+              color: "var(--clp-text-muted, #64748b)"
             }}
             title={`View ${value} details`}
           >
-            <Eye size={16} />
+            <Eye size={13} />
           </button>
         )}
       </div>
@@ -218,7 +1512,7 @@ function SearchableSelect({
   );
 }
 
-// AdvancedSearchModal Component
+// AdvancedSearchModal Component (Exact replica of ItemModal)
 function AdvancedSearchModal({ title, options, onSelect, onClose }) {
   const [pattern, setPattern] = useState("");
 
@@ -236,69 +1530,57 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
   });
 
   return (
-    <div className="sub-modal-overlay" onClick={onClose}>
-      <div onClick={e => e.stopPropagation()} style={{
-        background: "white", borderRadius: 20, width: 600,
-        maxWidth: "90vw", maxHeight: "80vh", overflow: "hidden",
-        display: "flex", flexDirection: "column",
-        boxShadow: "0 25px 50px rgba(0,0,0,0.25)"
-      }}>
-        <div style={{
-          display: "flex", justifyContent: "space-between", alignItems: "center",
-          padding: "20px 24px", borderBottom: "1px solid #e2e8f0"
-        }}>
-          <h4 style={{ margin: 0, fontFamily: "Sora, sans-serif", fontSize: 18, fontWeight: 600 }}>
-            Advanced Search — {title}
-          </h4>
-          <button onClick={onClose} style={{
-            background: "none", border: "none",
-            fontSize: 24, cursor: "pointer", color: "#64748b"
-          }}>—</button>
+    <div className="adv-search-overlay" onClick={onClose}>
+      <div className="adv-search-modal" onClick={e => e.stopPropagation()}>
+        <div className="adv-search-header">
+          <h4>Advanced Search — {title}</h4>
+          <button className="adv-search-close" onClick={onClose}>✕</button>
         </div>
-        <div style={{ padding: 24, flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-          <div style={{ marginBottom: 16 }}>
-            <label style={{
-              fontSize: 12, fontWeight: 600, color: "#475569",
-              textTransform: "uppercase", letterSpacing: "0.5px", display: "block", marginBottom: 8
-            }}>
-              Search Pattern (use % for wildcard)
-            </label>
+        <div className="adv-search-body">
+          <div className="adv-search-field">
+            <label>Search Pattern</label>
             <input
               autoFocus
               type="text"
-              className="itemgroup-input"
+              className="adv-search-input"
               value={pattern}
               onChange={e => setPattern(e.target.value)}
-              placeholder="Examples: Tech%, %Corp, %Solutions%"
+              placeholder="Enter search pattern with wildcards..."
             />
-            <div style={{ fontSize: 11, color: "#9ca3af", marginTop: 6 }}>
-              Tip: % = wildcard. Tech% = starts with, %Corp = ends with, %Sol% = contains
+            <div className="adv-search-hint">
+              <span>Use <code>%</code> as wildcard character</span>
+              <span>—</span>
+              <span><code>Tech%</code> = starts with</span>
+              <span>—</span>
+              <span><code>%Corp</code> = ends with</span>
+              <span>—</span>
+              <span><code>%Sol%</code> = contains</span>
             </div>
           </div>
-          <div style={{
-            flex: 1, overflowY: "auto", border: "1px solid #e2e8f0",
-            borderRadius: 12, marginBottom: 16
-          }}>
-            {filtered.length > 0 ? filtered.map(opt => (
-              <div key={opt} onClick={() => { onSelect(opt); onClose(); }}
-                style={{
-                  padding: "12px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9",
-                  fontSize: 14, transition: "background 0.15s"
-                }}
-                onMouseEnter={e => e.currentTarget.style.background = "#f8fafc"}
-                onMouseLeave={e => e.currentTarget.style.background = "white"}
-              >
-                {opt}
-              </div>
-            )) : (
-              <div style={{ padding: 40, textAlign: "center", color: "#9ca3af" }}>
-                No results found
+          <div className="adv-search-results">
+            {filtered.length > 0 ? (
+              filtered.map(opt => (
+                <div
+                  key={opt}
+                  className="adv-search-result-item"
+                  onClick={() => {
+                    onSelect(opt);
+                    onClose();
+                  }}
+                >
+                  <span>{opt}</span>
+                  <span style={{ color: 'var(--clp-primary, #2563eb)' }}>✕</span>
+                </div>
+              ))
+            ) : (
+              <div className="adv-search-empty">
+                <div>No results found</div>
               </div>
             )}
           </div>
-          <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
-            <button onClick={onClose} className="itemgroup-btn itemgroup-btn-secondary">Cancel</button>
-            <button onClick={onClose} className="itemgroup-btn itemgroup-btn-primary">Close</button>
+          <div className="adv-search-footer">
+            <button type="button" onClick={onClose} className="clp-btn clp-btn-ghost">Cancel</button>
+            <button type="button" onClick={onClose} className="clp-btn btn-primary">Close</button>
           </div>
         </div>
       </div>
@@ -306,29 +1588,41 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
   );
 }
 
-// CollapsibleSection component
-function CollapsibleSection({ number, title, badge, children, defaultExpanded = true, dataSection, dataCustomSection }) {
+// CollapsibleSection Component (Styled with ItemModal Form Section Card tokens)
+function CollapsibleSection({ number, title, children, defaultExpanded = true }) {
   const [expanded, setExpanded] = useState(defaultExpanded);
 
   return (
-    <div className="itemgroup-card" data-section={dataSection} data-custom-section={dataCustomSection}>
-      <div className="itemgroup-card-header" onClick={() => setExpanded(!expanded)}>
-        <div className="itemgroup-card-header-left">
-          <div className="itemgroup-card-number">{number}</div>
-          <div className="itemgroup-card-title">{title}</div>
-          {badge && <span className="itemgroup-card-badge">{badge}</span>}
+    <div className="form-section-card">
+      <div
+        className="section-title-wrapper"
+        onClick={() => setExpanded(!expanded)}
+        style={{ cursor: "pointer", userSelect: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <div className="section-number">{number}</div>
+          <div className="clp-section-title-wrap">
+            <h3 className="clp-section-title">{title}</h3>
+          </div>
         </div>
-        {expanded ? <ChevronUp size={18} color="#64748b" /> : <ChevronDown size={18} color="#64748b" />}
+        <div style={{ display: "flex", alignItems: "center", color: "var(--clp-text-muted, #64748b)" }}>
+          {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </div>
       </div>
-      <div className={`itemgroup-card-body ${expanded ? '' : 'collapsed'}`}>
-        {children}
-      </div>
+      {expanded && (
+        <div className="section-body-content">
+          {children}
+        </div>
+      )}
     </div>
   );
 }
 
-export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialData, isEditing }) {
-  const navigate = useNavigate();
+export { modalCss, INITIAL_FORM, SearchableSelect, AdvancedSearchModal, CollapsibleSection };
+
+export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialData, isEditing, navigate: propNavigate }) {
+  const nav = useNavigate();
+  const navigate = propNavigate || nav;
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [groups, setGroups] = useState([]);
   const [groupsData, setGroupsData] = useState([]);
@@ -344,8 +1638,6 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
   const [taxCategoriesData, setTaxCategoriesData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [isDataLoaded, setIsDataLoaded] = useState(false);
 
   // Store which row is being edited for creating new items
@@ -368,75 +1660,6 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
 
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
-  // Customization & More menu states
-  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
-  const [discoveredSections, setDiscoveredSections] = useState(null);
-  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
-  const moreMenuRef = useRef(null);
-
-  const itemGroupCustom = useDocTypeCustomization("Item Group", {
-    form: formData,
-    setForm: setFormData,
-    custom_fields: formData.custom_fields,
-    onCustomFieldsChange: (nextCustom) => {
-      setFormData(prev => ({
-        ...prev,
-        custom_fields: typeof nextCustom === 'function' ? nextCustom(prev.custom_fields || {}) : nextCustom
-      }));
-    }
-  });
-
-  useEffect(() => {
-    const handleMenuClickOutside = (e) => {
-      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
-        setIsMoreMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleMenuClickOutside);
-    return () => document.removeEventListener("mousedown", handleMenuClickOutside);
-  }, []);
-
-  const handleOpenCustomize = () => {
-    try {
-      const formEl = document.querySelector(".itemgroup-modal") || document.querySelector(".itemgroup-body") || document.querySelector("form");
-      if (formEl) {
-        const layout = discoverFormLayoutFromDOM(formEl, "Item Group");
-        const sections = Array.isArray(layout) ? layout : (layout?.sections || []);
-        if (sections.length) {
-          setDiscoveredSections(sections);
-        }
-      }
-    } catch (e) {
-      console.warn("DOM layout discovery failed:", e);
-    }
-    setShowCustomizeModal(true);
-  };
-
-  const handleCustomFieldChange = (fieldname, value) => {
-    setFormData(prev => ({
-      ...prev,
-      custom_fields: {
-        ...(prev.custom_fields || {}),
-        [fieldname]: value
-      }
-    }));
-  };
-
-  const renderCustomFieldsForSection = (sectionKey) => {
-    const fields = itemGroupCustom?.getSectionCustomFields?.(sectionKey) || [];
-    if (!fields.length) return null;
-    return fields.map(cf => (
-      <div key={cf.fieldname} className="itemgroup-group" data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
-        <DynamicCustomField
-          field={cf}
-          value={formData.custom_fields?.[cf.fieldname]}
-          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-          disabled={Boolean(cf.read_only)}
-        />
-      </div>
-    ));
-  };
-
   // Helper functions
   const getGroupName = (id) => {
     if (!id) return "";
@@ -456,12 +1679,6 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
     if (typeof id === 'string' && warehouses.includes(id)) return id;
     const found = warehousesData.find(w => w.id === id || w.warehouse_name === id);
     return found?.warehouse_name || id;
-  };
-
-  const getWarehouseId = (name) => {
-    if (!name) return "";
-    const found = warehousesData.find(w => w.warehouse_name === name);
-    return found?.id || name;
   };
 
   const getPriceListName = (id) => {
@@ -570,16 +1787,13 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
             is_group: initialData.is_group || false,
             is_active: initialData.is_active !== false,
             defaults: initialData.defaults?.length ? initialData.defaults : [{ company_id: "", warehouse_id: "", price_list_id: "" }],
-            taxes: initialData.taxes?.length ? initialData.taxes : [{ item_tax_template_id: "", tax_category: "", valid_from: "", min_net_rate: "", max_net_rate: "" }],
-            custom_fields: initialData.custom_fields || {}
+            taxes: initialData.taxes?.length ? initialData.taxes : [{ item_tax_template_id: "", tax_category: "", valid_from: "", min_net_rate: "", max_net_rate: "" }]
           });
         } else {
           setFormData(INITIAL_FORM);
         }
         fetchData();
       }
-      setError("");
-      setSuccess("");
     }
   }, [isOpen, initialData, isEditing]);
 
@@ -758,18 +1972,49 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    setError("");
-    setSuccess("");
+    if (e && e.preventDefault) e.preventDefault();
+    if (saving) return;
 
-    if (!formData.name.trim()) {
-      setError("Item Group Name is required");
-      setSaving(false);
+    // Required fields validation
+    if (!formData.name || !formData.name.trim()) {
+      alert("Please fill in the required field: Item Group Name");
       return;
     }
 
-    // Resolve names ? IDs at submit time
+    // Defaults table validation: Company is required for all rows
+    if (!formData.defaults || formData.defaults.length === 0) {
+      alert("Please fill in the required field: Company");
+      return;
+    }
+
+    const seenCompanies = new Set();
+    for (let i = 0; i < formData.defaults.length; i++) {
+      const d = formData.defaults[i];
+      if (!d.company_id || (typeof d.company_id === 'string' && !d.company_id.trim())) {
+        alert(formData.defaults.length > 1
+          ? `Please fill in the required field: Company (Row ${i + 1} in Defaults)`
+          : "Please fill in the required field: Company");
+        return;
+      }
+      if (seenCompanies.has(d.company_id)) {
+        alert(`Duplicate Company selected in Defaults (Row ${i + 1})`);
+        return;
+      }
+      seenCompanies.add(d.company_id);
+    }
+
+    // Taxes table validation: Item Tax Template is required for any row with tax settings
+    for (let i = 0; i < formData.taxes.length; i++) {
+      const t = formData.taxes[i];
+      if ((t.tax_category || t.valid_from || t.min_net_rate || t.max_net_rate) && (!t.item_tax_template_id || !t.item_tax_template_id.trim())) {
+        alert(`Please fill in the required field: Item Tax Template (Row ${i + 1} in Item Tax)`);
+        return;
+      }
+    }
+
+    setSaving(true);
+
+    // Resolve names to IDs at submit time
     const resolvedDefaults = formData.defaults.map(d => ({
       ...d,
       company_id: companiesData.find(c => c.company_name === d.company_id || c.id === d.company_id)?.id || d.company_id,
@@ -813,8 +2058,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
         is_group: formData.is_group,
         is_active: formData.is_active,
         defaults: filteredDefaults,
-        taxes: filteredTaxes,
-        custom_fields: formData.custom_fields || {}
+        taxes: filteredTaxes
       };
 
       const response = await fetch(url, {
@@ -833,24 +2077,29 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
         sessionStorage.removeItem('navigatingFromItemGroupModal');
         sessionStorage.removeItem('itemGroupModalIsOpen');
 
-        setSuccess(isEditing ? "Item group updated successfully!" : "Item group created successfully!");
-        setTimeout(() => {
-          onSuccess && onSuccess(result);
-          onClose();
-        }, 1500);
+        alert(isEditing ? "Item group updated successfully!" : "Item group created successfully!");
+        onSuccess && onSuccess(result);
+        onClose();
       } else {
         const err = await response.json();
         let errMsg = "Failed to save item group";
         if (err.detail) {
-          if (typeof err.detail === 'string') errMsg = err.detail;
-          else if (Array.isArray(err.detail)) errMsg = err.detail.map(e => e.msg || JSON.stringify(e)).join(", ");
-          else errMsg = JSON.stringify(err.detail);
+          if (Array.isArray(err.detail)) {
+            const errors = err.detail.map(e => `${e.loc?.join('.') || 'field'}: ${e.msg || JSON.stringify(e)}`).join('\n');
+            errMsg = `Validation Error:\n${errors}`;
+          } else if (typeof err.detail === 'string') {
+            errMsg = err.detail;
+          } else {
+            errMsg = JSON.stringify(err.detail);
+          }
+        } else {
+          errMsg = "Error saving item group. Please try again.";
         }
-        setError(errMsg);
+        alert(errMsg);
       }
     } catch (err) {
-      console.error("Error:", err);
-      setError("Error connecting to server");
+      console.error("Submit error:", err);
+      alert("Network error. Please check your connection and try again.");
     } finally {
       setSaving(false);
     }
@@ -858,701 +2107,103 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
-
-        .itemgroup-overlay {
-          position: fixed;
-          inset: 0;
-          background: rgba(15, 14, 30, 0.55);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 10000;
-          backdrop-filter: blur(5px);
-        }
-
-        .itemgroup-modal {
-          background: #f4f5fa;
-          width: 100vw;
-          height: 100vh;
-          display: flex;
-          flex-direction: column;
-          overflow: hidden;
-          font-family: 'DM Sans', sans-serif;
-          animation: itemgroupSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        @keyframes itemgroupSlide {
-          from { opacity: 0; transform: translateY(14px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        .itemgroup-header {
-          height: 68px;
-          padding: 0 32px;
-          border-bottom: 1px solid #e2e8f0;
-          background: #fff;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          flex-shrink: 0;
-          z-index: 10;
-        }
-
-        .itemgroup-header-left {
-          display: flex;
-          align-items: center;
-          gap: 14px;
-        }
-
-        .itemgroup-header-icon {
-          width: 36px;
-          height: 36px;
-          border-radius: 10px;
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .itemgroup-header-icon svg {
-          width: 18px;
-          height: 18px;
-          stroke: #fff;
-          stroke-width: 2;
-        }
-
-        .itemgroup-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 18px;
-          font-weight: 600;
-          color: #1c1b2e;
-          margin: 0;
-        }
-
-        .itemgroup-subtitle {
-          font-size: 12px;
-          color: #9b98b8;
-          margin-left: 8px;
-          font-weight: 400;
-        }
-
-        .itemgroup-close {
-          width: 34px;
-          height: 34px;
-          border-radius: 8px;
-          background: #f5f4fb;
-          border: 1px solid #e4e2f0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          font-size: 20px;
-          color: #7a788e;
-          transition: all 0.15s;
-        }
-
-        .itemgroup-close:hover {
-          background: #edeaf8;
-          color: #1c1b2e;
-          border-color: #c0bde0;
-        }
-
-        .itemgroup-body {
-          flex: 1;
-          overflow-y: auto;
-          overflow-x: visible !important;
-          padding: 28px 32px;
-          background: #f4f5fa;
-        }
-
-        .itemgroup-body::-webkit-scrollbar {
-          width: 6px;
-        }
-        .itemgroup-body::-webkit-scrollbar-thumb {
-          background: #cbd5e1;
-          border-radius: 10px;
-        }
-
-        .itemgroup-card {
-          background: #fff;
-          border: 1px solid #e9ecf2;
-          border-radius: 16px;
-          overflow: visible !important;
-          margin-bottom: 24px;
-          box-shadow: 0 10px 25px rgba(15, 14, 30, 0.02);
-          position: relative;
-        }
-
-        .itemgroup-card-header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          padding: 18px 24px;
-          border-bottom: 2px solid #f1f5f9;
-          background: #fefefe;
-          cursor: pointer;
-          user-select: none;
-        }
-
-        .itemgroup-card-header-left {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
-
-        .itemgroup-card-number {
-          width: 32px;
-          height: 32px;
-          border-radius: 50%;
-          background: #0e8a66;
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-          font-size: 13px;
-          font-weight: 700;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .itemgroup-card-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 14px;
-          font-weight: 600;
-          color: #0f172a;
-        }
-
-        .itemgroup-card-badge {
-          font-size: 11px;
-          color: #0e8a66;
-          background: #ecfdf5;
-          padding: 4px 10px;
-          border-radius: 20px;
-          font-weight: 600;
-        }
-
-        .itemgroup-card-body {
-          padding: 24px;
-          overflow: visible !important;
-          transition: all 0.3s ease;
-        }
-
-        .itemgroup-card-body.collapsed {
-          display: none;
-        }
-
-        .itemgroup-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 24px;
-          overflow: visible;
-        }
-
-        .itemgroup-group {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          overflow: visible;
-          position: relative;
-        }
-
-        .itemgroup-label {
-          font-size: 12px;
-          font-weight: 700;
-          color: #475569;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
-
-        .itemgroup-label-required::after {
-          content: ' *';
-          color: #ef4444;
-        }
-
-        .itemgroup-input,
-        .itemgroup-select,
-        .itemgroup-textarea {
-          height: 46px;
-          padding: 0 18px;
-          border: 1.5px solid #e2e8f0;
-          border-radius: 12px;
-          font-size: 15px;
-          font-family: 'DM Sans', sans-serif;
-          color: #1e293b;
-          background: #fff;
-          outline: none;
-          transition: all 0.2s;
-          width: 100%;
-        }
-
-        .itemgroup-textarea {
-          height: auto;
-          padding: 12px 18px;
-          resize: vertical;
-          min-height: 80px;
-        }
-
-        .itemgroup-input:focus,
-        .itemgroup-select:focus,
-        .itemgroup-textarea:focus {
-          border-color: #0e8a66;
-          box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
-        }
-
-        .itemgroup-checkbox {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          cursor: pointer;
-          background: #faf9fd;
-          padding: 12px 16px;
-          border-radius: 10px;
-          border: 1.5px solid #e2e8f0;
-          transition: all 0.15s;
-        }
-
-        .itemgroup-checkbox:hover {
-          background: #f5f4fb;
-          border-color: #c0bde0;
-        }
-
-        .itemgroup-checkbox input {
-          width: 18px;
-          height: 18px;
-          accent-color: #0e8a66;
-          cursor: pointer;
-        }
-
-        .itemgroup-checkbox span {
-          font-size: 13px;
-          font-weight: 500;
-          color: #2d2a44;
-        }
-
-        .child-table-container {
-          border: 1.5px solid #e2e8f0;
-          border-radius: 12px;
-          overflow: visible !important;
-        }
-
-        .child-table {
-          width: 100%;
-          border-collapse: collapse;
-        }
-
-        .child-table th {
-          padding: 12px 16px;
-          background: #f8fafc;
-          text-align: left;
-          font-size: 11px;
-          font-weight: 700;
-          color: #475569;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-          border-bottom: 1px solid #e2e8f0;
-        }
-
-        .child-table td {
-          padding: 12px 16px;
-          font-size: 13px;
-          color: #1c1b2e;
-          border-bottom: 1px solid #f1f5f9;
-          overflow: visible !important;
-          position: relative;
-        }
-
-        .child-table tr:last-child td {
-          border-bottom: none;
-        }
-
-        .child-table tr:hover {
-          background: #f8fafc;
-        }
-
-        .child-table-actions {
-          display: flex;
-          gap: 8px;
-        }
-
-        .child-btn {
-          padding: 4px 8px;
-          border-radius: 6px;
-          border: none;
-          background: transparent;
-          cursor: pointer;
-          transition: all 0.15s;
-          color: #94a3b8;
-        }
-
-        .child-btn:hover {
-          background: #f1f5f9;
-          color: #0e8a66;
-        }
-
-        .child-btn-delete:hover {
-          background: #fef2f2;
-          color: #e11d48;
-        }
-
-        .add-row-btn {
-          margin-top: 16px;
-          padding: 10px 18px;
-          background: #ffffff;
-          border: 1.5px dashed #0e8a66;
-          border-radius: 10px;
-          font-size: 13px;
-          font-weight: 600;
-          color: #0e8a66;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          transition: all 0.2s ease;
-        }
-
-        .add-row-btn:hover {
-          background: #ecfdf5;
-          border-color: #087f5b;
-          color: #087f5b;
-          transform: translateY(-1px);
-        }
-
-        .itemgroup-footer {
-          padding: 18px 32px;
-          border-top: 1px solid #e2e8f0;
-          background: #fff;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          flex-shrink: 0;
-        }
-
-        .itemgroup-footer-hint {
-          font-size: 14px;
-          color: #64748b;
-          font-weight: 500;
-        }
-
-        .itemgroup-footer-hint span {
-          color: #ef4444;
-        }
-
-        .itemgroup-footer-actions {
-          display: flex;
-          gap: 14px;
-        }
-
-        .itemgroup-btn {
-          height: 46px;
-          padding: 0 32px;
-          border-radius: 12px;
-          font-size: 15px;
-          font-weight: 600;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          transition: all 0.2s;
-          font-family: 'DM Sans', sans-serif;
-          border: none;
-        }
-
-        .itemgroup-btn-secondary {
-          background: #fff;
-          border: 1.5px solid #e2e8f0;
-          color: #475569;
-        }
-
-        .itemgroup-btn-secondary:hover {
-          background: #f8fafc;
-          border-color: #94a3b8;
-        }
-
-        .itemgroup-btn-primary {
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-          box-shadow: 0 4px 12px rgba(14, 138, 102, 0.25);
-        }
-
-        .itemgroup-btn-primary:hover:not(:disabled) {
-          background: #0a6b50;
-          transform: translateY(-1px);
-        }
-
-        .itemgroup-btn-primary:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-
-        .itemgroup-spinner {
-          width: 18px;
-          height: 18px;
-          border: 2px solid rgba(255, 255, 255, 0.3);
-          border-top-color: white;
-          border-radius: 50%;
-          animation: spin 0.6s linear infinite;
-        }
-
-        .error-banner {
-          background: #fef2f2;
-          color: #991b1b;
-          padding: 14px 18px;
-          border-radius: 12px;
-          border-left: 4px solid #ef4444;
-          margin-bottom: 24px;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
-
-        .searchable-wrapper {
-          position: relative;
-          width: 100%;
-          overflow: visible !important;
-        }
-
-        .dropdown-list {
-          position: absolute;
-          top: 100%;
-          left: 0;
-          right: 0;
-          background: #ffffff;
-          border: 1.5px solid #e2e8f0;
-          border-radius: 12px;
-          box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-          max-height: 320px;
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-          z-index: 999999;
-          margin-top: 4px;
-        }
-
-        .dropdown-item {
-          padding: 12px 18px;
-          cursor: pointer;
-          font-size: 14px;
-          border-bottom: 1px solid #f1f5f9;
-          transition: all 0.15s;
-        }
-
-        .dropdown-item:hover {
-          background: #f8fafc;
-          color: #0e8a66;
-        }
-
-        /* More Actions Dropdown Menu */
-        .terr-dropdown-menu {
-          background: #ffffff;
-          border: 1px solid #e2e8f0;
-        }
-        .terr-dropdown-item {
-          color: #0f172a;
-          border-bottom: 1px solid #f1f5f9;
-        }
-        .terr-dropdown-item:hover {
-          background: #f8fafc;
-          color: #2563eb;
-        }
-        html[data-theme="dark"] .terr-dropdown-menu,
-        [data-theme="dark"] .terr-dropdown-menu,
-        .dark .terr-dropdown-menu {
-          background: #151d27 !important;
-          border-color: #263044 !important;
-        }
-        html[data-theme="dark"] .terr-dropdown-item,
-        [data-theme="dark"] .terr-dropdown-item,
-        .dark .terr-dropdown-item {
-          color: #f8fafc !important;
-          border-bottom-color: #1e2638 !important;
-        }
-        html[data-theme="dark"] .terr-dropdown-item:hover,
-        [data-theme="dark"] .terr-dropdown-item:hover,
-        .dark .terr-dropdown-item:hover {
-          background: #1e293b !important;
-          color: #38bdf8 !important;
-        }
-
-        .sub-modal-overlay {
-          position: fixed;
-          inset: 0;
-          background: rgba(15, 14, 30, 0.5);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 100010;
-          backdrop-filter: blur(4px);
-        }
-
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-
-        @media (max-width: 1024px) {
-          .itemgroup-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-
-        @media (max-width: 768px) {
-          .itemgroup-header {
-            padding: 0 20px;
-          }
-          .itemgroup-body {
-            padding: 20px;
-          }
-          .itemgroup-footer {
-            padding: 16px 20px;
-            flex-direction: column-reverse;
-          }
-          .itemgroup-footer-actions {
-            width: 100%;
-          }
-          .itemgroup-btn {
-            flex: 1;
-            justify-content: center;
-          }
-          .itemgroup-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-      `}</style>
-
-      <div className="itemgroup-overlay" onClick={onClose}>
-        <div className="itemgroup-modal" onClick={e => e.stopPropagation()}>
-          <div className="itemgroup-header">
-            <div className="itemgroup-header-left">
-              <div className="itemgroup-header-icon">
-                <Folder size={18} />
+      <style>{modalCss}</style>
+
+      <div className="modal-overlay" onClick={onClose}>
+        <div className="modal-container clp-page" onClick={e => e.stopPropagation()}>
+          {/* HEADER (Matching ItemModal standards) */}
+          <div className="clp-header">
+            <div className="clp-header-left">
+              <button
+                type="button"
+                className="uiverse-back-btn"
+                onClick={onClose}
+                title="Go Back"
+              >
+                <div className="green-box">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                    <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                    <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                  </svg>
+                </div>
+                <span className="btn-label">Go Back</span>
+              </button>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <div className="clp-title-row">
+                  <h1 className="clp-title">
+                    {isEditing ? `Edit ${getDoctypeAlias('Item Group') || 'Item Group'}` : `New ${getDoctypeAlias('Item Group') || 'Item Group'}`}
+                  </h1>
+                  <span className="clp-status-pill">
+                    <span className="clp-status-dot" />
+                    {isEditing ? "Editing" : "Not Saved"}
+                  </span>
+                </div>
               </div>
-              <h2 className="itemgroup-title">
-                {isEditing ? `Edit ${getDoctypeAlias('Item Group')}` : "New Item Group"}
-                <span className="itemgroup-subtitle">— {isEditing ? "Modify existing group" : "Create new item category"}</span>
-              </h2>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <div style={{ position: 'relative' }} ref={moreMenuRef}>
-                <button
-                  type="button"
-                  style={{
-                    padding: '6px 8px',
-                    borderRadius: '6px',
-                    border: '1px solid #e2e8f0',
-                    background: '#ffffff',
-                    color: '#475569',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}
-                  onClick={() => setIsMoreMenuOpen(prev => !prev)}
-                  title="More options"
-                >
-                  <MoreVertical size={16} />
-                </button>
-                {isMoreMenuOpen && (
-                  <div
-                    className="terr-dropdown-menu"
-                    style={{
-                      position: "absolute",
-                      top: "100%",
-                      right: 0,
-                      marginTop: "4px",
-                      borderRadius: "8px",
-                      boxShadow: "0 10px 25px rgba(0,0,0,0.18)",
-                      zIndex: 1000,
-                      minWidth: "160px",
-                      overflow: "hidden",
-                    }}
-                  >
-                    <button
-                      type="button"
-                      className="terr-dropdown-item"
-                      style={{
-                        width: "100%",
-                        padding: "10px 14px",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                        background: "transparent",
-                        border: "none",
-                        fontSize: "13px",
-                        fontWeight: 500,
-                        cursor: "pointer",
-                        textAlign: "left",
-                      }}
-                      onClick={() => {
-                        setIsMoreMenuOpen(false);
-                        handleOpenCustomize();
-                      }}
-                    >
-                      <Settings size={14} />
-                      <span>Customize Form</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-              <button className="itemgroup-close" onClick={onClose} title="Close">
-                <X size={18} />
+
+            <div className="clp-header-actions">
+              <button
+                type="button"
+                className="primary-btn-3d clp-save-btn-compact"
+                onClick={handleSubmit}
+                disabled={saving}
+              >
+                <span className="button-outer">
+                  <span className="button-inner">
+                    <span>
+                      {saving ? (
+                        <>
+                          <div className="cc-spinner"></div>
+                          Saving...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 size={13} strokeWidth={2.5} />
+                          <span>{isEditing ? "Update Group" : "Save Group"}</span>
+                        </>
+                      )}
+                    </span>
+                  </span>
+                </span>
               </button>
             </div>
           </div>
 
-          <div className="itemgroup-body">
-            {error && (
-              <div className="error-banner">
-                <AlertCircle size={18} color="#e74c3c" />
-                <div style={{ fontSize: '13px', color: '#b02020', flex: 1 }}>{error}</div>
-                <button onClick={() => setError('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px' }}>—</button>
-              </div>
-            )}
-            {success && (
-              <div className="error-banner" style={{ background: '#e0f2e9', color: '#0a6b50', borderLeftColor: '#0e8a66' }}>
-                <CheckCircle2 size={18} />
-                <div style={{ flex: 1 }}>{success}</div>
-                <button onClick={() => setSuccess('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px' }}>—</button>
-              </div>
-            )}
-
-            {loading ? (
-              <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
-                <RefreshCw size={48} style={{ animation: 'spin 1s linear infinite', color: '#0e8a66' }} />
-              </div>
-            ) : (
-              <>
-                {/* Section 1: General Settings */}
-                <CollapsibleSection
-                  number="1"
-                  title={itemGroupCustom?.getSectionLabel?.("general_settings", "General Settings") || "General Settings"}
-                  defaultExpanded={true}
-                  dataSection="general_settings"
-                >
-                  <div className="itemgroup-grid">
-                    {!itemGroupCustom?.isFieldHidden?.("name") && (
-                      <div className="itemgroup-group" data-fieldname="name" data-fieldtype="Data" data-original-label="Item Group Name">
-                        <label className={`itemgroup-label ${itemGroupCustom?.isFieldRequired?.("name") !== false ? 'itemgroup-label-required' : ''}`}>
-                          {itemGroupCustom?.getFieldLabel?.("name", "Item Group Name") || "Item Group Name"}
+          {/* BODY */}
+          <div className="modal-body-wrapper">
+            <div className="modal-content-area">
+              {loading ? (
+                <div style={{ display: 'flex', height: '300px', alignItems: 'center', justifyContent: 'center' }}>
+                  <RefreshCw size={24} style={{ animation: 'spin 0.8s linear infinite', color: 'var(--clp-primary, #2563eb)' }} />
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit}>
+                  {/* Card 1: General Settings */}
+                  <CollapsibleSection
+                    number="01"
+                    title="General Settings"
+                    defaultExpanded={true}
+                  >
+                    <div className="two-col-grid">
+                      <div className="form-group">
+                        <label>
+                          Item Group Name <span className="required-star">*</span>
                         </label>
                         <input
                           type="text"
-                          className="itemgroup-input"
-                          required={itemGroupCustom?.isFieldRequired?.("name") !== false}
+                          className="searchable-input"
+                          required
                           value={formData.name}
                           onChange={e => handleChange("name", e.target.value)}
                           placeholder="e.g., Electronics, Furniture"
-                          disabled={itemGroupCustom?.isFieldReadOnly?.("name")}
                         />
                       </div>
-                    )}
 
-                    {!itemGroupCustom?.isFieldHidden?.("parent_group_id") && (
-                      <div data-fieldname="parent_group_id" data-fieldtype="Link" data-original-label="Parent Item Group">
+                      <div className="form-group">
+                        <label>Parent Item Group</label>
                         <SearchableSelect
                           options={groups}
                           value={getGroupName(formData.parent_group_id)}
@@ -1572,384 +2223,329 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
                               const found = groupsData.find(g => g.id === formData.parent_group_id);
                               if (found?.id) {
                                 saveModalState();
-                                navigate(`/item-groups/${found.id}`);
+                                navigate(`/items/groups/${found.id}`);
                               }
                             }
                           }}
-                          label={itemGroupCustom?.getFieldLabel?.("parent_group_id", "Parent Item Group") || "Parent Item Group"}
-                          required={Boolean(itemGroupCustom?.isFieldRequired?.("parent_group_id"))}
-                          loading={itemGroupCustom?.isFieldReadOnly?.("parent_group_id")}
                         />
                       </div>
-                    )}
 
-                    {!itemGroupCustom?.isFieldHidden?.("is_group") && (
-                      <div className="itemgroup-group" data-fieldname="is_group" data-fieldtype="Check" data-original-label="Group Node (Folder)">
-                        <label className="itemgroup-checkbox">
+                      <div className="form-group">
+                        <label className="checkbox-wrapper">
                           <input
                             type="checkbox"
                             checked={formData.is_group}
                             onChange={e => handleChange("is_group", e.target.checked)}
-                            disabled={itemGroupCustom?.isFieldReadOnly?.("is_group")}
                           />
-                          <span>{itemGroupCustom?.getFieldLabel?.("is_group", "Is Group (Folder)") || "Is Group (Folder)"}</span>
+                          <span>Is Group (Folder)</span>
                         </label>
-                        <div style={{ fontSize: '11px', color: '#9b98b8', marginTop: '4px', marginLeft: '30px' }}>
+                        <div className="helper-text" style={{ marginLeft: "22px" }}>
                           Only leaf nodes (non-group) can be assigned to items.
                         </div>
                       </div>
-                    )}
 
-                    {!itemGroupCustom?.isFieldHidden?.("is_active") && (
-                      <div className="itemgroup-group" data-fieldname="is_active" data-fieldtype="Check" data-original-label="Enabled (Active)">
-                        <label className="itemgroup-checkbox">
+                      <div className="form-group">
+                        <label className="checkbox-wrapper">
                           <input
                             type="checkbox"
                             checked={formData.is_active}
                             onChange={e => handleChange("is_active", e.target.checked)}
-                            disabled={itemGroupCustom?.isFieldReadOnly?.("is_active")}
                           />
-                          <span>{itemGroupCustom?.getFieldLabel?.("is_active", "Enabled (Active)") || "Enabled (Active)"}</span>
+                          <span>Enabled (Active)</span>
                         </label>
                       </div>
-                    )}
 
-                    {/* Custom fields in general_settings */}
-                    {renderCustomFieldsForSection("general_settings")}
-                  </div>
-
-                  {!itemGroupCustom?.isFieldHidden?.("description") && (
-                    <div className="itemgroup-group" style={{ marginTop: '16px' }} data-fieldname="description" data-fieldtype="Text" data-original-label="Description">
-                      <label className="itemgroup-label">
-                        {itemGroupCustom?.getFieldLabel?.("description", "Description") || "Description"}
-                        {itemGroupCustom?.isFieldRequired?.("description") && " *"}
-                      </label>
-                      <textarea
-                        className="itemgroup-input itemgroup-textarea"
-                        rows="3"
-                        value={formData.description}
-                        onChange={e => handleChange("description", e.target.value)}
-                        placeholder="Brief description of this item group..."
-                        disabled={itemGroupCustom?.isFieldReadOnly?.("description")}
-                      />
-                    </div>
-                  )}
-                </CollapsibleSection>
-
-                {/* Section 2: Defaults Table with Warehouse as SearchableSelect */}
-                {!itemGroupCustom?.isFieldHidden?.("defaults") && (
-                  <CollapsibleSection
-                    number="2"
-                    title={itemGroupCustom?.getSectionLabel?.("defaults", "Defaults") || "Defaults"}
-                    defaultExpanded={true}
-                    dataSection="defaults"
-                  >
-                  <div className="child-table-container">
-                    <table className="child-table">
-                      <thead>
-                        <tr>
-                          <th style={{ width: '40px' }}>#</th>
-                          <th>Company <span style={{ color: '#ef4444' }}>*</span></th>
-                          <th>Default Warehouse</th>
-                          <th>Default Price List</th>
-                          <th style={{ width: '50px' }}>✕</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {formData.defaults.map((defaultRow, index) => (
-                          <tr key={index}>
-                            <td style={{ textAlign: 'center', color: '#9b98b8' }}>{index + 1}</td>
-                            <td style={{ minWidth: '200px', overflow: 'visible' }}>
-                              <SearchableSelect
-                                options={companies}
-                                value={getCompanyName(defaultRow.company_id)}
-                                onChange={(val) => {
-                                  let found = companiesData.find(c => c.company_name === val);
-                                  if (!found) found = companiesData.find(c => c.id === val);
-                                  handleDefaultChange(index, 'company_id', found?.id || val);
-                                }}
-                                placeholder="Select Company..."
-                                entityName="Company"
-                                onCreateNew={() => {
-                                  saveModalState();
-                                  setEditingDefaultRowIndex(index);
-                                  setShowCreateCompanyModal(true);
-                                }}
-                                onAdvancedSearch={() => {
-                                  setAdvSearchOptions(companies);
-                                  setActiveAdvSearch("company");
-                                }}
-                                canNavigate={true}
-                                onNavigateToDetail={() => {
-                                  if (defaultRow.company_id) {
-                                    saveModalState();
-                                    navigate(`/companies/${defaultRow.company_id}`);
-                                  }
-                                }}
-                              />
-                            </td>
-                            <td style={{ minWidth: '200px', overflow: 'visible' }}>
-                              <SearchableSelect
-                                options={warehouses}
-                                value={getWarehouseName(defaultRow.warehouse_id)}
-                                onChange={(val) => {
-                                  let found = warehousesData.find(w => w.warehouse_name === val);
-                                  if (!found) found = warehousesData.find(w => w.id === val);
-                                  handleDefaultChange(index, 'warehouse_id', found?.id || val);
-                                }}
-                                placeholder="Select Warehouse..."
-                                entityName="Warehouse"
-                                onCreateNew={() => {
-                                  saveModalState();
-                                  setPendingWarehouseRowIndex(index);
-                                  setShowCreateWarehouseModal(true);
-                                }}
-                                onAdvancedSearch={() => {
-                                  setAdvSearchOptions(warehouses);
-                                  setActiveAdvSearch("warehouse");
-                                }}
-                                canNavigate={true}
-                                onNavigateToDetail={() => {
-                                  if (defaultRow.warehouse_id) {
-                                    saveModalState();
-                                    navigate(`/warehouses/${defaultRow.warehouse_id}`);
-                                  }
-                                }}
-                              />
-                            </td>
-                            <td style={{ minWidth: '200px', overflow: 'visible' }}>
-                              <SearchableSelect
-                                options={priceLists}
-                                value={getPriceListName(defaultRow.price_list_id)}
-                                onChange={(val) => {
-                                  let found = priceListsData.find(pl => pl.price_list_name === val);
-                                  if (!found) found = priceListsData.find(pl => pl.id === val);
-                                  handleDefaultChange(index, 'price_list_id', found?.id || val);
-                                }}
-                                placeholder="Select Price List..."
-                                entityName="Price List"
-                                onCreateNew={() => {
-                                  saveModalState();
-                                  setEditingDefaultRowIndex(index);
-                                  setShowCreatePriceListModal(true);
-                                }}
-                                onAdvancedSearch={() => {
-                                  setAdvSearchOptions(priceLists);
-                                  setActiveAdvSearch("price_list");
-                                }}
-                                canNavigate={true}
-                                onNavigateToDetail={() => {
-                                  if (defaultRow.price_list_id) {
-                                    saveModalState();
-                                    navigate(`/price-lists/${defaultRow.price_list_id}`);
-                                  }
-                                }}
-                              />
-                            </td>
-                            <td>
-                              <button
-                                className="child-btn child-btn-delete"
-                                onClick={() => removeDefaultRow(index)}
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  <button className="add-row-btn" onClick={addDefaultRow}>
-                    <Plus size={14} /> Add Default Row
-                  </button>
-                  {renderCustomFieldsForSection("defaults")}
-                </CollapsibleSection>
-                )}
-
-                {/* Section 3: Item Tax Table */}
-                {!itemGroupCustom?.isFieldHidden?.("taxes") && (
-                <CollapsibleSection
-                  number="3"
-                  title={itemGroupCustom?.getSectionLabel?.("taxes", "Item Tax") || "Item Tax"}
-                  defaultExpanded={true}
-                  dataSection="taxes"
-                >
-                  <div className="child-table-container">
-                    <table className="child-table">
-                      <thead>
-                        <tr>
-                          <th style={{ width: '40px' }}>#</th>
-                          <th>Item Tax Template</th>
-                          <th>Tax Category</th>
-                          <th>Valid From</th>
-                          <th>Min Net Rate</th>
-                          <th>Max Net Rate</th>
-                          <th style={{ width: '50px' }}>✕</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {formData.taxes.map((taxRow, index) => (
-                          <tr key={index}>
-                            <td style={{ textAlign: 'center', color: '#9b98b8' }}>{index + 1}</td>
-                            <td style={{ minWidth: '200px', overflow: 'visible' }}>
-                              <SearchableSelect
-                                options={taxTemplates}
-                                value={getTaxTemplateName(taxRow.item_tax_template_id)}
-                                onChange={(val) => {
-                                  let found = taxTemplatesData.find(t => t.name === val);
-                                  if (!found) found = taxTemplatesData.find(t => t.id === val);
-                                  handleTaxChange(index, 'item_tax_template_id', found?.id || val);
-                                }}
-                                placeholder="Select Tax Template..."
-                                entityName="Tax Template"
-                                onCreateNew={() => {
-                                  saveModalState();
-                                  setEditingTaxRowIndex(index);
-                                  setShowCreateTaxTemplateModal(true);
-                                }}
-                                onAdvancedSearch={() => {
-                                  setAdvSearchOptions(taxTemplates);
-                                  setActiveAdvSearch("tax_template");
-                                }}
-                                canNavigate={true}
-                                onNavigateToDetail={() => {
-                                  if (taxRow.item_tax_template_id) {
-                                    saveModalState();
-                                    navigate(`/tax-templates/${taxRow.item_tax_template_id}`);
-                                  }
-                                }}
-                              />
-                            </td>
-                            <td style={{ minWidth: '200px', overflow: 'visible' }}>
-                              <SearchableSelect
-                                options={taxCategories}
-                                value={getTaxCategoryName(taxRow.tax_category)}
-                                onChange={(val) => {
-                                  let found = taxCategoriesData.find(tc => (tc.title || tc.name) === val);
-                                  if (!found) found = taxCategoriesData.find(tc => tc.id === val);
-                                  handleTaxChange(index, 'tax_category', found?.id || val);
-                                }}
-                                placeholder="Select Tax Category..."
-                                entityName="Tax Category"
-                                onCreateNew={() => {
-                                  saveModalState();
-                                  setEditingTaxRowIndex(index);
-                                  setShowCreateTaxCategoryModal(true);
-                                }}
-                                onAdvancedSearch={() => {
-                                  setAdvSearchOptions(taxCategories);
-                                  setActiveAdvSearch("tax_category");
-                                }}
-                                canNavigate={true}
-                                onNavigateToDetail={() => {
-                                  if (taxRow.tax_category) {
-                                    saveModalState();
-                                    navigate(`/tax-categories/${taxRow.tax_category}`);
-                                  }
-                                }}
-                              />
-                            </td>
-                            <td>
-                              <input
-                                type="date"
-                                className="itemgroup-input"
-                                value={taxRow.valid_from || ""}
-                                onChange={e => handleTaxChange(index, 'valid_from', e.target.value)}
-                                style={{ height: '46px' }}
-                              />
-                            </td>
-                            <td>
-                              <input
-                                type="number"
-                                className="itemgroup-input"
-                                value={taxRow.min_net_rate || ""}
-                                onChange={e => handleTaxChange(index, 'min_net_rate', e.target.value)}
-                                placeholder="0.00"
-                                step="0.01"
-                                style={{ height: '46px' }}
-                              />
-                            </td>
-                            <td>
-                              <input
-                                type="number"
-                                className="itemgroup-input"
-                                value={taxRow.max_net_rate || ""}
-                                onChange={e => handleTaxChange(index, 'max_net_rate', e.target.value)}
-                                placeholder="0.00"
-                                step="0.01"
-                                style={{ height: '46px' }}
-                              />
-                            </td>
-                            <td>
-                              <button
-                                className="child-btn child-btn-delete"
-                                onClick={() => removeTaxRow(index)}
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  <button className="add-row-btn" onClick={addTaxRow}>
-                    <Plus size={14} /> Add Tax Row
-                  </button>
-                  {renderCustomFieldsForSection("taxes")}
-                </CollapsibleSection>
-                )}
-
-                {/* Dynamic Custom Sections */}
-                {itemGroupCustom?.getCustomSections?.()?.map((sec, idx) => (
-                  <CollapsibleSection
-                    key={sec.key || sec.name}
-                    number={String(4 + idx)}
-                    title={sec.label || sec.title || sec.name}
-                    defaultExpanded={true}
-                    dataSection={sec.key || sec.name}
-                    dataCustomSection={true}
-                  >
-                    <div className="itemgroup-grid">
-                      {sec.fields?.map((cf) => (
-                        <div key={cf.fieldname} className="itemgroup-group" data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
-                          <DynamicCustomField
-                            field={cf}
-                            value={formData.custom_fields?.[cf.fieldname]}
-                            onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                            disabled={Boolean(cf.read_only)}
-                          />
-                        </div>
-                      ))}
+                      <div className="form-group" style={{ gridColumn: "1 / -1" }}>
+                        <label>Description</label>
+                        <textarea
+                          rows={3}
+                          value={formData.description}
+                          onChange={e => handleChange("description", e.target.value)}
+                          placeholder="Brief description of this item group..."
+                        />
+                      </div>
                     </div>
                   </CollapsibleSection>
-                ))}
-              </>
-            )}
+
+                  {/* Card 2: Defaults Table */}
+                  <CollapsibleSection
+                    number="02"
+                    title="Defaults"
+                    defaultExpanded={true}
+                  >
+                    <div className="child-table-container">
+                      <table className="child-table">
+                        <thead>
+                          <tr>
+                            <th style={{ width: '40px', textAlign: 'center' }}>No</th>
+                            <th>Company <span className="required-star">*</span></th>
+                            <th>Default Warehouse</th>
+                            <th>Default Price List</th>
+                            <th style={{ width: '48px', textAlign: 'center' }}>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {formData.defaults.length === 0 ? (
+                            <tr>
+                              <td colSpan={5} className="child-table-empty">
+                                No defaults added yet.
+                              </td>
+                            </tr>
+                          ) : (
+                            formData.defaults.map((defaultRow, index) => (
+                              <tr key={index}>
+                                <td style={{ textAlign: 'center', color: 'var(--clp-text-muted, #94a3b8)' }}>{index + 1}</td>
+                                <td style={{ minWidth: '220px' }}>
+                                  <SearchableSelect
+                                    options={companies}
+                                    value={getCompanyName(defaultRow.company_id)}
+                                    onChange={(val) => {
+                                      let found = companiesData.find(c => c.company_name === val);
+                                      if (!found) found = companiesData.find(c => c.id === val);
+                                      handleDefaultChange(index, 'company_id', found?.id || val);
+                                    }}
+                                    placeholder="Select Company..."
+                                    entityName="Company"
+                                    onCreateNew={() => {
+                                      saveModalState();
+                                      setEditingDefaultRowIndex(index);
+                                      setShowCreateCompanyModal(true);
+                                    }}
+                                    onAdvancedSearch={() => {
+                                      setAdvSearchOptions(companies);
+                                      setActiveAdvSearch("company");
+                                    }}
+                                    canNavigate={true}
+                                    onNavigateToDetail={() => {
+                                      if (defaultRow.company_id) {
+                                        saveModalState();
+                                        navigate(`/companies/${defaultRow.company_id}`);
+                                      }
+                                    }}
+                                  />
+                                </td>
+                                <td style={{ minWidth: '220px' }}>
+                                  <SearchableSelect
+                                    options={warehouses}
+                                    value={getWarehouseName(defaultRow.warehouse_id)}
+                                    onChange={(val) => {
+                                      let found = warehousesData.find(w => w.warehouse_name === val);
+                                      if (!found) found = warehousesData.find(w => w.id === val);
+                                      handleDefaultChange(index, 'warehouse_id', found?.id || val);
+                                    }}
+                                    placeholder="Select Warehouse..."
+                                    entityName="Warehouse"
+                                    onCreateNew={() => {
+                                      saveModalState();
+                                      setPendingWarehouseRowIndex(index);
+                                      setShowCreateWarehouseModal(true);
+                                    }}
+                                    onAdvancedSearch={() => {
+                                      setAdvSearchOptions(warehouses);
+                                      setActiveAdvSearch("warehouse");
+                                    }}
+                                    canNavigate={true}
+                                    onNavigateToDetail={() => {
+                                      if (defaultRow.warehouse_id) {
+                                        saveModalState();
+                                        navigate(`/warehouses/${defaultRow.warehouse_id}`);
+                                      }
+                                    }}
+                                  />
+                                </td>
+                                <td style={{ minWidth: '220px' }}>
+                                  <SearchableSelect
+                                    options={priceLists}
+                                    value={getPriceListName(defaultRow.price_list_id)}
+                                    onChange={(val) => {
+                                      let found = priceListsData.find(pl => pl.price_list_name === val);
+                                      if (!found) found = priceListsData.find(pl => pl.id === val);
+                                      handleDefaultChange(index, 'price_list_id', found?.id || val);
+                                    }}
+                                    placeholder="Select Price List..."
+                                    entityName="Price List"
+                                    onCreateNew={() => {
+                                      saveModalState();
+                                      setEditingDefaultRowIndex(index);
+                                      setShowCreatePriceListModal(true);
+                                    }}
+                                    onAdvancedSearch={() => {
+                                      setAdvSearchOptions(priceLists);
+                                      setActiveAdvSearch("price_list");
+                                    }}
+                                    canNavigate={true}
+                                    onNavigateToDetail={() => {
+                                      if (defaultRow.price_list_id) {
+                                        saveModalState();
+                                        navigate(`/price-lists/${defaultRow.price_list_id}`);
+                                      }
+                                    }}
+                                  />
+                                </td>
+                                <td style={{ textAlign: 'center' }}>
+                                  <button
+                                    type="button"
+                                    className="delete-row-btn"
+                                    onClick={() => removeDefaultRow(index)}
+                                    title="Delete row"
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                    <button type="button" className="add-row-btn" onClick={addDefaultRow}>
+                      <Plus size={13} /> Add Default Row
+                    </button>
+                  </CollapsibleSection>
+
+                  {/* Card 3: Item Tax Table */}
+                  <CollapsibleSection
+                    number="03"
+                    title="Item Tax"
+                    defaultExpanded={true}
+                  >
+                    <div className="child-table-container">
+                      <table className="child-table">
+                        <thead>
+                          <tr>
+                            <th style={{ width: '40px', textAlign: 'center' }}>No</th>
+                            <th>Item Tax Template</th>
+                            <th>Tax Category</th>
+                            <th style={{ width: '150px' }}>Valid From</th>
+                            <th style={{ width: '120px' }}>Min Net Rate</th>
+                            <th style={{ width: '120px' }}>Max Net Rate</th>
+                            <th style={{ width: '48px', textAlign: 'center' }}>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {formData.taxes.length === 0 ? (
+                            <tr>
+                              <td colSpan={7} className="child-table-empty">
+                                No tax rules added yet.
+                              </td>
+                            </tr>
+                          ) : (
+                            formData.taxes.map((taxRow, index) => (
+                              <tr key={index}>
+                                <td style={{ textAlign: 'center', color: 'var(--clp-text-muted, #94a3b8)' }}>{index + 1}</td>
+                                <td style={{ minWidth: '220px' }}>
+                                  <SearchableSelect
+                                    options={taxTemplates}
+                                    value={getTaxTemplateName(taxRow.item_tax_template_id)}
+                                    onChange={(val) => {
+                                      let found = taxTemplatesData.find(t => t.name === val);
+                                      if (!found) found = taxTemplatesData.find(t => t.id === val);
+                                      handleTaxChange(index, 'item_tax_template_id', found?.id || val);
+                                    }}
+                                    placeholder="Select Tax Template..."
+                                    entityName="Tax Template"
+                                    onCreateNew={() => {
+                                      saveModalState();
+                                      setEditingTaxRowIndex(index);
+                                      setShowCreateTaxTemplateModal(true);
+                                    }}
+                                    onAdvancedSearch={() => {
+                                      setAdvSearchOptions(taxTemplates);
+                                      setActiveAdvSearch("tax_template");
+                                    }}
+                                    canNavigate={true}
+                                    onNavigateToDetail={() => {
+                                      if (taxRow.item_tax_template_id) {
+                                        saveModalState();
+                                        navigate(`/tax-templates/${taxRow.item_tax_template_id}`);
+                                      }
+                                    }}
+                                  />
+                                </td>
+                                <td style={{ minWidth: '220px' }}>
+                                  <SearchableSelect
+                                    options={taxCategories}
+                                    value={getTaxCategoryName(taxRow.tax_category)}
+                                    onChange={(val) => {
+                                      let found = taxCategoriesData.find(tc => (tc.title || tc.name) === val);
+                                      if (!found) found = taxCategoriesData.find(tc => tc.id === val);
+                                      handleTaxChange(index, 'tax_category', found?.id || val);
+                                    }}
+                                    placeholder="Select Tax Category..."
+                                    entityName="Tax Category"
+                                    onCreateNew={() => {
+                                      saveModalState();
+                                      setEditingTaxRowIndex(index);
+                                      setShowCreateTaxCategoryModal(true);
+                                    }}
+                                    onAdvancedSearch={() => {
+                                      setAdvSearchOptions(taxCategories);
+                                      setActiveAdvSearch("tax_category");
+                                    }}
+                                    canNavigate={true}
+                                    onNavigateToDetail={() => {
+                                      if (taxRow.tax_category) {
+                                        saveModalState();
+                                        navigate(`/tax-categories/${taxRow.tax_category}`);
+                                      }
+                                    }}
+                                  />
+                                </td>
+                                <td>
+                                  <input
+                                    type="date"
+                                    value={taxRow.valid_from || ""}
+                                    onChange={e => handleTaxChange(index, 'valid_from', e.target.value)}
+                                  />
+                                </td>
+                                <td>
+                                  <input
+                                    type="number"
+                                    value={taxRow.min_net_rate || ""}
+                                    onChange={e => handleTaxChange(index, 'min_net_rate', e.target.value)}
+                                    placeholder="0.00"
+                                    step="0.01"
+                                  />
+                                </td>
+                                <td>
+                                  <input
+                                    type="number"
+                                    value={taxRow.max_net_rate || ""}
+                                    onChange={e => handleTaxChange(index, 'max_net_rate', e.target.value)}
+                                    placeholder="0.00"
+                                    step="0.01"
+                                  />
+                                </td>
+                                <td style={{ textAlign: 'center' }}>
+                                  <button
+                                    type="button"
+                                    className="delete-row-btn"
+                                    onClick={() => removeTaxRow(index)}
+                                    title="Delete row"
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                    <button type="button" className="add-row-btn" onClick={addTaxRow}>
+                      <Plus size={13} /> Add Tax Row
+                    </button>
+                  </CollapsibleSection>
+                </form>
+              )}
+            </div>
           </div>
 
-          <div className="itemgroup-footer">
-            <div className="itemgroup-footer-hint">
-              Fields marked <span>*</span> are required
-            </div>
-            <div className="itemgroup-footer-actions">
-              <button type="button" className="itemgroup-btn itemgroup-btn-secondary" onClick={onClose}>
-                Cancel
-              </button>
-              <button type="button" className="itemgroup-btn itemgroup-btn-primary" onClick={handleSubmit} disabled={saving}>
-                {saving ? (
-                  <>
-                    <div className="itemgroup-spinner"></div>
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save size={16} />
-                    {isEditing ? "Update Group" : "Create Group"}
-                  </>
-                )}
-              </button>
-            </div>
+          {/* FOOTER */}
+          <div className="modal-footer">
+            <span>
+              Fields marked <span style={{ color: '#ef4444' }}>*</span> are required
+            </span>
           </div>
         </div>
       </div>
@@ -2107,23 +2703,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
           }}
         />
       )}
-      {showCustomizeModal && (
-        <CustomizeFormModal
-          isOpen={showCustomizeModal}
-          onClose={() => setShowCustomizeModal(false)}
-          onSave={() => {
-            setShowCustomizeModal(false);
-            itemGroupCustom?.refetch();
-          }}
-          docType="Item Group"
-          initialSections={discoveredSections}
-          defaultSections={discoveredSections}
-        />
-      )}
-    </>
+    </>,
+    document.body
   );
 }
-
-
-
-

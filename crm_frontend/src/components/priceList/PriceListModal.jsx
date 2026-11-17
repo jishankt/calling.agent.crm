@@ -873,11 +873,16 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
             return;
         }
 
-        const customValErr = priceListCustom?.validateRequiredFields?.();
+        const customValErr = priceListCustom?.validateRequiredFields?.(formData);
         if (customValErr) {
-            setError(customValErr);
-            setLoading(false);
-            return;
+            const errText = Array.isArray(customValErr)
+                ? customValErr.filter(Boolean).join(", ")
+                : (typeof customValErr === "object" ? (customValErr.error || customValErr.message || JSON.stringify(customValErr)) : String(customValErr));
+            if (errText) {
+                setError(errText);
+                setLoading(false);
+                return;
+            }
         }
 
         const filteredCountries = selectedCountries.filter(id => id !== "");
@@ -962,8 +967,22 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                     onClose();
                 }, 1200);
             } else {
-                const err = await response.json();
-                setError(err.detail || "Error saving price list");
+                let errorMessage = "Error saving price list";
+                try {
+                    const err = await response.json();
+                    if (typeof err.detail === "string") {
+                        errorMessage = err.detail;
+                    } else if (Array.isArray(err.detail)) {
+                        errorMessage = err.detail.map(d => d.msg || `${d.loc ? d.loc.slice(1).join('.') + ': ' : ''}${d.msg || JSON.stringify(d)}`).join("; ");
+                    } else if (err.detail && typeof err.detail === "object") {
+                        errorMessage = err.detail.message || JSON.stringify(err.detail);
+                    } else if (err.message) {
+                        errorMessage = err.message;
+                    }
+                } catch (_) {
+                    errorMessage = `Server error (${response.status}): ${response.statusText || "Unable to save price list"}`;
+                }
+                setError(errorMessage);
             }
         } catch (error) {
             console.error(error);

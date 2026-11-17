@@ -173,7 +173,7 @@ def safe_hash(password: str):
     return hashlib.sha256(password.encode()).hexdigest()
 
 from app.meta_models.sidebar_config import SidebarConfig
-models.Base.metadata.create_all(bind=engine)
+# models.Base.metadata.create_all(bind=engine) - Handled once during startup
 
 # LOGIN
 
@@ -1108,72 +1108,23 @@ def seed_address_permissions(db: Session):
         db.rollback()
         print(f"[ERROR] Error seeding Address permissions: {e}")
 
-# Call the function
-with Session(engine) as db:
-    seed_address_permissions(db)
-    
-    # Automatically seed default modules and doctypes across all environments
-    from app.services.sidebar_seeder import seed_default_sidebar
+def run_all_seeders_once():
     try:
-        seed_default_sidebar(None, db)
-        db.commit()
-        print("[OK] Default modules and doctypes seeded successfully")
+        with Session(engine) as db:
+            seed_address_permissions(db)
+            seed_warehouse_type_permissions(db)
+            seed_warehouse_permissions(db)
+            from app.services.sidebar_seeder import seed_default_sidebar
+            try:
+                seed_default_sidebar(None, db)
+                db.commit()
+            except Exception:
+                db.rollback()
     except Exception as e:
-        db.rollback()
-        print(f"[ERROR] Error seeding default modules: {e}")
-# ================================================================
+        print(f"[ERROR] run_all_seeders_once: {e}")
 
-def seed_warehouse_type_permissions(db: Session):
-    try:
-        for role in ['Administrator', 'Admin', 'super_admin', 'admin']:
-            exists = db.execute(text("""
-                SELECT 1 FROM role_permissions 
-                WHERE role_name = :role AND doctype = 'WarehouseType'
-            """), {"role": role}).fetchone()
-            
-            if not exists:
-                db.execute(text("""
-                    INSERT INTO role_permissions 
-                    (role_name, doctype, can_create, can_read, can_write, can_delete)
-                    VALUES (:role, 'WarehouseType', TRUE, TRUE, TRUE, TRUE)
-                """), {"role": role})
-                print(f"[OK] WarehouseType permissions seeded for {role}")
-        
-        db.commit()
-    except Exception as e:
-        db.rollback()
-        print(f"[ERROR] Error seeding WarehouseType permissions: {e}")
-
-with Session(engine) as db:
-    seed_address_permissions(db)
-    seed_warehouse_type_permissions(db)  # ← add this line
-
-def seed_warehouse_permissions(db: Session):
-    try:
-        for doctype in ['Warehouse', 'WarehouseType']:
-            for role in ['Administrator', 'Admin', 'super_admin', 'admin']:
-                exists = db.execute(text("""
-                    SELECT 1 FROM role_permissions 
-                    WHERE role_name = :role AND doctype = :doctype
-                """), {"role": role, "doctype": doctype}).fetchone()
-
-                if not exists:
-                    db.execute(text("""
-                        INSERT INTO role_permissions 
-                        (role_name, doctype, can_create, can_read, can_write, can_delete)
-                        VALUES (:role, :doctype, TRUE, TRUE, TRUE, TRUE)
-                    """), {"role": role, "doctype": doctype})
-                    print(f"[OK] {doctype} permissions seeded for {role}")
-        db.commit()
-    except Exception as e:
-        db.rollback()
-        print(f"[ERROR] Error seeding warehouse permissions: {e}")
-
-with Session(engine) as db:
-    seed_address_permissions(db)
-    seed_warehouse_type_permissions(db)
-    seed_warehouse_permissions(db)  # ← add this
-    seed_warehouse_permissions(db)
+# Call seeders
+run_all_seeders_once()
 
 
 
@@ -1201,34 +1152,36 @@ from app.seed_currencies import seed_currencies
 from app.database import SessionLocal
 
 def seed_currencies_all_schemas():
-    with engine.begin() as conn:
-        schemas_res = conn.execute(text(
-            "SELECT schema_name FROM information_schema.schemata "
-            "WHERE schema_name = 'public' OR schema_name LIKE 'comp_%'"
-        ))
-        schema_names = [row[0] for row in schemas_res.fetchall()]
+    try:
+        with engine.begin() as conn:
+            schemas_res = conn.execute(text(
+                "SELECT schema_name FROM information_schema.schemata "
+                "WHERE schema_name = 'public' OR schema_name LIKE 'comp_%'"
+            ))
+            schema_names = [row[0] for row in schemas_res.fetchall()]
 
-    for schema in schema_names:
-        db = SessionLocal()
-        try:
-            db.execute(text(f"SET search_path TO {schema}, public"))
-            # Make sure the table exists in this schema before seeding
-            table_exists = db.execute(text("""
-                SELECT EXISTS (
-                    SELECT FROM information_schema.tables 
-                    WHERE table_schema = :schema AND table_name = 'currency_master'
-                )
-            """), {"schema": schema}).scalar()
+        for schema in schema_names:
+            db = SessionLocal()
+            try:
+                db.execute(text(f"SET search_path TO {schema}, public"))
+                table_exists = db.execute(text("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.tables 
+                        WHERE table_schema = :schema AND table_name = 'currency_master'
+                    )
+                """), {"schema": schema}).scalar()
 
-            if table_exists:
-                seed_currencies(db)
-            else:
-                print(f"[SKIP] {schema}.currency_master does not exist")
-        except Exception as e:
-            db.rollback()
-            print(f"[ERROR] Failed seeding currencies for {schema}: {e}")
-        finally:
-            db.close()
+                if table_exists:
+                    # Only seed if empty
+                    count = db.execute(text(f"SELECT count(*) FROM {schema}.currency_master")).scalar() or 0
+                    if count == 0:
+                        seed_currencies(db)
+            except Exception as e:
+                db.rollback()
+            finally:
+                db.close()
+    except Exception:
+        pass
 
 seed_currencies_all_schemas()
 
@@ -1238,65 +1191,71 @@ seed_currencies_all_schemas()
 from app.seed_countries import seed_countries
 
 def seed_countries_all_schemas():
-    with engine.begin() as conn:
-        schemas_res = conn.execute(text(
-            "SELECT schema_name FROM information_schema.schemata "
-            "WHERE schema_name = 'public' OR schema_name LIKE 'comp_%'"
-        ))
-        schema_names = [row[0] for row in schemas_res.fetchall()]
+    try:
+        with engine.begin() as conn:
+            schemas_res = conn.execute(text(
+                "SELECT schema_name FROM information_schema.schemata "
+                "WHERE schema_name = 'public' OR schema_name LIKE 'comp_%'"
+            ))
+            schema_names = [row[0] for row in schemas_res.fetchall()]
 
-    for schema in schema_names:
-        db = SessionLocal()
-        try:
-            db.execute(text(f"SET search_path TO {schema}, public"))
-            table_exists = db.execute(text("""
-                SELECT EXISTS (
-                    SELECT FROM information_schema.tables 
-                    WHERE table_schema = :schema AND table_name = 'country_master'
-                )
-            """), {"schema": schema}).scalar()
+        for schema in schema_names:
+            db = SessionLocal()
+            try:
+                db.execute(text(f"SET search_path TO {schema}, public"))
+                table_exists = db.execute(text("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.tables 
+                        WHERE table_schema = :schema AND table_name = 'country_master'
+                    )
+                """), {"schema": schema}).scalar()
 
-            if table_exists:
-                seed_countries(db)
-            else:
-                print(f"[SKIP] {schema}.country_master does not exist")
-        except Exception as e:
-            db.rollback()
-            print(f"[ERROR] Failed seeding countries for {schema}: {e}")
-        finally:
-            db.close()
+                if table_exists:
+                    # Only seed if empty
+                    count = db.execute(text(f"SELECT count(*) FROM {schema}.country_master")).scalar() or 0
+                    if count == 0:
+                        seed_countries(db)
+            except Exception as e:
+                db.rollback()
+            finally:
+                db.close()
+    except Exception:
+        pass
 seed_countries_all_schemas()
 
 from app.seed_reports import seed_reports
 
 def seed_reports_all_schemas():
-    db = SessionLocal()
     try:
-        schemas = db.execute(text("SELECT schema_name FROM information_schema.schemata WHERE schema_name NOT IN ('information_schema', 'pg_catalog', 'public')")).fetchall()
-        schema_names = [schema[0] for schema in schemas]
-    finally:
-        db.close()
-
-    for schema in schema_names:
         db = SessionLocal()
         try:
-            db.execute(text(f"SET search_path TO {schema}, public"))
-            table_exists = db.execute(text("""
-                SELECT EXISTS (
-                    SELECT FROM information_schema.tables 
-                    WHERE table_schema = :schema AND table_name = 'reports'
-                )
-            """), {"schema": schema}).scalar()
-
-            if table_exists:
-                seed_reports(db)
-            else:
-                print(f"[SKIP] {schema}.reports does not exist")
-        except Exception as e:
-            db.rollback()
-            print(f"[ERROR] Failed seeding reports for {schema}: {e}")
+            schemas = db.execute(text("SELECT schema_name FROM information_schema.schemata WHERE schema_name NOT IN ('information_schema', 'pg_catalog', 'public')")).fetchall()
+            schema_names = [schema[0] for schema in schemas]
         finally:
             db.close()
+
+        for schema in schema_names:
+            db = SessionLocal()
+            try:
+                db.execute(text(f"SET search_path TO {schema}, public"))
+                table_exists = db.execute(text("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.tables 
+                        WHERE table_schema = :schema AND table_name = 'reports'
+                    )
+                """), {"schema": schema}).scalar()
+
+                if table_exists:
+                    # Only seed if empty
+                    count = db.execute(text(f"SELECT count(*) FROM {schema}.reports")).scalar() or 0
+                    if count == 0:
+                        seed_reports(db)
+            except Exception as e:
+                db.rollback()
+            finally:
+                db.close()
+    except Exception:
+        pass
 
 seed_reports_all_schemas()
 

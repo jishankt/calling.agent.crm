@@ -278,9 +278,13 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
             return;
         }
 
-        const customValErr = uomCustom?.validateRequiredFields?.();
-        if (customValErr) {
-            setError(customValErr);
+        const customValErrors = uomCustom?.validateRequiredFields ? uomCustom.validateRequiredFields(formData) : [];
+        if (Array.isArray(customValErrors) && customValErrors.length > 0) {
+            setError(customValErrors[0]);
+            setLoading(false);
+            return;
+        } else if (typeof customValErrors === 'string' && customValErrors) {
+            setError(customValErrors);
             setLoading(false);
             return;
         }

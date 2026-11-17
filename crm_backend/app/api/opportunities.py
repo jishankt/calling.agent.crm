@@ -124,6 +124,8 @@ def create_opportunity(
 
         # Format addresses and items for response
         resp_opp = schemas.OpportunityResponse.model_validate(db_opportunity)
+        opp_items = db.query(models.OpportunityItem).filter(models.OpportunityItem.opportunity_id == db_opportunity.id).all()
+        resp_opp.items = [schemas.OpportunityItemResponse.model_validate(it) for it in opp_items]
         
         db.commit()
         return resp_opp
@@ -250,6 +252,8 @@ async def update_opportunity(
     db.refresh(db_opp)
     
     resp_opp = schemas.OpportunityResponse.model_validate(db_opp)
+    opp_items = db.query(models.OpportunityItem).filter(models.OpportunityItem.opportunity_id == opp_id).all()
+    resp_opp.items = [schemas.OpportunityItemResponse.model_validate(it) for it in opp_items]
     
     db.commit()
     return resp_opp
@@ -407,6 +411,11 @@ def get_opportunity(
     
     resp_opp = schemas.OpportunityResponse.model_validate(opportunity)
     resp_opp.addresses = address_list
+
+    # Build items list
+    opp_items = db.query(models.OpportunityItem).filter(models.OpportunityItem.opportunity_id == opp_id).all()
+    resp_opp.items = [schemas.OpportunityItemResponse.model_validate(it) for it in opp_items]
+
     return resp_opp
 
 # ==================== OPPORTUNITY TYPE ENDPOINTS ====================

@@ -560,7 +560,7 @@ const css = `
     justify-content: center;
     height: 26px;
     padding: 0 10px;
-    border-radius: 9999px;
+    border-radius: 6px;
     font-size: 10px;
     font-weight: 800;
     text-transform: uppercase;

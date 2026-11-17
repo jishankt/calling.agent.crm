@@ -9,7 +9,8 @@ from app.auth import get_current_user
 from app.permissions import has_permission, check_doc_permission, filter_query_by_owner
 from app.utils import ADMIN_ROLES
 
-models.Base.metadata.create_all(bind=engine)
+# models.Base.metadata.create_all handled during startup
+# models.Base.metadata.create_all(bind=engine)
 
 router = APIRouter()
 

@@ -2823,14 +2823,14 @@ const DetailsDeliveryNote = () => {
                                                             <div className="so-totals-split-label">Total Taxes and Charges ({activeCurrency})</div>
                                                             <div className="so-totals-split-value">
                                                                 <span className="so-totals-currency">{activeCurrency}</span>
-                                                                <input className="so-totals-field-input" value={(formData.total_taxes || 0).toFixed(2)} readOnly />
+                                                                <input className="so-totals-field-input" value={(parseFloat(formData.total_taxes) || 0).toFixed(2)} readOnly />
                                                             </div>
                                                         </div>
                                                         <div className="so-totals-split-pair">
                                                             <div className="so-totals-split-label" style={{ fontWeight: 700, color: 'var(--lp-text-primary, #0f172a)' }}>Grand Total ({activeCurrency})</div>
                                                             <div className="so-totals-split-value">
                                                                 <span className="so-totals-currency">{activeCurrency}</span>
-                                                                <input className="so-totals-field-input bold" value={(formData.grand_total || 0).toFixed(2)} readOnly />
+                                                                <input className="so-totals-field-input bold" value={(parseFloat(formData.grand_total) || 0).toFixed(2)} readOnly />
                                                             </div>
                                                         </div>
                                                     </div>

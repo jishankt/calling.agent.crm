@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { resolveDocTypeFromPath } from './urlDocTypeResolver';
 import { getClientScriptsForDocType } from './scriptLoader';
 import { initializeClientScripts, scriptRegistry } from './ClientScriptEngine';
@@ -25,7 +25,14 @@ if (typeof window !== 'undefined') {
  */
 export function GlobalClientScriptProvider({ children }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const currentDocTypeRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.__appNavigate = navigate;
+    }
+  }, [navigate]);
 
   useEffect(() => {
     let isMounted = true;

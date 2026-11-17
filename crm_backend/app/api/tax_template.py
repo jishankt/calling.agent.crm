@@ -5,7 +5,8 @@ from app.database import engine, get_db
 from app.auth import get_current_user
 from app.permissions import check_doc_permission, filter_query_by_owner
 
-models.Base.metadata.create_all(bind=engine)
+# models.Base.metadata.create_all handled during startup
+# models.Base.metadata.create_all(bind=engine)
 
 router = APIRouter()
 

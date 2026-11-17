@@ -401,6 +401,8 @@ const CreateSalesInvoice = () => {
                     company_trn: "",
                     company_address_display: "",
                     price_list: prev.price_list || selectedCustomerObj.price_list || "",
+                    debit_to: prev.debit_to || selectedCustomerObj.default_receivable_account || selectedCustomerObj.receivable_account || prev.receivable_account || "",
+                    receivable_account: prev.receivable_account || selectedCustomerObj.default_receivable_account || selectedCustomerObj.receivable_account || prev.debit_to || "",
                     currency: selectedCustomerObj.currency || selectedCustomerObj.default_currency || prev.currency || companyCurrency || "INR"
                 }));
 
@@ -506,7 +508,7 @@ const CreateSalesInvoice = () => {
                 const soRes = await fetch(`${API_BASE_URL}/sales-orders/${linkedSoId}`, { headers });
                 if (soRes.ok) {
                     const soData = await soRes.json();
-                    
+
                     if (soData.payment_terms) {
                         setFormData(prev => ({ ...prev, payment_terms: soData.payment_terms }));
                     }
@@ -792,7 +794,7 @@ const CreateSalesInvoice = () => {
             fields = salesInvoiceCustom.customFields.filter(f => {
                 const fSecNorm = String(f.section || '').toLowerCase().replace(/[^a-z0-9]/g, '');
                 return fSecNorm === targetNorm || fSecNorm.includes(targetNorm) || targetNorm.includes(fSecNorm) ||
-                       (targetNorm.includes('general') && (fSecNorm === '' || fSecNorm === 'default'));
+                    (targetNorm.includes('general') && (fSecNorm === '' || fSecNorm === 'default'));
             });
         }
         if (!fields || fields.length === 0) return null;
@@ -977,12 +979,26 @@ const CreateSalesInvoice = () => {
     const handleRemoveRow = (setter, id) => setter(prev => prev.filter(row => row.id !== id));
 
     const handleSaveDocument = async () => {
+        // Fallback default for debit_to / receivable_account if not already set
+        let currentDebitTo = formData.debit_to || formData.receivable_account;
+        if (!currentDebitTo && accounts.length > 0) {
+            const defaultDebit = accounts.find(a => 
+                (a.account_type && a.account_type.toLowerCase() === 'receivable') ||
+                (a.account_name && a.account_name.toLowerCase().includes('debtor')) ||
+                (a.name && a.name.toLowerCase().includes('debtor'))
+            ) || accounts[0];
+            currentDebitTo = defaultDebit?.account_name || defaultDebit?.name || defaultDebit?.id;
+            if (currentDebitTo) {
+                setFormData(prev => ({ ...prev, debit_to: currentDebitTo, receivable_account: currentDebitTo }));
+            }
+        }
+
         const customPayload = typeof prepareCustomFieldsForSave === 'function'
             ? prepareCustomFieldsForSave()
             : (formData.custom_fields || {});
 
         if (typeof validateForm === 'function') {
-            const formValidation = validateForm(formData, customPayload);
+            const formValidation = validateForm({ ...formData, debit_to: currentDebitTo || formData.debit_to, receivable_account: currentDebitTo || formData.receivable_account, items }, customPayload);
             if (!formValidation.valid) {
                 alert(formValidation.error);
                 return;
@@ -1133,12 +1149,26 @@ const CreateSalesInvoice = () => {
         if (!confirmSubmit) return;
         if (isDirty) return alert("Please save changes before submitting.");
 
+        // Fallback default for debit_to / receivable_account if not already set
+        let currentDebitTo = formData.debit_to || formData.receivable_account;
+        if (!currentDebitTo && accounts.length > 0) {
+            const defaultDebit = accounts.find(a => 
+                (a.account_type && a.account_type.toLowerCase() === 'receivable') ||
+                (a.account_name && a.account_name.toLowerCase().includes('debtor')) ||
+                (a.name && a.name.toLowerCase().includes('debtor'))
+            ) || accounts[0];
+            currentDebitTo = defaultDebit?.account_name || defaultDebit?.name || defaultDebit?.id;
+            if (currentDebitTo) {
+                setFormData(prev => ({ ...prev, debit_to: currentDebitTo, receivable_account: currentDebitTo }));
+            }
+        }
+
         const customPayload = typeof prepareCustomFieldsForSave === 'function'
             ? prepareCustomFieldsForSave()
             : (formData.custom_fields || {});
 
         if (typeof validateForm === 'function') {
-            const formValidation = validateForm(formData, customPayload);
+            const formValidation = validateForm({ ...formData, debit_to: currentDebitTo || formData.debit_to, receivable_account: currentDebitTo || formData.receivable_account, items }, customPayload);
             if (!formValidation.valid) {
                 alert(formValidation.error);
                 return;
@@ -1374,9 +1404,25 @@ const CreateSalesInvoice = () => {
                 fetch(`${API_BASE_URL}/accounts`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
                     .then(data => {
-                        if (Array.isArray(data)) setAccounts(data);
-                        else if (data && Array.isArray(data.data)) setAccounts(data.data);
-                        else setAccounts([]);
+                        let accList = [];
+                        if (Array.isArray(data)) accList = data;
+                        else if (data && Array.isArray(data.data)) accList = data.data;
+                        setAccounts(accList);
+                        // Auto-populate default receivable account (debit_to) if not set
+                        setFormData(prev => {
+                            if (!prev.debit_to && !prev.receivable_account && accList.length > 0) {
+                                const defaultDebit = accList.find(a => 
+                                    (a.account_type && a.account_type.toLowerCase() === 'receivable') ||
+                                    (a.account_name && a.account_name.toLowerCase().includes('debtor')) ||
+                                    (a.name && a.name.toLowerCase().includes('debtor'))
+                                ) || accList[0];
+                                const chosenVal = defaultDebit?.account_name || defaultDebit?.name || defaultDebit?.id;
+                                if (chosenVal) {
+                                    return { ...prev, debit_to: chosenVal, receivable_account: chosenVal };
+                                }
+                            }
+                            return prev;
+                        });
                     })
                     .catch(err => console.error("Error fetching accounts:", err));
 
@@ -1387,7 +1433,7 @@ const CreateSalesInvoice = () => {
                         if (Array.isArray(data)) fetchedCoupons = data;
                         else if (data && Array.isArray(data.data)) fetchedCoupons = data.data;
                         setCoupons(fetchedCoupons);
-                        
+
                         if (location.state?.newlyCreatedCoupon) {
                             setFormData(prev => ({ ...prev, coupon_code: location.state.newlyCreatedCoupon }));
                             handleCouponChange(location.state.newlyCreatedCoupon, fetchedCoupons);

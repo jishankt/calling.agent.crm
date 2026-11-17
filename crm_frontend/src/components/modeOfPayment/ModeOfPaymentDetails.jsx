@@ -488,7 +488,7 @@ export default function ModeOfPaymentDetail({
       return;
     }
 
-    const customErrors = modeOfPaymentCustom?.validateRequiredFields?.(editForm.custom_fields);
+    const customErrors = modeOfPaymentCustom?.validateRequiredFields?.(editForm);
     if (customErrors && Object.keys(customErrors).length > 0) {
       setError(Object.values(customErrors)[0]);
       setSaving(false);

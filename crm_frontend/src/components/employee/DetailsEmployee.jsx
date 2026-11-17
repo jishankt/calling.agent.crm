@@ -2309,7 +2309,7 @@ const DetailsEmployee = () => {
     }
 
     if (employeeCustom?.validateRequiredFields) {
-      const err = employeeCustom.validateRequiredFields(formData.custom_fields);
+      const err = employeeCustom.validateRequiredFields(formData);
       if (err) {
         alert(err);
         return;

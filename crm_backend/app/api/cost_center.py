@@ -35,15 +35,18 @@ def create_cost_center(cc: schemas.CostCenterCreate, db: Session = Depends(get_d
             raise HTTPException(status_code=400, detail="Cost Center number already exists")
 
     # Create and save the new record mapping snake_case from schema to camelCase in model
-    new_cc = models.CostCenter(
-        costCenterName=cc.cost_center_name,
-        costCenterNumber=cc.cost_center_number,
-        parentCostCenter=str(cc.parent_cost_center_id) if cc.parent_cost_center_id is not None else None,
-        company=cc.company_id,
-        isGroup=cc.is_group,
-        disabled=cc.disabled,
-        custom_fields=cc.custom_fields or {}
-    )
+    create_kwargs = {
+        "costCenterName": cc.cost_center_name,
+        "costCenterNumber": cc.cost_center_number,
+        "parentCostCenter": str(cc.parent_cost_center_id) if cc.parent_cost_center_id is not None else None,
+        "company": cc.company_id,
+        "isGroup": cc.is_group,
+        "disabled": cc.disabled
+    }
+    if hasattr(models.CostCenter, "custom_fields"):
+        create_kwargs["custom_fields"] = cc.custom_fields or {}
+
+    new_cc = models.CostCenter(**create_kwargs)
     db.add(new_cc)
     db.commit()
     db.refresh(new_cc)

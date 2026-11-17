@@ -16,6 +16,7 @@ import RecordSidebar from '../common/RecordSidebar';
 import ClickToCopy from '../common/ClickToCopy';
 import CustomizeFormModal from '../CustomizeFormModal';
 import PaymentScheduleTable from "../payment/PaymentScheduleTable";
+import { calculateDueDate, generateScheduleFromTemplate } from '../../utils/paymentTermsHelper';
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from '../salestaxtable/SalesTaxTable';
 import TermsandCondition from "../Terms/TermsandCondition";
 import { useCompanyCurrency } from '../../hooks/useCompanyCurrency';
@@ -786,6 +787,25 @@ const QuotationDetail = () => {
           setCustomValues(data.custom_fields);
         }
 
+        if (typeof window !== 'undefined') {
+          window.__activeRecordData = {
+            ...data,
+            header: data,
+            items: data.items || [],
+            taxes: data.taxes || [],
+            payment_schedule: data.payment_schedule || [],
+            addresses: data.addresses || [],
+            termsData: {
+              payment_terms_template: data.payment_terms_template || '',
+              terms: data.terms || '',
+              term_details: data.term_details || ''
+            }
+          };
+          if (window.cur_frm) {
+            window.cur_frm._internal_doc = { ...data };
+          }
+        }
+
         setIsLoading(false);
       } catch (error) {
         console.error("Error fetching quotation details:", error);
@@ -1313,17 +1333,10 @@ const QuotationDetail = () => {
 
       if (foundTemplate && foundTemplate.rows) {
         const netTotal = totals.grand_total || totals.net_total || 0;
-        const newSchedules = foundTemplate.rows.map((row) => {
-          const portion = parseFloat(row.invoice_portion) || 0;
-          return {
-            selected: false,
-            payment_term: row.payment_term?.term_name || row.payment_term?.name || "",
-            description: row.description || row.payment_term?.description || "",
-            due_date: "",
-            invoice_portion: portion,
-            payment_amount: (netTotal * portion) / 100
-          };
-        });
+        const newSchedules = generateScheduleFromTemplate(foundTemplate, netTotal, header.date, paymentTermsList).map(s => ({
+          ...s,
+          selected: false
+        }));
         setPaymentSchedules(newSchedules);
       }
     }
@@ -4997,20 +5010,7 @@ const QuotationDetail = () => {
             )}
 
             {/* Status Flow Actions */}
-            {header.docstatus === 0 ? (
-              !isDirty && (
-                <PermissionGuard doctype="Quotation" action="submit">
-                  <button
-                    type="button"
-                    className="clp-btn-action clp-btn-submit"
-                    onClick={() => handleAction('submit')}
-                  >
-                    <Check size={13} strokeWidth={2.5} />
-                    <span>Submit</span>
-                  </button>
-                </PermissionGuard>
-              )
-            ) : header.docstatus === 1 && header.status !== 'Lost' ? (
+            {header.docstatus === 1 && header.status !== 'Lost' ? (
               <>
                 <button
                   type="button"
@@ -5162,25 +5162,45 @@ const QuotationDetail = () => {
               )}
             </div>
 
-            {/* Primary Save Button (3D Shiny Button) - Only visible for Draft quotations */}
+            {/* Primary Action Button (Save when edited / Submit when saved) - Only visible for Draft quotations */}
             {header.docstatus === 0 && (
-              <PermissionGuard doctype="Quotation" action="write">
-                <button
-                  type="button"
-                  className="primary-btn-3d clp-save-btn-compact"
-                  onClick={handleUpdate}
-                  title={isSmallScreen ? "Save" : "Save Changes"}
-                >
-                  <div className="button-outer">
-                    <div className="button-inner">
-                      <span>
-                        <Check size={13} strokeWidth={2.5} />
-                        {isSmallScreen ? "Save" : "Save Changes"}
-                      </span>
+              isDirty ? (
+                <PermissionGuard doctype="Quotation" action="write">
+                  <button
+                    type="button"
+                    className="primary-btn-3d clp-save-btn-compact"
+                    onClick={handleUpdate}
+                    title={isSmallScreen ? "Save" : "Save Changes"}
+                  >
+                    <div className="button-outer">
+                      <div className="button-inner">
+                        <span>
+                          <Check size={13} strokeWidth={2.5} />
+                          {isSmallScreen ? "Save" : "Save Changes"}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </button>
-              </PermissionGuard>
+                  </button>
+                </PermissionGuard>
+              ) : (
+                <PermissionGuard doctype="Quotation" action="submit">
+                  <button
+                    type="button"
+                    className="primary-btn-3d clp-save-btn-compact"
+                    onClick={() => handleAction('submit')}
+                    title="Submit"
+                  >
+                    <div className="button-outer">
+                      <div className="button-inner">
+                        <span>
+                          <Check size={13} strokeWidth={2.5} />
+                          Submit
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                </PermissionGuard>
+              )
             )}
           </div>
         </header>
@@ -6106,6 +6126,7 @@ const QuotationDetail = () => {
                                   setPaymentSchedule={setPaymentSchedules}
                                   paymentTermsList={paymentTermsList}
                                   isReadOnly={header.docstatus > 0}
+                                  baseDate={header.date}
                                 />
                               </div>
                             )}

@@ -425,7 +425,7 @@ const ListSalesOrder = () => {
       cursor: pointer;
       -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
       position: relative;
-      border-radius: 100em;
+      border-radius: 8px;
       background-color: rgba(0, 0, 0, 0.75);
       box-shadow:
         -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),
@@ -499,7 +499,7 @@ const ListSalesOrder = () => {
         transform 250ms ease;
       will-change: box-shadow, clip-path, background-image, transform;
       overflow: clip;
-      clip-path: inset(0 0 0 0 round 100em);
+      clip-path: inset(0 0 0 0 round 8px);
       box-shadow:
         0 0 0 0 inset rgba(5, 5, 5, 0.1),
         -0.05em -0.05em 0.05em 0 inset rgba(5, 5, 5, 0.25),
@@ -513,7 +513,7 @@ const ListSalesOrder = () => {
     .primary-btn-3d:hover .button-inner {
       clip-path: inset(
         clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px)
-          clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em
+          clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 8px
       );
     }
 
@@ -555,8 +555,8 @@ const ListSalesOrder = () => {
 
     html[data-theme="light"] .primary-btn-3d .button-inner,
     [data-theme="light"] .primary-btn-3d .button-inner {
-      height: 28px !important;
-      padding: 0 11px !important;
+      height: 30px !important;
+      padding: 0 12px !important;
       background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
       border: 1px solid rgba(255, 255, 255, 0.45) !important;
       box-shadow:
@@ -567,8 +567,8 @@ const ListSalesOrder = () => {
 
     html[data-theme="light"] .primary-btn-3d .button-inner span,
     [data-theme="light"] .primary-btn-3d .button-inner span {
-      font-size: 11px !important;
-      gap: 4px !important;
+      font-size: 12px !important;
+      gap: 5px !important;
       color: #ffffff !important;
       text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35) !important;
       font-weight: 700 !important;

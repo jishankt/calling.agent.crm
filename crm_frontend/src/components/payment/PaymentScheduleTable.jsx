@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDocTypeCustomization } from '../../hooks/useDocTypeCustomization';
+import { calculateDueDate } from '../../utils/paymentTermsHelper';
 
 export default function PaymentScheduleTable({
   payment_schedule,
@@ -19,41 +20,7 @@ export default function PaymentScheduleTable({
 
   // Calculate due date based on payment term credit days or term name
   const calculateDueDateForTerm = (termValue) => {
-    let days = null;
-
-    if (paymentTermsList && paymentTermsList.length > 0) {
-      const matchedTerm = paymentTermsList.find(t =>
-        t.term_name === termValue ||
-        t.name === termValue ||
-        (t.id && String(t.id) === String(termValue))
-      );
-      if (matchedTerm) {
-        if (matchedTerm.credit_days !== undefined && matchedTerm.credit_days !== null && Number(matchedTerm.credit_days) > 0) {
-          days = Number(matchedTerm.credit_days);
-        } else if (matchedTerm.term_name || matchedTerm.name) {
-          const match = String(matchedTerm.term_name || matchedTerm.name).match(/(\d+)\s*(?:day|days|d)?/i);
-          if (match) days = parseInt(match[1], 10);
-        }
-      }
-    }
-
-    // Fallback: extract days number directly from term value (e.g. "net 30", "Net 45 Days", "30")
-    if (days === null && termValue) {
-      const match = String(termValue).match(/(\d+)\s*(?:day|days|d)?/i);
-      if (match) {
-        days = parseInt(match[1], 10);
-      }
-    }
-
-    if (days !== null && !isNaN(days)) {
-      const startDate = baseDate ? new Date(baseDate) : new Date();
-      if (!isNaN(startDate.getTime())) {
-        const targetDate = new Date(startDate.getTime());
-        targetDate.setDate(targetDate.getDate() + days);
-        return targetDate.toISOString().split('T')[0];
-      }
-    }
-    return "";
+    return calculateDueDate(baseDate, termValue, null, paymentTermsList);
   };
 
   const handleAddPaymentRow = () => {

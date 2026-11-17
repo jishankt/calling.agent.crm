@@ -1698,13 +1698,13 @@ const CreateDeliveryNote = () => {
                                                                 <div className="so-totals-split-pair">
                                                                     <div className="so-totals-split-label">Total Taxes and Charges ({(formData?.currency || companyCurrency || '')})</div>
                                                                     <div className="so-totals-split-value">
-                                                                        <input className="so-totals-field-input" value={`${(formData?.currency || companyCurrency || '')} ${(formData.total_taxes || 0).toFixed(2)}`} readOnly />
+                                                                        <input className="so-totals-field-input" value={`${(formData?.currency || companyCurrency || '')} ${(parseFloat(formData.total_taxes) || 0).toFixed(2)}`} readOnly />
                                                                     </div>
                                                                 </div>
                                                                 <div className="so-totals-split-pair">
                                                                     <div className="so-totals-split-label" style={{ fontWeight: '700', color: 'var(--clp-text-primary)' }}>Grand Total ({(formData?.currency || companyCurrency || '')})</div>
                                                                     <div className="so-totals-split-value">
-                                                                        <input className="so-totals-field-input bold" value={`${(formData?.currency || companyCurrency || '')} ${(formData.grand_total || 0).toFixed(2)}`} readOnly />
+                                                                        <input className="so-totals-field-input bold" value={`${(formData?.currency || companyCurrency || '')} ${(parseFloat(formData.grand_total) || 0).toFixed(2)}`} readOnly />
                                                                     </div>
                                                                 </div>
                                                             </div>

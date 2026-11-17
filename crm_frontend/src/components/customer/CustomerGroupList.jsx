@@ -2,6 +2,7 @@ import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { MoreVertical, RotateCcw, FileSpreadsheet } from "lucide-react";
+import ExportReportModal from "../common/ExportReportModal";
 import { API_BASE_URL } from "../../config";
 
 const css = `
@@ -1400,6 +1401,7 @@ export default function CustomerGroupList({ currentModule, onModuleChange }) {
 
   // 3-Dots Action Menu
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
   const moreMenuRef = useRef(null);
 
   // Close 3-dots dropdown when clicking outside
@@ -1765,17 +1767,19 @@ export default function CustomerGroupList({ currentModule, onModuleChange }) {
                     <RotateCcw size={14} />
                     <span>Refresh</span>
                   </div>
-                  <div
-                    className="status-dropdown-option"
-                    onClick={() => {
-                      setShowMoreMenu(false);
-                      handleExport();
-                    }}
-                    style={{ display: "flex", alignItems: "center", gap: "8px", borderRadius: "6px" }}
-                  >
-                    <FileSpreadsheet size={14} />
-                    <span>Export</span>
-                  </div>
+                  {viewMode === "report" && (
+                    <div
+                      className="status-dropdown-option"
+                      onClick={() => {
+                        setShowMoreMenu(false);
+                        setShowExportModal(true);
+                      }}
+                      style={{ display: "flex", alignItems: "center", gap: "8px", borderRadius: "6px" }}
+                    >
+                      <FileSpreadsheet size={14} />
+                      <span>Export</span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -2249,6 +2253,13 @@ export default function CustomerGroupList({ currentModule, onModuleChange }) {
         </div>
       </div>
 
+      <ExportReportModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        doctype="Customer Group"
+        data={filteredGroups}
+        totalCount={groups.length}
+      />
     </div>
   );
 }

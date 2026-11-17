@@ -1048,6 +1048,15 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
           if (val === undefined && formData[snk] !== undefined) val = formData[snk];
 
+          // If the field is "items", check if items are stored in options?.items or options?.form?.items or window/scope
+          if ((fn === 'items' || snk === 'items' || field.fieldtype === 'Table') && (val === undefined || (Array.isArray(val) && val.length === 0))) {
+            if (Array.isArray(options?.items) && options.items.length > 0) {
+              val = options.items;
+            } else if (Array.isArray(options?.form?.items) && options.form.items.length > 0) {
+              val = options.form.items;
+            }
+          }
+
 
 
           // Check all keys in formData using universal matchesFieldname
@@ -1120,7 +1129,11 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
 
 
-          if (val === undefined || val === null || String(val).trim() === '') {
+          const isEmpty = val === undefined || val === null ||
+            (typeof val === 'string' && val.trim() === '') ||
+            (Array.isArray(val) && val.length === 0);
+
+          if (isEmpty) {
             const errStr = `"${field.label || fn}" is required and cannot be empty.`;
             return {
               valid: false,
@@ -1140,8 +1153,18 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
   }, [sections, customFieldValues]);
 
-  const validateRequiredFields = useCallback((formPayload = options?.form || {}) => {
-    const res = validateForm(formPayload, options?.custom_fields || customFieldValues);
+  const validateRequiredFields = useCallback((formPayload) => {
+    // If the caller mistakenly passed only custom_fields (or empty/null), prioritize options.form
+    let resolvedForm = formPayload;
+    let resolvedCustom = options?.custom_fields || customFieldValues;
+
+    if (!resolvedForm || resolvedForm === options?.custom_fields || (resolvedForm && !resolvedForm.mode_name && !resolvedForm.name && options?.form && (options.form.mode_name || options.form.name || options.form.price_list_name))) {
+      resolvedForm = options?.form || resolvedForm || {};
+    } else if (typeof resolvedForm === 'object' && Object.keys(resolvedForm).length === 0 && options?.form) {
+      resolvedForm = options.form;
+    }
+
+    const res = validateForm(resolvedForm, resolvedCustom);
     if (!res?.valid && res?.error) {
       return [res.error];
     }

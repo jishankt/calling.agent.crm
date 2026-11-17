@@ -251,9 +251,13 @@ const CreateProject = () => {
       return;
     }
 
-    const customValErr = projectCustom?.validateRequiredFields?.(formData.custom_fields);
-    if (customValErr) {
-      setError(customValErr);
+    const customValErrors = projectCustom?.validateRequiredFields ? projectCustom.validateRequiredFields(formData) : [];
+    if (Array.isArray(customValErrors) && customValErrors.length > 0) {
+      setError(customValErrors[0]);
+      scrollErrorIntoView();
+      return;
+    } else if (typeof customValErrors === 'string' && customValErrors) {
+      setError(customValErrors);
       scrollErrorIntoView();
       return;
     }

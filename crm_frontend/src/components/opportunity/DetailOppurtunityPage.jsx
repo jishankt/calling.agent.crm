@@ -3015,6 +3015,7 @@ export default function DetailOpportunityPage() {
       currency: formData.currency || companyCurrency || localStorage.getItem('company_currency') || 'INR',
       territory: formData.territory || '',
       sales_person: formData.assignedTo || '',
+      items: items || [],
       addresses: addresses || []
     };
     sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));

@@ -370,6 +370,7 @@ class Company(Base):
 
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     users = relationship("User", back_populates="company", foreign_keys=[User.company_id])
+    custom_fields = Column(JSON, nullable=True, default={})
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
@@ -895,6 +896,7 @@ class PriceList(Base):
     selling = Column(Boolean, default=False)
     price_not_uom_dependent = Column(Boolean, default=False)
     applicable_for_countries = Column(JSON, default=list)  # List of country IDs
+    custom_fields = Column(JSON, nullable=True, default={})
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
@@ -1160,6 +1162,7 @@ class Warehouse(Base):
     pin              = Column(String(20), nullable=True)
 
     # Timestamps
+    custom_fields    = Column(JSON, nullable=True, default={})
     created_at       = Column(DateTime(timezone=True), server_default=func.now())
     updated_at       = Column(DateTime(timezone=True), onupdate=func.now())
     created_by       = Column(String(100), nullable=True)
@@ -1257,6 +1260,7 @@ class ItemGroup(Base):
     image       = Column(String,  nullable=True)
     is_group    = Column(Boolean, default=False)   # True = folder node, False = leaf
     is_active   = Column(Boolean, default=True)
+    custom_fields = Column(JSON, nullable=True, default={})
  
     parent_group_id = Column(
         String, ForeignKey("item_groups.id", ondelete="SET NULL"), nullable=True, index=True
@@ -1890,6 +1894,7 @@ class UOMMaster(Base):
     # ── Hierarchy ────────────────────────────────────────────
     # Packaging level: 0=base unit, 1=box, 2=carton, 3=pallet
     packaging_level = Column(Integer, default=0)
+    custom_fields = Column(JSON, nullable=True, default={})
  
     # ── Timestamps ───────────────────────────────────────────
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -2248,6 +2253,7 @@ class SupplierGroup(Base):
     
     # 🌿 NEW FINANCIAL FALLBACK CONFIGURATION FIELD:
     default_payment_terms: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    custom_fields: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True, default={})
 
     # Audit Metadata Trackers
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
@@ -2564,6 +2570,7 @@ class CostCenter(Base):
     company = Column(String, nullable=False, default="")
     isGroup = Column(Boolean, default=False)
     disabled = Column(Boolean, default=False)
+    custom_fields = Column(JSON, nullable=True, default={})
 
 # PROJECT TEMPLATE
 
@@ -2919,6 +2926,7 @@ class SalesPersonDB(Base):
     enabled = Column(Boolean, default=True)
     user_id = Column(String, nullable=True)
     company_id = Column(String, ForeignKey("companies.id", ondelete="CASCADE"), nullable=True)
+    custom_fields = Column(JSON, nullable=True, default={})
 
     # Relationships to child tables
     targets = relationship("SalesPersonTargetDB", back_populates="sales_person", cascade="all, delete-orphan")
@@ -3537,6 +3545,7 @@ class PaymentEntry(Base):
     account_balance_from = Column(Float, default=0.0)
     sales_invoice_id = Column(String, nullable=True)
     purchase_invoice_id = Column(String, nullable=True)
+    custom_fields = Column(JSON, nullable=True, default={})
     taxes = relationship('PaymentEntryTax', back_populates='payment_entry', cascade='all, delete-orphan')
 
 
@@ -4650,6 +4659,7 @@ class StockEntry(Base):
     cost_center = Column(String, nullable=True)
     add_to_transit = Column(Boolean, default=False)
     amended_from = Column(String, nullable=True)
+    custom_fields = Column(JSON, nullable=True, default={})
     
     created_by = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -4853,6 +4863,7 @@ class MaterialRequest(Base):
     terms_and_conditions_content = Column(Text)
     amended_from = Column(String, nullable=True)
     doc_status = Column(String, default="Draft")
+    custom_fields = Column(JSON, nullable=True, default={})
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     items = relationship("MaterialRequestItem", back_populates="material_request", cascade="all, delete")
 
@@ -4886,6 +4897,7 @@ class StockReconciliation(Base):
     project = Column(String, nullable=True)
     status = Column(String, default="Draft") # Draft, Submitted, Cancelled
     amended_from = Column(String, nullable=True)
+    custom_fields = Column(JSON, nullable=True, default={})
     
     created_by = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())

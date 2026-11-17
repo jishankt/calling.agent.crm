@@ -64,8 +64,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
   const navigate = useNavigate();
 
 
-  useEffect(() => {
-    let active = true;
+  const fetchAvailableItems = () => {
     const token = localStorage.getItem("access_token") || localStorage.getItem("token");
     fetch(`${API_BASE_URL}/items/`, {
       method: "GET",
@@ -73,12 +72,17 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
     })
       .then(res => res.ok ? res.json() : [])
       .then(data => {
-        if (!active) return;
         if (Array.isArray(data)) setAvailableItems(data);
         else if (data && Array.isArray(data.data)) setAvailableItems(data.data);
         else setAvailableItems([]);
       })
       .catch(err => console.error("Error fetching items:", err));
+  };
+
+  useEffect(() => {
+    let active = true;
+    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+    fetchAvailableItems();
 
     const syncCurrency = () => {
       if (currency) {
@@ -144,12 +148,93 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
     return () => { active = false; };
   }, [currency]);
 
-  // Handle return from full page item creation has been moved to parent component (e.g. CreateSalesOrder)
+  // Unified helper to synchronously update internal state and propagate to parent
+  const prevItemsRef = useRef(items);
+  const updateItems = (updaterOrNewItems) => {
+    setInternalItems(prevItems => {
+      const newItems = typeof updaterOrNewItems === 'function' ? updaterOrNewItems(prevItems) : updaterOrNewItems;
+      prevItemsRef.current = newItems;
+      if (setItems) {
+        setItems(newItems);
+      }
+      return newItems;
+    });
+  };
+
+  // Handle return from item creation globally across any page using ItemTable
+  useEffect(() => {
+    const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
+    const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
+    if (createdItemStr) {
+      try {
+        let parsedItem = JSON.parse(createdItemStr);
+        let createdItem = parsedItem.data || parsedItem.item || parsedItem.result || parsedItem;
+        if (Array.isArray(createdItem) && createdItem.length > 0) createdItem = createdItem[0];
+
+        const itemCode = createdItem.item_code || createdItem.name || createdItem.id || '';
+        const itemName = createdItem.item_name || createdItem.name || '';
+        const desc = createdItem.description || createdItem.item_name || createdItem.name || '';
+        const uom = createdItem.sales_uom_name || createdItem.sales_uom_id || createdItem.stock_uom_name || createdItem.stock_uom_id || createdItem.uom || 'Nos';
+        const rate = parseFloat(createdItem.selling_price || createdItem.standard_rate || 0) || 0;
+        const valuationRate = parseFloat(createdItem.valuation_rate || 0) || 0;
+
+        updateItems(prevItems => {
+          const newItems = Array.isArray(prevItems) && prevItems.length > 0 ? [...prevItems] : [{ ...defaultItem }];
+          let targetIndex = rowIndexStr !== null ? parseInt(rowIndexStr, 10) : -1;
+
+          // If targetIndex is invalid or negative, find first empty row or append
+          if (isNaN(targetIndex) || targetIndex < 0) {
+            targetIndex = newItems.findIndex(r => !r.item_code);
+            if (targetIndex === -1) targetIndex = newItems.length;
+          }
+
+          if (targetIndex >= newItems.length) {
+            // Append as new row
+            newItems.push({
+              ...defaultItem,
+              item_code: itemCode,
+              item_name: itemName,
+              description: desc,
+              uom: uom,
+              rate: rate,
+              qty: 1,
+              amount: rate.toFixed(2),
+              valuation_rate: valuationRate,
+              has_serial_no: Boolean(createdItem.has_serial_no),
+              has_batch_no: Boolean(createdItem.has_batch_no),
+              has_expiry_date: Boolean(createdItem.has_expiry_date),
+            });
+          } else {
+            const currentQty = parseFloat(newItems[targetIndex]?.qty) || 1;
+            newItems[targetIndex] = {
+              ...newItems[targetIndex],
+              item_code: itemCode,
+              item_name: itemName,
+              description: desc,
+              uom: uom,
+              rate: rate,
+              qty: currentQty,
+              amount: (currentQty * rate).toFixed(2),
+              valuation_rate: valuationRate,
+              has_serial_no: Boolean(createdItem.has_serial_no),
+              has_batch_no: Boolean(createdItem.has_batch_no),
+              has_expiry_date: Boolean(createdItem.has_expiry_date),
+            };
+          }
+
+          return newItems;
+        });
+      } catch (err) {
+        console.error('Error auto-filling created item in ItemTable:', err);
+      }
+      sessionStorage.removeItem('itemTableCreatedItem');
+      sessionStorage.removeItem('itemTableRowIndex');
+    }
+  }, [setItems]);
 
   // Sync internal state with props if they change externally
-  const prevItemsRef = useRef(items);
   useEffect(() => {
-    if (items && items !== prevItemsRef.current) {
+    if (items && JSON.stringify(items) !== JSON.stringify(prevItemsRef.current)) {
       prevItemsRef.current = items;
       setInternalItems(items);
     }
@@ -212,7 +297,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
   }, [internalItems, onTotalsChange, setItems]);
 
   const handleItemChange = (index, field, value) => {
-    setInternalItems(prevItems => {
+    updateItems(prevItems => {
       const newItems = [...prevItems];
       const item = { ...newItems[index], [field]: value };
 
@@ -237,12 +322,12 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
   };
 
   const addRow = () => {
-    setInternalItems([...internalItems, { ...defaultItem }]);
+    updateItems(prev => [...prev, { ...defaultItem }]);
   };
 
   const addMultipleRows = () => {
-    setInternalItems([
-      ...internalItems,
+    updateItems(prev => [
+      ...prev,
       { ...defaultItem },
       { ...defaultItem },
       { ...defaultItem },
@@ -250,8 +335,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
   };
 
   const removeRow = (index) => {
-    const newItems = internalItems.filter((_, i) => i !== index);
-    setInternalItems(newItems);
+    updateItems(prev => prev.filter((_, i) => i !== index));
   };
 
   const openItemModal = (index) => {
@@ -260,30 +344,32 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
   };
 
   const handleSaveItemDetails = (updatedItemData) => {
-    const newItems = [...internalItems];
-    if (selectedItemIndex !== null && selectedItemIndex < newItems.length) {
-      const currentItem = newItems[selectedItemIndex];
-      const updated = {
-        ...currentItem,
-        ...updatedItemData,
-        qty: updatedItemData.quantity !== undefined ? updatedItemData.quantity : (updatedItemData.qty !== undefined ? updatedItemData.qty : currentItem.qty)
-      };
+    updateItems(prevItems => {
+      const newItems = [...prevItems];
+      if (selectedItemIndex !== null && selectedItemIndex < newItems.length) {
+        const currentItem = newItems[selectedItemIndex];
+        const updated = {
+          ...currentItem,
+          ...updatedItemData,
+          qty: updatedItemData.quantity !== undefined ? updatedItemData.quantity : (updatedItemData.qty !== undefined ? updatedItemData.qty : currentItem.qty)
+        };
 
-      const qty = parseFloat(updated.qty) || 0;
-      const rate = parseFloat(updated.rate) || 0;
-      const tax = parseFloat(updated.tax) || 0;
-      const discount = parseFloat(updated.discount) || 0;
+        const qty = parseFloat(updated.qty) || 0;
+        const rate = parseFloat(updated.rate) || 0;
+        const tax = parseFloat(updated.tax) || 0;
+        const discount = parseFloat(updated.discount) || 0;
 
-      const amount = qty * rate;
-      const taxAmount = amount * (tax / 100);
-      const total = amount + taxAmount - discount;
+        const amount = qty * rate;
+        const taxAmount = amount * (tax / 100);
+        const total = amount + taxAmount - discount;
 
-      updated.amount = amount.toFixed(2);
-      updated.total = total.toFixed(2);
+        updated.amount = amount.toFixed(2);
+        updated.total = total.toFixed(2);
 
-      newItems[selectedItemIndex] = updated;
-      setInternalItems(newItems);
-    }
+        newItems[selectedItemIndex] = updated;
+      }
+      return newItems;
+    });
     setIsItemModalOpen(false);
     setSelectedItemIndex(null);
   };
@@ -355,6 +441,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                         value={item.item_code || ""}
                         onFocus={() => {
                           if (isReadOnly || getFieldProperty("item_code").read_only) return;
+                          fetchAvailableItems();
                           const el = inputRefs.current[index];
                           if (el) {
                             const r = el.getBoundingClientRect();
@@ -413,7 +500,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                                 const val = opt.item_code || opt.name || opt.id;
                                 const nameVal = opt.item_name || opt.name || "";
                                 const rate = opt.selling_price || opt.standard_rate || 0;
-                                setInternalItems(prevItems => {
+                                updateItems(prevItems => {
                                   const newItems = [...prevItems];
                                   const currentItem = newItems[index] || {};
                                   const qty = parseFloat(currentItem.qty) || 0;

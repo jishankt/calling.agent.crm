@@ -824,7 +824,7 @@ export default function AddressModal({
       return;
     }
 
-    const customErrors = addressCustom?.validateRequiredFields?.(formData.custom_fields);
+    const customErrors = addressCustom?.validateRequiredFields?.(formData);
     if (customErrors && Object.keys(customErrors).length > 0) {
       setError(Object.values(customErrors)[0]);
       setLoading(false);
