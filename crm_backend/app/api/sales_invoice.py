@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import exc, func, or_
 from typing import List, Optional, Any
 from app import models, schemas
@@ -349,12 +349,25 @@ def read_sales_invoices(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    query = filter_query_by_owner(db.query(models.SalesInvoice), models.SalesInvoice, db, current_user, "SalesInvoice", "read")
+    query = filter_query_by_owner(
+        db.query(models.SalesInvoice).options(
+            selectinload(models.SalesInvoice.items),
+            selectinload(models.SalesInvoice.sales_taxes),
+            selectinload(models.SalesInvoice.payment_schedule),
+            selectinload(models.SalesInvoice.sales_team),
+            selectinload(models.SalesInvoice.advances)
+        ), 
+        models.SalesInvoice, 
+        db, 
+        current_user, 
+        "SalesInvoice", 
+        "read"
+    )
     if sales_order_id:
         query = query.filter(models.SalesInvoice.sales_order == sales_order_id)
     if delivery_note_id:
         query = query.filter(models.SalesInvoice.delivery_note == delivery_note_id)
-    return query.offset(skip).limit(limit).all()
+    return query.order_by(models.SalesInvoice.id.desc()).offset(skip).limit(limit).all()
 
 
 @router.get("/count-by-sales-order/{sales_order_id}")
@@ -395,7 +408,13 @@ def count_returns_by_sales_invoice(invoice_id: str, request: Request = None, db:
 
 @router.get("/{invoice_id}", response_model=schemas.SalesInvoice)
 def read_sales_invoice(invoice_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    invoice = db.query(models.SalesInvoice).filter(models.SalesInvoice.id == invoice_id).first()
+    invoice = db.query(models.SalesInvoice).options(
+        selectinload(models.SalesInvoice.items),
+        selectinload(models.SalesInvoice.sales_taxes),
+        selectinload(models.SalesInvoice.payment_schedule),
+        selectinload(models.SalesInvoice.sales_team),
+        selectinload(models.SalesInvoice.advances)
+    ).filter(models.SalesInvoice.id == invoice_id).first()
     if invoice is None:
         raise HTTPException(status_code=404, detail="Sales Invoice not found")
     check_doc_permission(db, current_user, "SalesInvoice", "read", record=invoice)
@@ -512,6 +531,7 @@ def update_sales_invoice(
                         new_series = f"{original_invoice.series}-{next_suffix}"
                         
                     db_invoice.series = new_series
+                    db_invoice.amended_from = None
                     changes.append(f"Series updated to '{new_series}'")
                 
         desc = ""

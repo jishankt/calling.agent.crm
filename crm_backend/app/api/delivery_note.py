@@ -379,9 +379,10 @@ def update_delivery_note(
                     if match:
                         new_series = f"{base_series}-{next_suffix}"
                     else:
-                        new_series = f"{base_series}-1"
+                        new_series = f"{base_series}-{next_suffix}"
                         
                     db_note.series = new_series
+                    db_note.amended_from = None
 
         if is_submitting and note.set_source_warehouse:
             company = _resolve_company(db, note.company or db_note.company, note.set_source_warehouse)

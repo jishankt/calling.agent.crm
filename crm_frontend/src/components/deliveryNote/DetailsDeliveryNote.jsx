@@ -1048,6 +1048,8 @@ const DetailsDeliveryNote = () => {
             if (res.ok) {
                 setDocStatus("Submitted");
                 setIsDirty(false);
+                alert("Delivery Note submitted successfully!");
+                window.location.reload();
             } else {
                 alert("Failed to submit document");
             }
@@ -1086,8 +1088,7 @@ const DetailsDeliveryNote = () => {
             });
             if (res.ok) {
                 alert("Delivery note amended successfully.");
-                setDocStatus("Draft");
-                setIsDirty(true);
+                window.location.reload();
             } else {
                 const errorData = await res.json();
                 alert(`Failed to amend: ${errorData.detail || "Unknown error"}`);

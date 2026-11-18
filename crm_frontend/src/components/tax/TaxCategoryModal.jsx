@@ -58,7 +58,7 @@ export default function TaxCategoryModal({ isOpen = true, onClose, onSubmit, ini
   const handleSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (!formData.title?.trim()) {
-      setError("Title is required");
+      alert("Tax Category Title is required.");
       return;
     }
 
@@ -285,17 +285,9 @@ export default function TaxCategoryModal({ isOpen = true, onClose, onSubmit, ini
             <div className="clp-header-actions">
               <button
                 type="button"
-                className="clp-btn clp-btn-ghost"
-                onClick={handleClose}
-                disabled={loading}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
                 className="primary-btn-3d clp-save-btn-compact"
                 onClick={handleSubmit}
-                disabled={loading || !formData.title?.trim()}
+                disabled={loading}
               >
                 <span className="button-outer">
                   <span className="button-inner">

@@ -425,6 +425,8 @@ def update_sales_order(
                 else:
                     db_order.series = f"{original_order.series}-{next_suffix}"
 
+            db_order.amended_from = None
+
         db.query(models.SalesOrderItem).filter(models.SalesOrderItem.sales_order_id == order_id).delete()
         db.query(models.SalesOrderTax).filter(models.SalesOrderTax.sales_order_id == order_id).delete()
         db.query(models.SalesOrderPaymentSchedule).filter(models.SalesOrderPaymentSchedule.sales_order_id == order_id).delete()

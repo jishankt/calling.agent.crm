@@ -559,12 +559,16 @@ const css = `
     align-items: center;
     justify-content: center;
     height: 26px;
+    min-width: 90px;
     padding: 0 10px;
     border-radius: 6px;
     font-size: 10px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+    text-align: center;
+    box-sizing: border-box;
+    white-space: nowrap;
   }
 
   .status-lead { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
@@ -901,6 +905,7 @@ const css = `
 
     .status-badge {
       height: 22px;
+      min-width: 75px;
       padding: 0 6px;
       font-size: 9px;
     }

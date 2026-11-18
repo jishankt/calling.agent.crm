@@ -589,12 +589,15 @@ const css = `
     align-items: center;
     justify-content: center;
     height: 26px;
+    min-width: 90px;
     padding: 0 10px;
     border-radius: 9999px;
     font-size: 10px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+    text-align: center;
+    box-sizing: border-box;
     white-space: nowrap;
   }
 
@@ -999,7 +1002,7 @@ const css = `
     .qtn-avatar { width: 26px; height: 26px; font-size: 10px; }
     .qtn-customer { font-size: 11.5px; max-width: 140px; }
     .qtn-sub { font-size: 10px; max-width: 140px; }
-    .status-badge { height: 22px; padding: 0 6px; font-size: 9px; }
+    .status-badge { height: 22px; min-width: 75px; padding: 0 6px; font-size: 9px; }
 
     .col-qtn-date,
     .col-qtn-company {

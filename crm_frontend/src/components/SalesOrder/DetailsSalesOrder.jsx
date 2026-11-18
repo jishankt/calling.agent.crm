@@ -1447,6 +1447,7 @@ const DetailsSalesOrder = () => {
       if (res.ok) {
         setDocStatus("Submitted");
         alert("Sales Order submitted successfully!");
+        window.location.reload();
       } else {
         const errorData = await res.json().catch(() => ({}));
         alert(errorData.detail || "Failed to submit document");

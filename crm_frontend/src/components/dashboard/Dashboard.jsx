@@ -483,11 +483,16 @@ const styles = `
   }
 
   .deal-badge {
-    padding: 4px 10px;
-    border-radius: 9999px;
-    font-size: 11.5px;
-    font-weight: 600;
-    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
   }
 
   /* Custom Recharts Tooltip */
@@ -1043,8 +1048,9 @@ const styles = `
     }
 
     .deal-badge {
-      padding: 2px 7px !important;
+      padding: 2px 6px !important;
       font-size: 9.5px !important;
+      border-radius: 5px !important;
     }
   }
 
@@ -1357,16 +1363,16 @@ export default function Dashboard() {
 
   const getStageBadgeStyle = (stage) => {
     const s = stage?.toLowerCase() || "";
-    if (s.includes("won")) {
+    if (s.includes("won") || s.includes("ordered")) {
       return { background: "rgba(16, 185, 129, 0.15)", color: "#10b981", border: "1px solid rgba(16, 185, 129, 0.3)" };
     } else if (s.includes("proposal")) {
       return { background: "rgba(168, 85, 247, 0.15)", color: "#a855f7", border: "1px solid rgba(168, 85, 247, 0.3)" };
-    } else if (s.includes("qualified")) {
-      return { background: "rgba(34, 211, 238, 0.15)", color: "#22d3ee", border: "1px solid rgba(34, 211, 238, 0.3)" };
-    } else if (s.includes("new")) {
-      return { background: "rgba(59, 130, 246, 0.15)", color: "#3b82f6", border: "1px solid rgba(59, 130, 246, 0.3)" };
+    } else if (s.includes("qualification") || s.includes("qualified")) {
+      return { background: "rgba(56, 189, 248, 0.15)", color: "#0284c7", border: "1px solid rgba(56, 189, 248, 0.35)" };
+    } else if (s.includes("lead") || s.includes("new")) {
+      return { background: "rgba(59, 130, 246, 0.15)", color: "#2563eb", border: "1px solid rgba(59, 130, 246, 0.3)" };
     } else {
-      return { background: "rgba(156, 163, 175, 0.15)", color: "#9ca3af", border: "1px solid rgba(156, 163, 175, 0.3)" };
+      return { background: "rgba(156, 163, 175, 0.15)", color: "#64748b", border: "1px solid rgba(156, 163, 175, 0.3)" };
     }
   };
 
