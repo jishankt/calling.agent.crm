@@ -756,6 +756,15 @@ const css = `
       border-radius: 6px;
       border: 1px solid #1e2638;
       display: inline-block;
+      width: 78px;
+      min-width: 78px;
+      max-width: 78px;
+      box-sizing: border-box;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+      vertical-align: middle;
     }
 
     [data-theme="light"] .lead-id-code {
@@ -1687,7 +1696,7 @@ export default function ShippingRuleList() {
 
                                                             {/* 1. ID (Shipping Rule Label) */}
                                                             <td>
-                                                                <span className="lead-id-code" title={doc.id}>
+                                                                <span className="lead-id-code" title={doc.shipping_rule_label || doc.id}>
                                                                     {doc.shipping_rule_label || doc.id}
                                                                 </span>
                                                             </td>

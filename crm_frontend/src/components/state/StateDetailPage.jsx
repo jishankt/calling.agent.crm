@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   MapPin,
@@ -630,6 +630,25 @@ const css = `
   [data-theme="dark"] .clp-step-item.active .clp-step-title {
     color: #34D399 !important;
     font-weight: 700;
+  }
+
+  /* Error Banner */
+  .pl-banner-error {
+    background: #fee2e2;
+    border: 1px solid #fca5a5;
+    color: #b91c1c;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  html[data-theme="dark"] .pl-banner-error,
+  [data-theme="dark"] .pl-banner-error {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #f87171;
   }
 
   /* Form Body & 2-Column Workspace */
@@ -1405,10 +1424,39 @@ export default function StateDetailsPage() {
         return;
       }
 
+      const cleanedName = editName.trim();
+      const token = localStorage.getItem("access_token");
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+      // Frontend duplicate check for selected country (case-insensitive & trimmed)
+      if (countryName) {
+        try {
+          const checkRes = await fetch(`${API_BASE_URL}/states?country=${encodeURIComponent(countryName)}`, { headers });
+          if (checkRes.ok) {
+            const existingStates = await checkRes.json();
+            const normalizedNew = cleanedName.toLowerCase();
+            const isDuplicate = Array.isArray(existingStates) && existingStates.some((s) => {
+              const sName = (s.state_name || "").trim().toLowerCase();
+              return sName === normalizedNew && String(s.id) !== String(id);
+            });
+
+            if (isDuplicate) {
+              const msg = "This state already exists for the selected country.";
+              setError(msg);
+              if (typeof window !== "undefined" && typeof window.alert === "function") {
+                window.alert(msg);
+              }
+              return;
+            }
+          }
+        } catch (e) {
+          console.warn("Could not check duplicate states on frontend:", e);
+        }
+      }
+
       setSaving(true);
       setError("");
       try {
-        const token = localStorage.getItem("access_token");
         const res = await fetch(`${API_BASE_URL}/states/${id}`, {
           method: "PUT",
           headers: {
@@ -1416,7 +1464,7 @@ export default function StateDetailsPage() {
             Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
-            state_name: editName.trim(),
+            state_name: cleanedName,
             country_id: stateData.country_id,
           }),
         });
@@ -1424,11 +1472,13 @@ export default function StateDetailsPage() {
           const errData = await res.json().catch(() => null);
           throw new Error(errData?.detail || errData?.message || "Failed to save jurisdiction");
         }
-        setStateData({ ...stateData, state_name: editName.trim() });
+        setStateData({ ...stateData, state_name: cleanedName });
         navigate("/states");
       } catch (err) {
+        const errorMsg = err.message || "Failed to save jurisdiction";
+        setError(errorMsg);
         if (typeof window !== "undefined" && typeof window.alert === "function") {
-          window.alert(err.message || "Failed to save jurisdiction");
+          window.alert(errorMsg);
         }
       } finally {
         setSaving(false);
@@ -1558,6 +1608,11 @@ export default function StateDetailsPage() {
               {/* TAB 1: DETAILS */}
               {(activeTab === "Details" || activeTab === "Jurisdiction Details") && (
                 <div className="pl-form-container">
+                  {error && (
+                    <div className="pl-banner-error" style={{ marginBottom: "16px" }}>
+                      <span>{error}</span>
+                    </div>
+                  )}
                   <div className="pl-section-title">Jurisdiction Identity</div>
 
                   {/* Row 1: Official Jurisdiction Name */}
@@ -1569,7 +1624,10 @@ export default function StateDetailsPage() {
                       type="text"
                       className="pl-input"
                       value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
+                      onChange={(e) => {
+                        setEditName(e.target.value);
+                        if (error) setError("");
+                      }}
                       placeholder="e.g. California, Karnataka, Bavaria"
                     />
                   </div>

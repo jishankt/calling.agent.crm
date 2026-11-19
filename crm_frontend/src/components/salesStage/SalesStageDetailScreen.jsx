@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   TrendingUp,
@@ -1582,6 +1582,7 @@ export default function SalesStageDetailScreen() {
 
   // Fetch Sales Stage details
   const fetchSalesStageDetails = useCallback(async () => {
+    if (!id || id === "new" || id === "create") return;
     setLoading(true);
     setError("");
     try {
@@ -1635,8 +1636,12 @@ export default function SalesStageDetailScreen() {
   }, [id, stageData?.name]);
 
   useEffect(() => {
+    if (id === "new" || id === "create") {
+      navigate("/sales-stages/new", { replace: true });
+      return;
+    }
     fetchSalesStageDetails();
-  }, [fetchSalesStageDetails]);
+  }, [id, fetchSalesStageDetails, navigate]);
 
   useEffect(() => {
     if (stageData) {

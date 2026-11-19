@@ -1,4 +1,4 @@
-﻿import "../../styles/clp-theme.css";
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -18,7 +18,8 @@ const INITIAL_ROW = {
   payment_term_id: "",
   invoice_portion: "",
   term_name: "",
-  due_date_based_on: "",
+  description: "",
+  due_date_based_on: "Day(s) after invoice date",
   credit_days: 0,
   discount_info: ""
 };
@@ -352,8 +353,9 @@ export default function PaymentTermsTemplateModal({ isOpen = true, onClose, init
             payment_term_id: row.payment_term_id,
             invoice_portion: row.invoice_portion,
             term_name: row.payment_term?.term_name || "",
-            due_date_based_on: row.payment_term?.due_date_based_on || "",
-            credit_days: row.payment_term?.credit_days || 0,
+            description: row.description || row.payment_term?.description || (row.payment_term?.term_name ? `Standard ${row.payment_term.term_name}` : ""),
+            due_date_based_on: row.due_date_based_on || row.payment_term?.due_date_based_on || "Day(s) after invoice date",
+            credit_days: row.credit_days !== undefined ? row.credit_days : (row.payment_term?.credit_days || 0),
             discount_info: row.payment_term?.discount_value
               ? `${row.payment_term.discount_value}${row.payment_term.discount_type === "Percentage" ? "%" : " fixed"} discount`
               : ""
@@ -411,7 +413,8 @@ export default function PaymentTermsTemplateModal({ isOpen = true, onClose, init
           ...updatedRows[index],
           payment_term_id: "",
           term_name: "",
-          due_date_based_on: "",
+          description: "",
+          due_date_based_on: "Day(s) after invoice date",
           credit_days: 0,
           discount_info: ""
         };
@@ -422,8 +425,9 @@ export default function PaymentTermsTemplateModal({ isOpen = true, onClose, init
             ...updatedRows[index],
             payment_term_id: selectedTerm.id,
             term_name: selectedTerm.term_name,
-            due_date_based_on: selectedTerm.due_date_based_on,
-            credit_days: selectedTerm.credit_days,
+            description: selectedTerm.description || updatedRows[index].description || (selectedTerm.term_name ? `Standard ${selectedTerm.term_name}` : ""),
+            due_date_based_on: selectedTerm.due_date_based_on || updatedRows[index].due_date_based_on || "Day(s) after invoice date",
+            credit_days: selectedTerm.credit_days !== undefined ? selectedTerm.credit_days : (updatedRows[index].credit_days || 0),
             discount_info: selectedTerm.discount_value
               ? `${selectedTerm.discount_value}${selectedTerm.discount_type === "Percentage" ? "%" : " fixed"} discount`
               : ""
@@ -435,10 +439,10 @@ export default function PaymentTermsTemplateModal({ isOpen = true, onClose, init
           };
         }
       }
-    } else if (field === 'invoice_portion') {
+    } else {
       updatedRows[index] = {
         ...updatedRows[index],
-        invoice_portion: value
+        [field]: value
       };
     }
 
@@ -832,6 +836,41 @@ export default function PaymentTermsTemplateModal({ isOpen = true, onClose, init
           font-size: 12px;
           font-weight: 600;
           color: var(--clp-text-muted, #94a3b8);
+        }
+
+        .ptt-table-input {
+          height: 32px !important;
+          font-size: 12px !important;
+          padding: 0 8px !important;
+          border-radius: 6px !important;
+          border: 1px solid var(--clp-border, #cbd5e1) !important;
+          background: var(--clp-input-bg, #ffffff) !important;
+          color: var(--clp-text, #0f172a) !important;
+          box-sizing: border-box !important;
+          outline: none;
+        }
+
+        .ptt-table-input:focus {
+          border-color: #2563eb !important;
+          box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12) !important;
+        }
+
+        [data-theme="dark"] .ptt-table-input,
+        html[data-theme="dark"] .ptt-table-input {
+          border-color: #2A3B4E !important;
+          background: #111A24 !important;
+          color: #F1F5F9 !important;
+        }
+
+        [data-theme="dark"] .ptt-table-input:focus,
+        html[data-theme="dark"] .ptt-table-input:focus {
+          border-color: #38bdf8 !important;
+          box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2) !important;
+        }
+
+        .ptt-credit-input {
+          text-align: right !important;
+          padding-right: 8px !important;
         }
 
         .ptt-total-bar {
@@ -1313,11 +1352,11 @@ export default function PaymentTermsTemplateModal({ isOpen = true, onClose, init
                           <thead>
                             <tr>
                               <th style={{ width: '36px', textAlign: 'center' }}>#</th>
-                              <th style={{ minWidth: '220px' }}>Payment Term <span className="clp-required-star">*</span></th>
-                              <th style={{ minWidth: '140px' }}>Description</th>
+                              <th style={{ minWidth: '200px' }}>Payment Term <span className="clp-required-star">*</span></th>
+                              <th style={{ minWidth: '170px' }}>Description</th>
                               <th style={{ width: '130px' }}>Invoice Portion (%) <span className="clp-required-star">*</span></th>
-                              <th style={{ minWidth: '150px' }}>Due Date Based On</th>
-                              <th style={{ width: '100px' }}>Credit Days</th>
+                              <th style={{ minWidth: '200px' }}>Due Date Based On</th>
+                              <th style={{ width: '110px' }}>Credit Days</th>
                               <th style={{ width: '40px', textAlign: 'center' }}>✕</th>
                             </tr>
                           </thead>
@@ -1337,15 +1376,20 @@ export default function PaymentTermsTemplateModal({ isOpen = true, onClose, init
                                   />
                                 </td>
                                 <td>
-                                  <span style={{ fontSize: '11.5px', color: 'var(--clp-text-secondary, #64748b)' }}>
-                                    {row.discount_info || (row.term_name ? `Standard ${row.term_name}` : '—')}
-                                  </span>
+                                  <input
+                                    type="text"
+                                    className="clp-input ptt-table-input"
+                                    value={row.description || ''}
+                                    onChange={(e) => handleRowChange(index, 'description', e.target.value)}
+                                    placeholder="Description..."
+                                    style={{ width: '100%', minWidth: '150px' }}
+                                  />
                                 </td>
                                 <td>
                                   <div className="ptt-portion-wrapper">
                                     <input
                                       type="number"
-                                      className="clp-input ptt-portion-input"
+                                      className="clp-input ptt-portion-input ptt-table-input"
                                       value={row.invoice_portion !== undefined && row.invoice_portion !== null ? row.invoice_portion : ''}
                                       onChange={(e) => handleRowChange(index, 'invoice_portion', e.target.value)}
                                       min="0"
@@ -1357,14 +1401,27 @@ export default function PaymentTermsTemplateModal({ isOpen = true, onClose, init
                                   </div>
                                 </td>
                                 <td>
-                                  <span style={{ fontSize: '12px' }}>
-                                    {row.due_date_based_on ? getDueDateLabel(row.due_date_based_on) : '—'}
-                                  </span>
+                                  <select
+                                    className="clp-select ptt-table-input"
+                                    value={row.due_date_based_on || "Day(s) after invoice date"}
+                                    onChange={(e) => handleRowChange(index, 'due_date_based_on', e.target.value)}
+                                    style={{ width: '100%', minWidth: '190px' }}
+                                  >
+                                    <option value="Day(s) after invoice date">Day(s) after invoice date</option>
+                                    <option value="Day(s) after the end of the invoice month">Day(s) after the end of the invoice month</option>
+                                    <option value="Month(s) after the end of the invoice month">Month(s) after the end of the invoice month</option>
+                                  </select>
                                 </td>
                                 <td>
-                                  <span style={{ fontSize: '12px' }}>
-                                    {row.credit_days > 0 ? `${row.credit_days} days` : '—'}
-                                  </span>
+                                  <input
+                                    type="number"
+                                    className="clp-input ptt-table-input ptt-credit-input"
+                                    value={row.credit_days !== undefined && row.credit_days !== null ? row.credit_days : 0}
+                                    onChange={(e) => handleRowChange(index, 'credit_days', e.target.value === '' ? '' : parseInt(e.target.value, 10) || 0)}
+                                    min="0"
+                                    placeholder="0"
+                                    style={{ width: '100%', minWidth: '80px', textAlign: 'right' }}
+                                  />
                                 </td>
                                 <td style={{ textAlign: 'center' }}>
                                   <button

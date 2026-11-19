@@ -3195,8 +3195,9 @@ const DetailPurchaseOrder = () => {
       const confirmCancel = window.confirm("Are you sure want to cancel this Purchase Order?");
       if (!confirmCancel) return;
     }
+    const validItems = (items || []).filter(item => item && (item.item_code || item.item_name) && Number(item.qty) > 0);
     if (validatePOForm) {
-      const valRes = validatePOForm(form);
+      const valRes = validatePOForm({ ...form, items: validItems, taxes, payment_schedule });
       if (!valRes.valid) {
         alert(valRes.message || `Please fill in required fields: ${valRes.errors.join(", ")}`);
         return;
@@ -3213,7 +3214,7 @@ const DetailPurchaseOrder = () => {
       alert(`Please fill the following required fields: ${missingFields.join(", ")}`);
       return;
     }
-    if (!items || items.length === 0 || items.some(item => !item.item_code || !item.qty || Number(item.qty) <= 0)) {
+    if (!validItems || validItems.length === 0) {
       alert("Please ensure at least one item is added and every item has an Item Code and a valid Quantity.");
       return;
     }
@@ -3233,7 +3234,7 @@ const DetailPurchaseOrder = () => {
         to_date: form.to_date || null,
         assigned_to: assignedTo || null,
         tags: Array.isArray(tags) ? (tags.length > 0 ? tags.join(", ") : null) : (tags || null),
-        items: items.map(({ id: _id, purchase_order_id: _pid, ...i }) => ({
+        items: (validItems.length > 0 ? validItems : items).map(({ id: _id, purchase_order_id: _pid, ...i }) => ({
           ...i,
           qty: Number(i.qty) || 0,
           rate: Number(i.rate) || 0,

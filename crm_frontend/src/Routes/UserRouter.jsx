@@ -337,7 +337,7 @@ const ROUTE_DOCTYPE_RULES = [
   { pattern: /^\/opportunity(?:\/|$)/, doctype: "Opportunity", action: "read" },
   { pattern: /^\/opportunity-types\/new(?:\/|$)/, doctype: "OpportunityType", action: "create" },
   { pattern: /^\/opportunity-types(?:\/|$)/, doctype: "OpportunityType", action: "read" },
-  { pattern: /^\/sales-stages\/create(?:\/|$)/, doctype: "SalesStage", action: "create" },
+  { pattern: /^\/sales-stages\/(?:create|new)(?:\/|$)/, doctype: "SalesStage", action: "create" },
   { pattern: /^\/sales-stages(?:\/|$)/, doctype: "SalesStage", action: "read" },
 
   // Inventory & Stock
@@ -806,7 +806,6 @@ function ItemAttributeRouteWrapper() {
   };
   return <ItemAttributeModal isOpen={true} onClose={handleClose} onSuccess={handleSuccess} />;
 }
-
 function UserRouter() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -904,6 +903,8 @@ function UserRouter() {
         <Route path="/states/:id" element={<StateDetailsPage />} />
         <Route path="/opportunity-types" element={<OpportunityTypeListScreen />} />
         <Route path="/opportunity-types/:id" element={<OpportunityTypeDetailPage />} />
+        <Route path="/sales-stages/new" element={<SalesStageModal isOpen={true} close={() => window.history.back()} />} />
+        <Route path="/sales-stages/create" element={<SalesStageModal isOpen={true} close={() => window.history.back()} />} />
         <Route path="/sales-stages/:id" element={<SalesStageDetailScreen />} />
         <Route path="/sales-stages" element={<SalesStageListScreen />} />
         <Route path="/customers" element={<CustomerListScreen />} />
@@ -976,7 +977,6 @@ function UserRouter() {
         <Route path="/industries/new" element={<IndustryModal isOpen={true} close={() => window.history.back()} />} />
         <Route path="/states/new" element={<StateCreatePage isOpen={true} close={() => window.history.back()} />} />
         <Route path="/opportunity-types/new" element={<OpportunityTypeModal isOpen={true} onClose={() => window.history.back()} />} />
-        <Route path="/sales-stages/create" element={<SalesStageModal isOpen={true} close={() => window.history.back()} />} />
         <Route path="/accounts/new" element={<AccountModalPageWrapper />} />
         <Route path="/addresses/new" element={<AddressModal isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/items/new" element={<ItemModal isOpen={true} onClose={() => {

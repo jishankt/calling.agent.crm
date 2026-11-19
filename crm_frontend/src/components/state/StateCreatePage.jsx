@@ -839,18 +839,21 @@ function StatusStyleDropdown({
   loading = false,
 }) {
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
+  const [inputValue, setInputValue] = useState(value || "");
+  const [isEditingText, setIsEditingText] = useState(false);
   const ref = useRef(null);
 
   useEffect(() => {
-    setSearch(value || "");
+    setInputValue(value || "");
+    setIsEditingText(false);
   }, [value]);
 
   useEffect(() => {
     const handler = (e) => {
       if (ref.current && !ref.current.contains(e.target)) {
         setOpen(false);
-        setSearch(value || "");
+        setIsEditingText(false);
+        setInputValue(value || "");
       }
     };
     document.addEventListener("mousedown", handler);
@@ -858,8 +861,9 @@ function StatusStyleDropdown({
   }, [value]);
 
   const filteredOptions = (options || []).filter((opt) => {
-    if (!search || search === value) return true;
-    const q = String(search).trim().toLowerCase();
+    if (!isEditingText && inputValue === value) return true;
+    const q = (inputValue || "").trim().toLowerCase();
+    if (!q) return true;
     const labelStr = typeof opt === "string" ? opt : (opt.label || opt.value || "");
     return labelStr.toLowerCase().includes(q);
   });
@@ -880,31 +884,39 @@ function StatusStyleDropdown({
         <input
           type="text"
           className="pl-input"
-          value={open ? search : (value || "")}
+          value={inputValue}
           placeholder={loading ? "Loading countries..." : placeholder}
           disabled={loading}
           onChange={(e) => {
             const val = e.target.value;
-            setSearch(val);
-            onChange(val);
+            setInputValue(val);
+            setIsEditingText(true);
             if (!open) setOpen(true);
           }}
-          onFocus={() => {
-            if (!loading) setOpen(true);
+          onFocus={(e) => {
+            if (!loading) {
+              setOpen(true);
+              setIsEditingText(false);
+              e.target.select();
+            }
           }}
           onClick={() => {
-            if (!loading) setOpen(true);
+            if (!loading && !open) {
+              setOpen(true);
+            }
           }}
           style={{
-            paddingRight: (value || search) ? "28px" : "10px",
+            paddingRight: inputValue ? "28px" : "10px",
           }}
         />
-        {Boolean(value || search) && (
+        {Boolean(inputValue) && (
           <span
             onClick={(e) => {
               e.stopPropagation();
-              setSearch("");
+              setInputValue("");
+              setIsEditingText(true);
               onChange("");
+              if (!open) setOpen(true);
             }}
             style={{
               position: "absolute",
@@ -950,7 +962,8 @@ function StatusStyleDropdown({
                     className={`status-dropdown-option ${isSelected ? "selected" : ""}`}
                     onMouseDown={(e) => {
                       e.preventDefault();
-                      setSearch(optLabel);
+                      setInputValue(optLabel);
+                      setIsEditingText(false);
                       onChange(optVal);
                       setOpen(false);
                     }}
@@ -1075,11 +1088,38 @@ export default function StateCreatePage({
       return;
     }
 
+    const cleanedName = stateName.trim();
+    const token = localStorage.getItem("access_token") || localStorage.getItem("token") || "";
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+    // Frontend validation: Check duplicate for selected country (case-insensitive & whitespace trimmed)
+    try {
+      const countryQuery = targetCountry.country_name || targetCountry.name || selectedCountryName;
+      const checkRes = await fetch(`${API_BASE_URL}/states?country=${encodeURIComponent(countryQuery)}`, { headers });
+      if (checkRes.ok) {
+        const existingStates = await checkRes.json();
+        const normalizedNew = cleanedName.toLowerCase();
+        const isDuplicate = Array.isArray(existingStates) && existingStates.some((s) => {
+          const sName = (s.state_name || "").trim().toLowerCase();
+          const isSameId = isEditing && initialData?.id && String(s.id) === String(initialData.id);
+          return sName === normalizedNew && !isSameId;
+        });
+
+        if (isDuplicate) {
+          const msg = "This state already exists for the selected country.";
+          setError(msg);
+          alert(msg);
+          return;
+        }
+      }
+    } catch (e) {
+      console.warn("Could not check duplicate states on frontend:", e);
+    }
+
     setSaving(true);
     setError("");
 
     try {
-      const token = localStorage.getItem("access_token") || localStorage.getItem("token") || "";
       const url = isEditing ? `${API_BASE_URL}/states/${initialData.id}` : `${API_BASE_URL}/states`;
       const method = isEditing ? "PUT" : "POST";
 
@@ -1090,7 +1130,7 @@ export default function StateCreatePage({
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          state_name: stateName.trim(),
+          state_name: cleanedName,
           country_id: parseInt(targetCountry.id, 10),
         }),
       });
@@ -1205,7 +1245,10 @@ export default function StateCreatePage({
                       label: c.country_name || c.name,
                     }))
                     .filter((c) => Boolean(c.value))}
-                  onChange={(val) => setSelectedCountryName(val)}
+                  onChange={(val) => {
+                    setSelectedCountryName(val);
+                    if (error) setError("");
+                  }}
                   loading={countriesLoading}
                   helpText="Select the sovereign parent country for this jurisdiction"
                 />
@@ -1221,7 +1264,10 @@ export default function StateCreatePage({
                     type="text"
                     className="pl-input"
                     value={stateName}
-                    onChange={(e) => setStateName(e.target.value)}
+                    onChange={(e) => {
+                      setStateName(e.target.value);
+                      if (error) setError("");
+                    }}
                     placeholder="e.g., California, Karnataka, Bavaria"
                   />
                   <span className="pl-field-help">

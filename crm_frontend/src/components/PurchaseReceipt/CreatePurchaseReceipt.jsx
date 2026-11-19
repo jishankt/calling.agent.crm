@@ -2195,8 +2195,9 @@ const CreatePurchaseReceipt = () => {
             const confirmSubmit = window.confirm("Would you like to submit?");
             if (!confirmSubmit) return;
         }
+        const validItems = (items || []).filter(item => item && (item.item_code || item.item_name) && Number(item.qty) > 0);
         if (validateReceiptForm) {
-            const valRes = validateReceiptForm(form);
+            const valRes = validateReceiptForm({ ...form, items: validItems, taxes, payment_schedule });
             if (!valRes.valid) {
                 alert(valRes.message || `Please fill in required fields: ${valRes.errors.join(", ")}`);
                 return;
@@ -2213,7 +2214,7 @@ const CreatePurchaseReceipt = () => {
             alert(`Please fill the following required fields: ${missingFields.join(", ")}`);
             return;
         }
-        if (!items || items.length === 0 || items.some(item => !item.item_code || !item.qty || Number(item.qty) === 0)) {
+        if (!validItems || validItems.length === 0) {
             alert("Please ensure at least one item is added and every item has an Item Code and a valid non-zero Quantity.");
             return;
         }
@@ -2235,7 +2236,7 @@ const CreatePurchaseReceipt = () => {
                 required_by: form.required_by || null,
                 from_date: form.from_date || null,
                 to_date: form.to_date || null,
-                items: items.map(i => ({ ...i, qty: Number(i.qty) || 0, rate: Number(i.rate) || 0, amount: Number(i.amount) || 0 })),
+                items: (validItems.length > 0 ? validItems : items).map(i => ({ ...i, qty: Number(i.qty) || 0, rate: Number(i.rate) || 0, amount: Number(i.amount) || 0 })),
                 taxes: taxes.map(t => ({ ...t, tax_rate: Number(t.tax_rate) || 0, amount: Number(t.amount) || 0, total: Number(t.total) || 0 })),
                 payment_schedule: payment_schedule.map(ps => ({
                     ...ps,

@@ -3,6 +3,7 @@ from app.permissions import has_permission, check_doc_permission, filter_query_b
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Request, Response, Form, BackgroundTasks
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy import func, text, create_engine
 from typing import Optional, List, Annotated
 from uuid import UUID
@@ -1221,9 +1222,24 @@ async def create_state(state: schemas.StateCreate, db: Session = Depends(get_db)
     
     if not db_country:
         raise HTTPException(status_code=404, detail="Country not found")
+
+    cleaned_name = (state.state_name or "").strip()
+    if not cleaned_name:
+        raise HTTPException(status_code=400, detail="State name is required")
+
+    existing_state = db.query(models.State).filter(
+        models.State.country_id == state.country_id,
+        func.trim(func.lower(models.State.state_name)) == cleaned_name.lower()
+    ).first()
+
+    if existing_state:
+        raise HTTPException(
+            status_code=400,
+            detail="This state already exists for the selected country."
+        )
         
     new_state = models.State(
-        state_name=state.state_name,
+        state_name=cleaned_name,
         country_id=state.country_id
     )
     db.add(new_state)
@@ -1274,7 +1290,23 @@ async def update_state(
     if not db_country:
         raise HTTPException(status_code=404, detail="Country not found")
 
-    db_state.state_name = updated_state.state_name
+    cleaned_name = (updated_state.state_name or "").strip()
+    if not cleaned_name:
+        raise HTTPException(status_code=400, detail="State name is required")
+
+    existing_state = db.query(models.State).filter(
+        models.State.country_id == updated_state.country_id,
+        func.trim(func.lower(models.State.state_name)) == cleaned_name.lower(),
+        models.State.id != state_id
+    ).first()
+
+    if existing_state:
+        raise HTTPException(
+            status_code=400,
+            detail="This state already exists for the selected country."
+        )
+
+    db_state.state_name = cleaned_name
     db_state.country_id = updated_state.country_id
     
     db.commit()

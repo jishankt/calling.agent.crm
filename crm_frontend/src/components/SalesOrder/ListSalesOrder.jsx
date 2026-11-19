@@ -854,6 +854,15 @@ const ListSalesOrder = () => {
       border-radius: 6px;
       border: 1px solid #1e2638;
       display: inline-block;
+      width: 130px;
+      min-width: 130px;
+      max-width: 130px;
+      box-sizing: border-box;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+      vertical-align: middle;
     }
 
     [data-theme="light"] .lead-id-code {
@@ -1798,7 +1807,9 @@ const ListSalesOrder = () => {
                                     />
                                   </td>
                                   <td>
-                                    <span className="lead-id-code">{order.series || `SO-${order.id}`}</span>
+                                    <span className="lead-id-code" title={order.series || `SO-${order.id}`}>
+                                      {order.series || `SO-${order.id}`}
+                                    </span>
                                   </td>
                                   <td>
                                     <span className="customer-name">{order.customer || "N/A"}</span>

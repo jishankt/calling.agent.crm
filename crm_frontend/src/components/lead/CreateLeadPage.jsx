@@ -2258,6 +2258,7 @@ const INITIAL_FORM = {
   whatsapp: "",
   whatsappCode: "",
   phoneExt: "",
+  phoneExtCode: "",
   primaryContact: "Mobile No",
   organizationName: "",
   annualRevenue: "",
@@ -4226,16 +4227,24 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
               <label className="clp-label">
                 <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
               </label>
-              <input
-                type="text"
-                className="clp-input"
-                value={formData.phoneExt}
-                onChange={(e) => handleChange("phoneExt", e.target.value)}
-                placeholder="e.g. 104"
-                disabled={finalReadOnly}
-                readOnly={finalReadOnly}
-                style={readOnlyInputStyle}
-              />
+              <div style={{ display: "flex", width: "100%" }}>
+                <SearchableCountryCodeDropdown
+                  options={countryCodes}
+                  value={formData.phoneExtCode || formData.countryCode}
+                  onChange={(code) => handleChange("phoneExtCode", code)}
+                  disabled={finalReadOnly}
+                />
+                <input
+                  type="text"
+                  className="clp-input"
+                  style={{ borderRadius: "0 8px 8px 0", ...readOnlyInputStyle }}
+                  value={formData.phoneExt}
+                  onChange={(e) => handleChange("phoneExt", e.target.value)}
+                  placeholder="e.g. 104"
+                  disabled={finalReadOnly}
+                  readOnly={finalReadOnly}
+                />
+              </div>
             </div>
           );
 

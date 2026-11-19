@@ -817,6 +817,15 @@ const css = `
       border-radius: 6px;
       border: 1px solid #1e2638;
       display: inline-block;
+      width: 130px;
+      min-width: 130px;
+      max-width: 130px;
+      box-sizing: border-box;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+      vertical-align: middle;
     }
 
     [data-theme="light"] .lead-id-code {
@@ -838,6 +847,13 @@ const css = `
       text-transform: uppercase;
       letter-spacing: 0.05em;
       white-space: nowrap;
+      width: 90px;
+      min-width: 90px;
+      max-width: 90px;
+      box-sizing: border-box;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
     }
 
     .status-submitted {

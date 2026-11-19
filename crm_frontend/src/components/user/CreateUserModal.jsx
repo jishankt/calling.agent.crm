@@ -1,561 +1,1281 @@
-
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { MoreVertical, Settings } from "lucide-react";
 import { API_BASE_URL } from "../../config";
-import CustomizeFormModal from "../CustomizeFormModal";
-import CustomFormField from "../common/CustomFormField";
-import DynamicCustomField from "../common/DynamicCustomField";
-import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
-import { toSnake } from "../../utils/metaEngine";
-import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const css = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
 
-  .fu-page {
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    z-index: 3000;
-    overflow-y: auto;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #f4f5f7;
-    color: #1f272e;
-    font-size: 14px;
+  *, *::before, *::after { box-sizing: border-box; }
+
+  /* ================================================================
+     THEME TOKENS: LIGHT THEME (DEFAULT)
+     ================================================================ */
+  .pl-form-shell {
+    --pl-bg: #f8fafc;
+    --pl-header-bg: #ffffff;
+    --pl-header-border: #e2e8f0;
+    --pl-card-bg: #ffffff;
+    --pl-card-border: #e2e8f0;
+    --pl-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    --pl-card-title-color: #0f172a;
+    --pl-text: #0f172a;
+    --pl-text-muted: #64748b;
+    --pl-field-label: #475569;
+    --pl-input-bg: #ffffff;
+    --pl-input-border: #cbd5e1;
+    --pl-input-text: #0f172a;
+    --pl-table-wrapper-bg: #ffffff;
+    --pl-table-wrapper-border: #e2e8f0;
+    --pl-th-bg: #f8fafc;
+    --pl-th-color: #475569;
+    --pl-th-border: #e2e8f0;
+    --pl-td-border: #f1f5f9;
+    --pl-td-color: #334155;
+    --pl-td-hover: #f8fafc;
+    --pl-table-input-bg: #ffffff;
+    --pl-table-input-border: #cbd5e1;
+    --pl-table-input-text: #0f172a;
+    --pl-btn-secondary-bg: #ffffff;
+    --pl-btn-secondary-border: #cbd5e1;
+    --pl-btn-secondary-text: #334155;
+    --pl-btn-secondary-hover-bg: #f1f5f9;
+    --pl-back-bg: #ffffff;
+    --pl-back-border: #cbd5e1;
+    --pl-back-label: #0f172a;
+    --pl-checkbox-title: #0f172a;
+    --pl-checkbox-desc: #64748b;
+    --pl-scrollbar-thumb: #cbd5e1;
+
+    background: var(--pl-bg);
+    min-height: calc(100vh - 64px);
+    display: flex;
+    flex-direction: column;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--pl-text);
+    font-size: 13.5px;
+    width: 100%;
+    box-sizing: border-box;
   }
 
-  .fu-topbar {
+  .pl-form-shell.as-modal {
+    position: fixed;
+    top: 64px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 999;
+    overflow-y: auto;
+    min-height: calc(100vh - 64px);
+  }
+
+  /* ================================================================
+     THEME TOKENS: DARK THEME
+     ================================================================ */
+  html[data-theme="dark"] .pl-form-shell,
+  [data-theme="dark"] .pl-form-shell,
+  html:not([data-theme="light"]) .pl-form-shell {
+    --pl-bg: #0b0f19;
+    --pl-header-bg: #111726;
+    --pl-header-border: #1e293b;
+    --pl-card-bg: #111726;
+    --pl-card-border: #1e293b;
+    --pl-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    --pl-card-title-color: #ffffff;
+    --pl-text: #f1f5f9;
+    --pl-text-muted: #94a3b8;
+    --pl-field-label: #94a3b8;
+    --pl-input-bg: #0b0e17;
+    --pl-input-border: #263445;
+    --pl-input-text: #ffffff;
+    --pl-table-wrapper-bg: #0b0e17;
+    --pl-table-wrapper-border: #1e293b;
+    --pl-th-bg: #151d30;
+    --pl-th-color: #94a3b8;
+    --pl-th-border: #1e293b;
+    --pl-td-border: #172033;
+    --pl-td-color: #cbd5e1;
+    --pl-td-hover: #151e33;
+    --pl-table-input-bg: #111726;
+    --pl-table-input-border: #263445;
+    --pl-table-input-text: #ffffff;
+    --pl-btn-secondary-bg: #151d30;
+    --pl-btn-secondary-border: #263445;
+    --pl-btn-secondary-text: #cbd5e1;
+    --pl-btn-secondary-hover-bg: #1c2744;
+    --pl-back-bg: #151d30;
+    --pl-back-border: #263445;
+    --pl-back-label: #cbd5e1;
+    --pl-checkbox-title: #e2e8f0;
+    --pl-checkbox-desc: #64748b;
+    --pl-scrollbar-thumb: #334155;
+  }
+
+  html[data-theme="light"] .pl-form-shell,
+  [data-theme="light"] .pl-form-shell {
+    --pl-bg: #f8fafc;
+    --pl-header-bg: #ffffff;
+    --pl-header-border: #e2e8f0;
+    --pl-card-bg: #ffffff;
+    --pl-card-border: #e2e8f0;
+    --pl-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    --pl-card-title-color: #0f172a;
+    --pl-text: #0f172a;
+    --pl-text-muted: #64748b;
+    --pl-field-label: #475569;
+    --pl-input-bg: #ffffff;
+    --pl-input-border: #cbd5e1;
+    --pl-input-text: #0f172a;
+    --pl-btn-secondary-bg: #ffffff;
+    --pl-btn-secondary-border: #cbd5e1;
+    --pl-btn-secondary-text: #334155;
+    --pl-btn-secondary-hover-bg: #f1f5f9;
+    --pl-back-bg: #ffffff;
+    --pl-back-border: #cbd5e1;
+    --pl-back-label: #0f172a;
+    --pl-checkbox-title: #0f172a;
+    --pl-checkbox-desc: #64748b;
+    --pl-scrollbar-thumb: #cbd5e1;
+  }
+
+  /* Header (Matching BOM Create Page) */
+  .clp-header, .pl-header {
+    height: 48px;
+    min-height: 48px;
+    background: var(--pl-header-bg);
+    border-bottom: 1px solid var(--pl-header-border);
+    padding: 0 24px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 28px;
-    background: white;
-    border-bottom: 1px solid #e2e6ea;
+    flex-shrink: 0;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
     position: sticky;
     top: 0;
+  }
+
+  .clp-header-left, .pl-header-left {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    min-width: 0 !important;
+    flex: 0 1 auto !important;
+    width: auto !important;
+  }
+
+  /* Back Button (Matching BOM Create Page) */
+  .uiverse-back-btn {
+    position: relative;
+    height: 30px;
+    width: 96px;
+    background: var(--pl-back-bg);
+    border: 1px solid var(--pl-back-border);
+    border-radius: 7px;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    padding-right: 11px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0 !important;
+    box-sizing: border-box;
+    visibility: visible !important;
+    opacity: 1 !important;
     z-index: 10;
   }
-
-  .fu-topbar-left {
+  .uiverse-back-btn:hover {
+    border-color: #2563eb;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+  }
+  .uiverse-back-btn .green-box,
+  .uiverse-back-btn .back-arrow-box {
+    position: absolute;
+    left: 2.5px;
+    top: 2.5px;
+    bottom: 2.5px;
+    height: calc(100% - 5px);
+    width: 23px;
+    background: #2563eb;
+    border-radius: 5px;
     display: flex;
     align-items: center;
-    gap: 14px;
+    justify-content: flex-start;
+    padding-left: 5.5px;
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 10;
+    box-sizing: border-box;
+  }
+  .uiverse-back-btn:hover .green-box,
+  .uiverse-back-btn:hover .back-arrow-box {
+    width: calc(100% - 5px);
+    background: #2563eb;
+  }
+  .uiverse-back-btn .back-arrow-icon {
+    width: 11px;
+    height: 11px;
+    fill: #ffffff;
+    stroke: none;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn .btn-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--pl-back-label);
+    z-index: 11;
+    transition: color 0.3s ease;
+    user-select: none;
+    position: relative;
+    pointer-events: none;
+    padding-left: 20px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
   }
 
-  .fu-menu-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #6c7680;
-    font-size: 20px;
-    padding: 6px;
+  html[data-theme="dark"] .uiverse-back-btn,
+  [data-theme="dark"] .uiverse-back-btn,
+  html:not([data-theme="light"]) .uiverse-back-btn {
+    background: #111A24;
+    border-color: #263445;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover,
+  [data-theme="dark"] .uiverse-back-btn:hover,
+  html:not([data-theme="light"]) .uiverse-back-btn:hover {
+    border-color: #00A878;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25);
+  }
+  html[data-theme="dark"] .uiverse-back-btn .green-box,
+  [data-theme="dark"] .uiverse-back-btn .green-box,
+  html:not([data-theme="light"]) .uiverse-back-btn .green-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  html:not([data-theme="light"]) .uiverse-back-btn:hover .green-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn .btn-label,
+  [data-theme="dark"] .uiverse-back-btn .btn-label,
+  html:not([data-theme="light"]) .uiverse-back-btn .btn-label {
+    color: #CBD5E1;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .btn-label,
+  [data-theme="dark"] .uiverse-back-btn:hover .btn-label,
+  html:not([data-theme="light"]) .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+
+  .clp-title-row, .pl-title-row {
     display: flex;
     align-items: center;
-    border-radius: 6px;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 auto;
   }
-
-  .fu-menu-btn:hover { background: #f4f5f7; }
-
-  .fu-title {
-    font-size: 22px;
+  .clp-title, .pl-title {
+    font-size: 14.5px;
     font-weight: 700;
-    color: #1f272e;
+    color: var(--pl-card-title-color);
+    letter-spacing: -0.01em;
     margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: 'DM Sans', sans-serif;
   }
 
-  .fu-badge {
-    background: #fff4e5;
-    color: #c07500;
-    font-size: 12px;
-    font-weight: 500;
-    padding: 4px 10px;
+  .clp-status-pill, .pl-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 9.5px;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .clp-status-dot, .pl-status-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #f59e0b;
+    flex-shrink: 0;
+  }
+  html[data-theme="dark"] .clp-status-pill,
+  [data-theme="dark"] .clp-status-pill,
+  html:not([data-theme="light"]) .clp-status-pill {
+    background: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
+  }
+
+  .clp-header-actions, .pl-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .clp-btn-ghost, .pl-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 27px;
+    min-height: 27px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--pl-btn-secondary-border);
+    background: var(--pl-btn-secondary-bg);
+    color: var(--pl-btn-secondary-text);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    outline: none;
+    white-space: nowrap;
+  }
+  .clp-btn-ghost:hover, .pl-btn-secondary:hover:not(:disabled) {
+    background: var(--pl-btn-secondary-hover-bg);
+    border-color: #94a3b8;
+  }
+  .clp-btn-ghost:disabled, .pl-btn-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* 3D Primary Button (Exact from BOM Create Page) */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    position: relative;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.35);
+    box-shadow: -0.06em -0.06em 0.06em -0.03em rgba(5, 5, 5, 0.12), 0.025em 0.025em 0.05em 0 rgba(5, 5, 5, 0.06);
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%);
+    filter: blur(0.0125em);
+    opacity: 0.15;
+    mix-blend-mode: multiply;
+  }
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+    box-shadow: 0 0.03em 0.03em -0.01em rgba(5, 5, 5, 0.45), 0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.25), 0.06em 0.12em 0.06em -0.01em rgba(5, 5, 5, 0.12);
+  }
+  .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25);
+  }
+  .primary-btn-3d .button-inner {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 11px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    background-image: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 6px);
+  }
+  .primary-btn-3d:hover .button-inner {
+    clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 6px);
+  }
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+    font-size: 11px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap !important;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
+  }
+  .primary-btn-3d:hover .button-inner span {
+    transform: scale(0.975);
+  }
+  .primary-btn-3d:active .button-inner {
+    transform: scale(0.975);
+  }
+
+  .clp-save-btn-compact .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+  }
+  .clp-save-btn-compact .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    font-weight: 600 !important;
+  }
+
+  /* Blue 3D in Light Mode */
+  html[data-theme="light"] .clp-save-btn-compact,
+  [data-theme="light"] .clp-save-btn-compact {
+    background-color: rgba(37, 99, 235, 0.15) !important;
+    box-shadow: -0.06em -0.06em 0.06em -0.03em rgba(37, 99, 235, 0.18), 0.025em 0.025em 0.04em 0 rgba(15, 23, 42, 0.1) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-outer,
+  [data-theme="light"] .clp-save-btn-compact .button-outer {
+    box-shadow: 0 0.025em 0.025em -0.01em rgba(30, 58, 138, 0.28), 0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.18), 0.05em 0.1em 0.06em -0.01em rgba(37, 99, 235, 0.12) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact:hover .button-outer,
+  [data-theme="light"] .clp-save-btn-compact:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.6), 0 0 0 0 rgba(30, 58, 138, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner,
+  [data-theme="light"] .clp-save-btn-compact .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.4), inset 0 -1px 1px rgba(15, 23, 42, 0.12) !important;
+  }
+  html[data-theme="light"] .clp-save-btn-compact .button-inner span,
+  [data-theme="light"] .clp-save-btn-compact .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important;
+    font-weight: 600 !important;
+  }
+
+  /* ================================================================
+     HORIZONTAL TABS / STEPPER BAR (Matching BOM Create Page)
+     ================================================================ */
+  .clp-stepper-bar {
+    width: 100%;
+    background: transparent;
+    padding: 4px 0 16px 0 !important;
+    border-bottom: none;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    position: relative;
+    box-sizing: border-box;
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    -webkit-overflow-scrolling: touch;
+    flex-shrink: 0;
+    scrollbar-width: thin !important;
+  }
+  .clp-stepper-bar::-webkit-scrollbar {
+    height: 4px;
+  }
+  .clp-stepper-bar::-webkit-scrollbar-thumb {
+    background: var(--pl-scrollbar-thumb);
     border-radius: 4px;
-    border: 1px solid #ffd580;
   }
-
-  .fu-topbar-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .fu-btn-ghost {
-    background: white;
-    border: 1px solid #e2e6ea;
-    color: #4a5568;
-    font-size: 14px;
-    font-weight: 500;
-    padding: 8px 18px;
-    border-radius: 6px;
+  .clp-step-item {
+    flex: 1 1 auto !important;
+    min-width: max-content !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    padding: 0 14px !important;
+    border-radius: 9px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-sizing: border-box !important;
+    transform: none !important;
+    transition: all 0.15s ease;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
   }
-
-  .fu-btn-ghost:hover { background: #f4f5f7; }
-
-  .fu-btn-dots {
-    background: white;
-    border: 1px solid #e2e6ea;
-    color: #4a5568;
-    font-size: 18px;
-    padding: 6px 14px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s;
+  .clp-step-item:not(.active):hover {
+    background: #f8fafc !important;
+    border-color: #cbd5e1 !important;
   }
-
-  .fu-btn-dots:hover { background: #f4f5f7; }
-
-  /* Three dots More options dropdown */
-  .fu-more-dropdown-menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    background: white;
-    border: 1px solid #e2e6ea;
-    border-radius: 8px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-    z-index: 100;
-    min-width: 160px;
-    padding: 6px 0;
+  .clp-step-item.active {
+    background: #eff6ff !important;
+    border: 1px solid #93c5fd !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15) !important;
   }
-
-  .fu-more-dropdown-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 16px;
-    font-size: 13.5px;
-    font-weight: 500;
-    color: #1f272e;
-    cursor: pointer;
-    transition: background 0.12s;
-  }
-
-  .fu-more-dropdown-item:hover {
-    background: #f4f5f7;
-    color: #000;
-  }
-
-  .fu-fields-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 24px;
-    margin-bottom: 24px;
-  }
-
-  @media (max-width: 900px) {
-    .fu-fields-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  @media (max-width: 600px) {
-    .fu-fields-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .fu-field-wrapper {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .fu-btn-save {
-    background: #171717;
-    color: white;
-    border: none;
-    font-size: 14px;
-    font-weight: 600;
-    padding: 8px 24px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s;
-  }
-
-  .fu-btn-save:hover { background: #333; }
-  .fu-btn-save:disabled { background: #a0aec0; cursor: not-allowed; }
-
-  .fu-tabs {
-    background: white;
-    border-bottom: 1px solid #e2e6ea;
-    padding: 0 28px;
-    display: flex;
-    position: sticky;
-    top: 53px;
-    z-index: 9;
-  }
-
-  .fu-tab {
-    padding: 12px 20px;
-    font-size: 14px;
-    font-weight: 500;
-    color: #6c7680;
-    cursor: pointer;
-    border: none;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    background: none;
-    font-family: inherit;
-    transition: color 0.15s, border-color 0.15s;
-  }
-
-  .fu-tab.active {
-    color: #1f272e;
-    border-bottom-color: #1f272e;
-  }
-
-  .fu-tab:hover:not(.active) { color: #1f272e; }
-
-  .fu-body {
-    padding: 24px 28px;
-  }
-
-  .fu-card {
-    background: white;
-    border: 1px solid #e2e6ea;
-    border-radius: 10px;
-    padding: 28px 32px;
-  }
-
-  .fu-enabled-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid #f0f2f4;
-  }
-
-  .fu-enabled-row input {
-    width: 16px;
-    height: 16px;
-    accent-color: #1f272e;
-    cursor: pointer;
-  }
-
-  .fu-enabled-row label {
-    font-size: 15px;
-    font-weight: 600;
-    color: #1f272e;
-    cursor: pointer;
-  }
-
-  .fu-section-title {
-    font-size: 17px;
+  .clp-step-badge {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 10.5px;
     font-weight: 700;
-    color: #1f272e;
-    margin: 0 0 24px 0;
-    padding-bottom: 12px;
-    border-bottom: 2px solid #eef2f4;
-  }
-
-  .fu-form-row {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 24px;
-    margin-bottom: 24px;
-  }
-
-  .fu-form-row.double {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .fu-form-row.single {
-    grid-template-columns: 1fr;
-  }
-
-  .fu-field {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .fu-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: #5a6a7a;
-    letter-spacing: 0.3px;
-  }
-
-  .fu-label.req::after {
-    content: ' *';
-    color: #e53e3e;
-    font-weight: 700;
-  }
-
-  .fu-input, .fu-select {
-    width: 100%;
-    height: 44px;
-    padding: 0 14px;
-    border: 1.5px solid #e2e6ea;
-    border-radius: 8px;
-    font-size: 15px;
-    font-family: inherit;
-    color: #1f272e;
-    background: white;
-    box-sizing: border-box;
-    transition: all 0.2s;
-  }
-
-  .fu-input:focus, .fu-select:focus {
-    outline: none;
-    border-color: #5b8cff;
-    box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.1);
-  }
-
-  .fu-input.err, .fu-select.err {
-    border-color: #e53e3e;
-    background: #fff5f5;
-  }
-
-  .fu-input::placeholder {
-    color: #b0bec5;
-    font-size: 14px;
-  }
-
-  .fu-err-msg {
-    font-size: 12px;
-    color: #e53e3e;
-    margin-top: 4px;
-    font-weight: 500;
-  }
-
-  .fu-check-field {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 8px;
-  }
-
-  .fu-check-field input {
-    width: 18px;
-    height: 18px;
-    accent-color: #1f272e;
-    cursor: pointer;
-  }
-
-  .fu-check-field label {
-    font-size: 15px;
-    color: #1f272e;
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  .fu-error {
-    background: #fff5f5;
-    border: 1px solid #fed7d7;
-    color: #c53030;
-    padding: 14px 18px;
-    border-radius: 8px;
-    font-size: 14px;
-    margin-bottom: 20px;
-    font-weight: 500;
-  }
-
-  .fu-placeholder {
-    color: #a0aec0;
-    text-align: center;
-    padding: 60px;
-    font-size: 15px;
-  }
-
-  /* Selector Styles (Language, Timezone, Country) */
-  .ls-wrap { position: relative; }
-  .ls-box {
-    width: 100%;
-    height: 44px;
-    padding: 0 32px 0 14px;
-    border: 1.5px solid #e2e6ea;
-    border-radius: 8px;
-    font-size: 15px;
-    font-family: inherit;
-    color: #1f272e;
-    background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236c7680' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 12px center;
-    box-sizing: border-box;
-    cursor: pointer;
-    appearance: none;
-  }
-  .ls-box:focus {
-    outline: none;
-    border-color: #5b8cff;
-    box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.1);
-  }
-  .ls-dropdown {
-    position: absolute;
-    top: calc(100% + 4px);
-    left: 0;
-    right: 0;
-    background: white;
-    border: 1.5px solid #e2e6ea;
-    border-radius: 8px;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
-    z-index: 300;
-    max-height: 280px;
-    overflow-y: auto;
-  }
-  .ls-search {
-    width: 100%;
-    padding: 10px 12px;
-    border: none;
-    border-bottom: 1px solid #e2e6ea;
-    font-size: 14px;
-    font-family: inherit;
-    box-sizing: border-box;
-    outline: none;
-  }
-  .ls-opt {
-    padding: 10px 14px;
-    cursor: pointer;
-    color: #1f272e;
-    transition: background 0.1s;
-    font-size: 14px;
-  }
-  .ls-opt:hover { background: #f4f5f7; }
-  .ls-opt.sel { background: #eef2ff; color: #3b5bdb; font-weight: 600; }
-  .ls-divider {
-    border: none;
-    border-top: 1px solid #e2e6ea;
-    margin: 4px 0;
-  }
-  .ls-adv {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    padding: 10px 14px;
-    background: none;
-    border: none;
-    font-size: 14px;
-    font-family: inherit;
-    color: #3b5bdb;
-    font-weight: 600;
-    cursor: pointer;
-    text-align: left;
-  }
-  .ls-adv:hover { background: #f4f5f7; }
-
-  .ls-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.5);
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1100;
+    font-family: 'DM Sans', sans-serif;
+    flex-shrink: 0 !important;
+  }
+  .clp-step-item.active .clp-step-badge {
+    background: #2563eb !important;
+    color: #ffffff !important;
+  }
+  .clp-step-info {
+    min-width: max-content !important;
+    flex-shrink: 0 !important;
+    overflow: visible !important;
+    display: flex !important;
+    flex-direction: column;
+  }
+  .clp-step-title {
+    display: inline-block !important;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+  .clp-step-item.active .clp-step-title {
+    color: #1d4ed8 !important;
+    font-weight: 700;
+  }
+
+  /* Stepper Bar in Dark Mode */
+  html[data-theme="dark"] .clp-step-item,
+  [data-theme="dark"] .clp-step-item,
+  html:not([data-theme="light"]) .clp-step-item {
+    background: #111726;
+    border-color: #1e293b;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  html[data-theme="dark"] .clp-step-item:not(.active):hover,
+  [data-theme="dark"] .clp-step-item:not(.active):hover,
+  html:not([data-theme="light"]) .clp-step-item:not(.active):hover {
+    background: #151d30 !important;
+    border-color: #263445 !important;
+  }
+  html[data-theme="dark"] .clp-step-item:not(.active):hover .clp-step-title,
+  [data-theme="dark"] .clp-step-item:not(.active):hover .clp-step-title,
+  html:not([data-theme="light"]) .clp-step-item:not(.active):hover .clp-step-title {
+    color: #f1f5f9 !important;
+  }
+  html[data-theme="dark"] .clp-step-item:not(.active):hover .clp-step-badge,
+  [data-theme="dark"] .clp-step-item:not(.active):hover .clp-step-badge,
+  html:not([data-theme="light"]) .clp-step-item:not(.active):hover .clp-step-badge {
+    background: #1e293b !important;
+    color: #94a3b8 !important;
+  }
+  html[data-theme="dark"] .clp-step-item.active,
+  [data-theme="dark"] .clp-step-item.active,
+  html:not([data-theme="light"]) .clp-step-item.active {
+    background: rgba(0, 168, 120, 0.15) !important;
+    border: 1px solid #00A878 !important;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25) !important;
+  }
+  html[data-theme="dark"] .clp-step-badge,
+  [data-theme="dark"] .clp-step-badge,
+  html:not([data-theme="light"]) .clp-step-badge {
+    background: #1e293b;
+    color: #94a3b8;
+  }
+  html[data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  [data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  html:not([data-theme="light"]) .clp-step-item.active .clp-step-badge {
+    background: #00A878 !important;
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] .clp-step-title,
+  [data-theme="dark"] .clp-step-title,
+  html:not([data-theme="light"]) .clp-step-title {
+    color: #f1f5f9;
+  }
+  html[data-theme="dark"] .clp-step-item.active .clp-step-title,
+  [data-theme="dark"] .clp-step-item.active .clp-step-title,
+  html:not([data-theme="light"]) .clp-step-item.active .clp-step-title {
+    color: #34D399 !important;
+    font-weight: 700;
+  }
+
+  /* Form Body & Container */
+  .pl-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+  }
+  .pl-body::-webkit-scrollbar { width: 6px; }
+  .pl-body::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
+
+  .pl-form-container {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    box-shadow: var(--pl-card-shadow);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .pl-section-divider {
+    border-top: 1px solid var(--pl-card-border);
+    margin: 22px 0;
+  }
+
+  .pl-section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    margin-bottom: 14px;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .pl-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 36px;
+    row-gap: 16px;
+  }
+
+  .pl-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .pl-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .pl-field-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--pl-field-label);
+  }
+  .pl-field-label .req {
+    color: #ef4444;
+    margin-left: 2px;
+  }
+  .pl-field-help {
+    font-size: 10.5px;
+    color: var(--pl-checkbox-desc);
+    margin-left: 22px;
+    line-height: 1.35;
+  }
+
+  /* Input & Select (Matching BOM Create Page: 32px height, 12px font, 7px radius) */
+  .pl-input, .pl-select {
+    height: 32px;
+    background: var(--pl-input-bg);
+    border: 1px solid var(--pl-input-border);
+    border-radius: 7px;
+    padding: 0 10px;
+    color: var(--pl-input-text);
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+    box-sizing: border-box;
+    font-family: inherit;
+  }
+  .pl-input:focus, .pl-select:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  }
+  .pl-input.err, .pl-select.err {
+    border-color: #ef4444 !important;
+    background: #fef2f2;
+  }
+  html[data-theme="dark"] .pl-input.err,
+  html[data-theme="dark"] .pl-select.err,
+  [data-theme="dark"] .pl-input.err,
+  [data-theme="dark"] .pl-select.err,
+  html:not([data-theme="light"]) .pl-input.err,
+  html:not([data-theme="light"]) .pl-select.err {
+    background: rgba(239, 68, 68, 0.1);
+  }
+  .pl-err-msg {
+    font-size: 11px;
+    color: #ef4444;
+    margin-top: 2px;
+    font-weight: 500;
+  }
+
+  .pl-input::placeholder {
+    color: var(--pl-text-muted);
+    font-size: 12px;
+  }
+  .pl-select option {
+    background: var(--pl-input-bg);
+    color: var(--pl-input-text);
+  }
+
+  /* Checkbox styling (Matching BOM Create Page) */
+  .pl-checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .pl-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--pl-checkbox-title);
+    user-select: none;
+  }
+  .pl-checkbox {
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+    accent-color: #2563eb;
+    border-radius: 4px;
+    margin: 0;
+  }
+  html[data-theme="dark"] .pl-checkbox,
+  [data-theme="dark"] .pl-checkbox,
+  html:not([data-theme="light"]) .pl-checkbox {
+    accent-color: #00A878 !important;
+  }
+
+  /* Error Banner */
+  .pl-banner-error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  html[data-theme="dark"] .pl-banner-error,
+  [data-theme="dark"] .pl-banner-error,
+  html:not([data-theme="light"]) .pl-banner-error {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #f87171;
+  }
+
+  /* Custom Floating Searchable Dropdown (Matching BOM Create Page) */
+  .status-dropdown-compact-wrap {
+    position: relative;
+    width: 100%;
+  }
+  .status-dropdown-trigger { 
+    width: 100%; 
+    height: 32px; 
+    padding: 0 10px; 
+    border: 1px solid var(--pl-input-border); 
+    border-radius: 7px; 
+    font-size: 12px; 
+    background: var(--pl-input-bg); 
+    display: flex; 
+    align-items: center; 
+    justify-content: space-between; 
+    cursor: pointer; 
+    box-sizing: border-box; 
+    transition: border-color 0.2s, box-shadow 0.2s; 
+    user-select: none;
+    color: var(--pl-input-text);
+  }
+  .status-dropdown-trigger:hover {
+    border-color: #94a3b8;
+  }
+  .status-dropdown-trigger.open { 
+    border-color: #3b82f6 !important; 
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+    background: var(--pl-input-bg) !important; 
+    outline: none;
+  }
+  .status-dropdown-text { 
+    font-weight: 500; 
+    white-space: nowrap; 
+    overflow: hidden; 
+    text-overflow: ellipsis; 
+    color: var(--pl-input-text);
+    font-size: 12px;
+  }
+  .status-dropdown-menu { 
+    position: absolute; 
+    top: calc(100% + 4px); 
+    left: 0;
+    min-width: 100%;
+    z-index: 9999; 
+    background: var(--pl-card-bg); 
+    border: 1px solid var(--pl-card-border); 
+    border-radius: 8px; 
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15); 
+    overflow: hidden;
+    display: flex; 
+    flex-direction: column; 
+  }
+  html[data-theme="dark"] .status-dropdown-menu,
+  [data-theme="dark"] .status-dropdown-menu,
+  html:not([data-theme="light"]) .status-dropdown-menu {
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .status-dropdown-list {
+    overflow-y: auto; 
+    max-height: 220px;
+    display: flex;
+    flex-direction: column;
+  }
+  .status-dropdown-list::-webkit-scrollbar {
+    width: 5px;
+  }
+  .status-dropdown-list::-webkit-scrollbar-thumb {
+    background: var(--pl-scrollbar-thumb);
+    border-radius: 4px;
+  }
+  .status-dropdown-search-box {
+    padding: 8px;
+    border-bottom: 1px solid var(--pl-card-border);
+    background: var(--pl-bg);
+  }
+  .status-dropdown-search-input {
+    width: 100%;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--pl-input-border);
+    border-radius: 6px;
+    font-size: 12px;
+    background: var(--pl-input-bg);
+    color: var(--pl-input-text);
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .status-dropdown-search-input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+  }
+  .status-dropdown-option { 
+    padding: 7px 10px; 
+    font-size: 12px; 
+    cursor: pointer; 
+    color: var(--pl-td-color); 
+    transition: background 0.15s; 
+    background: transparent; 
+    white-space: nowrap; 
+    text-align: left;
+    overflow: hidden; 
+    text-overflow: ellipsis; 
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .status-dropdown-option:hover { 
+    background: var(--pl-td-hover); 
+    color: var(--pl-text);
+  }
+  .status-dropdown-option.selected { 
+    background: #eff6ff; 
+    color: #2563eb; 
+    font-weight: 600;
+  }
+  html[data-theme="dark"] .status-dropdown-option.selected,
+  [data-theme="dark"] .status-dropdown-option.selected,
+  html:not([data-theme="light"]) .status-dropdown-option.selected {
+    background: rgba(59, 130, 246, 0.2);
+    color: #60a5fa;
+  }
+  .status-dropdown-create-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--pl-card-border);
+    background: var(--pl-bg);
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    user-select: none;
+  }
+  .status-dropdown-create-btn:hover {
+    background: rgba(37, 99, 235, 0.08);
+    color: #1d4ed8;
+  }
+  html[data-theme="dark"] .status-dropdown-create-btn,
+  [data-theme="dark"] .status-dropdown-create-btn,
+  html:not([data-theme="light"]) .status-dropdown-create-btn {
+    color: #60a5fa;
+  }
+
+  /* Advanced Search Modal */
+  .ls-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
   }
   .ls-modal {
-    background: white;
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
     border-radius: 12px;
     width: 90%;
-    max-width: 560px;
+    max-width: 520px;
     max-height: 80vh;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 25px 50px rgba(0,0,0,0.25);
-    animation: fadeUp 0.2s ease;
+    box-shadow: 0 20px 45px rgba(0,0,0,0.3);
+    animation: fadeUp 0.18s ease;
   }
   @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(12px); }
+    from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
   }
   .ls-modal-hdr {
-    padding: 18px 24px;
-    border-bottom: 1px solid #e2e6ea;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--pl-card-border);
     display: flex;
     justify-content: space-between;
     align-items: center;
   }
   .ls-modal-hdr h3 {
-    font-size: 18px;
+    font-size: 14px;
     font-weight: 700;
     margin: 0;
-    color: #1f272e;
+    color: var(--pl-card-title-color);
+    font-family: 'DM Sans', sans-serif;
   }
   .ls-modal-close {
     background: none;
     border: none;
-    font-size: 24px;
-    color: #6c7680;
+    font-size: 18px;
+    color: var(--pl-text-muted);
     cursor: pointer;
-    padding: 4px 8px;
-    border-radius: 6px;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
   }
-  .ls-modal-close:hover { background: #f4f5f7; }
+  .ls-modal-close:hover {
+    color: var(--pl-text);
+  }
   .ls-modal-search {
-    padding: 16px 24px;
-    border-bottom: 1px solid #f0f2f4;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--pl-card-border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
   .ls-modal-search label {
-    display: block;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
-    color: #6c7680;
-    margin-bottom: 6px;
+    color: var(--pl-field-label);
     text-transform: uppercase;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.04em;
   }
   .ls-modal-search .hint {
-    font-size: 12px;
-    color: #a0aec0;
-    margin-top: 6px;
+    font-size: 10.5px;
+    color: var(--pl-text-muted);
   }
-  .ls-modal-search input {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1.5px solid #e2e6ea;
-    border-radius: 8px;
-    font-size: 15px;
-    font-family: inherit;
-    outline: none;
-  }
-  .ls-modal-search input:focus { border-color: #5b8cff; }
   .ls-modal-list {
     flex: 1;
     overflow-y: auto;
+    max-height: 300px;
+  }
+  .ls-modal-list::-webkit-scrollbar {
+    width: 5px;
+  }
+  .ls-modal-list::-webkit-scrollbar-thumb {
+    background: var(--pl-scrollbar-thumb);
+    border-radius: 4px;
   }
   .ls-modal-opt {
-    padding: 12px 24px;
+    padding: 9px 20px;
     cursor: pointer;
-    border-bottom: 1px solid #f8f9fa;
-    font-size: 15px;
-    color: #1f272e;
+    border-bottom: 1px solid var(--pl-card-border);
+    font-size: 12.5px;
+    color: var(--pl-td-color);
     display: flex;
     justify-content: space-between;
     align-items: center;
+    transition: background 0.12s;
   }
-  .ls-modal-opt:hover { background: #f4f5f7; }
-  .ls-modal-opt.sel { background: #eef2ff; color: #3b5bdb; font-weight: 600; }
+  .ls-modal-opt:hover {
+    background: var(--pl-td-hover);
+    color: var(--pl-text);
+  }
+  .ls-modal-opt.sel {
+    background: rgba(37, 99, 235, 0.1);
+    color: #2563eb;
+    font-weight: 600;
+  }
+  html[data-theme="dark"] .ls-modal-opt.sel,
+  [data-theme="dark"] .ls-modal-opt.sel,
+  html:not([data-theme="light"]) .ls-modal-opt.sel {
+    background: rgba(0, 168, 120, 0.15);
+    color: #34D399;
+  }
   .ls-modal-ftr {
-    padding: 16px 24px;
-    border-top: 1px solid #e2e6ea;
+    padding: 12px 20px;
+    border-top: 1px solid var(--pl-card-border);
     display: flex;
     justify-content: flex-end;
-    gap: 12px;
+    gap: 8px;
+    background: var(--pl-bg);
   }
 
-  @media (max-width: 860px) {
-    .fu-form-row {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 20px;
+  /* Responsive styles for Tablet and Mobile Only */
+  @media (max-width: 900px) {
+    .clp-stepper-bar {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 6px !important;
+      gap: 8px !important;
+      scrollbar-width: thin !important;
+      width: 100% !important;
+      justify-content: flex-start !important;
     }
-    .fu-body { padding: 20px; }
-    .fu-card { padding: 20px; }
+    .clp-stepper-bar::-webkit-scrollbar {
+      height: 4px;
+    }
+    .clp-stepper-bar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 4px;
+    }
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      white-space: nowrap !important;
+      padding: 0 12px !important;
+      height: 32px !important;
+      gap: 7px !important;
+    }
+    .clp-step-info {
+      min-width: max-content !important;
+      flex-shrink: 0 !important;
+      overflow: visible !important;
+    }
+    .clp-step-title {
+      font-size: 11.5px !important;
+      white-space: nowrap !important;
+      overflow: visible !important;
+    }
+    .clp-step-badge {
+      width: 18px !important;
+      height: 18px !important;
+      font-size: 10px !important;
+      flex-shrink: 0 !important;
+    }
   }
 
-  @media (max-width: 560px) {
-    .fu-form-row {
-      grid-template-columns: 1fr;
-      gap: 16px;
+  @media (max-width: 768px) {
+    .clp-header, .pl-header {
+      padding: 0 14px !important;
+      height: 48px !important;
+      min-height: 48px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      flex-wrap: nowrap !important;
+      gap: 8px !important;
+      overflow: visible !important;
     }
-    .fu-topbar { flex-direction: column; gap: 12px; align-items: flex-start; }
-    .fu-topbar-right { width: 100%; justify-content: flex-end; }
-    .fu-tabs { padding: 0 16px; overflow-x: auto; }
-    .fu-body { padding: 16px; }
-    .fu-card { padding: 16px; }
+    .clp-header-left, .pl-header-left {
+      flex: 0 1 auto !important;
+      min-width: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+      overflow: visible !important;
+    }
+    .clp-title-row, .pl-title-row {
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      min-width: 0 !important;
+      overflow: hidden !important;
+    }
+    .clp-title, .pl-title {
+      font-size: 13px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      min-width: 0 !important;
+    }
+    .clp-status-pill, .pl-status-pill {
+      flex-shrink: 0 !important;
+    }
+    .clp-header-actions, .pl-header-actions {
+      flex: 0 0 auto !important;
+      margin-left: auto !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+    }
+    .clp-header-actions .pl-btn-secondary {
+      display: none !important;
+    }
+    .uiverse-back-btn {
+      flex-shrink: 0 !important;
+      display: inline-flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      width: 76px !important;
+      height: 26px !important;
+    }
+    .uiverse-back-btn .btn-label {
+      font-size: 10.5px !important;
+      padding-left: 14px !important;
+    }
+    .pl-body {
+      padding: 14px 12px 32px !important;
+      gap: 12px !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    .pl-form-container {
+      padding: 18px 14px !important;
+      border-radius: 10px !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    .pl-grid-2 {
+      grid-template-columns: 1fr !important;
+      column-gap: 0 !important;
+      row-gap: 14px !important;
+    }
+    .pl-col {
+      gap: 14px !important;
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+    .pl-field-group {
+      gap: 4px !important;
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+    .pl-input, .pl-select {
+      height: 30px !important;
+      font-size: 12px !important;
+      padding: 0 8px !important;
+      border-radius: 5px !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    .uiverse-back-btn {
+      flex-shrink: 0 !important;
+      width: 76px !important;
+      height: 26px !important;
+    }
+    .uiverse-back-btn .btn-label {
+      font-size: 10.5px !important;
+      padding-left: 14px !important;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .clp-header, .pl-header {
+      padding: 0 10px !important;
+      height: 44px !important;
+      min-height: 44px !important;
+      gap: 6px !important;
+    }
+    .uiverse-back-btn {
+      width: 72px !important;
+      height: 26px !important;
+      padding-right: 6px !important;
+      flex-shrink: 0 !important;
+    }
+    .uiverse-back-btn .btn-label {
+      font-size: 10px !important;
+      padding-left: 12px !important;
+    }
+    .uiverse-back-btn .green-box,
+    .uiverse-back-btn .back-arrow-box {
+      width: 19px !important;
+      height: 19px !important;
+      padding-left: 4px !important;
+    }
+    .clp-title, .pl-title {
+      font-size: 12px !important;
+      max-width: 110px !important;
+    }
+    .clp-status-pill, .pl-status-pill {
+      font-size: 10px !important;
+      padding: 2px 6px !important;
+    }
+    .primary-btn-3d .button-inner {
+      height: 28px !important;
+      min-height: 28px !important;
+      padding: 0 10px !important;
+    }
+    .primary-btn-3d span {
+      font-size: 11px !important;
+    }
+    .pl-body {
+      padding: 10px 8px 24px !important;
+      gap: 10px !important;
+    }
+    .pl-form-container {
+      padding: 14px 10px !important;
+      border-radius: 8px !important;
+    }
+    .ls-modal {
+      width: 95% !important;
+      max-width: 95% !important;
+      max-height: 85vh !important;
+    }
   }
 `;
 
@@ -622,28 +1342,63 @@ function LanguageSelector({ value, onChange }) {
   const pick = (name) => { onChange(name); setOpen(false); setSearch(""); };
 
   return (
-    <div className="ls-wrap" ref={ref}>
-      <select
-        className="ls-box"
-        value={value}
-        onChange={() => { }}
+    <div className="status-dropdown-compact-wrap" ref={ref}>
+      <div
+        className={`status-dropdown-trigger ${open ? "open" : ""}`}
         onMouseDown={(e) => { e.preventDefault(); setOpen(o => !o); }}
       >
-        <option value={value}>{value || "Select Language"}</option>
-      </select>
+        <span className="status-dropdown-text">
+          {value || "Select Language"}
+        </span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: "var(--pl-text-muted)", flexShrink: 0 }}>
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </div>
 
       {open && (
-        <div className="ls-dropdown">
-          <input className="ls-search" placeholder="Search..." value={search} autoFocus onChange={e => setSearch(e.target.value)} />
-          {quickList.map(l => (
-            <div key={l.code} className={`ls-opt ${value === l.name ? "sel" : ""}`} onMouseDown={() => pick(l.name)}>
-              {l.name}
-            </div>
-          ))}
-          <hr className="ls-divider" />
-          <button className="ls-adv" onMouseDown={(e) => { e.stopPropagation(); setOpen(false); setModalOpen(true); setModalSearch(""); }}>
-            🔍 Advanced Search
-          </button>
+        <div className="status-dropdown-menu">
+          <div className="status-dropdown-search-box">
+            <input
+              className="status-dropdown-search-input"
+              placeholder="Search language..."
+              value={search}
+              autoFocus
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="status-dropdown-list">
+            {quickList.length === 0 ? (
+              <div style={{ padding: "10px 12px", color: "var(--pl-text-muted)", fontSize: "12px", textAlign: "center" }}>
+                No languages found
+              </div>
+            ) : (
+              quickList.map(l => (
+                <div
+                  key={l.code}
+                  className={`status-dropdown-option ${value === l.name ? "selected" : ""}`}
+                  onMouseDown={() => pick(l.name)}
+                >
+                  <span style={{ fontWeight: value === l.name ? 600 : 500 }}>{l.name}</span>
+                  <span style={{ fontSize: "10.5px", color: "var(--pl-text-muted)", marginLeft: "8px" }}>({l.code})</span>
+                </div>
+              ))
+            )}
+          </div>
+          <div
+            className="status-dropdown-create-btn"
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              setOpen(false);
+              setModalOpen(true);
+              setModalSearch("");
+            }}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <span>Advanced Search</span>
+          </div>
         </div>
       )}
 
@@ -652,27 +1407,39 @@ function LanguageSelector({ value, onChange }) {
           <div className="ls-modal" onClick={e => e.stopPropagation()}>
             <div className="ls-modal-hdr">
               <h3>Select Language</h3>
-              <button className="ls-modal-close" onClick={() => setModalOpen(false)}>—</button>
+              <button type="button" className="ls-modal-close" onClick={() => setModalOpen(false)}>✕</button>
             </div>
             <div className="ls-modal-search">
               <label>Search Languages</label>
-              <input autoFocus placeholder="Type language name or code..." value={modalSearch} onChange={e => setModalSearch(e.target.value)} />
+              <input
+                autoFocus
+                className="pl-input"
+                placeholder="Type language name or code..."
+                value={modalSearch}
+                onChange={e => setModalSearch(e.target.value)}
+              />
               <div className="hint">You can use wildcard % for partial matching</div>
             </div>
             <div className="ls-modal-list">
               {modalList.length === 0
-                ? <div style={{ padding: "32px", textAlign: "center", color: "#a0aec0" }}>No languages found</div>
+                ? <div style={{ padding: "32px", textAlign: "center", color: "var(--pl-text-muted)" }}>No languages found</div>
                 : modalList.map(l => (
                   <div key={l.code} className={`ls-modal-opt ${value === l.name ? "sel" : ""}`} onClick={() => { onChange(l.name); setModalOpen(false); }}>
                     <span>{l.name}</span>
-                    <span style={{ fontSize: 12, color: "#a0aec0", fontFamily: "monospace" }}>{l.code}</span>
+                    <span style={{ fontSize: 11, color: "var(--pl-text-muted)", fontFamily: "monospace" }}>{l.code}</span>
                   </div>
                 ))
               }
             </div>
             <div className="ls-modal-ftr">
-              <button className="fu-btn-ghost" onClick={() => setModalOpen(false)}>Cancel</button>
-              <button className="fu-btn-save" onClick={() => setModalOpen(false)}>Confirm</button>
+              <button type="button" className="pl-btn-secondary" onClick={() => setModalOpen(false)}>Cancel</button>
+              <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={() => setModalOpen(false)}>
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>Confirm</span>
+                  </div>
+                </div>
+              </button>
             </div>
           </div>
         </div>
@@ -682,14 +1449,14 @@ function LanguageSelector({ value, onChange }) {
 }
 
 const EyeIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
+  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
     <circle cx="12" cy="12" r="3" />
   </svg>
 );
 
 const EyeOffIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
+  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
     <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
     <line x1="1" y1="1" x2="23" y2="23" />
   </svg>
@@ -737,7 +1504,6 @@ const ALL_TIMEZONES = [
   { value: "UTC+14:00", label: "UTC+14:00 (Line Islands Time)", offset: 14 }
 ];
 
-// Popular timezone presets
 const POPULAR_TIMEZONES = [
   "UTC-08:00", "UTC-05:00", "UTC+00:00", "UTC+01:00", "UTC+02:00",
   "UTC+03:00", "UTC+04:00", "UTC+05:30", "UTC+08:00", "UTC+09:00"
@@ -758,7 +1524,6 @@ function TimezoneSelector({ value, onChange }) {
 
   const quickList = useMemo(() => {
     if (!search.trim()) {
-      // Show popular timezones first when no search
       const popular = POPULAR_TIMEZONES.map(tzVal => ALL_TIMEZONES.find(tz => tz.value === tzVal)).filter(Boolean);
       const others = ALL_TIMEZONES.filter(tz => !POPULAR_TIMEZONES.includes(tz.value));
       return [...popular, ...others].slice(0, 10);
@@ -788,41 +1553,56 @@ function TimezoneSelector({ value, onChange }) {
   };
 
   return (
-    <div className="ls-wrap" ref={ref}>
-      <select
-        className="ls-box"
-        value={value}
-        onChange={() => { }}
+    <div className="status-dropdown-compact-wrap" ref={ref}>
+      <div
+        className={`status-dropdown-trigger ${open ? "open" : ""}`}
         onMouseDown={(e) => { e.preventDefault(); setOpen(o => !o); }}
       >
-        <option value={value}>{getDisplayLabel()}</option>
-      </select>
+        <span className="status-dropdown-text">
+          {getDisplayLabel()}
+        </span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: "var(--pl-text-muted)", flexShrink: 0 }}>
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </div>
 
       {open && (
-        <div className="ls-dropdown">
-          <input
-            className="ls-search"
-            placeholder="Search timezone..."
-            value={search}
-            autoFocus
-            onChange={e => setSearch(e.target.value)}
-          />
-          {quickList.map(tz => (
-            <div
-              key={tz.value}
-              className={`ls-opt ${value === tz.value ? "sel" : ""}`}
-              onMouseDown={() => pick(tz.value)}
-            >
-              {tz.label}
-            </div>
-          ))}
-          <hr className="ls-divider" />
-          <button
-            className="ls-adv"
-            onMouseDown={(e) => { e.stopPropagation(); setOpen(false); setModalOpen(true); setModalSearch(""); }}
+        <div className="status-dropdown-menu">
+          <div className="status-dropdown-search-box">
+            <input
+              className="status-dropdown-search-input"
+              placeholder="Search timezone..."
+              value={search}
+              autoFocus
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="status-dropdown-list">
+            {quickList.map(tz => (
+              <div
+                key={tz.value}
+                className={`status-dropdown-option ${value === tz.value ? "selected" : ""}`}
+                onMouseDown={() => pick(tz.value)}
+              >
+                <span style={{ fontWeight: value === tz.value ? 600 : 500 }}>{tz.label}</span>
+              </div>
+            ))}
+          </div>
+          <div
+            className="status-dropdown-create-btn"
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              setOpen(false);
+              setModalOpen(true);
+              setModalSearch("");
+            }}
           >
-            ?? Browse All Timezones
-          </button>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <span>Browse All Timezones</span>
+          </div>
         </div>
       )}
 
@@ -831,12 +1611,13 @@ function TimezoneSelector({ value, onChange }) {
           <div className="ls-modal" onClick={e => e.stopPropagation()}>
             <div className="ls-modal-hdr">
               <h3>Select Timezone</h3>
-              <button className="ls-modal-close" onClick={() => setModalOpen(false)}>—</button>
+              <button type="button" className="ls-modal-close" onClick={() => setModalOpen(false)}>✕</button>
             </div>
             <div className="ls-modal-search">
               <label>Search Timezones</label>
               <input
                 autoFocus
+                className="pl-input"
                 placeholder="Type timezone name or UTC offset..."
                 value={modalSearch}
                 onChange={e => setModalSearch(e.target.value)}
@@ -845,7 +1626,7 @@ function TimezoneSelector({ value, onChange }) {
             </div>
             <div className="ls-modal-list">
               {modalList.length === 0
-                ? <div style={{ padding: "32px", textAlign: "center", color: "#a0aec0" }}>No timezones found</div>
+                ? <div style={{ padding: "32px", textAlign: "center", color: "var(--pl-text-muted)" }}>No timezones found</div>
                 : modalList.map(tz => (
                   <div
                     key={tz.value}
@@ -853,14 +1634,20 @@ function TimezoneSelector({ value, onChange }) {
                     onClick={() => { onChange(tz.value); setModalOpen(false); }}
                   >
                     <span>{tz.label}</span>
-                    <span style={{ fontSize: 12, color: "#a0aec0", fontFamily: "monospace" }}>{tz.value}</span>
+                    <span style={{ fontSize: 11, color: "var(--pl-text-muted)", fontFamily: "monospace" }}>{tz.value}</span>
                   </div>
                 ))
               }
             </div>
             <div className="ls-modal-ftr">
-              <button className="fu-btn-ghost" onClick={() => setModalOpen(false)}>Cancel</button>
-              <button className="fu-btn-save" onClick={() => setModalOpen(false)}>Confirm</button>
+              <button type="button" className="pl-btn-secondary" onClick={() => setModalOpen(false)}>Cancel</button>
+              <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={() => setModalOpen(false)}>
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>Confirm</span>
+                  </div>
+                </div>
+              </button>
             </div>
           </div>
         </div>
@@ -869,7 +1656,6 @@ function TimezoneSelector({ value, onChange }) {
   );
 }
 
-// Popular countries (shown first)
 const POPULAR_COUNTRIES = [
   "India", "United States", "United Kingdom", "United Arab Emirates",
   "Australia", "Canada", "Singapore", "Germany", "France", "Saudi Arabia"
@@ -888,22 +1674,14 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
     return () => document.removeEventListener("mousedown", h);
   }, []);
 
-  const getCountryName = (country) => {
-    return country.country_name || country.name;
-  };
-
-  const getDialCode = (country) => {
-    return country.phone_code || country.dial_code || "";
-  };
+  const getCountryName = (country) => country.country_name || country.name;
+  const getDialCode = (country) => country.phone_code || country.dial_code || "";
 
   const quickList = useMemo(() => {
     if (!search.trim()) {
-      // Show popular countries first when no search
       const popular = POPULAR_COUNTRIES.map(countryName =>
         countries.find(c => getCountryName(c) === countryName)
       ).filter(Boolean);
-
-      // Add other countries that are not in popular list
       const others = countries.filter(c => !POPULAR_COUNTRIES.includes(getCountryName(c)));
       return [...popular, ...others].slice(0, 10);
     }
@@ -941,8 +1719,8 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
 
   if (loading) {
     return (
-      <div className="ls-wrap">
-        <div className="ls-box" style={{ background: "#f4f5f7", cursor: "wait" }}>
+      <div className="status-dropdown-compact-wrap">
+        <div className="status-dropdown-trigger" style={{ cursor: "wait", color: "var(--pl-text-muted)" }}>
           Loading countries...
         </div>
       </div>
@@ -950,45 +1728,63 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
   }
 
   return (
-    <div className="ls-wrap" ref={ref}>
-      <select
-        className="ls-box"
-        value={value}
-        onChange={() => { }}
+    <div className="status-dropdown-compact-wrap" ref={ref}>
+      <div
+        className={`status-dropdown-trigger ${open ? "open" : ""}`}
         onMouseDown={(e) => { e.preventDefault(); setOpen(o => !o); }}
       >
-        <option value={value}>{getDisplayValue()}</option>
-      </select>
+        <span className="status-dropdown-text">
+          {getDisplayValue()}
+        </span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: "var(--pl-text-muted)", flexShrink: 0 }}>
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </div>
 
       {open && (
-        <div className="ls-dropdown">
-          <input
-            className="ls-search"
-            placeholder="Search country..."
-            value={search}
-            autoFocus
-            onChange={e => setSearch(e.target.value)}
-          />
-          {quickList.map(country => {
-            const countryName = getCountryName(country);
-            const dialCode = getDialCode(country);
-            return (
-              <div
-                key={country.id || countryName}
-                className={`ls-opt ${value === countryName ? "sel" : ""}`}
-                onMouseDown={() => pick(country)}
-              >
-                {countryName} {dialCode ? `(${dialCode})` : ""}
-              </div>
-            );
-          })}
-          <hr className="ls-divider" />
-          <button
-            className="ls-adv"
-            onMouseDown={(e) => { e.stopPropagation(); setOpen(false); setModalOpen(true); setModalSearch(""); }}
+        <div className="status-dropdown-menu">
+          <div className="status-dropdown-search-box">
+            <input
+              className="status-dropdown-search-input"
+              placeholder="Search country..."
+              value={search}
+              autoFocus
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="status-dropdown-list">
+            {quickList.map(country => {
+              const countryName = getCountryName(country);
+              const dialCode = getDialCode(country);
+              return (
+                <div
+                  key={country.id || countryName}
+                  className={`status-dropdown-option ${value === countryName ? "selected" : ""}`}
+                  onMouseDown={() => pick(country)}
+                >
+                  <span style={{ fontWeight: value === countryName ? 600 : 500 }}>{countryName}</span>
+                  {dialCode && (
+                    <span style={{ fontSize: "10.5px", color: "var(--pl-text-muted)", marginLeft: "8px" }}>({dialCode})</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div
+            className="status-dropdown-create-btn"
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              setOpen(false);
+              setModalOpen(true);
+              setModalSearch("");
+            }}
           >
-            ?? Browse All Countries
-          </button>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <span>Browse All Countries</span>
+          </div>
         </div>
       )}
 
@@ -997,12 +1793,13 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
           <div className="ls-modal" onClick={e => e.stopPropagation()}>
             <div className="ls-modal-hdr">
               <h3>Select Country</h3>
-              <button className="ls-modal-close" onClick={() => setModalOpen(false)}>—</button>
+              <button type="button" className="ls-modal-close" onClick={() => setModalOpen(false)}>✕</button>
             </div>
             <div className="ls-modal-search">
               <label>Search Countries</label>
               <input
                 autoFocus
+                className="pl-input"
                 placeholder="Type country name or dial code..."
                 value={modalSearch}
                 onChange={e => setModalSearch(e.target.value)}
@@ -1011,7 +1808,7 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
             </div>
             <div className="ls-modal-list">
               {modalList.length === 0
-                ? <div style={{ padding: "32px", textAlign: "center", color: "#a0aec0" }}>No countries found</div>
+                ? <div style={{ padding: "32px", textAlign: "center", color: "var(--pl-text-muted)" }}>No countries found</div>
                 : modalList.map(country => {
                   const countryName = getCountryName(country);
                   const dialCode = getDialCode(country);
@@ -1022,15 +1819,21 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
                       onClick={() => { onChange(countryName); setModalOpen(false); }}
                     >
                       <span>{countryName}</span>
-                      <span style={{ fontSize: 12, color: "#a0aec0", fontFamily: "monospace" }}>{dialCode}</span>
+                      <span style={{ fontSize: 11, color: "var(--pl-text-muted)", fontFamily: "monospace" }}>{dialCode}</span>
                     </div>
                   );
                 })
               }
             </div>
             <div className="ls-modal-ftr">
-              <button className="fu-btn-ghost" onClick={() => setModalOpen(false)}>Cancel</button>
-              <button className="fu-btn-save" onClick={() => setModalOpen(false)}>Confirm</button>
+              <button type="button" className="pl-btn-secondary" onClick={() => setModalOpen(false)}>Cancel</button>
+              <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={() => setModalOpen(false)}>
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>Confirm</span>
+                  </div>
+                </div>
+              </button>
             </div>
           </div>
         </div>
@@ -1039,12 +1842,18 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
   );
 }
 
-export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEditing, initialData }) {
+export default function CreateUserModal({ isOpen, onClose, close, onSubmit, onSuccess, isEditing, initialData }) {
   const navigate = useNavigate();
   const location = useLocation();
   const finalClose = onClose || close;
-  const tabs = ['User Details', "Roles & Permissions", "More Information", "Settings"];
-  const [activeTab, setActiveTab] = useState('User Details');
+
+  const TABS = [
+    { id: "User Details", label: "User Details", badge: 1 },
+    { id: "Roles & Permissions", label: "Roles & Permissions", badge: 2 },
+    { id: "More Information", label: "More Information", badge: 3 },
+    { id: "Settings", label: "Settings", badge: 4 },
+  ];
+  const [activeTab, setActiveTab] = useState("User Details");
 
   // Country options from API
   const [countryOptions, setCountryOptions] = useState([]);
@@ -1059,8 +1868,7 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
     lastName: "",
     middleName: "",
     timezone: "UTC+05:30",
-    role: "",
-    roles: [],
+    role: "user",
     employee_type: "Full-time",
     designation: "",
     password: "",
@@ -1069,152 +1877,7 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
     region: "",
     location: "",
     sendWelcomeEmail: true,
-    custom_fields: {}
   });
-
-  const [availableRoles, setAvailableRoles] = useState([]);
-  const [rolesLoading, setRolesLoading] = useState(false);
-  const [selectedRoles, setSelectedRoles] = useState(() => {
-    if (Array.isArray(initialData?.roles) && initialData.roles.length > 0) return initialData.roles;
-    if (initialData?.role) return [initialData.role];
-    return [];
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-    const loadRoles = async () => {
-      setRolesLoading(true);
-      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-      if (!token) {
-        setRolesLoading(false);
-        return;
-      }
-      try {
-        let fetchedNames = [];
-        const rmRes = await fetch(`${API_BASE_URL}/role-master/`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (rmRes.ok) {
-          const rmData = await rmRes.json();
-          if (Array.isArray(rmData)) {
-            fetchedNames = rmData.map(r => (typeof r === "string" ? r : r?.role_name || r?.name)).filter(Boolean);
-          }
-        }
-
-        // Also query role-permissions for all configured tenant roles
-        try {
-          const rpRes = await fetch(`${API_BASE_URL}/role-permissions/`, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          if (rpRes.ok) {
-            const rpData = await rpRes.json();
-            if (Array.isArray(rpData?.all_roles)) {
-              fetchedNames = [...fetchedNames, ...rpData.all_roles];
-            }
-          }
-        } catch (rpErr) {
-          // silently fall back
-        }
-
-        if (fetchedNames.length === 0) {
-          const legacyRes = await fetch(`${API_BASE_URL}/roles/`, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          if (legacyRes.ok) {
-            const legacyData = await legacyRes.json();
-            if (Array.isArray(legacyData)) {
-              fetchedNames = legacyData.map(r => (typeof r === "string" ? r : r?.role_name || r?.name)).filter(Boolean);
-            }
-          }
-        }
-        if (cancelled) return;
-        const merged = Array.from(new Set([
-          ...fetchedNames,
-          ...(Array.isArray(initialData?.roles) ? initialData.roles : []),
-          ...(initialData?.role ? [initialData.role] : []),
-        ].filter(Boolean)));
-        setAvailableRoles(merged);
-
-        if (!formData.role && merged.length > 0) {
-          const defaultRole = merged.find(r => r.toLowerCase() === "user") || merged[0];
-          setFormData(prev => ({
-            ...prev,
-            role: prev.role || defaultRole,
-            roles: prev.roles?.length > 0 ? prev.roles : [defaultRole],
-          }));
-          setSelectedRoles(prev => (prev.length > 0 ? prev : [defaultRole]));
-        }
-      } catch (err) {
-        console.error("Error fetching roles in CreateUserModal:", err);
-      } finally {
-        if (!cancelled) setRolesLoading(false);
-      }
-    };
-    loadRoles();
-    return () => { cancelled = true; };
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (initialData) {
-      const initRoles = Array.isArray(initialData.roles) && initialData.roles.length > 0
-        ? initialData.roles
-        : (initialData.role ? [initialData.role] : []);
-      setFormData(prev => ({
-        ...prev,
-        ...initialData,
-        roles: initRoles,
-        enabled: initialData.is_active !== undefined ? initialData.is_active : (initialData.enabled !== undefined ? initialData.enabled : true),
-        custom_fields: initialData.custom_fields || {}
-      }));
-      setSelectedRoles(initRoles);
-    }
-  }, [initialData]);
-
-  // Customization
-  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
-  const [showMoreMenu, setShowMoreMenu] = useState(false);
-  const moreMenuRef = useRef(null);
-  const [discoveredSections, setDiscoveredSections] = useState([]);
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
-        setShowMoreMenu(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const handleOpenCustomize = () => {
-    const formEl = document.getElementById('user-form') || document.querySelector('.fu-page') || document.body;
-    if (formEl) {
-      const discovered = discoverFormLayoutFromDOM(formEl);
-      if (discovered && discovered.length > 0) {
-        setDiscoveredSections(discovered);
-      }
-    }
-    setShowCustomizeModal(true);
-  };
-
-  const userCustom = useDocTypeCustomization("User", {
-    form: formData,
-    setForm: setFormData,
-    custom_fields: formData?.custom_fields
-  });
-
-  const {
-    getFieldProperty = (fn, def = {}) => ({ ...def }),
-    isFieldHidden = () => false,
-    isFieldRequired = () => false,
-    isFieldReadOnly = () => false,
-    getFieldOrder = (fn, def = 0) => def,
-    isSectionHidden = () => false,
-    getSectionProperty = (sec, def = {}) => ({ ...def }),
-    getCustomSections = () => [],
-    getSectionCustomFields = () => [],
-    sections: customSectionsList = []
-  } = userCustom || {};
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -1233,12 +1896,9 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
 
       if (response.ok) {
         const data = await response.json();
-        // Handle both array formats
         const countries = Array.isArray(data) ? data : (data.countries || []);
         setCountryOptions(countries);
       } else {
-        console.error("Failed to fetch countries");
-        // Fallback to static list
         const fallbackCountries = [
           { id: 1, country_name: "India", phone_code: "+91" },
           { id: 2, country_name: "United States", phone_code: "+1" },
@@ -1265,7 +1925,6 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
       }
     } catch (err) {
       console.error("Error fetching countries:", err);
-      // Fallback countries
       setCountryOptions([
         { id: 1, country_name: "India", phone_code: "+91" },
         { id: 2, country_name: "United States", phone_code: "+1" },
@@ -1277,7 +1936,6 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
     }
   };
 
-  // Fetch countries on mount
   useEffect(() => {
     fetchCountries();
   }, []);
@@ -1295,13 +1953,10 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
       let updatedMobile = prev.mobile || "";
       if (selectedCountryObj) {
         const newDialCode = selectedCountryObj.phone_code || selectedCountryObj.dial_code || "";
-
-        // Find if old country has a dial code
         const oldCountryObj = countryOptions.find(c => (c.country_name || c.name) === prev.country);
         if (oldCountryObj) {
           const oldDialCode = oldCountryObj.phone_code || oldCountryObj.dial_code || "";
           if (updatedMobile.startsWith(oldDialCode)) {
-            // Replace old dial code with new dial code
             updatedMobile = newDialCode + updatedMobile.slice(oldDialCode.length);
           } else if (!updatedMobile || updatedMobile.trim() === "" || updatedMobile === oldDialCode) {
             updatedMobile = newDialCode;
@@ -1327,29 +1982,70 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
 
   const validate = () => {
     const errs = {};
-    if (!isFieldHidden('email')) {
-      if (!formData.email?.trim()) errs.email = "Email is required";
-      else if (!/\S+@\S+\.\S+/.test(formData.email)) errs.email = "Enter a valid email";
+    const messages = [];
+
+    if (!formData.email?.trim()) {
+      errs.email = "Email is required";
+      messages.push("Email is required");
+    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+      errs.email = "Enter a valid email";
+      messages.push("Enter a valid email");
     }
-    if (!isFieldHidden('firstName')) {
-      if ((isFieldRequired('firstName') || true) && !formData.firstName?.trim()) errs.firstName = "First name is required";
+
+    if (!formData.firstName?.trim()) {
+      errs.firstName = "First name is required";
+      messages.push("First name is required");
     }
-    if (!isFieldHidden('lastName')) {
-      if (isFieldRequired('lastName') && !formData.lastName?.trim()) errs.lastName = "Last name is required";
+
+    if (!formData.lastName?.trim()) {
+      errs.lastName = "Last name is required";
+      messages.push("Last name is required");
     }
-    if (!isFieldHidden('mobile')) {
-      if ((isFieldRequired('mobile') || true) && !formData.mobile?.trim()) errs.mobile = "Mobile number is required";
+
+    if (!formData.mobile?.trim()) {
+      errs.mobile = "Mobile number is required";
+      messages.push("Mobile number is required");
     }
-    if (!isFieldHidden('employee_type')) {
-      if ((isFieldRequired('employee_type') || true) && !formData.employee_type) errs.employee_type = "Employee type is required";
+
+    if (!formData.employee_type) {
+      errs.employee_type = "Employee type is required";
+      messages.push("Employee type is required");
     }
-    if (!isEditing && !isFieldHidden('password')) {
-      if ((isFieldRequired('password') || true) && !formData.password?.trim()) errs.password = "Password is required";
-      else if (formData.password && formData.password.length < 6) errs.password = "Minimum 6 characters";
-      if (formData.password !== formData.confirmPassword) errs.confirmPassword = "Passwords do not match";
+
+    if (!isEditing) {
+      if (!formData.password?.trim()) {
+        errs.password = "Password is required";
+        messages.push("Password is required");
+      } else if (formData.password.length < 6) {
+        errs.password = "Minimum 6 characters for password";
+        messages.push("Minimum 6 characters for password");
+      }
+      if (formData.password !== formData.confirmPassword) {
+        errs.confirmPassword = "Passwords do not match";
+        messages.push("Passwords do not match");
+      }
     }
+
     setFieldErrors(errs);
-    return Object.keys(errs).length === 0;
+
+    if (messages.length > 0) {
+      alert("Please fill all required fields:\n• " + messages.join("\n• "));
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleGoBack = () => {
+    if (location.state?.returnUrl) {
+      navigate(location.state.returnUrl, { replace: true });
+    } else if (finalClose) {
+      finalClose();
+    } else if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      navigate("/users");
+    }
   };
 
   const handleSubmit = async () => {
@@ -1360,24 +2056,17 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
     const token = localStorage.getItem("token") || localStorage.getItem("access_token");
 
     if (!token) {
-      setError("Login session is finished");
+      const msg = "Login session has expired. Please log in again.";
+      setError(msg);
+      alert(msg);
       setLoading(false);
       setTimeout(() => {
         window.location.href = "/login";
-      }, 2000);
+      }, 1500);
       return;
     }
 
     try {
-      const customFieldsToSave = {
-        ...(formData.custom_fields || {}),
-        ...(typeof userCustom?.prepareCustomFieldsForSave === 'function' ? userCustom.prepareCustomFieldsForSave() : {})
-      };
-
-      const effectiveRoles = selectedRoles.length > 0
-        ? Array.from(new Set([formData.role, ...selectedRoles].filter(Boolean)))
-        : (formData.role ? [formData.role] : ["user"]);
-
       const payload = {
         email: formData.email,
         password: formData.password,
@@ -1387,16 +2076,12 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
         mobile: formData.mobile,
         language: formData.language || "English",
         timezone: formData.timezone || "UTC+05:30",
-        role: formData.role || effectiveRoles[0] || "user",
-        roles: effectiveRoles,
+        role: formData.role || "user",
         designation: formData.designation || null,
         employee_type: formData.employee_type,
         country: formData.country || null,
         region: formData.region || null,
         location: formData.location || null,
-        enabled: formData.enabled !== false,
-        custom_fields: customFieldsToSave,
-        ...customFieldsToSave
       };
 
       Object.keys(payload).forEach(k => {
@@ -1420,736 +2105,492 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
       }
 
       const result = await res.json();
-      window.dispatchEvent(new Event("permissions-refresh"));
       if (onSubmit) onSubmit(result);
+      if (onSuccess) onSuccess(result);
 
       if (location.state?.returnUrl) {
         navigate(location.state.returnUrl, { state: { newUser: result.id || result.email }, replace: true });
       } else if (finalClose) {
         finalClose();
+      } else if (window.history.length > 1) {
+        window.history.back();
       } else {
-        window.history.back(); // Fallback if no close provided
+        navigate("/users");
       }
     } catch (err) {
       console.error("Error:", err);
-      setError(err.message);
+      const errorMsg = err.message || "Failed to save user";
+      setError(errorMsg);
+      alert(`Error: ${errorMsg}`);
     } finally {
       setLoading(false);
     }
   };
 
-  const renderCustomFieldsForSection = (secKeyOrLabel, alreadyRenderedFields = []) => {
-    let fields = [];
-    if (userCustom && typeof userCustom.getSectionCustomFields === 'function') {
-      fields = userCustom.getSectionCustomFields(secKeyOrLabel);
-    }
-    if ((!fields || fields.length === 0) && userCustom?.customFields?.length > 0) {
-      fields = userCustom.customFields.filter(f => {
-        const fSec = toSnake(f.section || '');
-        const targetSec = toSnake(secKeyOrLabel || '');
-        return fSec === targetSec;
-      });
-    }
-    if (!fields || fields.length === 0) return null;
+  const isRoutePage = location.pathname === "/users/create" || location.pathname.startsWith("/users/create");
+  const shellClass = isRoutePage ? "pl-form-shell" : "pl-form-shell as-modal";
 
-    const renderedSet = new Set((alreadyRenderedFields || []).map(f => toSnake(f.fieldname)));
-    const unrendered = fields.filter(f => !renderedSet.has(toSnake(f.fieldname)));
-    if (unrendered.length === 0) return null;
-
-    return unrendered.map((f, i) => (
-      <CustomFormField
-        key={f.fieldname || i}
-        fieldname={f.fieldname}
-        section={secKeyOrLabel}
-        customization={userCustom}
-        label={f.label}
-        required={f.reqd || f.required}
-        readOnly={f.read_only}
-        defaultOrder={100 + i}
-        applyOrder={true}
-        showLabel={false}
-        className="fu-field-wrapper"
-      >
-        <div className="fu-field">
-          <label className={`fu-label ${(f.reqd || f.required || isFieldRequired(f.fieldname)) ? "req" : ""}`}>
-            {getFieldProperty(f.fieldname, { label: f.label || f.fieldname }).label}
-          </label>
-          <DynamicCustomField
-            field={f}
-            hideLabel={true}
-            inputClassName="fu-input"
-            value={formData.custom_fields?.[f.fieldname] !== undefined ? formData.custom_fields[f.fieldname] : ""}
-            onChange={(val) => setFormData(prev => ({
-              ...prev,
-              custom_fields: { ...(prev.custom_fields || {}), [f.fieldname]: val }
-            }))}
-            disabled={Boolean(f.read_only || isFieldReadOnly(f.fieldname))}
-          />
-        </div>
-      </CustomFormField>
-    ));
-  };
-
-  const renderCustomSection = (sec) => {
-    if (!sec || sec.hidden || isSectionHidden(sec.key)) return null;
-
-    return (
-      <div
-        key={sec.key}
-        className="fu-card"
-        style={{ marginTop: '24px' }}
-        data-section={sec.key}
-        data-section-key={sec.key}
-        data-section-label={sec.label || 'Custom Section'}
-        data-custom-section="true"
-      >
-        <div className="fu-section-title">
-          {sec.label || 'Custom Section'}
-          {sec.mandatory && <span style={{ color: '#e53e3e', marginLeft: 4 }}>*</span>}
-        </div>
-        <div className="fu-fields-grid">
-          <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-          <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-          {renderCustomFieldsForSection(sec.key, [])}
-        </div>
-      </div>
-    );
-  };
-
-  const renderBasicInformationCard = () => (
-    <div
-      key="basic_information"
-      className="fu-card"
-      data-section="basic_information"
-      data-section-key="basic_information"
-      data-section-label="Basic Information"
-      data-section-columns="3"
-    >
-      <CustomFormField fieldname="enabled" label="Enabled" section="basic_information" customization={userCustom} defaultOrder={0} showLabel={false} column="col_0">
-        {!isFieldHidden('enabled') && (
-          <div className="fu-enabled-row">
-            <input
-              type="checkbox"
-              id="fu-enabled"
-              name="enabled"
-              checked={formData.enabled}
-              onChange={handleChange}
-              disabled={isFieldReadOnly('enabled')}
-            />
-            <label htmlFor="fu-enabled">
-              {getFieldProperty('enabled', { label: 'Enabled' }).label}
-            </label>
-          </div>
-        )}
-      </CustomFormField>
-
-      <div className="fu-section-title">
-        {getSectionProperty('basic_information', { label: 'Basic Information' }).label}
-        {getSectionProperty('basic_information', {}).mandatory && <span style={{ color: '#e53e3e', marginLeft: 4 }}>*</span>}
-      </div>
-
-      <div className="fu-fields-grid" data-columns="3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '24px', marginBottom: '24px' }}>
-        <div id="slot-section-basic_information" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-        <div id={`slot-section-${toSnake('basic_information')}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-
-        {/* Row 1: Email, Mobile, Language */}
-        <CustomFormField fieldname="email" label="Email Address" section="basic_information" customization={userCustom} required={true} defaultOrder={1} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_0">
-          {!isFieldHidden('email') && (
-            <div className="fu-field">
-              <label className={`fu-label ${(isFieldRequired('email') || true) ? "req" : ""}`}>
-                {getFieldProperty('email', { label: 'Email Address' }).label}
-              </label>
-              <input
-                className={`fu-input ${fieldErrors.email ? "err" : ""}`}
-                type="email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
-                placeholder="user@company.com"
-                disabled={isFieldReadOnly('email')}
-                required={isFieldRequired('email') || true}
-              />
-              {fieldErrors.email && <div className="fu-err-msg">{fieldErrors.email}</div>}
-            </div>
-          )}
-        </CustomFormField>
-
-        <CustomFormField fieldname="mobile" label="Mobile Number" section="basic_information" customization={userCustom} required={true} defaultOrder={2} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_1">
-          {!isFieldHidden('mobile') && (
-            <div className="fu-field">
-              <label className={`fu-label ${(isFieldRequired('mobile') || true) ? "req" : ""}`}>
-                {getFieldProperty('mobile', { label: 'Mobile Number' }).label}
-              </label>
-              <input
-                className={`fu-input ${fieldErrors.mobile ? "err" : ""}`}
-                type="text"
-                name="mobile"
-                value={formData.mobile}
-                onChange={handleChange}
-                placeholder="+91 XXXXX XXXXX"
-                disabled={isFieldReadOnly('mobile')}
-                required={isFieldRequired('mobile') || true}
-              />
-              {fieldErrors.mobile && <div className="fu-err-msg">{fieldErrors.mobile}</div>}
-            </div>
-          )}
-        </CustomFormField>
-
-        <CustomFormField fieldname="language" label="Language" section="basic_information" customization={userCustom} defaultOrder={3} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_2">
-          {!isFieldHidden('language') && (
-            <div className="fu-field">
-              <label className={`fu-label ${isFieldRequired('language') ? "req" : ""}`}>
-                {getFieldProperty('language', { label: 'Language' }).label}
-              </label>
-              <LanguageSelector
-                value={formData.language}
-                onChange={val => !isFieldReadOnly('language') && setFormData(p => ({ ...p, language: val }))}
-                disabled={isFieldReadOnly('language')}
-              />
-            </div>
-          )}
-        </CustomFormField>
-
-        {/* Row 2: First Name, Middle Name, Last Name */}
-        <CustomFormField fieldname="firstName" label="First Name" section="basic_information" customization={userCustom} required={true} defaultOrder={4} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_0">
-          {!isFieldHidden('firstName') && (
-            <div className="fu-field">
-              <label className={`fu-label ${(isFieldRequired('firstName') || true) ? "req" : ""}`}>
-                {getFieldProperty('firstName', { label: 'First Name' }).label}
-              </label>
-              <input
-                className={`fu-input ${fieldErrors.firstName ? "err" : ""}`}
-                type="text"
-                name="firstName"
-                value={formData.firstName}
-                onChange={handleChange}
-                placeholder="John"
-                disabled={isFieldReadOnly('firstName')}
-                required={isFieldRequired('firstName') || true}
-              />
-              {fieldErrors.firstName && <div className="fu-err-msg">{fieldErrors.firstName}</div>}
-            </div>
-          )}
-        </CustomFormField>
-
-        <CustomFormField fieldname="middleName" label="Middle Name" section="basic_information" customization={userCustom} defaultOrder={5} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_1">
-          {!isFieldHidden('middleName') && (
-            <div className="fu-field">
-              <label className={`fu-label ${isFieldRequired('middleName') ? "req" : ""}`}>
-                {getFieldProperty('middleName', { label: 'Middle Name' }).label}
-              </label>
-              <input
-                className="fu-input"
-                type="text"
-                name="middleName"
-                value={formData.middleName || ""}
-                onChange={handleChange}
-                placeholder="Optional"
-                disabled={isFieldReadOnly('middleName')}
-                required={isFieldRequired('middleName')}
-              />
-            </div>
-          )}
-        </CustomFormField>
-
-        <CustomFormField fieldname="lastName" label="Last Name" section="basic_information" customization={userCustom} defaultOrder={6} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_2">
-          {!isFieldHidden('lastName') && (
-            <div className="fu-field">
-              <label className={`fu-label ${isFieldRequired('lastName') ? "req" : ""}`}>
-                {getFieldProperty('lastName', { label: 'Last Name' }).label}
-              </label>
-              <input
-                className={`fu-input ${fieldErrors.lastName ? "err" : ""}`}
-                type="text"
-                name="lastName"
-                value={formData.lastName || ""}
-                onChange={handleChange}
-                placeholder="Doe"
-                disabled={isFieldReadOnly('lastName')}
-                required={isFieldRequired('lastName')}
-              />
-              {fieldErrors.lastName && <div className="fu-err-msg">{fieldErrors.lastName}</div>}
-            </div>
-          )}
-        </CustomFormField>
-
-        {/* Row 3: Time Zone, Role, Employee Type */}
-        <CustomFormField fieldname="timezone" label="Time Zone" section="basic_information" customization={userCustom} defaultOrder={7} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_0">
-          {!isFieldHidden('timezone') && (
-            <div className="fu-field">
-              <label className={`fu-label ${isFieldRequired('timezone') ? "req" : ""}`}>
-                {getFieldProperty('timezone', { label: 'Time Zone' }).label}
-              </label>
-              <TimezoneSelector
-                value={formData.timezone}
-                onChange={val => !isFieldReadOnly('timezone') && setFormData(p => ({ ...p, timezone: val }))}
-                disabled={isFieldReadOnly('timezone')}
-              />
-            </div>
-          )}
-        </CustomFormField>
-
-        <CustomFormField fieldname="role" label="Role" section="basic_information" customization={userCustom} defaultOrder={8} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_1">
-          {!isFieldHidden('role') && (
-            <div className="fu-field">
-              <label className={`fu-label ${isFieldRequired('role') ? "req" : ""}`}>
-                {getFieldProperty('role', { label: 'Role' }).label}
-              </label>
-              <select
-                className="fu-select"
-                name="role"
-                value={formData.role}
-                onChange={(e) => {
-                  const newRole = e.target.value;
-                  handleChange(e);
-                  setSelectedRoles(prev => {
-                    if (!newRole) return prev;
-                    const isOnlyDefault = prev.length === 0 || (prev.length === 1 && prev[0].toLowerCase() === "user");
-                    if (isOnlyDefault) {
-                      return [newRole];
-                    }
-                    return [newRole, ...prev.filter(r => r !== newRole)];
-                  });
-                }}
-                disabled={isFieldReadOnly('role') || rolesLoading}
-                required={isFieldRequired('role')}
-              >
-                {rolesLoading && availableRoles.length === 0 ? (
-                  <option value="">Loading roles...</option>
-                ) : availableRoles.length === 0 ? (
-                  <option value="">Select Role...</option>
-                ) : (
-                  availableRoles.map((roleName) => (
-                    <option key={roleName} value={roleName}>
-                      {roleName}
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
-          )}
-        </CustomFormField>
-
-        <CustomFormField fieldname="employee_type" label="Employee Type" section="basic_information" customization={userCustom} required={true} defaultOrder={9} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_2">
-          {!isFieldHidden('employee_type') && (
-            <div className="fu-field">
-              <label className={`fu-label ${(isFieldRequired('employee_type') || true) ? "req" : ""}`}>
-                {getFieldProperty('employee_type', { label: 'Employee Type' }).label}
-              </label>
-              <select
-                className={`fu-select ${fieldErrors.employee_type ? "err" : ""}`}
-                name="employee_type"
-                value={formData.employee_type}
-                onChange={handleChange}
-                disabled={isFieldReadOnly('employee_type')}
-                required={isFieldRequired('employee_type') || true}
-              >
-                <option value="Full-time">Full-time</option>
-                <option value="Part-time">Part-time</option>
-                <option value="Contract">Contract</option>
-                <option value="Intern">Intern</option>
-                <option value="Freelancer">Freelancer</option>
-              </select>
-              {fieldErrors.employee_type && <div className="fu-err-msg">{fieldErrors.employee_type}</div>}
-            </div>
-          )}
-        </CustomFormField>
-
-        {/* Row 4: Region, Country, Location */}
-        <CustomFormField fieldname="region" label="Region" section="basic_information" customization={userCustom} defaultOrder={10} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_0">
-          {!isFieldHidden('region') && (
-            <div className="fu-field">
-              <label className={`fu-label ${isFieldRequired('region') ? "req" : ""}`}>
-                {getFieldProperty('region', { label: 'Region' }).label}
-              </label>
-              <input
-                className="fu-input"
-                type="text"
-                name="region"
-                value={formData.region || ""}
-                onChange={handleChange}
-                placeholder="e.g., North America, APAC"
-                disabled={isFieldReadOnly('region')}
-                required={isFieldRequired('region')}
-              />
-            </div>
-          )}
-        </CustomFormField>
-
-        <CustomFormField fieldname="country" label="Country" section="basic_information" customization={userCustom} defaultOrder={11} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_1">
-          {!isFieldHidden('country') && (
-            <div className="fu-field">
-              <label className={`fu-label ${isFieldRequired('country') ? "req" : ""}`}>
-                {getFieldProperty('country', { label: 'Country' }).label}
-              </label>
-              <CountrySelector
-                value={formData.country}
-                onChange={handleCountryChange}
-                countries={countryOptions}
-                loading={countriesLoading}
-                disabled={isFieldReadOnly('country')}
-              />
-            </div>
-          )}
-        </CustomFormField>
-
-        <CustomFormField fieldname="location" label="Location" section="basic_information" customization={userCustom} defaultOrder={12} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_2">
-          {!isFieldHidden('location') && (
-            <div className="fu-field">
-              <label className={`fu-label ${isFieldRequired('location') ? "req" : ""}`}>
-                {getFieldProperty('location', { label: 'Location' }).label}
-              </label>
-              <input
-                className="fu-input"
-                type="text"
-                name="location"
-                value={formData.location || ""}
-                onChange={handleChange}
-                placeholder="e.g., Dubai, Kerala"
-                disabled={isFieldReadOnly('location')}
-                required={isFieldRequired('location')}
-              />
-            </div>
-          )}
-        </CustomFormField>
-
-        {/* Row 5: Password fields (only on create) */}
-        {!isEditing && (
-          <>
-            <CustomFormField fieldname="password" label="Password" section="basic_information" customization={userCustom} required={true} defaultOrder={13} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_0">
-              {!isFieldHidden('password') && (
-                <div className="fu-field">
-                  <label className={`fu-label ${(isFieldRequired('password') || true) ? "req" : ""}`}>
-                    {getFieldProperty('password', { label: 'Password' }).label}
-                  </label>
-                  <div style={{ position: "relative", width: "100%" }}>
-                    <input
-                      className={`fu-input ${fieldErrors.password ? "err" : ""}`}
-                      type={showPassword ? "text" : "password"}
-                      name="password"
-                      value={formData.password}
-                      onChange={handleChange}
-                      placeholder="Minimum 6 characters"
-                      style={{ paddingRight: "44px" }}
-                      disabled={isFieldReadOnly('password')}
-                      required={isFieldRequired('password') || true}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      style={{
-                        position: "absolute",
-                        right: "12px",
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        background: "none",
-                        border: "none",
-                        cursor: "pointer",
-                        color: "#94a3b8",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        padding: "4px"
-                      }}
-                    >
-                      {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-                    </button>
-                  </div>
-                  {fieldErrors.password && <div className="fu-err-msg">{fieldErrors.password}</div>}
-                </div>
-              )}
-            </CustomFormField>
-
-            <CustomFormField fieldname="confirmPassword" label="Confirm Password" section="basic_information" customization={userCustom} required={true} defaultOrder={14} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_1">
-              {!isFieldHidden('confirmPassword') && (
-                <div className="fu-field">
-                  <label className={`fu-label ${(isFieldRequired('confirmPassword') || true) ? "req" : ""}`}>
-                    {getFieldProperty('confirmPassword', { label: 'Confirm Password' }).label}
-                  </label>
-                  <div style={{ position: "relative", width: "100%" }}>
-                    <input
-                      className={`fu-input ${fieldErrors.confirmPassword ? "err" : ""}`}
-                      type={showConfirmPassword ? "text" : "password"}
-                      name="confirmPassword"
-                      value={formData.confirmPassword}
-                      onChange={handleChange}
-                      placeholder="Re-enter password"
-                      style={{ paddingRight: "44px" }}
-                      disabled={isFieldReadOnly('confirmPassword')}
-                      required={isFieldRequired('confirmPassword') || true}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      style={{
-                        position: "absolute",
-                        right: "12px",
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        background: "none",
-                        border: "none",
-                        cursor: "pointer",
-                        color: "#94a3b8",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        padding: "4px"
-                      }}
-                    >
-                      {showConfirmPassword ? <EyeOffIcon /> : <EyeIcon />}
-                    </button>
-                  </div>
-                  {fieldErrors.confirmPassword && <div className="fu-err-msg">{fieldErrors.confirmPassword}</div>}
-                </div>
-              )}
-            </CustomFormField>
-          </>
-        )}
-
-        <CustomFormField fieldname="designation" label="Designation" section="basic_information" customization={userCustom} defaultOrder={15} applyOrder={true} showLabel={false} className="fu-field-wrapper" column="col_2">
-          {!isFieldHidden('designation') && (
-            <div className="fu-field">
-              <label className={`fu-label ${isFieldRequired('designation') ? "req" : ""}`}>
-                {getFieldProperty('designation', { label: 'Designation' }).label}
-              </label>
-              <input
-                className="fu-input"
-                type="text"
-                name="designation"
-                value={formData.designation || ""}
-                onChange={handleChange}
-                placeholder="e.g., Sales Manager, Software Engineer"
-                disabled={isFieldReadOnly('designation')}
-                required={isFieldRequired('designation')}
-              />
-            </div>
-          )}
-        </CustomFormField>
-
-        {/* Row 6: Send Welcome Email */}
-        <CustomFormField fieldname="sendWelcomeEmail" label="Send Welcome Email" section="basic_information" customization={userCustom} defaultOrder={16} applyOrder={true} showLabel={false} className="fu-field-wrapper" style={{ gridColumn: '1 / -1' }} column="col_0">
-          {!isFieldHidden('sendWelcomeEmail') && (
-            <div className="fu-check-field" style={{ margin: 0 }}>
-              <input
-                type="checkbox"
-                id="fu-swe"
-                name="sendWelcomeEmail"
-                checked={formData.sendWelcomeEmail}
-                onChange={handleChange}
-                disabled={isFieldReadOnly('sendWelcomeEmail')}
-              />
-              <label htmlFor="fu-swe">
-                {getFieldProperty('sendWelcomeEmail', { label: 'Send Welcome Email' }).label}
-              </label>
-            </div>
-          )}
-        </CustomFormField>
-
-        {renderCustomFieldsForSection('basic_information', [
-          { fieldname: 'email' },
-          { fieldname: 'mobile' },
-          { fieldname: 'language' },
-          { fieldname: 'firstName' },
-          { fieldname: 'middleName' },
-          { fieldname: 'lastName' },
-          { fieldname: 'timezone' },
-          { fieldname: 'role' },
-          { fieldname: 'employee_type' },
-          { fieldname: 'region' },
-          { fieldname: 'country' },
-          { fieldname: 'location' },
-          { fieldname: 'password' },
-          { fieldname: 'confirmPassword' },
-          { fieldname: 'designation' },
-          { fieldname: 'sendWelcomeEmail' },
-          { fieldname: 'enabled' }
-        ])}
-      </div>
-    </div>
-  );
-
-  const SECTION_MAP = {
-    basic_information: { id: 'basic_information', label: 'Basic Information', render: renderBasicInformationCard }
-  };
-
-  const DEFAULT_SECTIONS = [
-    { key: 'basic_information', label: 'Basic Information', columns: 3 }
-  ];
-
-  const allSections = [];
-  const renderedKeys = new Set();
-
-  if (userCustom?.sections && userCustom.sections.length > 0) {
-    userCustom.sections.forEach(s => {
-      const k = toSnake(s.key || s.id || s.label);
-      if (SECTION_MAP[k]) {
-        allSections.push({ ...SECTION_MAP[k], label: s.label || SECTION_MAP[k].label, custom: false, key: k });
-        renderedKeys.add(k);
-      } else {
-        allSections.push({ ...s, custom: true, key: k });
-      }
-    });
-  }
-
-  DEFAULT_SECTIONS.forEach(s => {
-    if (!renderedKeys.has(s.key)) {
-      allSections.push({ ...SECTION_MAP[s.key], custom: false, key: s.key });
-      renderedKeys.add(s.key);
-    }
-  });
-
-  const visibleSections = allSections.filter(sec => !sec.hidden && !isSectionHidden(sec.key));
-
-  if (!isOpen) return null;
+  if (!isOpen && !isRoutePage) return null;
 
   return (
     <>
       <style>{css}</style>
-      <div className="fu-page">
-        <div className="fu-topbar">
-          <div className="fu-topbar-left">
-            <button className="fu-menu-btn" onClick={() => {
-              if (location.state?.returnUrl) { navigate(location.state.returnUrl, { replace: true }); }
-              else if (finalClose) finalClose();
-              else window.history.back();
-            }}>✕</button>
-            <h1 className="fu-title">{isEditing ? "Edit User" : "New User"}</h1>
-            <span className="fu-badge">Not Saved</span>
-          </div>
-          <div className="fu-topbar-right">
-            <button className="fu-btn-ghost">Create User Email</button>
-            <button className="fu-btn-ghost">Impersonate</button>
+      <div className={shellClass}>
+        {/* Header (Matching BOM Create Page Standards) */}
+        <div className="clp-header pl-header">
+          <div className="clp-header-left pl-header-left">
+            <button
+              type="button"
+              className="uiverse-back-btn"
+              onClick={handleGoBack}
+              title="Go Back"
+            >
+              <div className="green-box">
+                <svg className="back-arrow-icon" viewBox="0 0 1024 1024">
+                  <path d="M872 474H286.9l255.1-255c16.6-16.6 16.6-43.7 0-60.3-16.6-16.6-43.7-16.6-60.3 0L123.3 481.1c-8.3 8.3-12.5 19.2-12.5 30.1s4.2 21.8 12.5 30.1l358.4 358.4c16.6 16.6 43.7 16.6 60.3 0 16.6-16.6 16.6-43.7 0-60.3L286.9 550H872c23.2 0 42-18.8 42-42s-18.8-34-42-34z" />
+                </svg>
+              </div>
+              <span className="btn-label">Go Back</span>
+            </button>
 
-            {/* 3-Dots Action Menu */}
-            <div style={{ position: 'relative' }} ref={moreMenuRef}>
-              <button
-                type="button"
-                className="fu-btn-dots"
-                onClick={() => setShowMoreMenu(!showMoreMenu)}
-                title="More Options"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '8px 12px',
-                  height: '38px',
-                  lineHeight: 1
-                }}
+            <div className="clp-title-row pl-title-row">
+              <h1 className="clp-title pl-title">
+                {isEditing ? "Edit User" : "New User"}
+              </h1>
+
+              <div className="clp-status-pill pl-status-pill">
+                <div
+                  className="clp-status-dot pl-status-dot"
+                  style={{
+                    background: isEditing ? "#10b981" : "#f59e0b",
+                  }}
+                />
+                {isEditing ? "Active" : "Not Saved"}
+              </div>
+            </div>
+          </div>
+
+          <div className="clp-header-actions pl-header-actions">
+            <button type="button" className="pl-btn-secondary">Create User Email</button>
+            <button type="button" className="pl-btn-secondary">Impersonate</button>
+            <button type="button" className="pl-btn-secondary" style={{ padding: "0 8px" }}>•••</button>
+
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSubmit}
+              disabled={loading}
+              title={isEditing ? "Update User" : "Save User"}
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    {loading ? (isEditing ? "Updating..." : "Saving...") : (isEditing ? "Update" : "Save")}
+                  </span>
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        {/* Form Body */}
+        <div className="pl-body">
+          {/* Error Banner */}
+          {error && (
+            <div className="pl-banner-error">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ flexShrink: 0 }}>
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* Stepper Tabs Bar (Matching BOM Create Page) */}
+          <div className="clp-stepper-bar">
+            {TABS.map((tab) => (
+              <div
+                key={tab.id}
+                className={`clp-step-item ${activeTab === tab.id ? "active" : ""}`}
+                onClick={() => setActiveTab(tab.id)}
+                role="tab"
+                aria-selected={activeTab === tab.id}
               >
-                <MoreVertical size={16} />
-              </button>
-              {showMoreMenu && (
-                <div className="fu-more-dropdown-menu">
-                  <div
-                    className="fu-more-dropdown-item"
-                    onClick={() => {
-                      setShowMoreMenu(false);
-                      handleOpenCustomize();
-                    }}
-                  >
-                    <Settings size={14} />
-                    <span>Customize Form</span>
+                <div className="clp-step-badge">{tab.badge}</div>
+                <div className="clp-step-info">
+                  <span className="clp-step-title">{tab.label}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Form Container */}
+          <div className="pl-form-container">
+            {activeTab === "User Details" ? (
+              <>
+                {/* Enabled Status Row */}
+                <div className="pl-checkbox-group" style={{ marginBottom: "20px", paddingBottom: "14px", borderBottom: "1px solid var(--pl-card-border)" }}>
+                  <label className="pl-checkbox-label">
+                    <input
+                      type="checkbox"
+                      id="fu-enabled"
+                      name="enabled"
+                      className="pl-checkbox"
+                      checked={formData.enabled}
+                      onChange={handleChange}
+                    />
+                    <span>Enabled</span>
+                  </label>
+                </div>
+
+                {/* Section 1: Basic Information */}
+                <div className="pl-section-title">Basic Information</div>
+                <div className="pl-grid-2">
+                  {/* Left Column */}
+                  <div className="pl-col">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">
+                        Email Address <span className="req">*</span>
+                      </label>
+                      <input
+                        className={`pl-input ${fieldErrors.email ? "err" : ""}`}
+                        type="email"
+                        name="email"
+                        value={formData.email}
+                        onChange={handleChange}
+                        placeholder="user@company.com"
+                      />
+                      {fieldErrors.email && <div className="pl-err-msg">{fieldErrors.email}</div>}
+                    </div>
+
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">
+                        First Name <span className="req">*</span>
+                      </label>
+                      <input
+                        className={`pl-input ${fieldErrors.firstName ? "err" : ""}`}
+                        type="text"
+                        name="firstName"
+                        value={formData.firstName}
+                        onChange={handleChange}
+                        placeholder="John"
+                      />
+                      {fieldErrors.firstName && <div className="pl-err-msg">{fieldErrors.firstName}</div>}
+                    </div>
+
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Middle Name</label>
+                      <input
+                        className="pl-input"
+                        type="text"
+                        name="middleName"
+                        value={formData.middleName || ""}
+                        onChange={handleChange}
+                        placeholder="Optional"
+                      />
+                    </div>
+
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">
+                        Last Name <span className="req">*</span>
+                      </label>
+                      <input
+                        className={`pl-input ${fieldErrors.lastName ? "err" : ""}`}
+                        type="text"
+                        name="lastName"
+                        value={formData.lastName || ""}
+                        onChange={handleChange}
+                        placeholder="Doe"
+                      />
+                      {fieldErrors.lastName && <div className="pl-err-msg">{fieldErrors.lastName}</div>}
+                    </div>
+                  </div>
+
+                  {/* Right Column */}
+                  <div className="pl-col">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">
+                        Mobile Number <span className="req">*</span>
+                      </label>
+                      <input
+                        className={`pl-input ${fieldErrors.mobile ? "err" : ""}`}
+                        type="text"
+                        name="mobile"
+                        value={formData.mobile}
+                        onChange={handleChange}
+                        placeholder="+91 XXXXX XXXXX"
+                      />
+                      {fieldErrors.mobile && <div className="pl-err-msg">{fieldErrors.mobile}</div>}
+                    </div>
+
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Language</label>
+                      <LanguageSelector
+                        value={formData.language}
+                        onChange={val => setFormData(p => ({ ...p, language: val }))}
+                      />
+                    </div>
+
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Time Zone</label>
+                      <TimezoneSelector
+                        value={formData.timezone}
+                        onChange={val => setFormData(p => ({ ...p, timezone: val }))}
+                      />
+                    </div>
                   </div>
                 </div>
-              )}
-            </div>
 
-            <button className="fu-btn-save" onClick={handleSubmit} disabled={loading}>
-              {loading ? (isEditing ? "Updating..." : "Saving...") : "Save"}
-            </button>
+                {/* Section 2: Role & Employment */}
+                <div className="pl-section-divider" />
+                <div className="pl-section-title">Role & Employment</div>
+                <div className="pl-grid-2">
+                  {/* Left Column */}
+                  <div className="pl-col">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Role</label>
+                      <select
+                        className="pl-select"
+                        name="role"
+                        value={formData.role}
+                        onChange={handleChange}
+                      >
+                        <option value="user">User</option>
+                        <option value="admin">Admin</option>
+                        <option value="Administrator">Administrator</option>
+                        <option value="manager">Manager</option>
+                      </select>
+                    </div>
+
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">
+                        Employee Type <span className="req">*</span>
+                      </label>
+                      <select
+                        className={`pl-select ${fieldErrors.employee_type ? "err" : ""}`}
+                        name="employee_type"
+                        value={formData.employee_type}
+                        onChange={handleChange}
+                      >
+                        <option value="Full-time">Full-time</option>
+                        <option value="Part-time">Part-time</option>
+                        <option value="Contract">Contract</option>
+                        <option value="Intern">Intern</option>
+                        <option value="Freelancer">Freelancer</option>
+                      </select>
+                      {fieldErrors.employee_type && <div className="pl-err-msg">{fieldErrors.employee_type}</div>}
+                    </div>
+
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Designation</label>
+                      <input
+                        className="pl-input"
+                        type="text"
+                        name="designation"
+                        value={formData.designation || ""}
+                        onChange={handleChange}
+                        placeholder="e.g., Sales Manager, Software Engineer"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Right Column */}
+                  <div className="pl-col">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Region</label>
+                      <input
+                        className="pl-input"
+                        type="text"
+                        name="region"
+                        value={formData.region || ""}
+                        onChange={handleChange}
+                        placeholder="e.g., North America, APAC"
+                      />
+                    </div>
+
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Country</label>
+                      <CountrySelector
+                        value={formData.country}
+                        onChange={handleCountryChange}
+                        countries={countryOptions}
+                        loading={countriesLoading}
+                      />
+                    </div>
+
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Location</label>
+                      <input
+                        className="pl-input"
+                        type="text"
+                        name="location"
+                        value={formData.location || ""}
+                        onChange={handleChange}
+                        placeholder="e.g., Dubai, Kerala"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 3: Security & Notifications */}
+                {!isEditing ? (
+                  <>
+                    <div className="pl-section-divider" />
+                    <div className="pl-section-title">Security & Notifications</div>
+                    <div className="pl-grid-2">
+                      <div className="pl-col">
+                        <div className="pl-field-group">
+                          <label className="pl-field-label">
+                            Password <span className="req">*</span>
+                          </label>
+                          <div style={{ position: "relative", width: "100%" }}>
+                            <input
+                              className={`pl-input ${fieldErrors.password ? "err" : ""}`}
+                              type={showPassword ? "text" : "password"}
+                              name="password"
+                              value={formData.password}
+                              onChange={handleChange}
+                              placeholder="Minimum 6 characters"
+                              style={{ paddingRight: "36px" }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword(!showPassword)}
+                              style={{
+                                position: "absolute",
+                                right: "8px",
+                                top: "50%",
+                                transform: "translateY(-50%)",
+                                background: "none",
+                                border: "none",
+                                cursor: "pointer",
+                                color: "var(--pl-text-muted)",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                padding: "4px"
+                              }}
+                            >
+                              {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                            </button>
+                          </div>
+                          {fieldErrors.password && <div className="pl-err-msg">{fieldErrors.password}</div>}
+                        </div>
+
+                        <div className="pl-field-group">
+                          <label className="pl-field-label">
+                            Confirm Password <span className="req">*</span>
+                          </label>
+                          <div style={{ position: "relative", width: "100%" }}>
+                            <input
+                              className={`pl-input ${fieldErrors.confirmPassword ? "err" : ""}`}
+                              type={showConfirmPassword ? "text" : "password"}
+                              name="confirmPassword"
+                              value={formData.confirmPassword}
+                              onChange={handleChange}
+                              placeholder="Re-enter password"
+                              style={{ paddingRight: "36px" }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                              style={{
+                                position: "absolute",
+                                right: "8px",
+                                top: "50%",
+                                transform: "translateY(-50%)",
+                                background: "none",
+                                border: "none",
+                                cursor: "pointer",
+                                color: "var(--pl-text-muted)",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                padding: "4px"
+                              }}
+                            >
+                              {showConfirmPassword ? <EyeOffIcon /> : <EyeIcon />}
+                            </button>
+                          </div>
+                          {fieldErrors.confirmPassword && <div className="pl-err-msg">{fieldErrors.confirmPassword}</div>}
+                        </div>
+                      </div>
+
+                      <div className="pl-col">
+                        <div className="pl-checkbox-group" style={{ marginTop: "18px" }}>
+                          <label className="pl-checkbox-label">
+                            <input
+                              type="checkbox"
+                              id="fu-swe"
+                              name="sendWelcomeEmail"
+                              className="pl-checkbox"
+                              checked={formData.sendWelcomeEmail}
+                              onChange={handleChange}
+                            />
+                            <span>Send Welcome Email</span>
+                          </label>
+                          <span className="pl-field-help">Notify the user about their account credentials</span>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="pl-section-divider" />
+                    <div className="pl-section-title">Notifications</div>
+                    <div className="pl-grid-2">
+                      <div className="pl-col">
+                        <div className="pl-checkbox-group">
+                          <label className="pl-checkbox-label">
+                            <input
+                              type="checkbox"
+                              id="fu-swe"
+                              name="sendWelcomeEmail"
+                              className="pl-checkbox"
+                              checked={formData.sendWelcomeEmail}
+                              onChange={handleChange}
+                            />
+                            <span>Send Welcome Email</span>
+                          </label>
+                          <span className="pl-field-help">Notify the user about account updates</span>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </>
+            ) : (
+              <div style={{
+                padding: "60px 16px",
+                textAlign: "center",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "10px",
+                borderRadius: "10px"
+              }}>
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--pl-text-muted)" strokeWidth="1.5">
+                  <rect x="4" y="3" width="16" height="18" rx="3" />
+                  <line x1="8" y1="8" x2="16" y2="8" />
+                  <line x1="8" y1="12" x2="16" y2="12" />
+                  <line x1="8" y1="16" x2="12" y2="16" />
+                </svg>
+                <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--pl-card-title-color)", fontFamily: "'DM Sans', sans-serif" }}>
+                  {activeTab}
+                </div>
+                <span style={{ fontSize: "12px", color: "var(--pl-text-muted)" }}>
+                  This section is coming soon.
+                </span>
+              </div>
+            )}
           </div>
         </div>
-
-        <div className="fu-tabs">
-          {tabs.map(t => (
-            <button key={t} className={`fu-tab ${activeTab === t ? "active" : ""}`} onClick={() => setActiveTab(t)}>
-              {t}
-            </button>
-          ))}
-        </div>
-
-        <div className="fu-body">
-          {error && <div className="fu-error"><strong>Error:</strong> {error}</div>}
-
-          {activeTab === 'User Details' ? (
-            <div id="user-form">
-              {visibleSections.map(sec => (sec.custom ? renderCustomSection(sec) : sec.render()))}
-            </div>
-          ) : activeTab === 'Roles & Permissions' ? (
-            <div className="fu-card" style={{ padding: 24 }}>
-              <h3 style={{ margin: '0 0 8px 0', fontSize: 16, fontWeight: 600 }}>Assigned Roles</h3>
-              <p style={{ margin: '0 0 16px 0', fontSize: 13, color: '#64748b' }}>
-                Select one or more roles for this user. Permissions from assigned roles combine automatically.
-              </p>
-              {rolesLoading && availableRoles.length === 0 ? (
-                <div style={{ fontSize: 13, color: '#64748b' }}>Loading available roles...</div>
-              ) : availableRoles.length === 0 ? (
-                <div style={{ fontSize: 13, color: '#64748b' }}>No roles found. Create roles in Role Master first.</div>
-              ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10 }}>
-                  {availableRoles.map((roleName) => {
-                    const checked = selectedRoles.includes(roleName);
-                    return (
-                      <label
-                        key={roleName}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 10,
-                          padding: '10px 12px',
-                          border: `1px solid ${checked ? '#93c5fd' : '#e2e8f0'}`,
-                          background: checked ? '#eff6ff' : '#ffffff',
-                          borderRadius: 8,
-                          cursor: 'pointer',
-                          fontSize: 14,
-                          fontWeight: checked ? 600 : 400,
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => {
-                            setSelectedRoles(prev => {
-                              let base = prev;
-                              if (!checked && prev.length === 1 && prev[0].toLowerCase() === "user" && roleName.toLowerCase() !== "user") {
-                                base = [];
-                              }
-                              const next = base.includes(roleName)
-                                ? base.filter(r => r !== roleName)
-                                : [...base, roleName];
-                              setFormData(f => ({
-                                ...f,
-                                roles: next,
-                                role: next.includes(f.role) ? f.role : (next[0] || f.role || ''),
-                              }));
-                              return next;
-                            });
-                          }}
-                        />
-                        <span>{roleName}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="fu-card fu-placeholder">{activeTab} — Coming Soon</div>
-          )}
-        </div>
-
-        {/* Customize Form Modal */}
-        <CustomizeFormModal
-          isOpen={showCustomizeModal}
-          onClose={() => setShowCustomizeModal(false)}
-          doctype="User"
-          defaultSections={discoveredSections}
-          discoveredSections={discoveredSections}
-        />
       </div>
     </>
   );
 }
-
-
-

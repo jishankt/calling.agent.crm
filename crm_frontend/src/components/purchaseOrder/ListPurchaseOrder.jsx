@@ -819,6 +819,15 @@ const css = `
       border-radius: 6px;
       border: 1px solid #1e2638;
       display: inline-block;
+      width: 130px;
+      min-width: 130px;
+      max-width: 130px;
+      box-sizing: border-box;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+      vertical-align: middle;
     }
 
     [data-theme="light"] .lead-id-code {
@@ -832,14 +841,21 @@ const css = `
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      width: 90px;
+      min-width: 90px;
+      max-width: 90px;
       height: 26px;
-      padding: 0 10px;
-      border-radius: 9999px;
+      padding: 0 8px;
+      border-radius: 6px;
       font-size: 10px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       white-space: nowrap;
+      box-sizing: border-box;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .status-submitted {

@@ -1,17 +1,34 @@
-
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import RolePermissionModal from "../rolePermissions/RolePermissionModal";
 import RecordSidebar from "../common/RecordSidebar";
-import { isAdminRoleList } from "../context/PermissionContext";
-import { MessageSquare, Star, ArrowRight, AlertCircle, Eye, Settings } from "lucide-react";
-import CustomizeFormModal from "../CustomizeFormModal";
-import CustomFormField from "../common/CustomFormField";
-import DynamicCustomField from "../common/DynamicCustomField";
-import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
-import { toSnake } from "../../utils/metaEngine";
-import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import {
+    Boxes,
+    User,
+    Shield,
+    Key,
+    Mail,
+    Phone,
+    MapPin,
+    Calendar,
+    Clock,
+    CheckCircle2,
+    XCircle,
+    AlertCircle,
+    Eye,
+    EyeOff,
+    MessageSquare,
+    Star,
+    ArrowRight,
+    Lock,
+    Activity,
+    Layers,
+    UserCheck,
+    Globe,
+    Building2,
+    Briefcase
+} from "lucide-react";
 
 const EyeIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
@@ -55,660 +72,1496 @@ const COUNTRIES = [
     { name: "Maldives", code: "MV", dial_code: "+960" },
 ];
 
-
 const css = `
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
 
-  Body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: #f5f7fa;
-    color: #1e293b;
-  }
+  *, *::before, *::after { box-sizing: border-box; }
 
-  .app-container {
-    display: flex;
-    height: 100vh;
-    overflow: hidden;
-  }
+  /* ================================================================
+     THEME TOKENS: LIGHT THEME (DEFAULT) - MATCHING BOMDETAIL EXACTLY
+     ================================================================ */
+  .pl-form-shell {
+    --pl-bg: #f8fafc;
+    --pl-header-bg: #ffffff;
+    --pl-header-border: #e2e8f0;
+    --pl-card-bg: #ffffff;
+    --pl-card-border: #e2e8f0;
+    --pl-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    --pl-card-title-color: #0f172a;
+    --pl-text: #0f172a;
+    --pl-text-muted: #64748b;
+    --pl-field-label: #475569;
+    --pl-input-bg: #ffffff;
+    --pl-input-border: #cbd5e1;
+    --pl-input-text: #0f172a;
+    --pl-table-wrapper-bg: #ffffff;
+    --pl-table-wrapper-border: #e2e8f0;
+    --pl-th-bg: #f8fafc;
+    --pl-th-color: #475569;
+    --pl-th-border: #e2e8f0;
+    --pl-td-border: #f1f5f9;
+    --pl-td-color: #334155;
+    --pl-td-hover: #f8fafc;
+    --pl-table-input-bg: #ffffff;
+    --pl-table-input-border: #cbd5e1;
+    --pl-table-input-text: #0f172a;
+    --pl-btn-secondary-bg: #ffffff;
+    --pl-btn-secondary-border: #cbd5e1;
+    --pl-btn-secondary-text: #334155;
+    --pl-btn-secondary-hover-bg: #f1f5f9;
+    --pl-back-bg: #ffffff;
+    --pl-back-border: #cbd5e1;
+    --pl-back-label: #0f172a;
+    --pl-checkbox-title: #0f172a;
+    --pl-checkbox-desc: #64748b;
+    --pl-scrollbar-thumb: #cbd5e1;
 
-  .main-content {
-    flex: 1;
+    background: var(--pl-bg);
+    min-height: calc(100vh - 64px);
     display: flex;
     flex-direction: column;
-    overflow: hidden;
-    background: #f5f7fa;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--pl-text);
+    font-size: 13.5px;
   }
 
-  .top-bar {
-    background: white;
+  /* ================================================================
+     THEME TOKENS: DARK THEME (APPLIED WHEN [data-theme="dark"])
+     ================================================================ */
+  html[data-theme="dark"] .pl-form-shell,
+  [data-theme="dark"] .pl-form-shell {
+    --pl-bg: #0b0f19;
+    --pl-header-bg: #111726;
+    --pl-header-border: #1e293b;
+    --pl-card-bg: #111726;
+    --pl-card-border: #1e293b;
+    --pl-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    --pl-card-title-color: #ffffff;
+    --pl-text: #f1f5f9;
+    --pl-text-muted: #94a3b8;
+    --pl-field-label: #94a3b8;
+    --pl-input-bg: #0b0e17;
+    --pl-input-border: #263445;
+    --pl-input-text: #ffffff;
+    --pl-table-wrapper-bg: #0b0e17;
+    --pl-table-wrapper-border: #1e293b;
+    --pl-th-bg: #151d30;
+    --pl-th-color: #94a3b8;
+    --pl-th-border: #1e293b;
+    --pl-td-border: #172033;
+    --pl-td-color: #cbd5e1;
+    --pl-td-hover: #151e33;
+    --pl-table-input-bg: #111726;
+    --pl-table-input-border: #263445;
+    --pl-table-input-text: #ffffff;
+    --pl-btn-secondary-bg: #151d30;
+    --pl-btn-secondary-border: #263445;
+    --pl-btn-secondary-text: #cbd5e1;
+    --pl-btn-secondary-hover-bg: #1c2744;
+    --pl-back-bg: #151d30;
+    --pl-back-border: #263445;
+    --pl-back-label: #cbd5e1;
+    --pl-checkbox-title: #e2e8f0;
+    --pl-checkbox-desc: #64748b;
+    --pl-scrollbar-thumb: #334155;
+  }
+
+  /* Header - 48px height matching BOMDetail */
+  .clp-header, .pl-header {
+    height: 48px;
+    min-height: 48px;
+    background: #ffffff;
     border-bottom: 1px solid #e2e8f0;
     padding: 0 24px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 52px;
     flex-shrink: 0;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+  }
+  html[data-theme="dark"] .clp-header,
+  [data-theme="dark"] .clp-header,
+  html[data-theme="dark"] .pl-header,
+  [data-theme="dark"] .pl-header {
+    background: #0D141D;
+    border-color: #263445;
   }
 
-  .breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    color: #64748b;
+  .clp-header-left, .pl-header-left {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    min-width: 0 !important;
+    flex: 0 1 auto !important;
+    width: auto !important;
   }
 
-  .breadcrumb a {
-    color: #64748b;
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  .breadcrumb a:hover { color: #2490ef; }
-
-  .breadcrumb-sep { color: #cbd5e1; }
-
-  .breadcrumb-current { color: #1e293b; font-weight: 500; }
-
-  .top-bar-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .action-btn {
-    padding: 6px 14px;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
+  /* Back Button (Matching BOMDetail with fixed symmetrical padding) */
+  .uiverse-back-btn {
+    position: relative;
+    height: 30px;
+    width: 96px;
+    background: #ffffff;
     border: 1px solid #e2e8f0;
-    background: white;
-    color: #475569;
-    display: flex;
+    border-radius: 7px;
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
-    transition: all 0.15s;
+    justify-content: flex-end;
+    padding-right: 11px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+    box-sizing: border-box;
   }
-
-  .action-btn:hover { background: #f8fafc; border-color: #cbd5e1; }
-
-  .user-more-dropdown-menu {
+  .uiverse-back-btn:hover {
+    border-color: #2563eb;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+  }
+  .uiverse-back-btn .green-box,
+  .uiverse-back-btn .back-arrow-box {
     position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-    z-index: 100;
-    min-width: 160px;
-    padding: 6px 0;
+    left: 2.5px;
+    top: 2.5px;
+    bottom: 2.5px;
+    height: calc(100% - 5px);
+    width: 21px;
+    background: #2563eb;
+    border-radius: 5px;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding-left: 4.5px !important;
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 1;
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+  .uiverse-back-btn:hover .green-box,
+  .uiverse-back-btn:hover .back-arrow-box {
+    width: calc(100% - 5px);
+    background: #2563eb;
+  }
+  .uiverse-back-btn .back-arrow-icon {
+    width: 11px;
+    height: 11px;
+    fill: #ffffff;
+    stroke: none;
+    flex-shrink: 0;
+    transition: none !important;
+    transform: none !important;
+  }
+  .uiverse-back-btn:hover .back-arrow-icon {
+    transform: none !important;
+  }
+  .uiverse-back-btn .btn-label {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: #1e293b;
+    z-index: 10;
+    transition: color 0.3s ease;
+    user-select: none;
+    position: relative;
+    pointer-events: none;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap !important;
+    display: inline-block !important;
+    line-height: 1 !important;
+    padding-left: 0 !important;
+  }
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] .uiverse-back-btn,
+  [data-theme="dark"] .uiverse-back-btn {
+    background: #111A24;
+    border-color: #263445;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover,
+  [data-theme="dark"] .uiverse-back-btn:hover {
+    border-color: #00A878;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25);
+  }
+  html[data-theme="dark"] .uiverse-back-btn .green-box,
+  [data-theme="dark"] .uiverse-back-btn .green-box,
+  html[data-theme="dark"] .uiverse-back-btn .back-arrow-box,
+  [data-theme="dark"] .uiverse-back-btn .back-arrow-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  html[data-theme="dark"] .uiverse-back-btn:hover .back-arrow-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .back-arrow-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn .btn-label,
+  [data-theme="dark"] .uiverse-back-btn .btn-label {
+    color: #CBD5E1;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .btn-label,
+  [data-theme="dark"] .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
   }
 
-  .user-more-dropdown-item {
+  .clp-title-row, .pl-title-row {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 16px;
-    font-size: 13.5px;
-    font-weight: 500;
-    color: #1e293b;
-    cursor: pointer;
-    transition: background 0.12s;
-  }
-
-  .user-more-dropdown-item:hover {
-    background: #f8fafc;
-    color: #0f172a;
-  }
-
-  .action-btn.primary {
-    background: #1e293b;
-    color: white;
-    border-color: #1e293b;
-  }
-
-  .action-btn.primary:hover { background: #0f172a; }
-
-  .action-btn.danger { color: #dc3545; }
-  .action-btn.danger:hover { background: #fef2f2; border-color: #fecaca; }
-
-  .nav-arrows {
-    display: flex;
-    gap: 2px;
-  }
-
-  .arrow-btn {
-    width: 28px;
-    height: 28px;
-    border: 1px solid #e2e8f0;
-    background: white;
-    border-radius: 6px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #64748b;
-    font-size: 14px;
-    transition: all 0.15s;
-  }
-
-  .arrow-btn:hover { background: #f8fafc; }
-
-  .page-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 24px;
-    display: flex;
-    gap: 20px;
-    align-items: flex-start;
-  }
-
-  .left-panel {
-    width: 220px;
-    flex-shrink: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .avatar-card {
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 24px 16px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .avatar-circle {
-    width: 90px;
-    height: 90px;
-    border-radius: 50%;
-    background: #e8f4ff;
-    color: #2490ef;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 36px;
-    font-weight: 600;
-    border: 3px solid #dbeafe;
-  }
-
-  .avatar-name {
-    font-size: 16px;
-    font-weight: 600;
-    color: #0f172a;
-    text-align: center;
-  }
-
-  .avatar-role {
-    font-size: 13px;
-    color: #64748b;
-    text-align: center;
-  }
-
-  .meta-panel {
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    overflow: hidden;
-  }
-
-  .meta-item {
-    padding: 10px 14px;
-    border-bottom: 1px solid #f1f5f9;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    cursor: pointer;
-    transition: background 0.15s;
-    font-size: 13px;
-    color: #475569;
-  }
-
-  .meta-item:last-child { border-bottom: none; }
-  .meta-item:hover { background: #f8fafc; }
-
-  .meta-item-label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    color: #475569;
-  }
-
-  .meta-add {
-    color: #94a3b8;
-    font-size: 18px;
-    font-weight: 300;
-  }
-
-  .activity-panel {
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 14px;
-  }
-
-  .activity-panel p {
-    font-size: 13px;
-    color: #64748b;
-    line-height: 1.6;
-  }
-
-  .user-icon-small {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: #2490ef;
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    font-weight: 600;
-    flex-shrink: 0;
-  }
-
-  .activity-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 0;
-    border-bottom: 1px solid #f1f5f9;
-  }
-
-  .activity-row:last-child { border-bottom: none; }
-
-  .stats-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 13px;
-    color: #94a3b8;
-    padding: 4px 0;
-  }
-
-  .right-panel {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
     min-width: 0;
+    flex: 1 1 auto;
   }
-
-  .detail-card {
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
+  .clp-title, .pl-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+    margin: 0;
+    white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: 'DM Sans', sans-serif;
+  }
+  html[data-theme="dark"] .clp-title,
+  [data-theme="dark"] .clp-title,
+  html[data-theme="dark"] .pl-title,
+  [data-theme="dark"] .pl-title {
+    color: #ffffff;
   }
 
-  .status-bar {
-    padding: 12px 24px;
-    border-bottom: 1px solid #e2e8f0;
-    display: flex;
+  .clp-status-pill, .pl-status-pill {
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 9.5px;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .clp-status-dot, .pl-status-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #f59e0b;
+    flex-shrink: 0;
+  }
+  .clp-status-pill.status-active, .pl-status-pill.status-submitted {
+    background: rgba(16, 185, 129, 0.1);
+    color: #059669;
+    border-color: rgba(16, 185, 129, 0.2);
+  }
+  .clp-status-pill.status-active .clp-status-dot,
+  .pl-status-pill.status-submitted .pl-status-dot {
+    background: #10b981;
+  }
+  .clp-status-pill.status-inactive, .pl-status-pill.status-cancelled {
+    background: rgba(239, 68, 68, 0.1);
+    color: #dc2626;
+    border-color: rgba(239, 68, 68, 0.2);
+  }
+  .clp-status-pill.status-inactive .clp-status-dot,
+  .pl-status-pill.status-cancelled .pl-status-dot {
+    background: #ef4444;
+  }
+  html[data-theme="dark"] .clp-status-pill,
+  [data-theme="dark"] .clp-status-pill,
+  html[data-theme="dark"] .pl-status-pill,
+  [data-theme="dark"] .pl-status-pill {
+    background: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
   }
 
-  .status-checkbox {
+  .clp-header-actions, .pl-header-actions {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 14px;
-    font-weight: 500;
-    color: #1e293b;
-    cursor: pointer;
+    flex-shrink: 0;
+    margin-left: auto !important;
   }
 
-  .status-checkbox input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
-    accent-color: #2490ef;
+  /* Red Cancel / Danger Button */
+  .cancel-btn {
+    background-color: #e3242b;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 0 12px;
+    height: 27px;
+    font-weight: 600;
+    font-size: 11px;
     cursor: pointer;
-  }
-
-  .tab-bar {
-    display: flex;
-    border-bottom: 1px solid #e2e8f0;
-    padding: 0 24px;
-    background: white;
-  }
-
-  .tab {
-    padding: 12px 16px;
-    font-size: 14px;
-    font-weight: 500;
-    color: #64748b;
-    cursor: pointer;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 2px rgba(227, 36, 43, 0.2);
+    user-select: none;
+    outline: none;
     white-space: nowrap;
   }
-
-  .tab:hover { color: #1e293b; }
-
-  .tab.active {
-    color: #2490ef;
-    border-bottom-color: #2490ef;
+  .cancel-btn:hover:not(:disabled) {
+    background-color: #cf1d24;
+    box-shadow: 0 2px 6px rgba(227, 36, 43, 0.35);
+    transform: translateY(-0.5px);
+  }
+  .cancel-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
-  .tab-content {
-    padding: 24px;
+  /* 3D Primary Button (Blue in Light Theme, Black in Dark Theme) */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    position: relative;
+    border-radius: 6px;
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%);
+    filter: blur(0.0125em);
+    opacity: 0.15;
+    mix-blend-mode: multiply;
+  }
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+  }
+  .primary-btn-3d .button-inner {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 11px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 6px);
+  }
+  .primary-btn-3d:hover .button-inner {
+    clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 6px);
+  }
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap !important;
+  }
+  .primary-btn-3d:hover .button-inner span {
+    transform: scale(0.975);
+  }
+  .primary-btn-3d:active .button-inner {
+    transform: scale(0.975);
   }
 
-  .form-section {
-    margin-bottom: 28px;
+  /* Light theme: Vibrant 3D Blue Button */
+  html[data-theme="light"] .primary-btn-3d,
+  [data-theme="light"] .primary-btn-3d,
+  :root:not([data-theme="dark"]) .primary-btn-3d {
+    background-color: rgba(37, 99, 235, 0.15) !important;
+    box-shadow: -0.06em -0.06em 0.06em -0.03em rgba(37, 99, 235, 0.18), 0.025em 0.025em 0.04em 0 rgba(15, 23, 42, 0.1) !important;
+  }
+  html[data-theme="light"] .primary-btn-3d .button-outer,
+  [data-theme="light"] .primary-btn-3d .button-outer,
+  :root:not([data-theme="dark"]) .primary-btn-3d .button-outer {
+    box-shadow: 0 0.025em 0.025em -0.01em rgba(30, 58, 138, 0.28), 0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.18), 0.05em 0.1em 0.06em -0.01em rgba(37, 99, 235, 0.12) !important;
+  }
+  html[data-theme="light"] .primary-btn-3d:hover .button-outer,
+  [data-theme="light"] .primary-btn-3d:hover .button-outer,
+  :root:not([data-theme="dark"]) .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.6), 0 0 0 0 rgba(30, 58, 138, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+  }
+  html[data-theme="light"] .primary-btn-3d .button-inner,
+  [data-theme="light"] .primary-btn-3d .button-inner,
+  :root:not([data-theme="dark"]) .primary-btn-3d .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.4), inset 0 -1px 1px rgba(15, 23, 42, 0.12) !important;
+  }
+  html[data-theme="light"] .primary-btn-3d .button-inner span,
+  [data-theme="light"] .primary-btn-3d .button-inner span,
+  :root:not([data-theme="dark"]) .primary-btn-3d .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+    font-weight: 600 !important;
   }
 
-  .section-title {
-    font-size: 16px;
+  /* Dark theme: 3D Black Button */
+  html[data-theme="dark"] .primary-btn-3d,
+  [data-theme="dark"] .primary-btn-3d {
+    background-color: rgba(255, 255, 255, 0.06) !important;
+    box-shadow: -0.15em -0.15em 0.15em -0.05em rgba(255, 255, 255, 0.08), 0.05em 0.05em 0.1em 0 rgba(0, 0, 0, 0.8) !important;
+  }
+  html[data-theme="dark"] .primary-btn-3d .button-outer,
+  [data-theme="dark"] .primary-btn-3d .button-outer {
+    box-shadow: 0 0.05em 0.1em -0.01em rgba(0, 0, 0, 1), 0 0.02em 0.04em -0.02em rgba(0, 0, 0, 0.9), 0.15em 0.3em 0.15em -0.02em rgba(0, 0, 0, 0.7) !important;
+  }
+  html[data-theme="dark"] .primary-btn-3d:hover .button-outer,
+  [data-theme="dark"] .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(0, 0, 0, 1), 0 0 0 0 rgba(0, 0, 0, 0.9), 0 0 0 0 rgba(0, 0, 0, 0.7) !important;
+  }
+  html[data-theme="dark"] .primary-btn-3d .button-inner,
+  [data-theme="dark"] .primary-btn-3d .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+    background-image: linear-gradient(135deg, #182330 0%, #0d1520 50%, #080d14 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.15), inset 0 -1px 2px rgba(0, 0, 0, 0.8) !important;
+  }
+  html[data-theme="dark"] .primary-btn-3d .button-inner span,
+  [data-theme="dark"] .primary-btn-3d .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    color: #ffffff !important;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px !important;
+    font-weight: 600 !important;
+  }
+
+  /* Horizontal Tabs / Stepper Bar */
+  .clp-stepper-bar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding: 2px 2px 8px 2px;
+    scrollbar-width: thin !important;
+    width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+  .clp-stepper-bar::-webkit-scrollbar {
+    height: 4px;
+  }
+  .clp-stepper-bar::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.4);
+    border-radius: 4px;
+  }
+
+  .clp-step-item {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    padding: 0 14px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    user-select: none;
+    white-space: nowrap !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  }
+  .clp-step-item:not(.active):hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+  .clp-step-item.active {
+    background: #eff6ff !important;
+    border: 1px solid #93c5fd !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15) !important;
+  }
+  .clp-step-badge {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 10.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Sans', sans-serif;
+    flex-shrink: 0 !important;
+  }
+  .clp-step-item.active .clp-step-badge {
+    background: #2563eb !important;
+    color: #ffffff !important;
+  }
+  .clp-step-info {
+    min-width: max-content !important;
+    flex-shrink: 0 !important;
+    overflow: visible !important;
+    display: flex !important;
+    flex-direction: column;
+  }
+  .clp-step-title {
+    display: inline-block !important;
+    font-size: 13px;
     font-weight: 600;
     color: #0f172a;
-    margin-bottom: 16px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid #e2e8f0;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+  .clp-step-item.active .clp-step-title {
+    color: #1d4ed8 !important;
+    font-weight: 700;
   }
 
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
+  /* Stepper Bar in Dark Mode */
+  html[data-theme="dark"] .clp-step-item,
+  [data-theme="dark"] .clp-step-item {
+    background: #111726;
+    border-color: #1e293b;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  html[data-theme="dark"] .clp-step-item:not(.active):hover,
+  [data-theme="dark"] .clp-step-item:not(.active):hover {
+    background: #151d30 !important;
+    border-color: #263445 !important;
+  }
+  html[data-theme="dark"] .clp-step-item.active,
+  [data-theme="dark"] .clp-step-item.active {
+    background: rgba(0, 168, 120, 0.15) !important;
+    border: 1px solid #00A878 !important;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25) !important;
+  }
+  html[data-theme="dark"] .clp-step-badge,
+  [data-theme="dark"] .clp-step-badge {
+    background: #1e293b;
+    color: #94a3b8;
+  }
+  html[data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  [data-theme="dark"] .clp-step-item.active .clp-step-badge {
+    background: #00A878 !important;
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] .clp-step-title,
+  [data-theme="dark"] .clp-step-title {
+    color: #f1f5f9;
+  }
+  html[data-theme="dark"] .clp-step-item.active .clp-step-title,
+  [data-theme="dark"] .clp-step-item.active .clp-step-title {
+    color: #34D399 !important;
+    font-weight: 700;
+  }
+
+
+
+  /* Form Body & 2-Column Workspace */
+  .pl-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+  }
+  .pl-body::-webkit-scrollbar { width: 6px; }
+  .pl-body::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
+
+  .pl-layout {
+    display: flex;
+    gap: 24px;
+    width: 100%;
+    align-items: flex-start;
+    box-sizing: border-box;
+  }
+  .pl-main-column {
+    flex: 1 1 0;
+    min-width: 0;
+    width: 100%;
+  }
+  .pl-summary-column {
+    flex: 0 0 310px;
+    min-width: 290px;
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
     gap: 16px;
   }
 
-  .form-group {
+  .pl-form-container {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    box-shadow: var(--pl-card-shadow);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .pl-section-divider {
+    border-top: 1px solid var(--pl-card-border);
+    margin: 22px 0;
+  }
+  .pl-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    font-family: 'DM Sans', sans-serif;
+    margin-bottom: 12px;
+  }
+
+  .pl-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 36px;
+    row-gap: 16px;
+  }
+  .pl-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .pl-field-group {
     display: flex;
     flex-direction: column;
     gap: 5px;
   }
-
-  .form-group.span-2 { grid-column: span 2; }
-  .form-group.span-3 { grid-column: span 3; }
-
-  .form-label {
-    font-size: 13px;
-    font-weight: 500;
-    color: #64748b;
+  .pl-field-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--pl-field-label);
+  }
+  .pl-field-label .req {
+    color: #ef4444;
+    margin-left: 2px;
+  }
+  .pl-field-help {
+    font-size: 10.5px;
+    color: var(--pl-checkbox-desc);
+    margin-left: 22px;
+    line-height: 1.35;
   }
 
-  .form-label.required::after {
-    content: ' *';
-    color: #dc3545;
-  }
-
-  .form-input, .form-select {
-    padding: 10px 12px;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    font-size: 14px;
-    font-family: inherit;
-    background: white;
-    color: #1e293b;
-    transition: all 0.15s;
-  }
-
-  .form-input:focus, .form-select:focus {
+  .pl-input, .pl-select {
+    height: 32px;
+    background: var(--pl-input-bg);
+    border: 1px solid var(--pl-input-border);
+    border-radius: 7px;
+    padding: 0 10px;
+    color: var(--pl-input-text);
+    font-size: 12px;
     outline: none;
-    border-color: #2490ef;
-    box-shadow: 0 0 0 3px rgba(36, 144, 239, 0.1);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+    box-sizing: border-box;
+    font-family: inherit;
   }
-
-  .form-input[readonly] {
+  .pl-input:focus, .pl-select:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  }
+  html[data-theme="dark"] .pl-input:focus,
+  html[data-theme="dark"] .pl-select:focus {
+    border-color: #00A878;
+    box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.15);
+  }
+  .pl-input:disabled, .pl-input[readonly],
+  .pl-select:disabled {
     background: #f8fafc;
     color: #64748b;
     cursor: not-allowed;
     border-color: #e2e8f0;
   }
-
-  select:disabled {
-    background: #f8fafc;
-    color: #64748b;
-    cursor: not-allowed;
+  html[data-theme="dark"] .pl-input:disabled,
+  html[data-theme="dark"] .pl-input[readonly],
+  html[data-theme="dark"] .pl-select:disabled,
+  [data-theme="dark"] .pl-input:disabled,
+  [data-theme="dark"] .pl-input[readonly],
+  [data-theme="dark"] .pl-select:disabled {
+    background: #0b0e17;
+    color: #94a3b8;
+    border-color: #1e293b;
   }
 
-  .comments-section {
-    padding: 24px;
-    border-top: 1px solid #e2e8f0;
+  .pl-checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--pl-checkbox-title);
+    font-weight: 500;
+  }
+  .pl-checkbox {
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    accent-color: #2563eb;
+    cursor: pointer;
+  }
+  html[data-theme="dark"] .pl-checkbox,
+  [data-theme="dark"] .pl-checkbox {
+    accent-color: #10b981;
   }
 
-  .comments-title {
-    font-size: 16px;
+  /* Tables */
+  .pl-table-wrapper {
+    background: var(--pl-table-wrapper-bg);
+    border: 1px solid var(--pl-table-wrapper-border);
+    border-radius: 8px;
+    overflow-x: auto;
+    width: 100%;
+  }
+  .pl-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .pl-table th {
+    background: var(--pl-th-bg);
+    color: var(--pl-th-color);
+    border-bottom: 1px solid var(--pl-th-border);
+    padding: 8px 12px;
     font-weight: 600;
-    color: #0f172a;
-    margin-bottom: 16px;
+    font-size: 11px;
+    letter-spacing: 0.01em;
+  }
+  .pl-table th .req { color: #ef4444; margin-left: 2px; }
+  .pl-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--pl-td-border);
+    color: var(--pl-td-color);
+    vertical-align: middle;
+  }
+  .pl-table tbody tr:hover {
+    background: var(--pl-td-hover);
+  }
+  .pl-table tfoot td {
+    padding: 9px 12px;
+    font-weight: 700;
+    background: var(--pl-th-bg);
+    border-top: 1px solid var(--pl-th-border);
+    color: var(--pl-text);
   }
 
+  .pl-btn-secondary {
+    padding: 5px 12px;
+    font-size: 11.5px;
+    border: 1px solid var(--pl-btn-secondary-border);
+    border-radius: 6px;
+    background: var(--pl-btn-secondary-bg);
+    cursor: pointer;
+    color: var(--pl-btn-secondary-text);
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+  .pl-btn-secondary:hover {
+    background: var(--pl-btn-secondary-hover-bg);
+    border-color: #2563eb;
+    color: #2563eb;
+  }
+  html[data-theme="dark"] .pl-btn-secondary:hover {
+    border-color: #00A878;
+    color: #34D399;
+  }
+
+  /* ===== ACCORDION LIVE SUMMARY & RECORD ACTIONS ===== */
+  .ls-panel {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow-y: auto;
+    max-height: calc(100vh - 120px);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .ls-panel::-webkit-scrollbar { display: none; }
+  .ls-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px 11px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .ls-panel-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .ls-panel-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    flex-shrink: 0;
+    background: #eff6ff !important;
+    color: #2563eb !important;
+  }
+  .ls-panel-icon svg {
+    stroke: #2563eb !important;
+    color: #2563eb !important;
+  }
+  .ls-panel-heading {
+    font-size: 11px;
+    font-weight: 800;
+    color: #0f172a;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .ls-panel-id {
+    font-size: 11px;
+    font-weight: 600;
+    color: #94a3b8;
+    letter-spacing: 0.02em;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  .ls-section {
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .ls-section:last-child {
+    border-bottom: none;
+  }
+  .ls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    gap: 8px;
+    user-select: none;
+  }
+  .ls-row:hover {
+    background: #f8fafc;
+  }
+  .ls-row-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .ls-row-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #eff6ff !important;
+    color: #2563eb !important;
+  }
+  .ls-row-icon svg {
+    stroke: #2563eb !important;
+    color: #2563eb !important;
+  }
+  .ls-row-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+  }
+  .ls-row-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .ls-row-preview {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #64748b;
+    white-space: nowrap;
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ls-chevron {
+    width: 14px;
+    height: 14px;
+    color: #94a3b8;
+    flex-shrink: 0;
+    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .ls-chevron.open {
+    transform: rotate(90deg);
+  }
+
+  .ls-body {
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .ls-body.open {
+    max-height: 600px;
+  }
+  .ls-body-inner {
+    padding: 4px 16px 12px;
+    border-top: 1px solid #f1f5f9;
+  }
+  .ls-kv {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 5px 0;
+    border-bottom: 1px solid #f8fafc;
+    gap: 8px;
+  }
+  .ls-kv:last-child {
+    border-bottom: none;
+  }
+  .ls-k {
+    font-size: 11px;
+    color: #94a3b8;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .ls-v {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1e293b;
+    text-align: right;
+    word-break: break-word;
+    max-width: 160px;
+  }
+
+  /* Record Actions in sidebar */
+  .ls-record-wrap {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    margin-top: 0;
+    border-top: 1px solid #f1f5f9;
+  }
+  .ls-record-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 16px 8px;
+    border-bottom: none;
+  }
+  .ls-record-heading {
+    font-size: 11px;
+    font-weight: 800;
+    color: #0f172a;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .ls-record-body {
+    padding: 0;
+  }
+  .ls-record-body .record-sidebar-root {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 16px 8px 16px !important;
+  }
+  .ls-record-body .record-sidebar-row {
+    padding: 9px 0 !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+  }
+  .ls-record-body .record-sidebar-row:last-child {
+    border-bottom: none !important;
+  }
+
+  /* Dark mode overrides for Live Summary */
+  html[data-theme="dark"] .ls-panel, [data-theme="dark"] .ls-panel { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+  html[data-theme="dark"] .ls-panel-head, [data-theme="dark"] .ls-panel-head { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-panel-heading, [data-theme="dark"] .ls-panel-heading { color: #F1F5F9; }
+  html[data-theme="dark"] .ls-panel-id, [data-theme="dark"] .ls-panel-id { color: #475569; }
+  html[data-theme="dark"] .ls-section, [data-theme="dark"] .ls-section { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-row:hover, [data-theme="dark"] .ls-row:hover { background: #182330; }
+  html[data-theme="dark"] .ls-row-label, [data-theme="dark"] .ls-row-label { color: #CBD5E1; }
+  html[data-theme="dark"] .ls-row-preview, [data-theme="dark"] .ls-row-preview { color: #64748B; }
+  html[data-theme="dark"] .ls-chevron, [data-theme="dark"] .ls-chevron { color: #475569; }
+  html[data-theme="dark"] .ls-body-inner, [data-theme="dark"] .ls-body-inner { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-kv, [data-theme="dark"] .ls-kv { border-color: #182330; }
+  html[data-theme="dark"] .ls-k, [data-theme="dark"] .ls-k { color: #475569; }
+  html[data-theme="dark"] .ls-v, [data-theme="dark"] .ls-v { color: #F1F5F9; }
+  html[data-theme="dark"] .ls-record-wrap, [data-theme="dark"] .ls-record-wrap { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-record-heading, [data-theme="dark"] .ls-record-heading { color: #F1F5F9; }
+  html[data-theme="dark"] .ls-record-body .record-sidebar-root, [data-theme="dark"] .ls-record-body .record-sidebar-root { background: transparent !important; border: none !important; }
+  html[data-theme="dark"] .ls-record-body .record-sidebar-row, [data-theme="dark"] .ls-record-body .record-sidebar-row { border-color: #1E293B !important; }
+  html[data-theme="dark"] .ls-panel-icon, html[data-theme="dark"] .ls-row-icon,
+  [data-theme="dark"] .ls-panel-icon, [data-theme="dark"] .ls-row-icon {
+    background: rgba(0, 168, 120, 0.18) !important;
+    color: #00A878 !important;
+  }
+  html[data-theme="dark"] .ls-panel-icon svg, html[data-theme="dark"] .ls-row-icon svg,
+  [data-theme="dark"] .ls-panel-icon svg, [data-theme="dark"] .ls-row-icon svg {
+    stroke: #00A878 !important;
+    color: #00A878 !important;
+  }
+
+  /* Comments & Activity */
+  .comments-section {
+    padding: 20px 0 10px;
+    border-top: 1px solid var(--pl-card-border);
+    margin-top: 20px;
+  }
+  .comments-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    margin-bottom: 12px;
+    font-family: 'DM Sans', sans-serif;
+  }
   .comment-input-row {
     display: flex;
     gap: 10px;
-    align-items: flex-start;
+    align-items: center;
   }
-
   .comment-input {
     flex: 1;
-    padding: 12px 14px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    font-size: 14px;
-    font-family: inherit;
-    color: #94a3b8;
-    cursor: pointer;
-    background: #f8fafc;
-  }
-
-  .comment-input:focus {
+    padding: 8px 12px;
+    border: 1px solid var(--pl-input-border);
+    border-radius: 7px;
+    font-size: 12px;
+    color: var(--pl-input-text);
+    background: var(--pl-input-bg);
     outline: none;
-    border-color: #2490ef;
-    background: white;
-    color: #1e293b;
   }
-
-  .activity-section {
-    padding: 24px;
-    border-top: 1px solid #e2e8f0;
+  .comment-input:focus {
+    border-color: #2563eb;
   }
-
-  .activity-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 16px;
-  }
-
-  .activity-title {
-    font-size: 16px;
-    font-weight: 600;
-    color: #0f172a;
-  }
-
   .activity-item {
     display: flex;
     gap: 10px;
     padding: 8px 0;
-    font-size: 14px;
-    color: #475569;
-    border-bottom: 1px solid #f1f5f9;
+    font-size: 12px;
+    color: var(--pl-text-muted);
+    border-bottom: 1px solid var(--pl-card-border);
   }
-
   .activity-item:last-child { border-bottom: none; }
-
   .activity-dot {
     width: 6px;
     height: 6px;
     border-radius: 50%;
     background: #cbd5e1;
-    margin-top: 6px;
+    margin-top: 5px;
     flex-shrink: 0;
   }
-
-  .loading-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100%;
-  }
-
-  .spinner {
-    border: 3px solid #e2e8f0;
-    border-top: 3px solid #2490ef;
-    border-radius: 50%;
-    width: 36px;
-    height: 36px;
-    animation: spin 1s linear infinite;
-  }
-
-  @keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+  html[data-theme="dark"] .activity-dot {
+    background: #475569;
   }
 
   .error-banner {
     background: #fef2f2;
     border: 1px solid #fecaca;
-    color: #c5221f;
-    padding: 12px 16px;
+    color: #dc2626;
+    padding: 10px 14px;
     border-radius: 8px;
-    font-size: 14px;
-    margin-bottom: 16px;
+    font-size: 12.5px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
-
+  html[data-theme="dark"] .error-banner {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #f87171;
+  }
   .warning-banner {
-    background: #fff3e0;
-    border: 1px solid #ffd699;
-    color: #e65100;
-    padding: 12px 16px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #d97706;
+    padding: 10px 14px;
     border-radius: 8px;
-    font-size: 14px;
-    margin-bottom: 16px;
+    font-size: 12.5px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
-
+  html[data-theme="dark"] .warning-banner {
+    background: rgba(245, 158, 11, 0.15);
+    border-color: rgba(245, 158, 11, 0.3);
+    color: #fbbf24;
+  }
   .success-toast {
     position: fixed;
     bottom: 24px;
     right: 24px;
-    background: #34a853;
+    background: #10b981;
     color: white;
-    padding: 12px 20px;
+    padding: 10px 18px;
     border-radius: 8px;
-    font-size: 14px;
+    font-size: 13px;
+    font-weight: 500;
     z-index: 1000;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
     animation: slideIn 0.3s ease;
   }
-
   @keyframes slideIn {
     from { transform: translateX(100%); opacity: 0; }
     to { transform: translateX(0); opacity: 1; }
   }
 
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 10px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 500;
+  /* Responsive styles for Tablet and Mobile Only */
+  @media (max-width: 1080px) {
+    .pl-layout {
+      flex-direction: column !important;
+      gap: 16px !important;
+      width: 100% !important;
+    }
+    .pl-main-column {
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+    .pl-summary-column {
+      flex: 1 1 auto !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      position: static !important;
+    }
+    .ls-panel {
+      max-height: none !important;
+      width: 100% !important;
+    }
   }
 
-  .badge-active { background: #e6f9f0; color: #0f6e56; }
-  .badge-inactive { background: #fce8e6; color: #c5221f; }
-
-  @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+  @media (max-width: 768px) {
+    .clp-header, .pl-header {
+      height: 48px !important;
+      min-height: 48px !important;
+      padding: 0 14px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      flex-wrap: nowrap !important;
+      gap: 8px !important;
+      overflow: visible !important;
+    }
+    .clp-header-left, .pl-header-left {
+      flex: 0 1 auto !important;
+      min-width: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+      overflow: visible !important;
+    }
+    .clp-title, .pl-title {
+      font-size: 13px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      min-width: 0 !important;
+      flex-shrink: 1 !important;
+    }
+    .pl-status-pill, .pl-tag-pill {
+      flex-shrink: 0 !important;
+    }
+    .clp-header-actions, .pl-header-actions {
+      flex: 0 0 auto !important;
+      margin-left: auto !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+    }
+    .uiverse-back-btn {
+      flex-shrink: 0 !important;
+      display: inline-flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      width: 76px !important;
+      height: 26px !important;
+    }
+    .uiverse-back-btn .btn-label {
+      font-size: 10.5px !important;
+      padding-left: 14px !important;
+      display: inline-block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+    .uiverse-back-btn .green-box,
+    .uiverse-back-btn .back-arrow-box {
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+    .clp-stepper-bar {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 6px !important;
+      gap: 8px !important;
+      scrollbar-width: thin !important;
+      width: 100% !important;
+      justify-content: flex-start !important;
+    }
+    .clp-stepper-bar::-webkit-scrollbar {
+      height: 4px;
+    }
+    .clp-stepper-bar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 4px;
+    }
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      white-space: nowrap !important;
+      padding: 0 12px !important;
+      height: 32px !important;
+      gap: 7px !important;
+    }
+    .clp-step-info {
+      min-width: max-content !important;
+      flex-shrink: 0 !important;
+      overflow: visible !important;
+    }
+    .clp-step-title {
+      font-size: 11.5px !important;
+      white-space: nowrap !important;
+      overflow: visible !important;
+    }
+    .clp-step-badge {
+      width: 18px !important;
+      height: 18px !important;
+      font-size: 10px !important;
+      flex-shrink: 0 !important;
+    }
+    .pl-body {
+      padding: 12px 10px 32px !important;
+      gap: 12px !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    .pl-form-container {
+      padding: 16px 14px !important;
+      border-radius: 10px !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    .pl-grid-2 {
+      grid-template-columns: 1fr !important;
+      column-gap: 0 !important;
+      row-gap: 12px !important;
+    }
+    .pl-col {
+      gap: 12px !important;
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+    .pl-field-group {
+      gap: 4px !important;
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+    .pl-field-label {
+      font-size: 11px !important;
+    }
+    .pl-field-help {
+      font-size: 10px !important;
+      margin-left: 0 !important;
+    }
+    .pl-input, .pl-select {
+      height: 30px !important;
+      font-size: 12px !important;
+      padding: 0 8px !important;
+      border-radius: 5px !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    .pl-section-divider {
+      margin: 16px 0 12px 0 !important;
+    }
+    .pl-section-title {
+      font-size: 12.5px !important;
+      margin-bottom: 8px !important;
+    }
+    .pl-table-wrapper {
+      margin: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 8px !important;
+    }
+    .pl-table {
+      min-width: 580px !important;
+      width: 100% !important;
+    }
+    .pl-table th, .pl-table td {
+      padding: 7px 8px !important;
+      font-size: 11px !important;
+      white-space: nowrap !important;
+    }
+    .ls-panel {
+      max-height: none !important;
+      border-radius: 10px !important;
+    }
+    .ls-panel-head {
+      padding: 10px 12px !important;
+      font-size: 12px !important;
+    }
+    .ls-row {
+      padding: 8px 10px !important;
+    }
+    .ls-row-label {
+      font-size: 11px !important;
+    }
+    .ls-row-preview {
+      font-size: 10.5px !important;
+    }
+    .ls-kv {
+      font-size: 11px !important;
+    }
+    .ls-k {
+      font-size: 10.5px !important;
+    }
+    .ls-v {
+      font-size: 11px !important;
+    }
   }
 
-  @keyframes scaleIn {
-    from { transform: scale(0.95); opacity: 0; }
-    to { transform: scale(1); opacity: 1; }
+  @media (max-width: 480px) {
+    .clp-header, .pl-header {
+      padding: 0 10px !important;
+      height: 44px !important;
+      min-height: 44px !important;
+      gap: 6px !important;
+      flex-wrap: nowrap !important;
+      overflow: visible !important;
+    }
+    .clp-header-left, .pl-header-left {
+      flex: 0 1 auto !important;
+      min-width: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      overflow: visible !important;
+    }
+    .uiverse-back-btn {
+      width: 72px !important;
+      height: 26px !important;
+      padding-right: 6px !important;
+      flex-shrink: 0 !important;
+      display: inline-flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+    .uiverse-back-btn .btn-label {
+      font-size: 10px !important;
+      padding-left: 12px !important;
+      display: inline-block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+    .uiverse-back-btn .green-box,
+    .uiverse-back-btn .back-arrow-box {
+      width: 19px !important;
+      height: 19px !important;
+      padding-left: 4px !important;
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+    .clp-title, .pl-title {
+      font-size: 12px !important;
+      max-width: 120px !important;
+    }
+    .pl-tag-pill {
+      display: none !important;
+    }
+    .pl-status-pill {
+      font-size: 10px !important;
+      padding: 2px 6px !important;
+    }
+    .primary-btn-3d .button-inner {
+      height: 28px !important;
+      min-height: 28px !important;
+      padding: 0 10px !important;
+    }
+    .primary-btn-3d span {
+      font-size: 11px !important;
+    }
+    .pl-body {
+      padding: 10px 8px 24px !important;
+      gap: 10px !important;
+    }
+    .pl-form-container {
+      padding: 14px 10px !important;
+      border-radius: 8px !important;
+    }
+    .comment-input-row {
+      flex-direction: row !important;
+      gap: 8px !important;
+    }
   }
 `;
 
-const TABS = ['User Details', 'Roles & Permissions', 'More Information', 'Settings', 'Connections'];
-
-// Professional SVG Icons
-const PrinterIcon = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-        <path d="M6 14h12v8H6z" />
-    </svg>
-);
-
-const MoreIcon = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <circle cx="12" cy="12" r="1" />
-        <circle cx="19" cy="12" r="1" />
-        <circle cx="5" cy="12" r="1" />
-    </svg>
-);
-
-const BackIcon = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M19 12H5M12 19l-7-7 7-7" />
-    </svg>
-);
-
-const EmailIcon = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-        <polyline points="22,6 12,13 2,6" />
-    </svg>
-);
-
-const PhoneIcon = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
-    </svg>
-);
-
-const LocationIcon = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-        <circle cx="12" cy="10" r="3" />
-    </svg>
-);
-
-const CalendarIcon = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-        <line x1="16" y1="2" x2="16" y2="6" />
-        <line x1="8" y1="2" x2="8" y2="6" />
-        <line x1="3" y1="10" x2="21" y2="10" />
-    </svg>
-);
-
-const UserIcon = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-        <circle cx="12" cy="7" r="4" />
-    </svg>
-);
-
-const TagIcon = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-        <line x1="7" y1="7" x2="7.01" y2="7" />
-    </svg>
-);
-
-const ShareIcon = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-        <polyline points="16 6 12 2 8 6" />
-        <line x1="12" y1="2" x2="12" y2="15" />
-    </svg>
-);
-
-const AttachmentIcon = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-    </svg>
-);
+const TABS = [
+    { id: "User Details", badge: "01", label: "User Details" },
+    { id: "Roles & Permissions", badge: "02", label: "Roles & Permissions" },
+    { id: "More Information", badge: "03", label: "More Information" },
+    { id: "Settings", badge: "04", label: "Settings & Security" },
+    { id: "Activity", badge: "05", label: "Activity & Comments" },
+];
 
 export default function UserDetailPage({ currentModule }) {
     const { userId } = useParams();
@@ -720,7 +1573,6 @@ export default function UserDetailPage({ currentModule }) {
     useEffect(() => {
         if (location.state?.showPasswordPrompt) {
             setShowPasswordPromptModal(true);
-            // Clear location.state so it doesn't trigger again on page refreshes
             navigate(location.pathname, { replace: true, state: {} });
         }
     }, [location.state, navigate, location.pathname]);
@@ -728,26 +1580,25 @@ export default function UserDetailPage({ currentModule }) {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState('');
-    const [success, setSuccess] = useState('');
-    const [activeTab, setActiveTab] = useState('User Details');
+    const [error, setError] = useState("");
+    const [success, setSuccess] = useState("");
+    const [activeTab, setActiveTab] = useState("User Details");
     const [formData, setFormData] = useState({});
-    const [comment, setComment] = useState('');
+    const [comment, setComment] = useState("");
     const [showChangePassword, setShowChangePassword] = useState(false);
     const [passwordData, setPasswordData] = useState({
-        current_password: '',
-        new_password: '',
-        confirm_password: ''
+        current_password: "",
+        new_password: "",
+        confirm_password: "",
     });
     const [logoutAllDevices, setLogoutAllDevices] = useState(false);
     const [changingPassword, setChangingPassword] = useState(false);
-    const [passwordError, setPasswordError] = useState('');
-    const [passwordSuccess, setPasswordSuccess] = useState('');
+    const [passwordError, setPasswordError] = useState("");
+    const [passwordSuccess, setPasswordSuccess] = useState("");
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [selectedPermissionRole, setSelectedPermissionRole] = useState(null);
-    const [showAppPassword, setShowAppPassword] = useState(false);
 
     // Permission states
     const [currentUser, setCurrentUser] = useState(null);
@@ -755,153 +1606,49 @@ export default function UserDetailPage({ currentModule }) {
     const [canEditRoles, setCanEditRoles] = useState(false);
     const [selectedRoles, setSelectedRoles] = useState([]);
     const [ownerOptions, setOwnerOptions] = useState([]);
+    const [initialData, setInitialData] = useState(null);
+    const [initialRoles, setInitialRoles] = useState([]);
 
-    // Customization state
-    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
-    const [showMoreMenu, setShowMoreMenu] = useState(false);
-    const moreMenuRef = useRef(null);
-    const [discoveredSections, setDiscoveredSections] = useState([]);
-
-    useEffect(() => {
-        const handleClickOutside = (e) => {
-            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
-                setShowMoreMenu(false);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
-
-    const userCustom = useDocTypeCustomization("User", {
-        form: formData,
-        setForm: setFormData,
-        custom_fields: formData?.custom_fields
-    });
-
-    const isFieldHidden = (fieldname) => userCustom?.isFieldHidden(fieldname) || false;
-    const isFieldReadOnly = (fieldname) => userCustom?.isFieldReadOnly(fieldname) || false;
-    const isFieldRequired = (fieldname) => userCustom?.isFieldRequired(fieldname) || false;
-    const getFieldProperty = (fieldname, defaults = {}) => userCustom?.getFieldProperty(fieldname, defaults) || defaults;
-    const isSectionHidden = (sectionKey) => userCustom?.isSectionHidden(sectionKey) || false;
-    const getSectionProperty = (sectionKey, defaults = {}) => userCustom?.getSectionProperty(sectionKey, defaults) || defaults;
-    const getFieldOrder = (fieldname, fallback) => userCustom?.getFieldOrder?.(fieldname) ?? fallback;
-
-    const handleOpenCustomize = () => {
-        if (activeTab !== 'User Details') {
-            setActiveTab('User Details');
-        }
-        setTimeout(() => {
-            const formEl = document.getElementById('user-detail-form') || document.querySelector('.detail-card') || document.body;
-            if (formEl) {
-                const discovered = discoverFormLayoutFromDOM(formEl);
-                if (discovered && discovered.length > 0) {
-                    setDiscoveredSections(discovered);
-                }
-            }
-            setShowCustomizeModal(true);
-        }, 50);
+    // Live Summary Accordion State (Multiple sections can be open simultaneously)
+    const [openSections, setOpenSections] = useState(["overview"]);
+    const toggleSidebarSection = (sectionKey) => {
+        setOpenSections((prev) =>
+            prev.includes(sectionKey)
+                ? prev.filter((k) => k !== sectionKey)
+                : [...prev, sectionKey]
+        );
     };
 
-    const [availableRoles, setAvailableRoles] = useState([]);
-    const [rolesLoading, setRolesLoading] = useState(false);
+    const [availableRoles] = useState([
+        { value: "user", label: "User", description: "Basic system access for standard operations" },
+        { value: "sales_manager", label: "Sales Manager", description: "Can manage leads, pipelines & opportunities" },
+        { value: "support_agent", label: "Support Agent", description: "Can view and resolve tickets & inquiries" },
+        { value: "admin", label: "Admin", description: "Full workspace access except root settings" },
+        { value: "Administrator", label: "Administrator", description: "All system privileges & governance" },
+    ]);
 
-    const token = () => localStorage.getItem('access_token') || localStorage.getItem('token');
-
-    useEffect(() => {
-        let cancelled = false;
-        const loadRoles = async () => {
-            setRolesLoading(true);
-            const t = token();
-            if (!t) {
-                setRolesLoading(false);
-                return;
-            }
-            try {
-                let roleNames = [];
-                const rmRes = await fetch(`${API_BASE_URL}/role-master/`, {
-                    headers: { Authorization: `Bearer ${t}` }
-                });
-                if (rmRes.ok) {
-                    const rmData = await rmRes.json();
-                    if (Array.isArray(rmData)) {
-                        roleNames = rmData.map(r => (typeof r === "string" ? r : r?.role_name || r?.name)).filter(Boolean);
-                    }
-                }
-                
-                // Also query role-permissions for all configured tenant roles
-                try {
-                    const rpRes = await fetch(`${API_BASE_URL}/role-permissions/`, {
-                        headers: { Authorization: `Bearer ${t}` }
-                    });
-                    if (rpRes.ok) {
-                        const rpData = await rpRes.json();
-                        if (Array.isArray(rpData?.all_roles)) {
-                            roleNames = [...roleNames, ...rpData.all_roles];
-                        }
-                    }
-                } catch (rpErr) {
-                    // silently fall back
-                }
-
-                if (roleNames.length === 0) {
-                    const legacyRes = await fetch(`${API_BASE_URL}/roles/`, {
-                        headers: { Authorization: `Bearer ${t}` }
-                    });
-                    if (legacyRes.ok) {
-                        const legacyData = await legacyRes.json();
-                        if (Array.isArray(legacyData)) {
-                            roleNames = legacyData.map(r => (typeof r === "string" ? r : r?.role_name || r?.name)).filter(Boolean);
-                        }
-                    }
-                }
-                if (cancelled) return;
-                setAvailableRoles(prev => {
-                    const merged = Array.from(new Set([
-                        ...roleNames,
-                        ...prev.map(p => p.value),
-                    ].filter(Boolean)));
-                    return merged.map(name => ({
-                        value: name,
-                        label: name,
-                        description: "Configured via Role Permissions Manager",
-                    }));
-                });
-            } catch (err) {
-                console.error("Failed to fetch available roles:", err);
-            } finally {
-                if (!cancelled) setRolesLoading(false);
-            }
-        };
-        loadRoles();
-        return () => { cancelled = true; };
-    }, []);
-
-    const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        setFormData((prev) => ({
-            ...prev,
-            [name]: value,
-        }));
-    };
+    const token = () => localStorage.getItem("token") || localStorage.getItem("access_token");
 
     // Get current user info and check permissions
     useEffect(() => {
         const getCurrentUser = async () => {
             try {
-                const tokenStr = token();
+                const tokenStr = localStorage.getItem("token");
                 if (tokenStr) {
-                    const decoded = JSON.parse(atob(tokenStr.split('.')[1]));
+                    const decoded = JSON.parse(atob(tokenStr.split(".")[1]));
                     setCurrentUser({
                         id: decoded.user_id,
                         email: decoded.sub,
                         role: decoded.role,
-                        roles: decoded.roles,
                     });
 
-                    const isAdminUser = isAdminRoleList(decoded.roles) || isAdminRoleList(decoded.role);
+                    const isAdminUser =
+                        decoded.role === "super_admin" ||
+                        decoded.role === "admin" ||
+                        decoded.role === "Administrator" ||
+                        decoded.role === "System Admin";
                     const isEditingAdmin = userId === "0";
 
-                    // Fallback to true if editing admin, or if role is admin
                     if (isEditingAdmin && decoded.sub === "admin") {
                         setCanEdit(true);
                     } else if (isAdminUser && !isEditingAdmin) {
@@ -913,7 +1660,7 @@ export default function UserDetailPage({ currentModule }) {
                     setCanEditRoles(isAdminUser);
                 }
             } catch (err) {
-                console.error('Error getting current user:', err);
+                console.error("Error getting current user:", err);
             }
         };
         getCurrentUser();
@@ -927,17 +1674,8 @@ export default function UserDetailPage({ currentModule }) {
         setLoading(true);
         setError("");
         try {
-            // Handle virtual admin user (ID 0)
             if (userId === "0") {
-                setUser({
-                    id: 0,
-                    email: "admin@example.com",
-                    first_name: "Admin",
-                    last_name: "User",
-                    role: "super_admin",
-                    roles: ["super_admin"],
-                });
-                setFormData({
+                const adminData = {
                     email: "admin@example.com",
                     first_name: "Admin",
                     middle_name: "",
@@ -951,16 +1689,31 @@ export default function UserDetailPage({ currentModule }) {
                     birth_date: "",
                     location: "",
                     country: "",
+                    region: "",
                     role: "super_admin",
+                    roles: ["super_admin"],
                     designation: "System Administrator",
                     employee_type: "Full-time",
                     is_active: true,
+                    assigned_to: "",
+                    tags: "",
+                };
+                setUser({
+                    id: 0,
+                    email: "admin@example.com",
+                    first_name: "Admin",
+                    last_name: "User",
+                    role: "super_admin",
+                    roles: ["super_admin"],
                 });
+                setFormData(adminData);
+                setInitialData(adminData);
+                setSelectedRoles(["super_admin"]);
+                setInitialRoles(["super_admin"]);
                 setLoading(false);
                 return;
             }
 
-            // Fetch regular user from API
             const res = await fetch(`${API_BASE_URL}/users/${userId}`, {
                 headers: { Authorization: `Bearer ${token()}` },
             });
@@ -968,8 +1721,7 @@ export default function UserDetailPage({ currentModule }) {
             const data = await res.json();
             const u = data.user || data;
 
-            setUser(u);
-            setFormData({
+            const initialForm = {
                 email: u.email || "",
                 first_name: u.first_name || "",
                 middle_name: u.middle_name || "",
@@ -985,45 +1737,34 @@ export default function UserDetailPage({ currentModule }) {
                 location: u.location || "",
                 country: u.country || "",
                 region: u.region || "",
-
                 role: u.role || "user",
                 roles: u.roles || (u.role ? [u.role] : ["user"]),
                 designation: u.designation || u.position || "",
                 position: u.position || "",
-                employee_type: u.employee_type || "",
+                employee_type: u.employee_type || "Full-time",
                 is_active: u.is_active !== false,
                 assigned_to: u.assigned_to || "",
                 tags: u.tags || "",
-                custom_fields: u.custom_fields || {},
-                ...(u.custom_fields && typeof u.custom_fields === 'object' ? u.custom_fields : {}),
-                ...u,
-            });
+            };
 
-            // Ensure any roles assigned on the loaded user appear in availableRoles (legacy support)
-            const userAssignedRoles = Array.from(new Set([
-                ...(Array.isArray(u.roles) ? u.roles : []),
-                ...(u.role ? [u.role] : []),
-            ].filter(Boolean)));
-            if (userAssignedRoles.length > 0) {
-                setAvailableRoles(prev => {
-                    const existingSet = new Set(prev.map(r => r.value));
-                    const additions = userAssignedRoles
-                        .filter(name => !existingSet.has(name))
-                        .map(name => ({ value: name, label: name, description: "Assigned role" }));
-                    return additions.length > 0 ? [...prev, ...additions] : prev;
-                });
-            }
+            const userRoles = u.roles || (u.role ? [u.role] : ["user"]);
+            setUser(u);
+            setFormData(initialForm);
+            setInitialData(initialForm);
+            setSelectedRoles(userRoles);
+            setInitialRoles(userRoles);
 
-            // Set canEdit Dynamically based on actual loaded user email
-            const tokenStr = token();
+            const tokenStr = localStorage.getItem("token");
             if (tokenStr) {
                 const decoded = JSON.parse(atob(tokenStr.split(".")[1]));
-                const isAdminUser = isAdminRoleList(decoded.roles) || isAdminRoleList(decoded.role);
+                const isAdminUser =
+                    decoded.role === "super_admin" ||
+                    decoded.role === "admin" ||
+                    decoded.role === "Administrator" ||
+                    decoded.role === "System Admin";
                 const isOwnProfile = decoded.sub === u.email;
 
-                if (isOwnProfile) {
-                    setCanEdit(true);
-                } else if (isAdminUser) {
+                if (isOwnProfile || isAdminUser) {
                     setCanEdit(true);
                 } else {
                     setCanEdit(false);
@@ -1040,7 +1781,7 @@ export default function UserDetailPage({ currentModule }) {
         const fetchUsers = async () => {
             try {
                 const res = await fetch(`${API_BASE_URL}/users`, {
-                    headers: { 'Authorization': `Bearer ${token()}` }
+                    headers: { Authorization: `Bearer ${token()}` },
                 });
                 if (res.ok) {
                     const data = await res.json();
@@ -1055,24 +1796,13 @@ export default function UserDetailPage({ currentModule }) {
 
     const toggleRole = (roleValue) => {
         if (!canEditRoles) return;
-        setSelectedRoles(prev => {
-            let base = prev;
-            if (!prev.includes(roleValue) && prev.length === 1 && prev[0].toLowerCase() === "user" && roleValue.toLowerCase() !== "user") {
-                base = [];
-            }
-            const next = base.includes(roleValue)
-                ? base.filter(r => r !== roleValue)
-                : [...base, roleValue];
-            setFormData(f => ({
-                ...f,
-                roles: next,
-                role: next.includes(f.role) ? f.role : (next[0] || f.role || ''),
-            }));
-            return next;
-        });
+        setSelectedRoles((prev) =>
+            prev.includes(roleValue)
+                ? prev.filter((r) => r !== roleValue)
+                : [...prev, roleValue]
+        );
     };
 
-    // Load existing role when user loads
     useEffect(() => {
         if (formData.roles && formData.roles.length > 0) {
             setSelectedRoles(formData.roles);
@@ -1084,33 +1814,33 @@ export default function UserDetailPage({ currentModule }) {
     const handleChange = (e) => {
         if (!canEdit) return;
         const { name, value, type, checked } = e.target;
-        setFormData(prev => ({
+        setFormData((prev) => ({
             ...prev,
-            [name]: type === 'checkbox' ? checked : value,
-            ...(name === 'first_name' || name === 'last_name' ? {
-                full_name: name === 'first_name'
-                    ? `${value} ${prev.last_name || ''}`.trim()
-                    : `${prev.first_name || ''} ${value}`.trim()
-            } : {})
+            [name]: type === "checkbox" ? checked : value,
+            ...(name === "first_name" || name === "last_name"
+                ? {
+                    full_name:
+                        name === "first_name"
+                            ? `${value} ${prev.last_name || ""}`.trim()
+                            : `${prev.first_name || ""} ${value}`.trim(),
+                }
+                : {}),
         }));
     };
 
     const handleCountryChange = (e) => {
         if (!canEdit) return;
         const selectedCountryName = e.target.value;
-        const selectedCountryObj = COUNTRIES.find(c => c.name === selectedCountryName);
+        const selectedCountryObj = COUNTRIES.find((c) => c.name === selectedCountryName);
 
-        setFormData(prev => {
+        setFormData((prev) => {
             let updatedMobile = prev.mobile || "";
             if (selectedCountryObj) {
                 const newDialCode = selectedCountryObj.dial_code;
-
-                // Find if old country has a dial code
-                const oldCountryObj = COUNTRIES.find(c => c.name === prev.country);
+                const oldCountryObj = COUNTRIES.find((c) => c.name === prev.country);
                 if (oldCountryObj) {
                     const oldDialCode = oldCountryObj.dial_code;
                     if (updatedMobile.startsWith(oldDialCode)) {
-                        // Replace old dial code with new dial code
                         updatedMobile = newDialCode + updatedMobile.slice(oldDialCode.length);
                     } else {
                         if (!updatedMobile || updatedMobile.trim() === "" || updatedMobile === oldDialCode) {
@@ -1131,105 +1861,163 @@ export default function UserDetailPage({ currentModule }) {
             return {
                 ...prev,
                 country: selectedCountryName,
-                mobile: updatedMobile
+                mobile: updatedMobile,
             };
+        });
+    };
+
+    const hasChanges = () => {
+        if (!initialData) return false;
+
+        const fieldsToCompare = [
+            "first_name",
+            "middle_name",
+            "last_name",
+            "language",
+            "timezone",
+            "gender",
+            "phone",
+            "mobile",
+            "birth_date",
+            "location",
+            "country",
+            "region",
+            "role",
+            "designation",
+            "employee_type",
+            "is_active",
+            "assigned_to",
+            "tags",
+        ];
+        for (const key of fieldsToCompare) {
+            const initialVal = initialData[key] ?? "";
+            const currentVal = formData[key] ?? "";
+            if (initialVal !== currentVal) {
+                return true;
+            }
+        }
+
+        if (canEditRoles) {
+            const s1 = [...(selectedRoles || [])].sort().join(",");
+            const s2 = [...(initialRoles || [])].sort().join(",");
+            if (s1 !== s2) return true;
+        }
+
+        return false;
+    };
+
+    const askConfirmation = (message, title = "Save Changes") => {
+        return new Promise((resolve) => {
+            if (typeof window !== "undefined" && typeof window.crmConfirm === "function") {
+                window.crmConfirm(message, {
+                    title,
+                    doctype: "User",
+                    isDestructive: false,
+                }).then(resolve).catch(() => resolve(false));
+            } else if (typeof window !== "undefined") {
+                const res = window.confirm(message);
+                resolve(res);
+            } else {
+                resolve(false);
+            }
         });
     };
 
     const handleSave = async () => {
         if (!canEdit) {
-            setError("You don't have permission to edit this user");
+            if (typeof window !== "undefined" && typeof window.alert === "function") {
+                window.alert("You don't have permission to edit this user");
+            }
             return;
         }
-        setSaving(true);
-        setError("");
-        try {
-            const payload = {
-                firstName: formData.first_name,
-                lastName: formData.last_name ? formData.last_name : null,
-                middleName: formData.middle_name,
-                email: formData.email,
-                mobile: formData.mobile,
-                phone: formData.phone,
-                gender: formData.gender,
-                birth_date: formData.birth_date,
-                location: formData.location,
-                country: formData.country,
-                region: formData.region,
-                designation: formData.designation,
-                employee_type: formData.employee_type,
-                language: formData.language,
-                timezone: formData.timezone,
-                app_password: formData.appPassword,
-                assigned_to: formData.assigned_to,
-                tags: formData.tags,
-            };
 
-            // Only send role if current user is admin
-            if (canEditRoles) {
-                const syncedRoles = Array.from(new Set(
-                    (selectedRoles.length > 0 ? selectedRoles : [formData.role]).filter(Boolean)
-                ));
-                payload.roles = syncedRoles;
-                payload.role = (formData.role && syncedRoles.includes(formData.role))
-                    ? formData.role
-                    : (syncedRoles[0] || formData.role);
+        const changesExist = hasChanges();
+
+        if (changesExist) {
+            const confirmSave = await askConfirmation("Save changes?", "Save Changes");
+            if (!confirmSave) {
+                return;
             }
 
-            payload.custom_fields = formData.custom_fields || {};
-            if (userCustom?.customFields?.length > 0) {
-                userCustom.customFields.forEach(cf => {
-                    if (cf && cf.fieldname && formData[cf.fieldname] !== undefined) {
-                        payload[cf.fieldname] = formData[cf.fieldname];
-                        payload.custom_fields[cf.fieldname] = formData[cf.fieldname];
-                    }
+            setSaving(true);
+            setError("");
+            try {
+                const payload = {
+                    firstName: formData.first_name,
+                    lastName: formData.last_name ? formData.last_name : null,
+                    middleName: formData.middle_name,
+                    email: formData.email,
+                    mobile: formData.mobile,
+                    phone: formData.phone,
+                    gender: formData.gender,
+                    birth_date: formData.birth_date,
+                    location: formData.location,
+                    country: formData.country,
+                    region: formData.region,
+                    designation: formData.designation,
+                    employee_type: formData.employee_type,
+                    language: formData.language,
+                    timezone: formData.timezone,
+                    app_password: formData.appPassword,
+                    assigned_to: formData.assigned_to,
+                    tags: formData.tags,
+                    is_active: formData.is_active,
+                };
+
+                if (canEditRoles) {
+                    payload.roles = selectedRoles;
+                    payload.role = selectedRoles[0] || formData.role;
+                }
+
+                const res = await fetch(`${API_BASE_URL}/users/${userId}`, {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token()}`,
+                    },
+                    body: JSON.stringify(payload),
                 });
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || "Failed to save user");
+                }
+                navigate("/users");
+            } catch (err) {
+                if (typeof window !== "undefined" && typeof window.alert === "function") {
+                    window.alert(err.message || "Failed to save user");
+                }
+            } finally {
+                setSaving(false);
             }
-
-            const res = await fetch(`${API_BASE_URL}/users/${userId}`, {
-                method: "PUT",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token()}`,
-                },
-                body: JSON.stringify(payload),
-            });
-            if (!res.ok) {
-                const err = await res.json();
-                throw new Error(err.detail || "Failed to save");
+        } else {
+            const confirmed = await askConfirmation("No changes to save", "Notice");
+            if (confirmed) {
+                navigate("/users");
             }
-            setSuccess("User updated successfully");
-            window.dispatchEvent(new Event("permissions-refresh"));
-            setTimeout(() => setSuccess(""), 3000);
-            fetchUser();
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setSaving(false);
         }
     };
 
     const handlePasswordChange = (e) => {
         const { name, value } = e.target;
-        setPasswordData(prev => ({
+        setPasswordData((prev) => ({
             ...prev,
-            [name]: value
+            [name]: value,
         }));
-        setPasswordError('');
-        setPasswordSuccess('');
+        setPasswordError("");
+        setPasswordSuccess("");
     };
 
     const validatePassword = () => {
         if (!passwordData.new_password) {
-            setPasswordError('New password is required');
+            setPasswordError("New password is required");
             return false;
         }
         if (passwordData.new_password.length < 6) {
-            setPasswordError('New password must be at least 6 characters');
+            setPasswordError("New password must be at least 6 characters");
             return false;
         }
         if (passwordData.new_password !== passwordData.confirm_password) {
-            setPasswordError('New passwords do not match');
+            setPasswordError("New passwords do not match");
             return false;
         }
         return true;
@@ -1239,33 +2027,33 @@ export default function UserDetailPage({ currentModule }) {
         if (!validatePassword()) return;
 
         setChangingPassword(true);
-        setPasswordError('');
-        setPasswordSuccess('');
+        setPasswordError("");
+        setPasswordSuccess("");
 
         try {
             const res = await fetch(`${API_BASE_URL}/users/${userId}/change-password`, {
-                method: 'POST',
+                method: "POST",
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token()}`
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token()}`,
                 },
                 body: JSON.stringify({
                     current_password: passwordData.current_password,
                     new_password: passwordData.new_password,
-                    logout_all_devices: logoutAllDevices
-                })
+                    logout_all_devices: logoutAllDevices,
+                }),
             });
 
             if (!res.ok) {
                 const err = await res.json();
-                throw new Error(err.detail || 'Failed to change password');
+                throw new Error(err.detail || "Failed to change password");
             }
 
-            setPasswordSuccess('Password changed successfully!');
+            setPasswordSuccess("Password changed successfully!");
             setPasswordData({
-                current_password: '',
-                new_password: '',
-                confirm_password: ''
+                current_password: "",
+                new_password: "",
+                confirm_password: "",
             });
             setShowChangePassword(false);
             setLogoutAllDevices(false);
@@ -1273,11 +2061,11 @@ export default function UserDetailPage({ currentModule }) {
             if (logoutAllDevices) {
                 localStorage.clear();
                 setTimeout(() => {
-                    navigate('/');
+                    navigate("/");
                 }, 2000);
             }
 
-            setTimeout(() => setPasswordSuccess(''), 3000);
+            setTimeout(() => setPasswordSuccess(""), 3000);
         } catch (err) {
             setPasswordError(err.message);
         } finally {
@@ -1285,980 +2073,789 @@ export default function UserDetailPage({ currentModule }) {
         }
     };
 
-    const initials = (name) => {
-        if (!name) return 'U';
-        return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
-    };
-
     const timeAgo = (dateStr) => {
-        if (!dateStr) return '';
+        if (!dateStr) return "";
         const diff = Date.now() - new Date(dateStr).getTime();
         const days = Math.floor(diff / 86400000);
         const months = Math.floor(days / 30);
-        if (months > 0) return `${months} month${months > 1 ? 's' : ''} ago`;
-        if (days > 0) return `${days} day${days > 1 ? 's' : ''} ago`;
-        return 'today';
+        if (months > 0) return `${months} month${months > 1 ? "s" : ""} ago`;
+        if (days > 0) return `${days} day${days > 1 ? "s" : ""} ago`;
+        return "today";
     };
 
-    const renderCustomFieldsForSection = (secKeyOrLabel, alreadyRenderedFields = []) => {
-        let fields = [];
-        if (userCustom && typeof userCustom.getSectionCustomFields === 'function') {
-            fields = userCustom.getSectionCustomFields(secKeyOrLabel);
-        }
-        if ((!fields || fields.length === 0) && userCustom?.customFields?.length > 0) {
-            fields = userCustom.customFields.filter(f => {
-                const fSec = toSnake(f.section || '');
-                const targetSec = toSnake(secKeyOrLabel || '');
-                return fSec === targetSec;
-            });
-        }
-        if (!fields || fields.length === 0) return null;
-
-        const renderedSet = new Set((alreadyRenderedFields || []).map(f => toSnake(f.fieldname)));
-        const unrendered = fields.filter(f => !renderedSet.has(toSnake(f.fieldname)));
-        if (unrendered.length === 0) return null;
-
-        return unrendered.map((f, i) => (
-            <CustomFormField
-                key={f.fieldname || i}
-                fieldname={f.fieldname}
-                section={secKeyOrLabel}
-                customization={userCustom}
-                label={f.label}
-                required={f.reqd || f.required}
-                readOnly={f.read_only}
-                defaultOrder={100 + i}
-                showLabel={false}
-                column={f.custom_column || `col_${i % 3}`}
-            >
-                <div className="form-group" style={{ order: getFieldOrder(f.fieldname, 100 + i) }}>
-                    <label className={`form-label ${(f.reqd || f.required || isFieldRequired(f.fieldname)) ? 'required' : ''}`}>
-                        {getFieldProperty(f.fieldname, { label: f.label || f.fieldname }).label}
-                    </label>
-                    <DynamicCustomField
-                        field={f}
-                        hideLabel={true}
-                        inputClassName="form-input"
-                        value={formData[f.fieldname] !== undefined ? formData[f.fieldname] : (formData.custom_fields?.[f.fieldname] !== undefined ? formData.custom_fields[f.fieldname] : "")}
-                        onChange={(val) => setFormData(prev => ({
-                            ...prev,
-                            [f.fieldname]: val,
-                            custom_fields: { ...(prev.custom_fields || {}), [f.fieldname]: val }
-                        }))}
-                        disabled={Boolean(f.read_only || isFieldReadOnly(f.fieldname) || !canEdit)}
-                    />
-                </div>
-            </CustomFormField>
-        ));
-    };
-
-    const renderCustomSection = (sec) => {
-        if (!sec || sec.hidden || isSectionHidden(sec.key)) return null;
-
+    if (loading) {
         return (
-            <div
-                key={sec.key}
-                className="form-section"
-                data-section={sec.key}
-                data-section-key={sec.key}
-                data-section-label={sec.label || 'Custom Section'}
-                data-section-columns={sec.columns || 3}
-                data-custom-section="true"
-            >
-                <div className="section-title">
-                    {sec.label || 'Custom Section'}
-                    {sec.mandatory && <span style={{ color: '#ef4444', marginLeft: 4 }}>*</span>}
+            <>
+                <style>{css}</style>
+                <div className="pl-form-shell">
+                    <div className="clp-header pl-header">
+                        <div className="clp-header-left pl-header-left" style={{ display: "flex", alignItems: "center", gap: "8px", flex: "0 1 auto", minWidth: 0, overflow: "visible" }}>
+                            <button
+                                type="button"
+                                className="uiverse-back-btn"
+                                onClick={() => navigate("/users")}
+                                title="Go Back"
+                                style={{ display: "inline-flex", alignItems: "center", visibility: "visible", opacity: 1, flexShrink: 0, cursor: "pointer" }}
+                            >
+                                <div className="green-box">
+                                    <svg className="back-arrow-icon" viewBox="0 0 1024 1024" style={{ width: 11, height: 11, fill: "#ffffff" }}>
+                                        <path d="M872 474H286.9l255.1-255c16.6-16.6 16.6-43.7 0-60.3-16.6-16.6-43.7-16.6-60.3 0L123.3 481.1c-8.3 8.3-12.5 19.2-12.5 30.1s4.2 21.8 12.5 30.1l358.4 358.4c16.6 16.6 43.7 16.6 60.3 0 16.6-16.6 16.6-43.7 0-60.3L286.9 550H872c23.2 0 42-18.8 42-42s-18.8-34-42-34z" />
+                                    </svg>
+                                </div>
+                                <span className="btn-label" style={{ display: "inline-block", visibility: "visible", opacity: 1 }}>Go Back</span>
+                            </button>
+                            <span className="clp-title pl-title">Loading User Details...</span>
+                        </div>
+                    </div>
+                    <div className="pl-body" style={{ alignItems: "center", justifyContent: "center", minHeight: "350px" }}>
+                        <div style={{ color: "var(--pl-text-muted)", fontSize: "14px" }}>Loading user information...</div>
+                    </div>
                 </div>
-                <div className="form-grid" data-columns={sec.columns || 3} style={{ gridTemplateColumns: `repeat(${sec.columns || 3}, 1fr)` }}>
-                    <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                    <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                    {renderCustomFieldsForSection(sec.key, [])}
-                </div>
-            </div>
+            </>
         );
-    };
-
-    const renderBasicInformationCard = () => (
-        <div
-            key="basic_information"
-            className="form-section"
-            data-section="basic_information"
-            data-section-key="basic_information"
-            data-section-label="Basic Information"
-            data-section-columns="3"
-        >
-            <div className="section-title">
-                {getSectionProperty('basic_information', { label: 'Basic Information' }).label}
-                {getSectionProperty('basic_information', {}).mandatory && <span style={{ color: '#ef4444', marginLeft: 4 }}>*</span>}
-            </div>
-            <div className="form-grid" data-columns="3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
-                <div id="slot-section-basic_information" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                <div id={`slot-section-${toSnake('basic_information')}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-
-                {/* Enabled */}
-                <CustomFormField fieldname="enabled" label="Enabled" section="basic_information" customization={userCustom} defaultOrder={1} applyOrder={true} showLabel={false} column="col_0">
-                    {!isFieldHidden('enabled') && (
-                        <div className="form-group span-3" style={{ order: getFieldOrder('enabled', 1), marginBottom: '6px' }}>
-                            <label className="status-checkbox" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: canEditRoles ? 'pointer' : 'default', fontWeight: 600 }}>
-                                <input
-                                    type="checkbox"
-                                    name="is_active"
-                                    checked={Boolean(formData.is_active)}
-                                    onChange={handleChange}
-                                    disabled={!canEditRoles || isFieldReadOnly('enabled')}
-                                    style={{ width: '16px', height: '16px', accentColor: '#1f272e', cursor: 'pointer' }}
-                                />
-                                {getFieldProperty('enabled', { label: 'Enabled' }).label}
-                            </label>
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Email */}
-                <CustomFormField fieldname="email" label="Email Address" section="basic_information" customization={userCustom} required={true} readOnly={true} defaultOrder={2} applyOrder={true} showLabel={false} column="col_0">
-                    {!isFieldHidden('email') && (
-                        <div className="form-group" style={{ order: getFieldOrder('email', 2) }}>
-                            <label className={`form-label ${(isFieldRequired('email') || true) ? 'required' : ''}`}>
-                                {getFieldProperty('email', { label: 'Email Address' }).label}
-                            </label>
-                            <input
-                                className="form-input"
-                                name="email"
-                                value={formData.email || ""}
-                                onChange={handleChange}
-                                readOnly={true}
-                                disabled={isFieldReadOnly('email')}
-                            />
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Mobile */}
-                <CustomFormField fieldname="mobile" label="Mobile Number" section="basic_information" customization={userCustom} required={true} defaultOrder={3} applyOrder={true} showLabel={false} column="col_1">
-                    {!isFieldHidden('mobile') && (
-                        <div className="form-group" style={{ order: getFieldOrder('mobile', 3) }}>
-                            <label className={`form-label ${(isFieldRequired('mobile') || true) ? 'required' : ''}`}>
-                                {getFieldProperty('mobile', { label: 'Mobile Number' }).label}
-                            </label>
-                            <input
-                                className="form-input"
-                                name="mobile"
-                                value={formData.mobile || ""}
-                                onChange={handleChange}
-                                readOnly={!canEdit || isFieldReadOnly('mobile')}
-                                placeholder="+91 XXXXX XXXXX"
-                            />
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Language */}
-                <CustomFormField fieldname="language" label="Language" section="basic_information" customization={userCustom} defaultOrder={4} applyOrder={true} showLabel={false} column="col_2">
-                    {!isFieldHidden('language') && (
-                        <div className="form-group" style={{ order: getFieldOrder('language', 4) }}>
-                            <label className={`form-label ${isFieldRequired('language') ? 'required' : ''}`}>
-                                {getFieldProperty('language', { label: 'Language' }).label}
-                            </label>
-                            <select
-                                className="form-select"
-                                name="language"
-                                value={formData.language || "English"}
-                                onChange={handleChange}
-                                disabled={!canEdit || isFieldReadOnly('language')}
-                            >
-                                <option value="English">English</option>
-                                <option value="Hindi">Hindi</option>
-                                <option value="Spanish">Spanish</option>
-                                <option value="French">French</option>
-                                <option value="Arabic">Arabic</option>
-                                <option value="German">German</option>
-                            </select>
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* First Name */}
-                <CustomFormField fieldname="first_name" label="First Name" section="basic_information" customization={userCustom} required={true} defaultOrder={5} applyOrder={true} showLabel={false} column="col_0">
-                    {!isFieldHidden('first_name') && (
-                        <div className="form-group" style={{ order: getFieldOrder('first_name', 5) }}>
-                            <label className={`form-label ${(isFieldRequired('first_name') || true) ? 'required' : ''}`}>
-                                {getFieldProperty('first_name', { label: 'First Name' }).label}
-                            </label>
-                            <input
-                                className="form-input"
-                                name="first_name"
-                                value={formData.first_name || ""}
-                                onChange={handleChange}
-                                readOnly={!canEdit || isFieldReadOnly('first_name')}
-                            />
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Middle Name */}
-                <CustomFormField fieldname="middle_name" label="Middle Name" section="basic_information" customization={userCustom} defaultOrder={6} applyOrder={true} showLabel={false} column="col_1">
-                    {!isFieldHidden('middle_name') && (
-                        <div className="form-group" style={{ order: getFieldOrder('middle_name', 6) }}>
-                            <label className={`form-label ${isFieldRequired('middle_name') ? 'required' : ''}`}>
-                                {getFieldProperty('middle_name', { label: 'Middle Name' }).label}
-                            </label>
-                            <input
-                                className="form-input"
-                                name="middle_name"
-                                value={formData.middle_name || ""}
-                                onChange={handleChange}
-                                readOnly={!canEdit || isFieldReadOnly('middle_name')}
-                                placeholder="Optional"
-                            />
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Last Name */}
-                <CustomFormField fieldname="last_name" label="Last Name" section="basic_information" customization={userCustom} defaultOrder={7} applyOrder={true} showLabel={false} column="col_2">
-                    {!isFieldHidden('last_name') && (
-                        <div className="form-group" style={{ order: getFieldOrder('last_name', 7) }}>
-                            <label className={`form-label ${isFieldRequired('last_name') ? 'required' : ''}`}>
-                                {getFieldProperty('last_name', { label: 'Last Name' }).label}
-                            </label>
-                            <input
-                                className="form-input"
-                                name="last_name"
-                                value={formData.last_name || ""}
-                                onChange={handleChange}
-                                readOnly={!canEdit || isFieldReadOnly('last_name')}
-                            />
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Time Zone */}
-                <CustomFormField fieldname="timezone" label="Time Zone" section="basic_information" customization={userCustom} defaultOrder={8} applyOrder={true} showLabel={false} column="col_0">
-                    {!isFieldHidden('timezone') && (
-                        <div className="form-group" style={{ order: getFieldOrder('timezone', 8) }}>
-                            <label className={`form-label ${isFieldRequired('timezone') ? 'required' : ''}`}>
-                                {getFieldProperty('timezone', { label: 'Time Zone' }).label}
-                            </label>
-                            <select
-                                className="form-select"
-                                name="timezone"
-                                value={formData.timezone || "UTC+05:30"}
-                                onChange={handleChange}
-                                disabled={!canEdit || isFieldReadOnly('timezone')}
-                            >
-                                <option value="UTC+05:30">UTC+05:30 (Indian Standard Time)</option>
-                                <option value="UTC-08:00">UTC-08:00 (Pacific Time)</option>
-                                <option value="UTC-05:00">UTC-05:00 (Eastern Time)</option>
-                                <option value="UTC+00:00">UTC+00:00 (Greenwich Mean Time)</option>
-                                <option value="UTC+01:00">UTC+01:00 (Central European Time)</option>
-                                <option value="UTC+04:00">UTC+04:00 (Gulf Standard Time)</option>
-                                <option value="UTC+08:00">UTC+08:00 (Singapore Time)</option>
-                                <option value="UTC+09:00">UTC+09:00 (Japan Standard Time)</option>
-                            </select>
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Role */}
-                <CustomFormField fieldname="role" label="Role" section="basic_information" customization={userCustom} defaultOrder={9} applyOrder={true} showLabel={false} column="col_1">
-                    {!isFieldHidden('role') && (
-                        <div className="form-group" style={{ order: getFieldOrder('role', 9) }}>
-                            <label className={`form-label ${isFieldRequired('role') ? 'required' : ''}`}>
-                                {getFieldProperty('role', { label: 'Role' }).label}
-                            </label>
-                            <select
-                                className="form-select"
-                                name="role"
-                                value={formData.role || ""}
-                                onChange={(e) => {
-                                    const newRole = e.target.value;
-                                    handleChange(e);
-                                    if (newRole) {
-                                        setSelectedRoles(prev => {
-                                            const isOnlyDefault = prev.length === 0 || (prev.length === 1 && prev[0].toLowerCase() === "user");
-                                            if (isOnlyDefault) {
-                                                return [newRole];
-                                            }
-                                            return [newRole, ...prev.filter(r => r !== newRole)];
-                                        });
-                                    }
-                                }}
-                                disabled={!canEditRoles || isFieldReadOnly('role') || rolesLoading}
-                            >
-                                {availableRoles.length === 0 ? (
-                                    <option value={formData.role || ""}>
-                                        {rolesLoading ? "Loading roles..." : (formData.role || "No roles available")}
-                                    </option>
-                                ) : (
-                                    availableRoles.map((r) => (
-                                        <option key={r.value} value={r.value}>
-                                            {r.label}
-                                        </option>
-                                    ))
-                                )}
-                            </select>
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Employee Type */}
-                <CustomFormField fieldname="employee_type" label="Employee Type" section="basic_information" customization={userCustom} required={true} defaultOrder={10} applyOrder={true} showLabel={false} column="col_2">
-                    {!isFieldHidden('employee_type') && (
-                        <div className="form-group" style={{ order: getFieldOrder('employee_type', 10) }}>
-                            <label className={`form-label ${(isFieldRequired('employee_type') || true) ? 'required' : ''}`}>
-                                {getFieldProperty('employee_type', { label: 'Employee Type' }).label}
-                            </label>
-                            <select
-                                className="form-select"
-                                name="employee_type"
-                                value={formData.employee_type || "Full-time"}
-                                onChange={handleChange}
-                                disabled={!canEditRoles || isFieldReadOnly('employee_type')}
-                            >
-                                <option value="Full-time">Full-time</option>
-                                <option value="Part-time">Part-time</option>
-                                <option value="Contract">Contract</option>
-                                <option value="Intern">Intern</option>
-                                <option value="Freelancer">Freelancer</option>
-                            </select>
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Region */}
-                <CustomFormField fieldname="region" label="Region" section="basic_information" customization={userCustom} defaultOrder={11} applyOrder={true} showLabel={false} column="col_0">
-                    {!isFieldHidden('region') && (
-                        <div className="form-group" style={{ order: getFieldOrder('region', 11) }}>
-                            <label className={`form-label ${isFieldRequired('region') ? 'required' : ''}`}>
-                                {getFieldProperty('region', { label: 'Region' }).label}
-                            </label>
-                            <input
-                                className="form-input"
-                                name="region"
-                                value={formData.region || ""}
-                                onChange={handleChange}
-                                readOnly={!canEdit || isFieldReadOnly('region')}
-                                placeholder="e.g., North America, APAC"
-                            />
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Country */}
-                <CustomFormField fieldname="country" label="Country" section="basic_information" customization={userCustom} defaultOrder={12} applyOrder={true} showLabel={false} column="col_1">
-                    {!isFieldHidden('country') && (
-                        <div className="form-group" style={{ order: getFieldOrder('country', 12) }}>
-                            <label className={`form-label ${isFieldRequired('country') ? 'required' : ''}`}>
-                                {getFieldProperty('country', { label: 'Country' }).label}
-                            </label>
-                            <select
-                                className="form-select"
-                                name="country"
-                                value={formData.country || ""}
-                                onChange={handleCountryChange}
-                                disabled={!canEdit || isFieldReadOnly('country')}
-                            >
-                                <option value="">Select Country</option>
-                                {COUNTRIES.map(c => (
-                                    <option key={c.name} value={c.name}>
-                                        {c.name} ({c.dial_code})
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Location */}
-                <CustomFormField fieldname="location" label="Location" section="basic_information" customization={userCustom} defaultOrder={13} applyOrder={true} showLabel={false} column="col_2">
-                    {!isFieldHidden('location') && (
-                        <div className="form-group" style={{ order: getFieldOrder('location', 13) }}>
-                            <label className={`form-label ${isFieldRequired('location') ? 'required' : ''}`}>
-                                {getFieldProperty('location', { label: 'Location' }).label}
-                            </label>
-                            <input
-                                className="form-input"
-                                name="location"
-                                value={formData.location || ""}
-                                onChange={handleChange}
-                                readOnly={!canEdit || isFieldReadOnly('location')}
-                                placeholder="e.g., Dubai, Kerala"
-                            />
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Designation */}
-                <CustomFormField fieldname="designation" label="Designation" section="basic_information" customization={userCustom} defaultOrder={14} applyOrder={true} showLabel={false} column="col_2">
-                    {!isFieldHidden('designation') && (
-                        <div className="form-group" style={{ order: getFieldOrder('designation', 14) }}>
-                            <label className={`form-label ${isFieldRequired('designation') ? 'required' : ''}`}>
-                                {getFieldProperty('designation', { label: 'Designation' }).label}
-                            </label>
-                            <input
-                                className="form-input"
-                                name="designation"
-                                value={formData.designation || formData.position || ""}
-                                onChange={handleChange}
-                                readOnly={!canEditRoles || isFieldReadOnly('designation')}
-                                placeholder="e.g., Sales Manager, Software Engineer"
-                            />
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Phone */}
-                <CustomFormField fieldname="phone" label="Phone" section="basic_information" customization={userCustom} defaultOrder={15} applyOrder={true} showLabel={false} column="col_1">
-                    {!isFieldHidden('phone') && (
-                        <div className="form-group" style={{ order: getFieldOrder('phone', 15) }}>
-                            <label className={`form-label ${isFieldRequired('phone') ? 'required' : ''}`}>
-                                {getFieldProperty('phone', { label: 'Phone' }).label}
-                            </label>
-                            <input
-                                className="form-input"
-                                name="phone"
-                                value={formData.phone || ""}
-                                onChange={handleChange}
-                                readOnly={!canEdit || isFieldReadOnly('phone')}
-                            />
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Gender */}
-                <CustomFormField fieldname="gender" label="Gender" section="basic_information" customization={userCustom} defaultOrder={16} applyOrder={true} showLabel={false} column="col_0">
-                    {!isFieldHidden('gender') && (
-                        <div className="form-group" style={{ order: getFieldOrder('gender', 16) }}>
-                            <label className={`form-label ${isFieldRequired('gender') ? 'required' : ''}`}>
-                                {getFieldProperty('gender', { label: 'Gender' }).label}
-                            </label>
-                            <select
-                                className="form-select"
-                                name="gender"
-                                value={formData.gender || ""}
-                                onChange={handleChange}
-                                disabled={!canEdit || isFieldReadOnly('gender')}
-                            >
-                                <option value="">Select</option>
-                                <option value="Male">Male</option>
-                                <option value="Female">Female</option>
-                                <option value="Other">Other</option>
-                            </select>
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Birth Date */}
-                <CustomFormField fieldname="birth_date" label="Birth Date" section="basic_information" customization={userCustom} defaultOrder={17} applyOrder={true} showLabel={false} column="col_1">
-                    {!isFieldHidden('birth_date') && (
-                        <div className="form-group" style={{ order: getFieldOrder('birth_date', 17) }}>
-                            <label className={`form-label ${isFieldRequired('birth_date') ? 'required' : ''}`}>
-                                {getFieldProperty('birth_date', { label: 'Birth Date' }).label}
-                            </label>
-                            <input
-                                type="date"
-                                className="form-input"
-                                name="birth_date"
-                                value={formData.birth_date || ""}
-                                onChange={handleChange}
-                                readOnly={!canEdit || isFieldReadOnly('birth_date')}
-                            />
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Full Name */}
-                <CustomFormField fieldname="full_name" label="Full Name" section="basic_information" customization={userCustom} defaultOrder={18} applyOrder={true} showLabel={false} column="col_1">
-                    {!isFieldHidden('full_name') && (
-                        <div className="form-group" style={{ order: getFieldOrder('full_name', 18) }}>
-                            <label className={`form-label ${isFieldRequired('full_name') ? 'required' : ''}`}>
-                                {getFieldProperty('full_name', { label: 'Full Name' }).label}
-                            </label>
-                            <input
-                                className="form-input"
-                                name="full_name"
-                                value={formData.full_name || ""}
-                                readOnly
-                                disabled={isFieldReadOnly('full_name')}
-                            />
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Username */}
-                <CustomFormField fieldname="username" label="Username" section="basic_information" customization={userCustom} defaultOrder={19} applyOrder={true} showLabel={false} column="col_2">
-                    {!isFieldHidden('username') && (
-                        <div className="form-group" style={{ order: getFieldOrder('username', 19) }}>
-                            <label className={`form-label ${isFieldRequired('username') ? 'required' : ''}`}>
-                                {getFieldProperty('username', { label: 'Username' }).label}
-                            </label>
-                            <input
-                                className="form-input"
-                                value={formData.email?.split('@')[0] || ''}
-                                readOnly
-                                disabled={isFieldReadOnly('username')}
-                            />
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {/* Send Welcome Email */}
-                <CustomFormField fieldname="send_welcome_email" label="Send Welcome Email" section="basic_information" customization={userCustom} defaultOrder={20} applyOrder={true} showLabel={false} column="col_0">
-                    {!isFieldHidden('send_welcome_email') && (
-                        <div className="form-group span-3" style={{ order: getFieldOrder('send_welcome_email', 20), marginTop: '8px' }}>
-                            <label className="status-checkbox" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 500 }}>
-                                <input
-                                    type="checkbox"
-                                    name="send_welcome_email"
-                                    checked={Boolean(formData.send_welcome_email)}
-                                    onChange={(e) => setFormData(p => ({ ...p, send_welcome_email: e.target.checked }))}
-                                    disabled={!canEdit || isFieldReadOnly('send_welcome_email')}
-                                    style={{ width: '16px', height: '16px', accentColor: '#1f272e', cursor: 'pointer' }}
-                                />
-                                {getFieldProperty('send_welcome_email', { label: 'Send Welcome Email' }).label}
-                            </label>
-                        </div>
-                    )}
-                </CustomFormField>
-
-                {renderCustomFieldsForSection('basic_information', [
-                    { fieldname: 'enabled' },
-                    { fieldname: 'email' },
-                    { fieldname: 'mobile' },
-                    { fieldname: 'language' },
-                    { fieldname: 'first_name' },
-                    { fieldname: 'middle_name' },
-                    { fieldname: 'last_name' },
-                    { fieldname: 'timezone' },
-                    { fieldname: 'role' },
-                    { fieldname: 'employee_type' },
-                    { fieldname: 'region' },
-                    { fieldname: 'country' },
-                    { fieldname: 'location' },
-                    { fieldname: 'designation' },
-                    { fieldname: 'phone' },
-                    { fieldname: 'gender' },
-                    { fieldname: 'birth_date' },
-                    { fieldname: 'full_name' },
-                    { fieldname: 'username' },
-                    { fieldname: 'send_welcome_email' }
-                ])}
-            </div>
-        </div>
-    );
-
-    const SECTION_MAP = {
-        basic_information: { id: 'basic_information', label: 'Basic Information', render: () => renderBasicInformationCard() },
-        user_details: { id: 'basic_information', label: 'Basic Information', render: () => renderBasicInformationCard() }
-    };
-
-    const DEFAULT_SECTIONS = [
-        { key: 'basic_information', label: 'Basic Information', columns: 3 }
-    ];
-
-    const allSections = [];
-    const renderedKeys = new Set();
-
-    if (userCustom?.sections && userCustom.sections.length > 0) {
-        userCustom.sections.forEach(s => {
-            const k = toSnake(s.key || s.id || s.label);
-            if (SECTION_MAP[k]) {
-                allSections.push({ ...SECTION_MAP[k], label: s.label || SECTION_MAP[k].label, custom: false, key: k });
-                renderedKeys.add(k);
-            } else {
-                allSections.push({ ...s, custom: true, key: k });
-            }
-        });
     }
 
-    DEFAULT_SECTIONS.forEach(s => {
-        if (!renderedKeys.has(s.key)) {
-            allSections.push({ ...SECTION_MAP[s.key], custom: false, key: s.key });
-            renderedKeys.add(s.key);
-        }
-    });
+    if (error && !user) {
+        return (
+            <>
+                <style>{css}</style>
+                <div className="pl-form-shell">
+                    <div className="clp-header pl-header">
+                        <div className="clp-header-left pl-header-left" style={{ display: "flex", alignItems: "center", gap: "8px", flex: "0 1 auto", minWidth: 0, overflow: "visible" }}>
+                            <button
+                                type="button"
+                                className="uiverse-back-btn"
+                                onClick={() => navigate("/users")}
+                                title="Go Back"
+                                style={{ display: "inline-flex", alignItems: "center", visibility: "visible", opacity: 1, flexShrink: 0, cursor: "pointer" }}
+                            >
+                                <div className="green-box">
+                                    <svg className="back-arrow-icon" viewBox="0 0 1024 1024" style={{ width: 11, height: 11, fill: "#ffffff" }}>
+                                        <path d="M872 474H286.9l255.1-255c16.6-16.6 16.6-43.7 0-60.3-16.6-16.6-43.7-16.6-60.3 0L123.3 481.1c-8.3 8.3-12.5 19.2-12.5 30.1s4.2 21.8 12.5 30.1l358.4 358.4c16.6 16.6 43.7 16.6 60.3 0 16.6-16.6 16.6-43.7 0-60.3L286.9 550H872c23.2 0 42-18.8 42-42s-18.8-34-42-34z" />
+                                    </svg>
+                                </div>
+                                <span className="btn-label" style={{ display: "inline-block", visibility: "visible", opacity: 1 }}>Go Back</span>
+                            </button>
+                            <span className="clp-title pl-title">User Not Found</span>
+                        </div>
+                    </div>
+                    <div className="pl-body" style={{ alignItems: "center", justifyContent: "center", minHeight: "350px" }}>
+                        <div style={{ color: "#ef4444", fontSize: "14px", fontWeight: 600 }}>
+                            {error || "Could not find user record"}
+                        </div>
+                    </div>
+                </div>
+            </>
+        );
+    }
 
-    const visibleSections = allSections.filter(sec => !sec.hidden && !isSectionHidden(sec.key));
-
-    if (loading) return (
-        <>
-            <style>{css}</style>
-            <div className="loading-container"><div className="spinner" /></div>
-        </>
-    );
+    const displayName = formData.full_name || `${formData.first_name || ""} ${formData.last_name || ""}`.trim() || formData.email;
 
     return (
         <>
             <style>{css}</style>
-            <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: '#f5f7fa' }}>
-                {/* Top bar */}
-                <div className="top-bar">
-                    <div className="breadcrumb">
-                        <span onClick={() => navigate('/users')} style={{ cursor: 'pointer', color: '#2490ef' }}>User</span>
-                        <span className="breadcrumb-sep">—</span>
-                        <span className="breadcrumb-current">{formData.email}</span>
-                    </div>
-                    <div className="top-bar-actions">
-                        <button className="action-btn" onClick={() => navigate('/users')}>
-                            <BackIcon /> Back
+            <div className="pl-form-shell">
+                {/* 48px Header matching BOMDetail */}
+                <div className="clp-header pl-header">
+                    <div className="clp-header-left pl-header-left" style={{ display: "flex", alignItems: "center", gap: "8px", flex: "0 1 auto", minWidth: 0, overflow: "visible" }}>
+                        <button
+                            type="button"
+                            className="uiverse-back-btn"
+                            onClick={() => navigate("/users")}
+                            title="Go Back"
+                            style={{ display: "inline-flex", alignItems: "center", visibility: "visible", opacity: 1, flexShrink: 0, cursor: "pointer" }}
+                        >
+                            <div className="green-box">
+                                <svg className="back-arrow-icon" viewBox="0 0 1024 1024" style={{ width: 11, height: 11, fill: "#ffffff" }}>
+                                    <path d="M872 474H286.9l255.1-255c16.6-16.6 16.6-43.7 0-60.3-16.6-16.6-43.7-16.6-60.3 0L123.3 481.1c-8.3 8.3-12.5 19.2-12.5 30.1s4.2 21.8 12.5 30.1l358.4 358.4c16.6 16.6 43.7 16.6 60.3 0 16.6-16.6 16.6-43.7 0-60.3L286.9 550H872c23.2 0 42-18.8 42-42s-18.8-34-42-34z" />
+                                </svg>
+                            </div>
+                            <span className="btn-label" style={{ display: "inline-block", visibility: "visible", opacity: 1 }}>Go Back</span>
                         </button>
-                        <div className="nav-arrows">
-                            <button className="arrow-btn">—</button>
-                            <button className="arrow-btn">—</button>
-                        </div>
-                        <button className="action-btn"><PrinterIcon /></button>
-                        <div style={{ position: 'relative' }} ref={moreMenuRef}>
-                            <button
-                                type="button"
-                                className="action-btn"
-                                onClick={() => setShowMoreMenu(!showMoreMenu)}
-                                title="More Options"
-                                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+
+                        <div className="clp-title pl-title" style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 1, minWidth: 0 }}>
+                            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                {displayName}
+                            </span>
+                            <span
+                                className={`pl-status-pill ${formData.is_active ? "status-submitted" : "status-cancelled"}`}
+                                style={{ flexShrink: 0 }}
                             >
-                                <MoreIcon />
-                            </button>
-                            {showMoreMenu && (
-                                <div className="user-more-dropdown-menu">
-                                    <div
-                                        className="user-more-dropdown-item"
-                                        onClick={() => {
-                                            setShowMoreMenu(false);
-                                            handleOpenCustomize();
-                                        }}
-                                    >
-                                        <Settings size={14} />
-                                        <span>Customize Form</span>
-                                    </div>
-                                </div>
+                                <span className="pl-status-dot" />
+                                {formData.is_active ? "Active" : "Inactive"}
+                            </span>
+                            {formData.role && (
+                                <span
+                                    className="pl-tag-pill"
+                                    style={{
+                                        fontSize: "11px",
+                                        padding: "2px 8px",
+                                        borderRadius: "6px",
+                                        background: "rgba(37, 99, 235, 0.1)",
+                                        color: "#2563eb",
+                                        fontWeight: 600,
+                                    }}
+                                >
+                                    {formData.role}
+                                </span>
                             )}
                         </div>
+                    </div>
+
+                    <div className="clp-header-actions pl-header-actions">
                         {canEdit && (
-                            <button className="action-btn primary" onClick={handleSave} disabled={saving}>
-                                {saving ? 'Saving...' : 'Save'}
+                            <button
+                                type="button"
+                                className="primary-btn-3d"
+                                onClick={handleSave}
+                                disabled={saving}
+                            >
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span>
+                                            <CheckCircle2 size={12} />
+                                            {saving ? "Saving..." : "Save"}
+                                        </span>
+                                    </div>
+                                </div>
                             </button>
                         )}
                     </div>
                 </div>
 
-                {/* Page Body */}
-                <div className="page-body">
-                    {/* Left panel */}
-                    <div className="left-panel">
-                        <div className="avatar-card">
-                            <div className="avatar-circle">
-                                {initials(formData.full_name || `${formData.first_name} ${formData.last_name}`)}
+                {/* Form Body */}
+                <div className="pl-body">
+                    {/* Horizontal Stepper Tabs (Matching BOMDetail exactly) */}
+                    <div className="clp-stepper-bar">
+                        {TABS.map((tab) => (
+                            <div
+                                key={tab.id}
+                                className={`clp-step-item ${activeTab === tab.id ? "active" : ""}`}
+                                onClick={() => setActiveTab(tab.id)}
+                                role="tab"
+                                aria-selected={activeTab === tab.id}
+                            >
+                                <div className="clp-step-badge">{tab.badge}</div>
+                                <div className="clp-step-info">
+                                    <span className="clp-step-title">{tab.label}</span>
+                                </div>
                             </div>
-                            <div className="avatar-name">
-                                {formData.full_name || `${formData.first_name} ${formData.last_name}`.trim() || 'Unknown'}
-                            </div>
-                            <div className="avatar-role">{formData.role}</div>
-                            <span className={`badge ${formData.is_active ? 'badge-active' : 'badge-inactive'}`}>
-                                {formData.is_active ? 'Active' : 'Inactive'}
-                            </span>
-                        </div>
-
-                        <RecordSidebar
-                            doctype="users"
-                            docId={userId}
-                            assignedTo={formData.assigned_to || ""}
-                            onAssignedTo={(email) => setFormData(prev => ({ ...prev, assigned_to: email }))}
-                            ownerOptions={ownerOptions}
-                            tags={formData.tags || ""}
-                            onTagsChange={(newTags) => setFormData(prev => ({ ...prev, tags: newTags }))}
-                            sharedWith={[]}
-                        />
-
-                        <div className="activity-panel">
-                            <div className="stats-row">
-                                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><MessageSquare size={14} /> 0</span>
-                                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Star size={14} /> 0</span>
-                                <span style={{ marginLeft: 'auto', cursor: 'pointer', color: '#2490ef', fontSize: '12px' }}>FOLLOW</span>
-                            </div>
-                            {user?.created_at && (
-                                <p style={{ marginTop: '10px', fontSize: '13px', color: '#94a3b8' }}>
-                                    You created this — {timeAgo(user.created_at)}
-                                </p>
-                            )}
-                        </div>
+                        ))}
                     </div>
 
-                    {/* Right panel */}
-                    <div className="right-panel">
-                        {error && <div className="error-banner">{error}</div>}
 
 
-
-                        {userId === "0" && !canEdit && (
-                            <div className="warning-banner" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <strong style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><AlertCircle size={16} /> System Admin</strong> - This user cannot be edited.
-                            </div>
-                        )}
-
-                        <div className="detail-card">
-                            {/* Tabs */}
-                            <div className="tab-bar">
-                                {TABS.map(tab => (
-                                    <div
-                                        key={tab}
-                                        className={`tab ${activeTab === tab ? 'active' : ''}`}
-                                        onClick={() => setActiveTab(tab)}
-                                    >
-                                        {tab}
-                                    </div>
-                                ))}
-                            </div>
-
-                            {/* Tab content */}
-                            {activeTab === 'User Details' && (
-                                <div className="tab-content" id="user-detail-form">
-                                    {visibleSections.map(sec => (sec.custom ? renderCustomSection(sec) : sec.render()))}
+                    {/* 2-Column Workspace Layout */}
+                    <div className="pl-layout">
+                        {/* Main Form Column */}
+                        <div className="pl-main-column">
+                            {error && (
+                                <div className="error-banner">
+                                    <AlertCircle size={15} />
+                                    <span>{error}</span>
                                 </div>
                             )}
 
-                            {activeTab === 'Roles & Permissions' && (
-                                <div className="tab-content">
-                                    <div className="form-section">
-                                        <div className="section-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                            <span>Roles</span>
+                            {userId === "0" && !canEdit && (
+                                <div className="warning-banner">
+                                    <AlertCircle size={15} />
+                                    <span><strong>System Admin</strong> — This virtual root account cannot be modified.</span>
+                                </div>
+                            )}
+
+                            <div className="pl-form-container">
+                                {/* TAB 1: USER DETAILS */}
+                                {activeTab === "User Details" && (
+                                    <>
+                                        {/* Status Toggle */}
+                                        <div style={{ marginBottom: "16px" }}>
+                                            <label className="pl-checkbox-label">
+                                                <input
+                                                    type="checkbox"
+                                                    name="is_active"
+                                                    className="pl-checkbox"
+                                                    checked={formData.is_active}
+                                                    onChange={handleChange}
+                                                    disabled={!canEditRoles}
+                                                />
+                                                <span style={{ fontWeight: 600 }}>Enabled</span>
+                                            </label>
+                                            <div className="pl-field-help" style={{ marginLeft: "23px", marginTop: "2px" }}>
+                                                Enables or disables sign-in permissions for this user account
+                                            </div>
+                                        </div>
+
+                                        <div className="pl-section-divider" style={{ margin: "16px 0 20px" }} />
+
+                                        {/* Basic Information */}
+                                        <div className="pl-section-title">Basic Information</div>
+                                        <div className="pl-grid-2">
+                                            <div className="pl-col">
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">
+                                                        Email Address <span className="req">*</span>
+                                                    </label>
+                                                    <input
+                                                        type="email"
+                                                        className="pl-input"
+                                                        name="email"
+                                                        value={formData.email || ""}
+                                                        readOnly
+                                                    />
+                                                </div>
+
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">
+                                                        First Name <span className="req">*</span>
+                                                    </label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        name="first_name"
+                                                        value={formData.first_name || ""}
+                                                        onChange={handleChange}
+                                                        readOnly={!canEdit}
+                                                        placeholder="First Name"
+                                                    />
+                                                </div>
+
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Middle Name</label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        name="middle_name"
+                                                        value={formData.middle_name || ""}
+                                                        onChange={handleChange}
+                                                        readOnly={!canEdit}
+                                                        placeholder="Middle Name (Optional)"
+                                                    />
+                                                </div>
+
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">
+                                                        Last Name <span className="req">*</span>
+                                                    </label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        name="last_name"
+                                                        value={formData.last_name || ""}
+                                                        onChange={handleChange}
+                                                        readOnly={!canEdit}
+                                                        placeholder="Last Name"
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div className="pl-col">
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Full Name</label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        name="full_name"
+                                                        value={formData.full_name || ""}
+                                                        readOnly
+                                                    />
+                                                </div>
+
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Username</label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        value={formData.email?.split("@")[0] || ""}
+                                                        readOnly
+                                                    />
+                                                </div>
+
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Language</label>
+                                                    <select
+                                                        className="pl-select"
+                                                        name="language"
+                                                        value={formData.language || "English"}
+                                                        onChange={handleChange}
+                                                        disabled={!canEdit}
+                                                    >
+                                                        <option value="English">English</option>
+                                                        <option value="Hindi">Hindi</option>
+                                                        <option value="Spanish">Spanish</option>
+                                                        <option value="French">French</option>
+                                                    </select>
+                                                </div>
+
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Time Zone</label>
+                                                    <select
+                                                        className="pl-select"
+                                                        name="timezone"
+                                                        value={formData.timezone || "Asia/Kolkata"}
+                                                        onChange={handleChange}
+                                                        disabled={!canEdit}
+                                                    >
+                                                        <option value="Asia/Kolkata">UTC+05:30 (Indian Standard Time)</option>
+                                                        <option value="America/New_York">UTC-05:00 (Eastern Time)</option>
+                                                        <option value="Europe/London">UTC+00:00 (Greenwich Mean Time)</option>
+                                                        <option value="Asia/Dubai">UTC+04:00 (Gulf Standard Time)</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="pl-section-divider" style={{ margin: "24px 0 20px" }} />
+
+                                        {/* Work Information */}
+                                        <div className="pl-section-title">Work &amp; Role Details</div>
+                                        <div className="pl-grid-2">
+                                            <div className="pl-col">
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Primary Role</label>
+                                                    <select
+                                                        className="pl-select"
+                                                        name="role"
+                                                        value={formData.role || "user"}
+                                                        onChange={handleChange}
+                                                        disabled={!canEditRoles}
+                                                    >
+                                                        <option value="user">User</option>
+                                                        <option value="admin">Admin</option>
+                                                        <option value="sales_manager">Sales Manager</option>
+                                                        <option value="support_agent">Support Agent</option>
+                                                        <option value="Administrator">Administrator</option>
+                                                    </select>
+                                                </div>
+
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Designation / Position</label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        name="designation"
+                                                        value={formData.designation || formData.position || ""}
+                                                        onChange={handleChange}
+                                                        readOnly={!canEditRoles}
+                                                        placeholder="e.g., Senior Consultant"
+                                                    />
+                                                </div>
+
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Employee Type</label>
+                                                    <select
+                                                        className="pl-select"
+                                                        name="employee_type"
+                                                        value={formData.employee_type || "Full-time"}
+                                                        onChange={handleChange}
+                                                        disabled={!canEditRoles}
+                                                    >
+                                                        <option value="Full-time">Full-time</option>
+                                                        <option value="Part-time">Part-time</option>
+                                                        <option value="Contract">Contract</option>
+                                                        <option value="Intern">Intern</option>
+                                                    </select>
+                                                </div>
+
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Gender</label>
+                                                    <select
+                                                        className="pl-select"
+                                                        name="gender"
+                                                        value={formData.gender || ""}
+                                                        onChange={handleChange}
+                                                        disabled={!canEdit}
+                                                    >
+                                                        <option value="">Select Gender</option>
+                                                        <option value="Male">Male</option>
+                                                        <option value="Female">Female</option>
+                                                        <option value="Other">Other</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            <div className="pl-col">
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Country</label>
+                                                    <select
+                                                        className="pl-select"
+                                                        name="country"
+                                                        value={formData.country || ""}
+                                                        onChange={handleCountryChange}
+                                                        disabled={!canEdit}
+                                                    >
+                                                        <option value="">Select Country</option>
+                                                        {COUNTRIES.map((c) => (
+                                                            <option key={c.name} value={c.name}>
+                                                                {c.name} ({c.dial_code})
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Region / Territory</label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        name="region"
+                                                        value={formData.region || ""}
+                                                        onChange={handleChange}
+                                                        readOnly={!canEdit}
+                                                        placeholder="e.g., North America, APAC"
+                                                    />
+                                                </div>
+
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Location / City</label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        name="location"
+                                                        value={formData.location || ""}
+                                                        onChange={handleChange}
+                                                        readOnly={!canEdit}
+                                                        placeholder="City, State"
+                                                    />
+                                                </div>
+
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Birth Date</label>
+                                                    <input
+                                                        type="date"
+                                                        className="pl-input"
+                                                        name="birth_date"
+                                                        value={formData.birth_date || ""}
+                                                        onChange={handleChange}
+                                                        readOnly={!canEdit}
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="pl-section-divider" style={{ margin: "24px 0 20px" }} />
+
+                                        {/* Contact Information */}
+                                        <div className="pl-section-title">Contact Information</div>
+                                        <div className="pl-grid-2">
+                                            <div className="pl-col">
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Mobile Number</label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        name="mobile"
+                                                        value={formData.mobile || ""}
+                                                        onChange={handleChange}
+                                                        readOnly={!canEdit}
+                                                        placeholder="+91 XXXXX XXXXX"
+                                                    />
+                                                </div>
+                                            </div>
+                                            <div className="pl-col">
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Phone Number (Secondary)</label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        name="phone"
+                                                        value={formData.phone || ""}
+                                                        onChange={handleChange}
+                                                        readOnly={!canEdit}
+                                                        placeholder="Office or Landline Phone"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </>
+                                )}
+
+                                {/* TAB 2: ROLES & PERMISSIONS */}
+                                {activeTab === "Roles & Permissions" && (
+                                    <>
+                                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
+                                            <div>
+                                                <div className="pl-section-title" style={{ margin: 0 }}>
+                                                    Assigned Roles &amp; Security Profiles
+                                                </div>
+                                                <div style={{ fontSize: "12px", color: "var(--pl-text-muted)", marginTop: "3px" }}>
+                                                    {canEditRoles
+                                                        ? "Select roles to assign to this user. Click 'View Permissions' to inspect individual module access."
+                                                        : "Role assignments are managed by System Administrators. Click 'View Permissions' to inspect."}
+                                                </div>
+                                            </div>
                                             {canEditRoles && (
                                                 <button
+                                                    type="button"
+                                                    className="pl-btn-secondary"
                                                     onClick={() => {
                                                         if (selectedRoles.length === availableRoles.length) {
                                                             setSelectedRoles([]);
                                                         } else {
-                                                            setSelectedRoles(availableRoles.map(r => r.value));
+                                                            setSelectedRoles(availableRoles.map((r) => r.value));
                                                         }
                                                     }}
-                                                    style={{
-                                                        padding: '4px 12px',
-                                                        fontSize: '12px',
-                                                        border: '1px solid #e2e8f0',
-                                                        borderRadius: '6px',
-                                                        background: 'white',
-                                                        cursor: 'pointer',
-                                                        color: '#2490ef',
-                                                        fontWeight: '500'
-                                                    }}
                                                 >
-                                                    {selectedRoles.length === availableRoles.length ? 'Deselect All' : 'Select All'}
+                                                    {selectedRoles.length === availableRoles.length ? "Deselect All" : "Select All"}
                                                 </button>
                                             )}
                                         </div>
 
                                         {!canEditRoles && (
-                                            <div className="warning-banner" style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                                <strong style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Eye size={16} /> View Only</strong> — Only admins can modify role assignments.
+                                            <div className="warning-banner" style={{ marginTop: "12px" }}>
+                                                <Eye size={15} />
+                                                <span><strong>View Only Mode</strong> — You need Administrator privileges to modify role assignments.</span>
                                             </div>
                                         )}
 
-                                        <p style={{ color: '#64748b', marginBottom: '20px', fontSize: '14px' }}>
-                                            {canEditRoles
-                                                ? 'Select roles to assign, then click Save. Click "View Permissions" to inspect each role.'
-                                                : 'Click "View Permissions" to inspect what each role can access.'}
-                                        </p>
+                                        <div className="pl-table-wrapper" style={{ marginTop: "16px" }}>
+                                            <table className="pl-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th style={{ width: "48px", textAlign: "center" }}>Select</th>
+                                                        <th style={{ width: "25%" }}>Role Name</th>
+                                                        <th style={{ width: "45%" }}>Access Scope &amp; Description</th>
+                                                        <th style={{ width: "15%", textAlign: "center" }}>Assignment</th>
+                                                        <th style={{ width: "15%", textAlign: "right" }}>Permissions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {availableRoles.map((role, idx) => {
+                                                        const isAssigned = selectedRoles.includes(role.value);
+                                                        return (
+                                                            <tr key={role.value}>
+                                                                <td style={{ textAlign: "center" }}>
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        className="pl-checkbox"
+                                                                        checked={isAssigned}
+                                                                        onChange={() => toggleRole(role.value)}
+                                                                        disabled={!canEditRoles}
+                                                                    />
+                                                                </td>
+                                                                <td style={{ fontWeight: 600, color: "var(--pl-text)" }}>
+                                                                    {role.label}
+                                                                </td>
+                                                                <td style={{ color: "var(--pl-text-muted)" }}>
+                                                                    {role.description}
+                                                                </td>
+                                                                <td style={{ textAlign: "center" }}>
+                                                                    {isAssigned ? (
+                                                                        <span
+                                                                            style={{
+                                                                                fontSize: "11px",
+                                                                                padding: "2px 8px",
+                                                                                borderRadius: "6px",
+                                                                                background: "rgba(16, 185, 129, 0.1)",
+                                                                                color: "#059669",
+                                                                                fontWeight: 600,
+                                                                            }}
+                                                                        >
+                                                                            Assigned
+                                                                        </span>
+                                                                    ) : (
+                                                                        <span style={{ fontSize: "11px", color: "var(--pl-text-muted)" }}>
+                                                                            —
+                                                                        </span>
+                                                                    )}
+                                                                </td>
+                                                                <td style={{ textAlign: "right" }}>
+                                                                    <button
+                                                                        type="button"
+                                                                        className="pl-btn-secondary"
+                                                                        onClick={() => setSelectedPermissionRole(role.value)}
+                                                                    >
+                                                                        <Eye size={12} />
+                                                                        View Access
+                                                                    </button>
+                                                                </td>
+                                                            </tr>
+                                                        );
+                                                    })}
+                                                </tbody>
+                                            </table>
+                                        </div>
 
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                                            {availableRoles.map(role => (
-                                                <div
-                                                    key={role.value}
-                                                    style={{
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'space-between',
-                                                        padding: '14px 16px',
-                                                        border: `1px solid ${selectedRoles.includes(role.value) ? '#bfdbfe' : '#e2e8f0'}`,
-                                                        borderRadius: '8px',
-                                                        background: selectedRoles.includes(role.value) ? '#f0f9ff' : 'white',
-                                                        opacity: !canEditRoles && !selectedRoles.includes(role.value) ? 0.6 : 1,
-                                                    }}
-                                                >
-                                                    <label style={{
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        gap: '12px',
-                                                        cursor: canEditRoles ? 'pointer' : 'not-allowed',
-                                                        flex: 1,
-                                                    }}>
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={selectedRoles.includes(role.value)}
-                                                            onChange={() => toggleRole(role.value)}
-                                                            disabled={!canEditRoles}   // ? canEditRoles not canEdit
-                                                            style={{ width: '18px', height: '18px', accentColor: '#2490ef' }}
-                                                        />
-                                                        <div>
-                                                            <div style={{ fontWeight: '500', fontSize: '15px', color: '#1e293b' }}>
-                                                                {role.label}
-                                                                {selectedRoles.includes(role.value) && (
-                                                                    <span style={{
-                                                                        marginLeft: '8px',
-                                                                        fontSize: '11px',
-                                                                        background: '#dbeafe',
-                                                                        color: '#1d4ed8',
-                                                                        padding: '2px 8px',
-                                                                        borderRadius: '20px',
-                                                                        fontWeight: '500'
-                                                                    }}>
-                                                                        Assigned
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                            <div style={{ fontSize: '13px', color: '#64748b' }}>{role.description}</div>
-                                                        </div>
-                                                    </label>
+                                        {selectedPermissionRole && (
+                                            <RolePermissionModal
+                                                roleName={selectedPermissionRole}
+                                                onClose={() => setSelectedPermissionRole(null)}
+                                                readOnly={!canEditRoles}
+                                            />
+                                        )}
+                                    </>
+                                )}
 
-                                                    {/* View Permissions button — visible to ALL users */}
-                                                    <button
-                                                        onClick={() => setSelectedPermissionRole(role.value)}
-                                                        style={{
-                                                            padding: '6px 14px',
-                                                            border: '1px solid #e2e8f0',
-                                                            borderRadius: '6px',
-                                                            background: 'white',
-                                                            fontSize: '13px',
-                                                            cursor: 'pointer',
-                                                            color: '#2490ef',
-                                                            fontWeight: '500',
-                                                            flexShrink: 0,
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            gap: '6px'
-                                                        }}
+                                {/* TAB 3: MORE INFORMATION */}
+                                {activeTab === "More Information" && (
+                                    <>
+                                        <div className="pl-section-title">Additional Demographics</div>
+                                        <div className="pl-grid-2">
+                                            <div className="pl-col">
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Gender</label>
+                                                    <select
+                                                        className="pl-select"
+                                                        name="gender"
+                                                        value={formData.gender || ""}
+                                                        onChange={handleChange}
+                                                        disabled={!canEdit}
                                                     >
-                                                        View Permissions <ArrowRight size={14} />
-                                                    </button>
+                                                        <option value="">Select</option>
+                                                        <option value="Male">Male</option>
+                                                        <option value="Female">Female</option>
+                                                        <option value="Other">Other</option>
+                                                    </select>
                                                 </div>
-                                            ))}
-                                        </div>
-                                    </div>
 
-                                    {selectedPermissionRole && (
-                                        <RolePermissionModal
-                                            roleName={selectedPermissionRole}
-                                            onClose={() => setSelectedPermissionRole(null)}
-                                            readOnly={!canEditRoles}   // ? canEditRoles not canEdit
-                                        />
-                                    )}
-                                </div>
-                            )}
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Birth Date</label>
+                                                    <input
+                                                        type="date"
+                                                        className="pl-input"
+                                                        name="birth_date"
+                                                        value={formData.birth_date || ""}
+                                                        onChange={handleChange}
+                                                        readOnly={!canEdit}
+                                                    />
+                                                </div>
+                                            </div>
 
-                            {activeTab === 'More Information' && (
-                                <div className="tab-content">
-                                    <div className="form-section">
-                                        <div className="section-title"> Additional Details </div>
-                                        <div className="form-grid">
-                                            <div className="form-group">
-                                                <label className="form-label">Gender</label>
-                                                <select
-                                                    className="form-select"
-                                                    name="gender"
-                                                    value={formData.gender}
-                                                    onChange={handleChange}
-                                                    disabled={!canEdit}
-                                                >
-                                                    <option value="">Select</option>
-                                                    <option value="Male">Male</option>
-                                                    <option value="Female">Female</option>
-                                                    <option value="Other">Other</option>
-                                                </select>
-                                            </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Birth Date</label>
-                                                <input
-                                                    type="date"
-                                                    className="form-input"
-                                                    name="birth_date"
-                                                    value={formData.birth_date}
-                                                    onChange={handleChange}
-                                                    readOnly={!canEdit}
-                                                />
-                                            </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Location</label>
-                                                <input
-                                                    className="form-input"
-                                                    name="location"
-                                                    value={formData.location}
-                                                    onChange={handleChange}
-                                                    readOnly={!canEdit}
-                                                />
+                                            <div className="pl-col">
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Location</label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        name="location"
+                                                        value={formData.location || ""}
+                                                        onChange={handleChange}
+                                                        readOnly={!canEdit}
+                                                        placeholder="City, State"
+                                                    />
+                                                </div>
+
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Region</label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        name="region"
+                                                        value={formData.region || ""}
+                                                        onChange={handleChange}
+                                                        readOnly={!canEdit}
+                                                        placeholder="Region"
+                                                    />
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                </div>
-                            )}
 
-                            {activeTab === 'Settings' && (
-                                <div className="tab-content">
-                                    {canEdit ? (
-                                        <>
-                                            {/* Password Change Section */}
-                                            <div className="form-section">
-                                                <div className="section-title">Password</div>
+                                        <div className="pl-section-divider" style={{ margin: "24px 0 20px" }} />
 
+                                        <div className="pl-section-title">Audit Metadata</div>
+                                        <div className="pl-grid-2">
+                                            <div className="pl-col">
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Created At</label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        value={user?.created_at ? new Date(user.created_at).toLocaleString() : "—"}
+                                                        readOnly
+                                                    />
+                                                </div>
+                                            </div>
+                                            <div className="pl-col">
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Last Updated</label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        value={user?.updated_at ? new Date(user.updated_at).toLocaleString() : "—"}
+                                                        readOnly
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </>
+                                )}
+
+                                {/* TAB 4: SETTINGS & SECURITY */}
+                                {activeTab === "Settings" && (
+                                    <>
+                                        {canEdit ? (
+                                            <>
+                                                <div className="pl-section-title">Security &amp; Credentials</div>
                                                 {!showChangePassword ? (
-                                                    <div style={{ padding: '20px 0' }}>
+                                                    <div style={{ padding: "12px 0 20px" }}>
                                                         <button
-                                                            className="action-btn primary"
+                                                            type="button"
+                                                            className="primary-btn-3d"
                                                             onClick={() => setShowChangePassword(true)}
-                                                            style={{ padding: '10px 24px', fontSize: '14px' }}
                                                         >
-                                                            Change Password
+                                                            <div className="button-outer">
+                                                                <div className="button-inner">
+                                                                    <span>
+                                                                        <Key size={12} />
+                                                                        Change Password
+                                                                    </span>
+                                                                </div>
+                                                            </div>
                                                         </button>
-                                                        <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '12px' }}>
-                                                            Choose a strong password that you don't use elsewhere
-                                                        </p>
+                                                        <div style={{ fontSize: "12px", color: "var(--pl-text-muted)", marginTop: "8px" }}>
+                                                            Set a strong, unique password for authentication and account protection
+                                                        </div>
                                                     </div>
                                                 ) : (
-                                                    <div style={{ maxWidth: '550px' }}>
+                                                    <div style={{ maxWidth: "520px", padding: "10px 0" }}>
                                                         {passwordError && (
-                                                            <div className="error-banner" style={{ marginBottom: '24px' }}>
-                                                                {passwordError}
+                                                            <div className="error-banner">
+                                                                <AlertCircle size={15} />
+                                                                <span>{passwordError}</span>
                                                             </div>
                                                         )}
                                                         {passwordSuccess && (
                                                             <div style={{
-                                                                background: '#e6f9f0',
-                                                                color: '#0f6e56',
-                                                                padding: '12px 16px',
-                                                                borderRadius: '8px',
-                                                                marginBottom: '24px',
-                                                                fontSize: '14px'
+                                                                background: "rgba(16, 185, 129, 0.1)",
+                                                                color: "#059669",
+                                                                padding: "10px 14px",
+                                                                borderRadius: "8px",
+                                                                marginBottom: "16px",
+                                                                fontSize: "12.5px",
+                                                                fontWeight: 500,
                                                             }}>
-                                                                ? {passwordSuccess}
+                                                                ✓ {passwordSuccess}
                                                             </div>
                                                         )}
 
-                                                        <div className="form-group" style={{ marginBottom: '20px' }}>
-                                                            <label className="form-label required" style={{ marginBottom: '8px', fontSize: '13px' }}>
-                                                                New Password
+                                                        <div className="pl-field-group" style={{ marginBottom: "14px" }}>
+                                                            <label className="pl-field-label">
+                                                                New Password <span className="req">*</span>
                                                             </label>
-                                                            <div style={{ position: 'relative' }}>
+                                                            <div style={{ position: "relative" }}>
                                                                 <input
                                                                     type={showNewPassword ? "text" : "password"}
                                                                     name="new_password"
-                                                                    className="form-input"
+                                                                    className="pl-input"
                                                                     value={passwordData.new_password}
                                                                     onChange={handlePasswordChange}
                                                                     placeholder="Enter new password (min. 6 characters)"
-                                                                    style={{ width: '100%', padding: '12px', paddingRight: '40px' }}
+                                                                    style={{ paddingRight: "36px" }}
                                                                 />
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => setShowNewPassword(!showNewPassword)}
                                                                     style={{
-                                                                        position: 'absolute',
-                                                                        right: '12px',
-                                                                        top: '50%',
-                                                                        transform: 'translateY(-50%)',
-                                                                        background: 'none',
-                                                                        border: 'none',
-                                                                        cursor: 'pointer',
-                                                                        color: '#94a3b8',
-                                                                        display: 'flex',
-                                                                        alignItems: 'center',
-                                                                        justifyContent: 'center',
-                                                                        padding: '4px',
+                                                                        position: "absolute",
+                                                                        right: "10px",
+                                                                        top: "50%",
+                                                                        transform: "translateY(-50%)",
+                                                                        background: "none",
+                                                                        border: "none",
+                                                                        cursor: "pointer",
+                                                                        color: "#94a3b8",
+                                                                        display: "flex",
+                                                                        alignItems: "center",
+                                                                        padding: 0,
                                                                     }}
                                                                 >
                                                                     {showNewPassword ? <EyeOffIcon /> : <EyeIcon />}
@@ -2266,36 +2863,35 @@ export default function UserDetailPage({ currentModule }) {
                                                             </div>
                                                         </div>
 
-                                                        <div className="form-group" style={{ marginBottom: '24px' }}>
-                                                            <label className="form-label required" style={{ marginBottom: '8px', fontSize: '13px' }}>
-                                                                Confirm New Password
+                                                        <div className="pl-field-group" style={{ marginBottom: "16px" }}>
+                                                            <label className="pl-field-label">
+                                                                Confirm New Password <span className="req">*</span>
                                                             </label>
-                                                            <div style={{ position: 'relative' }}>
+                                                            <div style={{ position: "relative" }}>
                                                                 <input
                                                                     type={showConfirmPassword ? "text" : "password"}
                                                                     name="confirm_password"
-                                                                    className="form-input"
+                                                                    className="pl-input"
                                                                     value={passwordData.confirm_password}
                                                                     onChange={handlePasswordChange}
                                                                     placeholder="Re-enter your new password"
-                                                                    style={{ width: '100%', padding: '12px', paddingRight: '40px' }}
+                                                                    style={{ paddingRight: "36px" }}
                                                                 />
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                                                                     style={{
-                                                                        position: 'absolute',
-                                                                        right: '12px',
-                                                                        top: '50%',
-                                                                        transform: 'translateY(-50%)',
-                                                                        background: 'none',
-                                                                        border: 'none',
-                                                                        cursor: 'pointer',
-                                                                        color: '#94a3b8',
-                                                                        display: 'flex',
-                                                                        alignItems: 'center',
-                                                                        justifyContent: 'center',
-                                                                        padding: '4px',
+                                                                        position: "absolute",
+                                                                        right: "10px",
+                                                                        top: "50%",
+                                                                        transform: "translateY(-50%)",
+                                                                        background: "none",
+                                                                        border: "none",
+                                                                        cursor: "pointer",
+                                                                        color: "#94a3b8",
+                                                                        display: "flex",
+                                                                        alignItems: "center",
+                                                                        padding: 0,
                                                                     }}
                                                                 >
                                                                     {showConfirmPassword ? <EyeOffIcon /> : <EyeIcon />}
@@ -2303,289 +2899,477 @@ export default function UserDetailPage({ currentModule }) {
                                                             </div>
                                                         </div>
 
-                                                        <div className="form-group" style={{ marginBottom: '28px' }}>
-                                                            <label className="status-checkbox" style={{
-                                                                display: 'flex',
-                                                                alignItems: 'center',
-                                                                gap: '12px',
-                                                                cursor: 'pointer',
-                                                                padding: '12px',
-                                                                background: '#f8fafc',
-                                                                borderRadius: '8px',
-                                                                border: '1px solid #e2e8f0'
-                                                            }}>
+                                                        <div style={{ marginBottom: "20px" }}>
+                                                            <label className="pl-checkbox-label">
                                                                 <input
                                                                     type="checkbox"
+                                                                    className="pl-checkbox"
                                                                     checked={logoutAllDevices}
                                                                     onChange={(e) => setLogoutAllDevices(e.target.checked)}
-                                                                    style={{ width: '18px', height: '18px', cursor: 'pointer' }}
                                                                 />
-                                                                <span style={{ fontSize: '14px', fontWeight: '500', color: '#1e293b' }}>
-                                                                    Logout From All Devices After Changing Password
-                                                                </span>
+                                                                <span>Logout from all devices after password change</span>
                                                             </label>
-                                                            <p style={{ fontSize: '12px', color: '#64748b', marginTop: '8px', marginLeft: '12px' }}>
-                                                                This will invalidate all existing sessions and require you to login again on all devices.
-                                                            </p>
+                                                            <div className="pl-field-help" style={{ marginLeft: "23px", marginTop: "2px" }}>
+                                                                This will invalidate active tokens and require re-login on all browsers and devices
+                                                            </div>
                                                         </div>
 
-                                                        <div style={{
-                                                            display: 'flex',
-                                                            gap: '12px',
-                                                            justifyContent: 'flex-start',
-                                                            borderTop: '1px solid #e2e8f0',
-                                                            paddingTop: '24px',
-                                                            marginTop: '8px'
-                                                        }}>
+                                                        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
                                                             <button
-                                                                className="action-btn"
+                                                                type="button"
+                                                                className="pl-btn-secondary"
                                                                 onClick={() => {
                                                                     setShowChangePassword(false);
-                                                                    setPasswordData({
-                                                                        current_password: '',
-                                                                        new_password: '',
-                                                                        confirm_password: ''
-                                                                    });
-                                                                    setPasswordError('');
+                                                                    setPasswordData({ current_password: "", new_password: "", confirm_password: "" });
+                                                                    setPasswordError("");
                                                                     setLogoutAllDevices(false);
                                                                 }}
-                                                                style={{ padding: '10px 20px' }}
                                                             >
                                                                 Cancel
                                                             </button>
                                                             <button
-                                                                className="action-btn primary"
+                                                                type="button"
+                                                                className="primary-btn-3d"
                                                                 onClick={handleUpdatePassword}
                                                                 disabled={changingPassword}
-                                                                style={{ padding: '10px 24px' }}
                                                             >
-                                                                {changingPassword ? 'Updating...' : 'Update Password'}
+                                                                <div className="button-outer">
+                                                                    <div className="button-inner">
+                                                                        <span>
+                                                                            <Lock size={12} />
+                                                                            {changingPassword ? "Updating..." : "Update Password"}
+                                                                        </span>
+                                                                    </div>
+                                                                </div>
                                                             </button>
                                                         </div>
                                                     </div>
                                                 )}
-                                            </div>
 
-                                            {/* Session Management Section */}
-                                            <div className="form-section" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '24px', marginTop: '8px' }}>
-                                                <div className="section-title">Session</div>
-                                                <div style={{ padding: '8px 0' }}>
+                                                <div className="pl-section-divider" style={{ margin: "24px 0 20px" }} />
+
+                                                <div className="pl-section-title">Session Management</div>
+                                                <div style={{ padding: "8px 0" }}>
                                                     <button
-                                                        className="action-btn danger"
+                                                        type="button"
+                                                        className="cancel-btn"
                                                         onClick={() => {
-                                                            if (window.confirm('Are you sure you want to logout from all devices? This will end all active sessions across all devices.')) {
+                                                            if (window.confirm("Are you sure you want to logout from all devices? This will end all active sessions.")) {
                                                                 localStorage.clear();
-                                                                navigate('/');
+                                                                navigate("/");
                                                             }
                                                         }}
-                                                        style={{ padding: '10px 24px' }}
                                                     >
                                                         Logout From All Devices
                                                     </button>
-                                                    <p style={{ fontSize: '13px', color: '#64748b', marginTop: '12px' }}>
-                                                        This will end all active sessions and require you to login again on all devices.
-                                                    </p>
+                                                    <div style={{ fontSize: "12px", color: "var(--pl-text-muted)", marginTop: "8px" }}>
+                                                        Terminates all active user sessions across all devices
+                                                    </div>
                                                 </div>
+                                            </>
+                                        ) : (
+                                            <div className="warning-banner" style={{ textAlign: "center" }}>
+                                                <strong>Settings Unavailable</strong> — Settings are only accessible for your own account or by administrators.
                                             </div>
-                                        </>
-                                    ) : (
-                                        <div className="warning-banner" style={{ textAlign: 'center' }}>
-                                            <strong>Settings Unavailable</strong><br />
-                                            Settings are only available for your own profile or users you have permission to edit.
+                                        )}
+                                    </>
+                                )}
+
+                                {/* TAB 5: ACTIVITY & COMMENTS */}
+                                {activeTab === "Activity" && (
+                                    <>
+                                        <div className="pl-section-title">Record Activity &amp; Audit Trail</div>
+                                        <div style={{ display: "flex", flexDirection: "column", gap: "12px", padding: "8px 0 20px" }}>
+                                            {user?.created_at && (
+                                                <div className="activity-item">
+                                                    <div className="activity-dot" />
+                                                    <span>Account was created — {timeAgo(user.created_at)} ({new Date(user.created_at).toLocaleString()})</span>
+                                                </div>
+                                            )}
+                                            {user?.updated_at && user.updated_at !== user.created_at && (
+                                                <div className="activity-item">
+                                                    <div className="activity-dot" />
+                                                    <span>Profile was last updated — {timeAgo(user.updated_at)} ({new Date(user.updated_at).toLocaleString()})</span>
+                                                </div>
+                                            )}
+                                            <div className="activity-item">
+                                                <div className="activity-dot" />
+                                                <span>Authentication status: Verified &amp; Active</span>
+                                            </div>
                                         </div>
-                                    )}
-                                </div>
-                            )}
 
-                            {activeTab === "Security" && (
-                                <div className="tab-content">
-                                    <div className="form-section">
-                                        <div className="section-title">Email & Password Settings</div>
-                                        <div className="form-grid">
-
-                                            {/* Email Address */}
-                                            <div className="form-group span-2">
-                                                <label className="form-label">Email Address</label>
+                                        <div className="comments-section">
+                                            <div className="comments-title">Comments &amp; Internal Notes</div>
+                                            <div className="comment-input-row">
+                                                <div
+                                                    style={{
+                                                        width: "30px",
+                                                        height: "30px",
+                                                        borderRadius: "50%",
+                                                        background: "#2563eb",
+                                                        color: "white",
+                                                        display: "flex",
+                                                        alignItems: "center",
+                                                        justifyContent: "center",
+                                                        fontSize: "12px",
+                                                        fontWeight: 700,
+                                                        flexShrink: 0,
+                                                    }}
+                                                >
+                                                    {formData.first_name ? formData.first_name.charAt(0).toUpperCase() : "U"}
+                                                </div>
                                                 <input
-                                                    className="form-input"
-                                                    name="email"
-                                                    value={formData.email}
-                                                    onChange={handleChange}
-                                                    readOnly={!canEditRoles}
-                                                    style={{ backgroundColor: !canEditRoles ? "#f8fafc" : "white" }}
+                                                    className="comment-input"
+                                                    placeholder="Add an internal note or comment..."
+                                                    value={comment}
+                                                    onChange={(e) => setComment(e.target.value)}
                                                 />
                                             </div>
-
-                                            {canEditRoles && (
-                                                <div className="form-group span-2">
-                                                    <label className="form-label">Reset Password</label>
-                                                    <button
-                                                        className="action-btn"
-                                                        onClick={() => setShowChangePassword(true)}
-                                                    >
-                                                        Send Password Reset Link
-                                                    </button>
-                                                </div>
-                                            )}
-
-                                            {!canEditRoles && (
-                                                <div className="form-group span-2">
-                                                    <p style={{ fontSize: "13px", color: "#64748b" }}>
-                                                        * Only administrators can change email or reset passwords.
-                                                    </p>
-                                                </div>
-                                            )}
                                         </div>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Comments */}
-                            <div className="comments-section">
-                                <div className="comments-title">Comments</div>
-                                <div className="comment-input-row">
-                                    <div className="user-icon-small">
-                                        {formData.full_name?.charAt(0) || 'U'}
-                                    </div>
-                                    <input
-                                        className="comment-input"
-                                        placeholder="Type a reply / comment"
-                                        value={comment}
-                                        onChange={e => setComment(e.target.value)}
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Activity */}
-                            <div className="activity-section">
-                                <div className="activity-header">
-                                    <div className="activity-title">Activity</div>
-                                    <button className="action-btn" style={{ fontSize: '12px', padding: '4px 10px' }}>+ New Email</button>
-                                </div>
-                                {user?.created_at && (
-                                    <div className="activity-item">
-                                        <div className="activity-dot" />
-                                        <span>You created this — {timeAgo(user.created_at)}</span>
-                                    </div>
-                                )}
-                                {user?.updated_at && user.updated_at !== user.created_at && (
-                                    <div className="activity-item">
-                                        <div className="activity-dot" />
-                                        <span>You last edited this — {timeAgo(user.updated_at)}</span>
-                                    </div>
+                                    </>
                                 )}
                             </div>
                         </div>
+
+                        {/* Right: Accordion Live Summary Column (Matching BOMDetail exactly) */}
+                        <aside className="pl-summary-column">
+                            <div className="ls-panel">
+                                <div className="ls-panel-head">
+                                    <div className="ls-panel-title-wrap">
+                                        <div className="ls-panel-icon">
+                                            <Boxes size={13} />
+                                        </div>
+                                        <span className="ls-panel-heading">Live Summary</span>
+                                    </div>
+                                    <span className="ls-panel-id">{displayName}</span>
+                                </div>
+
+                                {/* Accordion 1: Quick Overview */}
+                                <div className="ls-section">
+                                    <div
+                                        className="ls-row"
+                                        onClick={() => toggleSidebarSection("overview")}
+                                    >
+                                        <div className="ls-row-left">
+                                            <div className="ls-row-icon">
+                                                <User size={12} />
+                                            </div>
+                                            <span className="ls-row-label">Profile Overview</span>
+                                        </div>
+                                        <div className="ls-row-right">
+                                            <span className="ls-row-preview">{formData.is_active ? "Active" : "Inactive"}</span>
+                                            <svg
+                                                className={`ls-chevron ${openSections.includes("overview") ? "open" : ""}`}
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2.5"
+                                            >
+                                                <polyline points="9 18 15 12 9 6" />
+                                            </svg>
+                                        </div>
+                                    </div>
+
+                                    <div className={`ls-body ${openSections.includes("overview") ? "open" : ""}`}>
+                                        <div className="ls-body-inner">
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Status</span>
+                                                <span
+                                                    className={`pl-status-pill ${formData.is_active ? "status-submitted" : "status-cancelled"}`}
+                                                    style={{ fontSize: "8.5px", padding: "1px 6px" }}
+                                                >
+                                                    {formData.is_active ? "Active" : "Inactive"}
+                                                </span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Full Name</span>
+                                                <span className="ls-v">{displayName}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Email</span>
+                                                <span className="ls-v">{formData.email}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Role</span>
+                                                <span className="ls-v" style={{ color: "var(--pl-text)", fontWeight: 700 }}>
+                                                    {formData.role || "User"}
+                                                </span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Type</span>
+                                                <span className="ls-v">{formData.employee_type || "Full-time"}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Accordion 2: Roles & Permissions */}
+                                <div className="ls-section">
+                                    <div
+                                        className="ls-row"
+                                        onClick={() => toggleSidebarSection("roles")}
+                                    >
+                                        <div className="ls-row-left">
+                                            <div className="ls-row-icon">
+                                                <Shield size={12} />
+                                            </div>
+                                            <span className="ls-row-label">Roles &amp; Access</span>
+                                        </div>
+                                        <div className="ls-row-right">
+                                            <span className="ls-row-preview">{selectedRoles.length} roles</span>
+                                            <svg
+                                                className={`ls-chevron ${openSections.includes("roles") ? "open" : ""}`}
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2.5"
+                                            >
+                                                <polyline points="9 18 15 12 9 6" />
+                                            </svg>
+                                        </div>
+                                    </div>
+
+                                    <div className={`ls-body ${openSections.includes("roles") ? "open" : ""}`}>
+                                        <div className="ls-body-inner">
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Primary Role</span>
+                                                <span className="ls-v">{formData.role || "User"}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Assigned Roles</span>
+                                                <span className="ls-v">{selectedRoles.join(", ") || "None"}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Total Roles</span>
+                                                <span className="ls-v">{selectedRoles.length}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Accordion 3: Contact & Work */}
+                                <div className="ls-section">
+                                    <div
+                                        className="ls-row"
+                                        onClick={() => toggleSidebarSection("contact")}
+                                    >
+                                        <div className="ls-row-left">
+                                            <div className="ls-row-icon">
+                                                <Briefcase size={12} />
+                                            </div>
+                                            <span className="ls-row-label">Contact &amp; Work</span>
+                                        </div>
+                                        <div className="ls-row-right">
+                                            <span className="ls-row-preview">{formData.country || "—"}</span>
+                                            <svg
+                                                className={`ls-chevron ${openSections.includes("contact") ? "open" : ""}`}
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2.5"
+                                            >
+                                                <polyline points="9 18 15 12 9 6" />
+                                            </svg>
+                                        </div>
+                                    </div>
+
+                                    <div className={`ls-body ${openSections.includes("contact") ? "open" : ""}`}>
+                                        <div className="ls-body-inner">
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Designation</span>
+                                                <span className="ls-v">{formData.designation || "—"}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Mobile</span>
+                                                <span className="ls-v">{formData.mobile || "—"}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Country</span>
+                                                <span className="ls-v">{formData.country || "—"}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Region</span>
+                                                <span className="ls-v">{formData.region || "—"}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Accordion 4: Audit & Lifecycle */}
+                                <div className="ls-section">
+                                    <div
+                                        className="ls-row"
+                                        onClick={() => toggleSidebarSection("audit")}
+                                    >
+                                        <div className="ls-row-left">
+                                            <div className="ls-row-icon">
+                                                <Clock size={12} />
+                                            </div>
+                                            <span className="ls-row-label">Audit &amp; Lifecycle</span>
+                                        </div>
+                                        <div className="ls-row-right">
+                                            <span className="ls-row-preview">{formData.is_active ? "Active" : "Inactive"}</span>
+                                            <svg
+                                                className={`ls-chevron ${openSections.includes("audit") ? "open" : ""}`}
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2.5"
+                                            >
+                                                <polyline points="9 18 15 12 9 6" />
+                                            </svg>
+                                        </div>
+                                    </div>
+
+                                    <div className={`ls-body ${openSections.includes("audit") ? "open" : ""}`}>
+                                        <div className="ls-body-inner">
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Status</span>
+                                                <span className="ls-v">{formData.is_active ? "Active" : "Inactive"}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Created At</span>
+                                                <span className="ls-v">
+                                                    {user?.created_at ? new Date(user.created_at).toLocaleDateString() : "—"}
+                                                </span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Last Updated</span>
+                                                <span className="ls-v">
+                                                    {user?.updated_at ? new Date(user.updated_at).toLocaleDateString() : "—"}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Record Actions (Matching BOMDetail exactly) */}
+                                <div className="ls-record-wrap">
+                                    <div className="ls-record-head">
+                                        <div className="ls-panel-icon">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
+                                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                                <circle cx="9" cy="7" r="4" />
+                                                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                                                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                            </svg>
+                                        </div>
+                                        <span className="ls-record-heading">Record Actions</span>
+                                    </div>
+                                    <div className="ls-record-body">
+                                        <RecordSidebar
+                                            doctype="users"
+                                            docId={userId}
+                                            assignedTo={formData.assigned_to || ""}
+                                            onAssignedTo={(email) => setFormData((prev) => ({ ...prev, assigned_to: email }))}
+                                            ownerOptions={ownerOptions}
+                                            tags={formData.tags || ""}
+                                            onTagsChange={(newTags) => setFormData((prev) => ({ ...prev, tags: newTags }))}
+                                            sharedWith={[]}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </aside>
                     </div>
                 </div>
             </div>
 
+            {/* Password Prompt Modal */}
             {showPasswordPromptModal && (
-                <div style={{
-                    position: 'fixed',
-                    inset: 0,
-                    backgroundColor: 'rgba(13, 13, 20, 0.75)',
-                    backdropFilter: 'blur(8px)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 10000,
-                    animation: 'fadeIn 0.25s ease-out'
-                }}>
-                    <div style={{
-                        background: 'linear-gradient(145deg, #ffffff 0%, #f5f7fa 100%)',
-                        borderRadius: '20px',
-                        width: '90%',
-                        maxWidth: '440px',
-                        padding: '36px',
-                        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.3)',
-                        textAlign: 'center',
-                        border: '1px solid rgba(255, 255, 255, 0.6)',
-                        animation: 'scaleIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)'
-                    }}>
-                        <div style={{
-                            width: '72px',
-                            height: '72px',
-                            borderRadius: '50%',
-                            background: 'linear-gradient(135deg, rgba(99,85,220,0.1) 0%, rgba(32,201,151,0.1) 100%)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            margin: '0 auto 24px',
-                            border: '1px solid rgba(99,85,220,0.2)'
-                        }}>
-                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#6355dc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                            </svg>
+                <div
+                    style={{
+                        position: "fixed",
+                        inset: 0,
+                        backgroundColor: "rgba(13, 13, 20, 0.75)",
+                        backdropFilter: "blur(8px)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        zIndex: 10000,
+                    }}
+                >
+                    <div
+                        style={{
+                            background: "var(--pl-card-bg, #ffffff)",
+                            borderRadius: "10px",
+                            width: "90%",
+                            maxWidth: "440px",
+                            padding: "32px",
+                            boxShadow: "0 20px 50px rgba(0, 0, 0, 0.3)",
+                            textAlign: "center",
+                            border: "1px solid var(--pl-card-border, #e2e8f0)",
+                        }}
+                    >
+                        <div
+                            style={{
+                                width: "64px",
+                                height: "64px",
+                                borderRadius: "50%",
+                                background: "#eff6ff",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                margin: "0 auto 20px",
+                                color: "#2563eb",
+                            }}
+                        >
+                            <Lock size={28} />
                         </div>
 
-                        <h2 style={{
-                            fontFamily: 'Sora, sans-serif',
-                            fontSize: '22px',
-                            fontWeight: '600',
-                            color: '#1a1830',
-                            marginBottom: '12px'
-                        }}>
+                        <h2
+                            style={{
+                                fontFamily: "DM Sans, sans-serif",
+                                fontSize: "20px",
+                                fontWeight: "700",
+                                color: "var(--pl-text, #0f172a)",
+                                marginBottom: "10px",
+                            }}
+                        >
                             Set Your Password
                         </h2>
 
-                        <p style={{
-                            fontSize: '14.5px',
-                            color: '#5e5c72',
-                            lineHeight: '1.6',
-                            marginBottom: '32px',
-                            fontFamily: 'DM Sans, sans-serif'
-                        }}>
-                            Please set a secure password for your account to ensure your CRM space is fully protected.
+                        <p
+                            style={{
+                                fontSize: "13.5px",
+                                color: "var(--pl-text-muted, #64748b)",
+                                lineHeight: "1.5",
+                                marginBottom: "26px",
+                            }}
+                        >
+                            Please set a secure password for your account to ensure your workspace is fully protected.
                         </p>
 
-                        <div style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '12px'
-                        }}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
                             <button
+                                type="button"
+                                className="primary-btn-3d"
                                 onClick={() => {
                                     setShowPasswordPromptModal(false);
-                                    setActiveTab('Settings');
+                                    setActiveTab("Settings");
                                     setShowChangePassword(true);
                                 }}
-                                style={{
-                                    background: 'linear-gradient(135deg, #6355dc, #4f3fc0)',
-                                    color: 'white',
-                                    border: 'none',
-                                    borderRadius: '12px',
-                                    padding: '14px',
-                                    fontSize: '15px',
-                                    fontWeight: '600',
-                                    cursor: 'pointer',
-                                    boxShadow: '0 8px 16px rgba(99,85,220,0.25)',
-                                    transition: 'transform 0.15s, opacity 0.15s',
-                                    fontFamily: 'Sora, sans-serif'
-                                }}
-                                onMouseEnter={(e) => e.currentTarget.style.opacity = '0.95'}
-                                onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                                style={{ width: "100%", display: "block" }}
                             >
-                                Set Password Now
+                                <div className="button-outer" style={{ width: "100%" }}>
+                                    <div className="button-inner" style={{ height: "34px", minHeight: "34px" }}>
+                                        <span style={{ fontSize: "13px" }}>Set Password Now</span>
+                                    </div>
+                                </div>
                             </button>
 
                             <button
+                                type="button"
                                 onClick={() => setShowPasswordPromptModal(false)}
                                 style={{
-                                    background: 'transparent',
-                                    color: '#7a788e',
-                                    border: 'none',
-                                    borderRadius: '12px',
-                                    padding: '12px',
-                                    fontSize: '14.5px',
-                                    fontWeight: '500',
-                                    cursor: 'pointer',
-                                    transition: 'color 0.15s',
-                                    fontFamily: 'DM Sans, sans-serif'
+                                    background: "transparent",
+                                    color: "var(--pl-text-muted, #64748b)",
+                                    border: "none",
+                                    padding: "8px",
+                                    fontSize: "13px",
+                                    cursor: "pointer",
+                                    fontFamily: "DM Sans, sans-serif",
                                 }}
-                                onMouseEnter={(e) => e.currentTarget.style.color = '#1a1830'}
-                                onMouseLeave={(e) => e.currentTarget.style.color = '#7a788e'}
                             >
                                 Skip for Now
                             </button>
@@ -2595,16 +3379,6 @@ export default function UserDetailPage({ currentModule }) {
             )}
 
             {success && <div className="success-toast">{success}</div>}
-
-            <CustomizeFormModal
-                isOpen={showCustomizeModal}
-                onClose={() => setShowCustomizeModal(false)}
-                doctype="User"
-                defaultSections={discoveredSections}
-                discoveredSections={discoveredSections}
-            />
         </>
     );
 }
-
-

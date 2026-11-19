@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   X,
   Calendar,
@@ -147,7 +147,7 @@ export default function PaymentTermModal({ isOpen, onClose, initialData, isEditi
           display: flex;
           align-items: center;
           justify-content: center;
-          z-index: 1000;
+          z-index: 99999;
           backdrop-filter: blur(5px);
         }
 
