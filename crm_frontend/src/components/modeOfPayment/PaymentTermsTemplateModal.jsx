@@ -69,10 +69,13 @@ function SearchablePaymentTermSelect({
       const rect = inputRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
       const openUpward = spaceBelow < 220 && rect.top > 220;
+      const targetWidth = Math.max(rect.width, 240);
+      const screenW = window.innerWidth || 360;
+      const clampedLeft = Math.max(8, Math.min(rect.left, screenW - targetWidth - 8));
       setDropdownPos({
         top: openUpward ? Math.max(10, rect.top - 230) : rect.bottom + 2,
-        left: Math.max(8, rect.left),
-        width: Math.max(rect.width, 240)
+        left: clampedLeft,
+        width: Math.min(targetWidth, screenW - 16)
       });
     }
   };
@@ -1150,95 +1153,330 @@ export default function PaymentTermsTemplateModal({ isOpen = true, onClose, init
         html.dark .clp-payment-term-create-btn:hover {
           background: rgba(0, 168, 120, 0.14) !important;
         }
+
+        /* ================================================================
+           RESPONSIVE STYLES
+           ================================================================ */
+        @media (max-width: 1024px) {
+          .clp-header {
+            padding: 0 16px !important;
+          }
+          .clp-workspace {
+            padding: 16px 12px !important;
+          }
+          .clp-container {
+            max-width: 100% !important;
+            padding: 0 8px !important;
+          }
+          .clp-grid-2 {
+            gap: 16px !important;
+          }
+        }
+
+        @media (max-width: 768px) {
+          .ptt-modal-overlay .clp-page {
+            height: 100vh !important;
+            overflow-y: auto !important;
+            -webkit-overflow-scrolling: touch !important;
+          }
+          .clp-header {
+            height: 48px !important;
+            min-height: 48px !important;
+            padding: 0 10px !important;
+            flex-wrap: nowrap !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 6px !important;
+            position: sticky !important;
+            top: 0 !important;
+            z-index: 100 !important;
+          }
+          .clp-header-left {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            gap: 6px !important;
+            min-width: 0 !important;
+            flex: 1 1 auto !important;
+            align-items: center !important;
+            overflow: hidden !important;
+          }
+          .uiverse-back-btn {
+            width: 82px !important;
+            min-width: 82px !important;
+            height: 28px !important;
+            min-height: 28px !important;
+            padding: 0 4px !important;
+            flex-shrink: 0 !important;
+          }
+          .uiverse-back-btn .btn-label {
+            font-size: 10.5px !important;
+          }
+          .clp-title-row {
+            display: flex !important;
+            align-items: center !important;
+            gap: 6px !important;
+            min-width: 0 !important;
+            overflow: hidden !important;
+          }
+          .clp-title {
+            font-size: 12.5px !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            max-width: 140px !important;
+            min-width: 0 !important;
+          }
+          .clp-status-pill {
+            font-size: 8px !important;
+            padding: 2px 6px !important;
+            flex-shrink: 0 !important;
+            white-space: nowrap !important;
+          }
+          .clp-header-actions {
+            display: flex !important;
+            align-items: center !important;
+            gap: 6px !important;
+            flex-shrink: 0 !important;
+            margin-left: auto !important;
+          }
+          .clp-header-actions .clp-btn {
+            padding: 4px 8px !important;
+            font-size: 11px !important;
+            height: 28px !important;
+          }
+          .clp-save-btn-compact .button-inner {
+            height: 28px !important;
+            min-height: 28px !important;
+            padding: 0 8px !important;
+          }
+          .clp-save-btn-compact .button-inner span {
+            font-size: 10.5px !important;
+          }
+          .clp-workspace {
+            padding: 10px 8px 30px !important;
+            overflow-y: visible !important;
+          }
+          .clp-container {
+            padding: 0 !important;
+            max-width: 100% !important;
+          }
+          .clp-main-content-layout {
+            gap: 12px !important;
+          }
+          .clp-form-column {
+            width: 100% !important;
+            min-width: 0 !important;
+          }
+          .clp-section-card {
+            padding: 12px 10px !important;
+            margin-bottom: 12px !important;
+            border-radius: 8px !important;
+          }
+          .clp-section-header {
+            margin-bottom: 12px !important;
+            padding-bottom: 8px !important;
+          }
+          .clp-section-number-badge {
+            width: 22px !important;
+            height: 22px !important;
+            font-size: 10px !important;
+          }
+          .clp-section-title {
+            font-size: 13px !important;
+          }
+          .clp-section-desc {
+            font-size: 10.5px !important;
+          }
+          .clp-grid-2 {
+            grid-template-columns: 1fr !important;
+            gap: 12px !important;
+          }
+          .ptt-table-wrap {
+            width: 100% !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch !important;
+            border-radius: 6px !important;
+          }
+          .ptt-table {
+            min-width: 580px !important;
+            width: 100% !important;
+          }
+          .ptt-table th, .ptt-table td {
+            padding: 6px 8px !important;
+            font-size: 11px !important;
+          }
+          .ptt-table th {
+            font-size: 10px !important;
+          }
+          .clp-add-row-btn {
+            font-size: 11px !important;
+            padding: 7px 12px !important;
+            margin-top: 8px !important;
+          }
+          .ptt-total-bar {
+            padding: 8px 10px !important;
+            gap: 8px !important;
+          }
+          .ptt-total-label {
+            font-size: 11px !important;
+          }
+          .ptt-total-value {
+            font-size: 13px !important;
+          }
+          .ptt-status-pill {
+            font-size: 10px !important;
+            padding: 2px 7px !important;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .clp-header, .pl-header {
+            height: 44px !important;
+            min-height: 44px !important;
+            padding: 0 10px !important;
+            flex-wrap: nowrap !important;
+            position: sticky !important;
+            top: 0 !important;
+            z-index: 100 !important;
+          }
+          .clp-header-left, .pl-header-left {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            gap: 8px !important;
+            min-width: 0 !important;
+            flex: 1 1 auto !important;
+            width: auto !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            overflow: hidden !important;
+          }
+          .clp-title-row, .pl-title-row {
+            display: flex !important;
+            align-items: center !important;
+            flex-wrap: nowrap !important;
+            gap: 6px !important;
+            min-width: 0 !important;
+            flex: 1 1 auto !important;
+            width: auto !important;
+            overflow: hidden !important;
+          }
+          .clp-title, .pl-title {
+            font-size: 12.5px !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            min-width: 0 !important;
+            max-width: 130px !important;
+            flex-shrink: 1 !important;
+          }
+          .clp-status-pill, .pl-status-pill {
+            font-size: 8.5px !important;
+            padding: 1px 5px !important;
+            flex-shrink: 0 !important;
+            white-space: nowrap !important;
+          }
+          .uiverse-back-btn {
+            width: 88px !important;
+            min-width: 88px !important;
+            height: 28px !important;
+            min-height: 28px !important;
+            flex-shrink: 0 !important;
+          }
+          .uiverse-back-btn .btn-label {
+            font-size: 11px !important;
+            white-space: nowrap !important;
+          }
+          .clp-header-actions, .pl-header-actions {
+            display: flex !important;
+            width: auto !important;
+            justify-content: flex-end !important;
+            align-items: center !important;
+            flex-shrink: 0 !important;
+            gap: 6px !important;
+            margin: 0 0 0 auto !important;
+            flex-wrap: nowrap !important;
+          }
+          .clp-save-btn-compact .button-inner {
+            height: 26px !important;
+            min-height: 26px !important;
+            padding: 0 9px !important;
+          }
+          .clp-save-btn-compact .button-inner span {
+            font-size: 10.5px !important;
+          }
+          .clp-workspace {
+            padding: 8px 4px 24px !important;
+          }
+          .clp-section-card {
+            padding: 10px 8px !important;
+          }
+          .ptt-table {
+            min-width: 550px !important;
+          }
+        }
       `}</style>
 
       <div className={`ptt-modal-overlay ${isPage ? 'is-inline-page' : ''}`} onClick={(e) => { if (e.target === e.currentTarget && !isPage) handleClose(); }}>
         <div className="clp-page">
-          {/* Header */}
-          <header className="clp-header">
-            <div className="clp-header-left">
-              <button
-                type="button"
-                className="uiverse-back-btn"
-                onClick={handleClose}
-                title="Go Back"
-              >
-                <div className="green-box">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 1024 1024"
-                    className="back-arrow-icon"
-                  >
-                    <path
-                      d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z"
-                      fill="#ffffff"
-                    />
-                    <path
-                      d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z"
-                      fill="#ffffff"
-                    />
-                  </svg>
-                </div>
-                <span className="btn-label">Go Back</span>
-              </button>
+          {/* Header matching ModeOfPaymentDetails */}
+          <div className="clp-header pl-header">
+            <div className="clp-header-left pl-header-left">
+              <div className="clp-title-row pl-title-row">
+                <button
+                  type="button"
+                  className="uiverse-back-btn"
+                  onClick={handleClose}
+                  title="Go Back"
+                >
+                  <div className="green-box">
+                    <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M19 12H5M12 19l-7-7 7-7" />
+                    </svg>
+                  </div>
+                  <span className="btn-label">Go Back</span>
+                </button>
 
-              <div className="clp-title-row">
-                <h1 className="clp-title">
+                <h1 className="clp-title pl-title">
                   {isEditing ? `Edit ${getDoctypeAlias('Payment Terms Template')}` : `New ${getDoctypeAlias('Payment Terms Template')}`}
                 </h1>
-                <span className={`clp-status-pill ${isEditing ? (formData.is_active ? 'clp-status-active' : 'clp-status-draft') : 'clp-status-draft'}`}>
-                  <span className="clp-status-dot" />
-                  {isEditing ? (formData.is_active ? "Active" : "Inactive") : "Not Saved"}
-                </span>
+                <div className="clp-status-pill pl-status-pill">
+                  <div className={`clp-status-dot ${!isEditing ? 'not-saved' : (!formData.is_active ? 'disabled' : '')}`} />
+                  {!isEditing ? "NOT SAVED" : (formData.is_active ? "ACTIVE" : "INACTIVE")}
+                </div>
               </div>
             </div>
 
-            <div className="clp-header-actions">
-              <button
-                type="button"
-                className="clp-btn clp-btn-ghost"
-                onClick={handleClose}
-                disabled={loading}
-              >
-                Cancel
-              </button>
+            <div className="clp-header-actions pl-header-actions">
               <button
                 type="button"
                 className="primary-btn-3d clp-save-btn-compact"
                 onClick={handleSubmit}
                 disabled={loading}
               >
-                <span className="button-outer">
-                  <span className="button-inner">
+                <div className="button-outer">
+                  <div className="button-inner">
                     <span>
                       {loading ? (
                         <>
-                          <div
-                            className="clp-spinner"
-                            style={{
-                              width: '14px',
-                              height: '14px',
-                              border: '2px solid rgba(255,255,255,0.3)',
-                              borderRadius: '50%',
-                              borderTopColor: '#fff',
-                              animation: 'spin 0.8s linear infinite',
-                              display: 'inline-block'
-                            }}
-                          />
+                          <div className="mop-spinner" />
                           <span>Saving...</span>
                         </>
                       ) : (
                         <>
-                          <CheckCircle2 size={13} strokeWidth={2.5} />
-                          <span>{isEditing ? "Update Template" : "Save Template"}</span>
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                          <span>Save</span>
                         </>
                       )}
                     </span>
-                  </span>
-                </span>
+                  </div>
+                </div>
               </button>
             </div>
-          </header>
+          </div>
 
           {/* Workspace */}
           <div className="clp-workspace">
