@@ -466,7 +466,7 @@ const SalesTaxTable = ({
                     </thead>
                     <tbody>
                         {taxes.map((row, idx) => (
-                            <tr key={row.id}>
+                            <tr key={row.id || row._id || `tax-row-${idx}`}>
                                 <td style={{ textAlign: 'center' }}>
                                     <input type="checkbox" disabled={isReadOnly} />
                                 </td>
