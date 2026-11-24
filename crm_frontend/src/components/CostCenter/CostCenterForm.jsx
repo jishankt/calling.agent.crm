@@ -1,6 +1,6 @@
 import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Tag, CheckCircle2, ArrowLeft, ChevronDown, Settings } from "lucide-react";
 import { API_BASE_URL } from "../../config";
@@ -591,11 +591,346 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
     custom_fields: formData.custom_fields,
   });
 
+  const {
+    validateForm: validateCostCenterForm,
+    getSectionGridProps,
+    registerStandardFields,
+    registerStandardSections,
+    getSectionOrder,
+    getSectionNumber,
+    isSectionHidden,
+    getSectionProperty,
+    getCustomSections,
+    getCustomSectionsAfter,
+    getFieldProperty,
+    isFieldRequired,
+    isFieldReadOnly
+  } = costCenterCustom;
+
+  // Standard Sections Registration
+  const standardSections = useMemo(() => [
+    { key: 'cost_center_details', label: `${getDoctypeAlias('Cost Center')} Details`, columns: 2 },
+    { key: 'hierarchy_and_company', label: 'Hierarchy & Company', columns: 2 }
+  ], []);
+
+  if (typeof registerStandardSections === 'function') {
+    registerStandardSections(standardSections);
+  }
+
+  // Standard Fields Registration for Cost Center
+  const standardFields = useMemo(() => [
+    { fieldname: 'cost_center_name', label: 'Cost Center Name', defaultSection: 'cost_center_details', custom_column: 'col_0' },
+    { fieldname: 'cost_center_number', label: 'Cost Center Number', defaultSection: 'cost_center_details', custom_column: 'col_1' },
+    { fieldname: 'is_group', label: 'Is Group', defaultSection: 'cost_center_details', custom_column: 'col_0' },
+    { fieldname: 'disabled', label: 'Disabled', defaultSection: 'cost_center_details', custom_column: 'col_1' },
+    { fieldname: 'parent_cost_center_id', label: 'Parent Cost Center', defaultSection: 'hierarchy_and_company', custom_column: 'col_0' },
+    { fieldname: 'company_id', label: 'Company', defaultSection: 'hierarchy_and_company', custom_column: 'col_1' }
+  ], []);
+
+  // Standard Field Renderers for Cost Center Details Section
+  const standardDetailsFields = useMemo(() => [
+    {
+      fieldname: 'cost_center_name',
+      label: 'Cost Center Name',
+      required: true,
+      order: 1,
+      custom_column: 'col_0',
+      render: () => (
+        <div key="cost_center_name" className="clp-form-group">
+          <label className="clp-label">
+            {getFieldProperty('cost_center_name', { label: 'Cost Center Name' }).label} <span className="clp-required-star">*</span>
+          </label>
+          <input
+            type="text"
+            className="clp-input"
+            required
+            value={formData.cost_center_name || ""}
+            onChange={(e) => handleChange("cost_center_name", e.target.value)}
+            placeholder={getFieldProperty('cost_center_name', { placeholder: 'e.g., Marketing, R&D, Admin' }).placeholder || "e.g., Marketing, R&D, Admin"}
+            readOnly={isFieldReadOnly('cost_center_name')}
+            style={isFieldReadOnly('cost_center_name') ? { backgroundColor: '#f1f5f9', cursor: 'not-allowed' } : {}}
+          />
+        </div>
+      )
+    },
+    {
+      fieldname: 'cost_center_number',
+      label: 'Cost Center Number',
+      order: 2,
+      custom_column: 'col_1',
+      render: () => (
+        <div key="cost_center_number" className="clp-form-group">
+          <label className="clp-label">
+            {getFieldProperty('cost_center_number', { label: 'Cost Center Number' }).label}
+            {isFieldRequired('cost_center_number') && <span className="clp-required-star">*</span>}
+          </label>
+          <input
+            type="text"
+            className="clp-input"
+            required={isFieldRequired('cost_center_number')}
+            value={formData.cost_center_number || ""}
+            onChange={(e) => handleChange("cost_center_number", e.target.value)}
+            placeholder={getFieldProperty('cost_center_number', { placeholder: 'Optional unique identifier' }).placeholder || "Optional unique identifier"}
+            readOnly={isFieldReadOnly('cost_center_number')}
+            style={isFieldReadOnly('cost_center_number') ? { backgroundColor: '#f1f5f9', cursor: 'not-allowed' } : {}}
+          />
+        </div>
+      )
+    },
+    {
+      fieldname: 'is_group',
+      label: 'Is Group',
+      order: 3,
+      custom_column: 'col_0',
+      render: () => (
+        <div key="is_group" className="clp-form-group">
+          <label className="clp-label">{getFieldProperty('is_group', { label: 'Group Flag' }).label}</label>
+          <div className="clp-checkbox-group cc-checkbox-group" style={{ marginTop: '6px' }}>
+            <label className="clp-checkbox-label cc-checkbox-label">
+              <input
+                type="checkbox"
+                className="clp-checkbox"
+                checked={formData.is_group}
+                onChange={(e) => handleChange("is_group", e.target.checked)}
+                disabled={isFieldReadOnly('is_group')}
+              />
+              <span>{getFieldProperty('is_group', { label: 'Is Group' }).label}</span>
+            </label>
+          </div>
+        </div>
+      )
+    },
+    {
+      fieldname: 'disabled',
+      label: 'Disabled',
+      order: 4,
+      custom_column: 'col_1',
+      render: () => (
+        <div key="disabled" className="clp-form-group">
+          <label className="clp-label">{getFieldProperty('disabled', { label: 'Status Flag' }).label}</label>
+          <div className="clp-checkbox-group cc-checkbox-group" style={{ marginTop: '6px' }}>
+            <label className="clp-checkbox-label cc-checkbox-label">
+              <input
+                type="checkbox"
+                className="clp-checkbox"
+                checked={formData.disabled}
+                onChange={(e) => handleChange("disabled", e.target.checked)}
+                disabled={isFieldReadOnly('disabled')}
+              />
+              <span>{getFieldProperty('disabled', { label: 'Disabled' }).label}</span>
+            </label>
+          </div>
+        </div>
+      )
+    }
+  ], [formData.cost_center_name, formData.cost_center_number, formData.is_group, formData.disabled, getFieldProperty, isFieldRequired, isFieldReadOnly]);
+
+  // Standard Field Renderers for Hierarchy & Company Section
+  const standardHierarchyFields = useMemo(() => [
+    {
+      fieldname: 'parent_cost_center_id',
+      label: 'Parent Cost Center',
+      order: 1,
+      custom_column: 'col_0',
+      render: () => (
+        <div key="parent_cost_center_id" className="clp-form-group">
+          <SearchableSelect
+            options={costCenters}
+            value={getCostCenterName(formData.parent_cost_center_id)}
+            onChange={(val) => handleChange("parent_cost_center_id", getCostCenterId(val))}
+            placeholder={getFieldProperty('parent_cost_center_id', { placeholder: 'Select parent cost center...' }).placeholder || "Select parent cost center..."}
+            entityName="Cost Center"
+            canNavigate={false}
+            label={getFieldProperty('parent_cost_center_id', { label: 'Parent Cost Center' }).label}
+            required={isFieldRequired('parent_cost_center_id')}
+            isReadOnly={isFieldReadOnly('parent_cost_center_id')}
+          />
+        </div>
+      )
+    },
+    {
+      fieldname: 'company_id',
+      label: 'Company',
+      required: true,
+      order: 2,
+      custom_column: 'col_1',
+      render: () => (
+        <div key="company_id" className="clp-form-group">
+          <SearchableSelect
+            options={companies}
+            value={getCompanyName(formData.company_id)}
+            onChange={(val) => handleChange("company_id", getCompanyId(val))}
+            placeholder={getFieldProperty('company_id', { placeholder: 'Select company...' }).placeholder || "Select company..."}
+            entityName="Company"
+            canNavigate={false}
+            required={true}
+            onCreateNew={() => setShowCreateCompanyModal(true)}
+            label={getFieldProperty('company_id', { label: 'Company' }).label}
+            isReadOnly={isFieldReadOnly('company_id')}
+          />
+        </div>
+      )
+    }
+  ], [formData.parent_cost_center_id, formData.company_id, costCenters, companies, costCentersData, companiesData, getFieldProperty, isFieldRequired, isFieldReadOnly]);
+
+  const allStandardCostCenterFields = useMemo(() => [
+    ...standardDetailsFields,
+    ...standardHierarchyFields
+  ], [standardDetailsFields, standardHierarchyFields]);
+
+  if (typeof registerStandardFields === 'function') {
+    registerStandardFields(allStandardCostCenterFields);
+  }
+
+  // Ordered sections handling custom sections dynamically
+  const orderedSections = useMemo(() => {
+    const getCustom = typeof getCustomSectionsAfter === 'function' ? getCustomSectionsAfter : () => [];
+    const isHidden = typeof isSectionHidden === 'function' ? isSectionHidden : () => false;
+    const getOrder = typeof getSectionOrder === 'function' ? getSectionOrder : (k, def) => def;
+
+    const secs = [
+      ...getCustom('__start__').map(s => ({ key: s.key, isCustom: true, customData: s })),
+      { key: 'cost_center_details', hidden: isHidden('cost_center_details') },
+      ...getCustom('cost_center_details').map(s => ({ key: s.key, isCustom: true, customData: s })),
+      { key: 'hierarchy_and_company', hidden: isHidden('hierarchy_and_company') },
+      ...getCustom('hierarchy_and_company').map(s => ({ key: s.key, isCustom: true, customData: s }))
+    ];
+
+    const defaultOrders = {
+      cost_center_details: 1,
+      hierarchy_and_company: 2
+    };
+
+    return secs
+      .filter(s => !s.hidden)
+      .sort((a, b) => getOrder(a.key, defaultOrders[a.key] || 99) - getOrder(b.key, defaultOrders[b.key] || 99));
+  }, [costCenterCustom?.savedLayout, isSectionHidden, getCustomSectionsAfter, getSectionOrder]);
+
+  const sectionNumbers = useMemo(() => {
+    const map = {};
+    let count = 1;
+    orderedSections.forEach(s => {
+      map[s.key] = String(count).padStart(2, '0');
+      count++;
+    });
+    return map;
+  }, [orderedSections]);
+
+  const renderSectionGrid = (secKey, standardSecFields = []) => {
+    const { numCols, columnBuckets } = getSectionGridProps(secKey, standardSecFields);
+    return (
+      <div
+        className="clp-multi-column-grid"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
+          gap: '16px',
+          alignItems: 'start',
+          width: '100%'
+        }}
+      >
+        {columnBuckets.map((colItems, cIdx) => (
+          <div
+            key={`col-${cIdx}`}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '16px',
+              minWidth: 0
+            }}
+          >
+            {colItems.map((item) => {
+              if (item.hidden) return null;
+              if (item.render) {
+                return (
+                  <CustomFormField
+                    key={item.fieldname}
+                    fieldname={item.fieldname}
+                    section={secKey}
+                    customization={costCenterCustom}
+                    label={item.label}
+                    required={item.required}
+                    defaultOrder={item.order}
+                    showLabel={false}
+                  >
+                    {item.render()}
+                  </CustomFormField>
+                );
+              }
+              if (item.is_custom) {
+                const cf = item.field || item;
+                if (!cf || !cf.fieldname) return null;
+                return (
+                  <CustomFormField
+                    key={cf.fieldname}
+                    fieldname={cf.fieldname}
+                    section={secKey}
+                    customization={costCenterCustom}
+                    label={cf.label}
+                    required={cf.reqd || cf.required}
+                    readOnly={cf.read_only}
+                    isCustom={true}
+                    showLabel={false}
+                  >
+                    <div key={cf.fieldname} className="clp-form-group" data-fieldname={cf.fieldname} data-is-custom="true">
+                      <DynamicCustomField
+                        field={cf}
+                        value={formData.custom_fields?.[cf.fieldname] !== undefined ? formData.custom_fields[cf.fieldname] : (formData.custom_fields?.[cf.fieldname.toLowerCase()] || "")}
+                        onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                      />
+                    </div>
+                  </CustomFormField>
+                );
+              }
+              return null;
+            })}
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  const renderCustomSection = (sec) => {
+    if (!sec || sec.hidden || isSectionHidden?.(sec.key)) return null;
+    return (
+      <div
+        key={sec.key}
+        className="clp-section-card"
+        data-section={sec.key}
+        data-section-key={sec.key}
+        data-section-label={sec.label || 'Custom Section'}
+        data-custom-section="true"
+        data-section-columns={getSectionProperty(sec.key, { columns: 2 }).columns || 2}
+        style={{ order: getSectionOrder(sec.key, 99) }}
+      >
+        <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+        <div className="clp-section-header">
+          <div className="clp-section-header-left">
+            <div className="clp-section-number-badge">{sectionNumbers[sec.key] || '#'}</div>
+            <div className="clp-section-title-wrap">
+              <h3 className="clp-section-title">{sec.label || 'Custom Section'}</h3>
+              {sec.description && <p className="clp-section-desc">{sec.description}</p>}
+            </div>
+          </div>
+        </div>
+        <div className="clp-section-body">
+          {renderSectionGrid(sec.key, [])}
+        </div>
+      </div>
+    );
+  };
+
   const handleOpenCustomize = () => {
-    const formEl = document.getElementById("cost-center-form");
-    if (formEl) {
-      const discovered = discoverFormLayoutFromDOM(formEl);
+    const discovered = typeof costCenterCustom?.getDiscoveredLayout === 'function'
+      ? costCenterCustom.getDiscoveredLayout()
+      : [];
+    if (discovered && discovered.length > 0) {
       setDiscoveredSections(discovered);
+    } else {
+      const formEl = document.getElementById("cost-center-form");
+      if (formEl) {
+        setDiscoveredSections(discoverFormLayoutFromDOM(formEl));
+      }
     }
     setShowCustomizeModal(true);
   };
@@ -938,209 +1273,67 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
 
   const renderFormBody = () => (
     <form id="cost-center-form" onSubmit={handleSubmit}>
-      {/* Section 1: Cost Center Details */}
-      {!costCenterCustom?.isSectionHidden('cost_center_details') && (
-        <div className="clp-section-card" style={{ order: costCenterCustom?.getSectionOrder('cost_center_details', 1) }}>
-          <div className="clp-section-header">
-            <div className="clp-section-header-left">
-              <div className="clp-section-number-badge">01</div>
-              <div className="clp-section-title-wrap">
-                <h3 className="clp-section-title">
-                  {costCenterCustom?.getSectionProperty('cost_center_details', { label: `${getDoctypeAlias('Cost Center')} Details` })?.label || `${getDoctypeAlias('Cost Center')} Details`}
-                </h3>
-              </div>
-            </div>
-          </div>
-          <div className="clp-section-body">
-            <div className="clp-grid-2">
-              <CustomFormField fieldname="cost_center_name" label="Cost Center Name" section="cost_center_details" customization={costCenterCustom} required={true} defaultOrder={1} showLabel={false}>
-                {!costCenterCustom?.isFieldHidden('cost_center_name') && (
-                  <div className="clp-form-group" style={{ order: costCenterCustom?.getFieldOrder('cost_center_name', 1) }}>
-                    <label className="clp-label">
-                      {costCenterCustom?.getFieldProperty('cost_center_name', { label: 'Cost Center Name' })?.label || 'Cost Center Name'} <span className="clp-required-star">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      className="clp-input"
-                      required
-                      value={formData.cost_center_name || ""}
-                      onChange={(e) => handleChange("cost_center_name", e.target.value)}
-                      placeholder="e.g., Marketing, R&D, Admin"
-                      readOnly={costCenterCustom?.isFieldReadOnly('cost_center_name')}
-                      style={costCenterCustom?.isFieldReadOnly('cost_center_name') ? { backgroundColor: '#f1f5f9', cursor: 'not-allowed' } : {}}
-                    />
-                  </div>
-                )}
-              </CustomFormField>
-
-              <CustomFormField fieldname="cost_center_number" label="Cost Center Number" section="cost_center_details" customization={costCenterCustom} defaultOrder={2} showLabel={false}>
-                {!costCenterCustom?.isFieldHidden('cost_center_number') && (
-                  <div className="clp-form-group" style={{ order: costCenterCustom?.getFieldOrder('cost_center_number', 2) }}>
-                    <label className="clp-label">
-                      {costCenterCustom?.getFieldProperty('cost_center_number', { label: 'Cost Center Number' })?.label || 'Cost Center Number'}
-                      {costCenterCustom?.isFieldRequired('cost_center_number') && <span className="clp-required-star">*</span>}
-                    </label>
-                    <input
-                      type="text"
-                      className="clp-input"
-                      required={costCenterCustom?.isFieldRequired('cost_center_number')}
-                      value={formData.cost_center_number || ""}
-                      onChange={(e) => handleChange("cost_center_number", e.target.value)}
-                      placeholder="Optional unique identifier"
-                      readOnly={costCenterCustom?.isFieldReadOnly('cost_center_number')}
-                      style={costCenterCustom?.isFieldReadOnly('cost_center_number') ? { backgroundColor: '#f1f5f9', cursor: 'not-allowed' } : {}}
-                    />
-                  </div>
-                )}
-              </CustomFormField>
-
-              {(!costCenterCustom?.isFieldHidden('is_group') || !costCenterCustom?.isFieldHidden('disabled')) && (
-                <div className="clp-form-group" style={{ gridColumn: '1 / -1', order: Math.min(costCenterCustom?.getFieldOrder('is_group', 3) || 3, costCenterCustom?.getFieldOrder('disabled', 4) || 4) }}>
-                  <label className="clp-label">Flags</label>
-                  <div className="clp-checkbox-group cc-checkbox-group">
-                    {!costCenterCustom?.isFieldHidden('is_group') && (
-                      <CustomFormField fieldname="is_group" label="Is Group" section="cost_center_details" customization={costCenterCustom} defaultOrder={3} showLabel={false}>
-                        <label className="clp-checkbox-label cc-checkbox-label" style={{ order: costCenterCustom?.getFieldOrder('is_group', 3) }}>
-                          <input
-                            type="checkbox"
-                            className="clp-checkbox"
-                            checked={formData.is_group}
-                            onChange={(e) => handleChange("is_group", e.target.checked)}
-                            disabled={costCenterCustom?.isFieldReadOnly('is_group')}
-                          />
-                          <span>{costCenterCustom?.getFieldProperty('is_group', { label: 'Is Group' })?.label || 'Is Group'}</span>
-                        </label>
-                      </CustomFormField>
-                    )}
-                    {!costCenterCustom?.isFieldHidden('disabled') && (
-                      <CustomFormField fieldname="disabled" label="Disabled" section="cost_center_details" customization={costCenterCustom} defaultOrder={4} showLabel={false}>
-                        <label className="clp-checkbox-label cc-checkbox-label" style={{ order: costCenterCustom?.getFieldOrder('disabled', 4) }}>
-                          <input
-                            type="checkbox"
-                            className="clp-checkbox"
-                            checked={formData.disabled}
-                            onChange={(e) => handleChange("disabled", e.target.checked)}
-                            disabled={costCenterCustom?.isFieldReadOnly('disabled')}
-                          />
-                          <span>{costCenterCustom?.getFieldProperty('disabled', { label: 'Disabled' })?.label || 'Disabled'}</span>
-                        </label>
-                      </CustomFormField>
-                    )}
+      {orderedSections.map((secMeta) => {
+        if (secMeta.isCustom) {
+          return renderCustomSection(secMeta.customData);
+        }
+        if (secMeta.key === 'cost_center_details') {
+          return (
+            <div
+              key="cost_center_details"
+              className="clp-section-card"
+              data-section="cost_center_details"
+              data-section-key="cost_center_details"
+              data-section-label={getSectionProperty('cost_center_details', { label: `${getDoctypeAlias('Cost Center')} Details` }).label}
+              data-section-columns={getSectionProperty('cost_center_details', { columns: 2 }).columns || 2}
+              style={{ order: getSectionOrder('cost_center_details', 1) }}
+            >
+              <div id="slot-section-cost_center_details" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+              <div className="clp-section-header">
+                <div className="clp-section-header-left">
+                  <div className="clp-section-number-badge">{sectionNumbers['cost_center_details'] || '01'}</div>
+                  <div className="clp-section-title-wrap">
+                    <h3 className="clp-section-title">
+                      {getSectionProperty('cost_center_details', { label: `${getDoctypeAlias('Cost Center')} Details` }).label}
+                    </h3>
                   </div>
                 </div>
-              )}
-
-              {/* Custom fields in Cost Center Details section */}
-              {costCenterCustom?.getSectionCustomFields('cost_center_details')?.map((cf, idx) => (
-                <div key={cf.fieldname} className="clp-form-group" style={{ order: costCenterCustom.getFieldOrder(cf.fieldname, 100 + idx) }}>
-                  <DynamicCustomField
-                    field={cf}
-                    value={formData.custom_fields?.[cf.fieldname]}
-                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Section 2: Hierarchy & Company */}
-      {!costCenterCustom?.isSectionHidden('hierarchy_and_company') && (
-        <div className="clp-section-card" style={{ order: costCenterCustom?.getSectionOrder('hierarchy_and_company', 2) }}>
-          <div className="clp-section-header">
-            <div className="clp-section-header-left">
-              <div className="clp-section-number-badge">02</div>
-              <div className="clp-section-title-wrap">
-                <h3 className="clp-section-title">
-                  {costCenterCustom?.getSectionProperty('hierarchy_and_company', { label: 'Hierarchy & Company' })?.label || 'Hierarchy & Company'}
-                </h3>
+              </div>
+              <div className="clp-section-body">
+                {renderSectionGrid('cost_center_details', standardDetailsFields)}
               </div>
             </div>
-          </div>
-          <div className="clp-section-body">
-            <div className="clp-grid-2">
-              <CustomFormField fieldname="parent_cost_center_id" label="Parent Cost Center" section="hierarchy_and_company" customization={costCenterCustom} defaultOrder={1} showLabel={false}>
-                {!costCenterCustom?.isFieldHidden('parent_cost_center_id') && (
-                  <div className="clp-form-group" style={{ order: costCenterCustom?.getFieldOrder('parent_cost_center_id', 1) }}>
-                    <SearchableSelect
-                      options={costCenters}
-                      value={getCostCenterName(formData.parent_cost_center_id)}
-                      onChange={(val) => handleChange("parent_cost_center_id", getCostCenterId(val))}
-                      placeholder="Select parent cost center..."
-                      entityName="Cost Center"
-                      canNavigate={false}
-                      label={costCenterCustom?.getFieldProperty('parent_cost_center_id', { label: 'Parent Cost Center' })?.label || 'Parent Cost Center'}
-                      required={costCenterCustom?.isFieldRequired('parent_cost_center_id')}
-                      isReadOnly={costCenterCustom?.isFieldReadOnly('parent_cost_center_id')}
-                    />
+          );
+        }
+        if (secMeta.key === 'hierarchy_and_company') {
+          return (
+            <div
+              key="hierarchy_and_company"
+              className="clp-section-card"
+              data-section="hierarchy_and_company"
+              data-section-key="hierarchy_and_company"
+              data-section-label={getSectionProperty('hierarchy_and_company', { label: 'Hierarchy & Company' }).label}
+              data-section-columns={getSectionProperty('hierarchy_and_company', { columns: 2 }).columns || 2}
+              style={{ order: getSectionOrder('hierarchy_and_company', 2) }}
+            >
+              <div id="slot-section-hierarchy_and_company" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+              <div className="clp-section-header">
+                <div className="clp-section-header-left">
+                  <div className="clp-section-number-badge">{sectionNumbers['hierarchy_and_company'] || '02'}</div>
+                  <div className="clp-section-title-wrap">
+                    <h3 className="clp-section-title">
+                      {getSectionProperty('hierarchy_and_company', { label: 'Hierarchy & Company' }).label}
+                    </h3>
                   </div>
-                )}
-              </CustomFormField>
-
-              <CustomFormField fieldname="company_id" label="Company" section="hierarchy_and_company" customization={costCenterCustom} required={true} defaultOrder={2} showLabel={false}>
-                {!costCenterCustom?.isFieldHidden('company_id') && (
-                  <div className="clp-form-group" style={{ order: costCenterCustom?.getFieldOrder('company_id', 2) }}>
-                    <SearchableSelect
-                      options={companies}
-                      value={getCompanyName(formData.company_id)}
-                      onChange={(val) => handleChange("company_id", getCompanyId(val))}
-                      placeholder="Select company..."
-                      entityName="Company"
-                      canNavigate={false}
-                      required={true}
-                      onCreateNew={() => setShowCreateCompanyModal(true)}
-                      label={costCenterCustom?.getFieldProperty('company_id', { label: 'Company' })?.label || 'Company'}
-                      isReadOnly={costCenterCustom?.isFieldReadOnly('company_id')}
-                    />
-                  </div>
-                )}
-              </CustomFormField>
-
-              {/* Custom fields in Hierarchy & Company section */}
-              {costCenterCustom?.getSectionCustomFields('hierarchy_and_company')?.map((cf, idx) => (
-                <div key={cf.fieldname} className="clp-form-group" style={{ order: costCenterCustom.getFieldOrder(cf.fieldname, 100 + idx) }}>
-                  <DynamicCustomField
-                    field={cf}
-                    value={formData.custom_fields?.[cf.fieldname]}
-                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Dynamic Custom Sections */}
-      {costCenterCustom?.getCustomSections()?.map((sec, sIdx) => {
-        if (costCenterCustom.isSectionHidden(sec.key)) return null;
-        const secCustomFields = costCenterCustom.getSectionCustomFields(sec.key) || [];
-        return (
-          <div key={sec.key} className="clp-section-card" style={{ order: costCenterCustom.getSectionOrder(sec.key, 10 + sIdx) }}>
-            <div className="clp-section-header">
-              <div className="clp-section-header-left">
-                <div className="clp-section-number-badge">{String(3 + sIdx).padStart(2, '0')}</div>
-                <div className="clp-section-title-wrap">
-                  <h3 className="clp-section-title">{sec.label}</h3>
                 </div>
               </div>
-            </div>
-            <div className="clp-section-body">
-              <div className="clp-grid-2">
-                {secCustomFields.map((cf, idx) => (
-                  <div key={cf.fieldname} className="clp-form-group" style={{ order: costCenterCustom.getFieldOrder(cf.fieldname, 100 + idx) }}>
-                    <DynamicCustomField
-                      field={cf}
-                      value={formData.custom_fields?.[cf.fieldname]}
-                      onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                    />
-                  </div>
-                ))}
+              <div className="clp-section-body">
+                {renderSectionGrid('hierarchy_and_company', standardHierarchyFields)}
               </div>
             </div>
-          </div>
-        );
+          );
+        }
+        return null;
       })}
     </form>
   );
@@ -1205,9 +1398,12 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
           onClose={() => setShowCustomizeModal(false)}
           doctype="Cost Center"
           docType="Cost Center"
+          customization={costCenterCustom}
           defaultSections={discoveredSections}
           onSave={() => {
-            if (costCenterCustom && typeof costCenterCustom.refresh === 'function') {
+            if (costCenterCustom && typeof costCenterCustom.refetchCustomFields === 'function') {
+              costCenterCustom.refetchCustomFields();
+            } else if (costCenterCustom && typeof costCenterCustom.refresh === 'function') {
               costCenterCustom.refresh();
             }
           }}
