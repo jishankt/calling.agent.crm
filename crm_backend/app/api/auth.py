@@ -687,6 +687,61 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
             print(f"Error in tenant user login fallback: {fallback_err}")
 
     if not user or not verify_password(form_data.password, user.hashed_password):
+        # Fallback: Authenticate against Octopus Hub API (https://app.octopussuites.com)
+        try:
+            import httpx
+            with httpx.Client(timeout=4.0) as client:
+                hub_res = client.post(
+                    "http://127.0.0.1:8099/api/auth/login",
+                    json={"email": username_clean.lower(), "password": form_data.password}
+                )
+                if hub_res.status_code == 200:
+                    hub_data = hub_res.json()
+                    if hub_data.get("success") and "crm" in (hub_data.get("enabledApps") or []):
+                        # Verified Hub user with active CRM access!
+                        co = db.query(Company).filter(Company.company_name.ilike("%Kyle Solutions%")).first()
+                        co_id = str(co.id) if co else "f3e6ead0-ea3a-4476-a23a-c9ad43382ebb"
+                        
+                        hub_user = hub_data.get("user") or {}
+                        full_name = hub_user.get("name") or username_clean.split("@")[0]
+                        name_parts = full_name.split(" ", 1)
+                        fn = name_parts[0]
+                        ln = name_parts[1] if len(name_parts) > 1 else ""
+                        
+                        hashed_pwd = get_password_hash(form_data.password)
+                        
+                        if not user:
+                            user = User(
+                                email=username_clean.lower(),
+                                first_name=fn,
+                                last_name=ln,
+                                mobile="9999999999",
+                                employee_type="admin",
+                                role="Administrator",
+                                roles=["Administrator"],
+                                company_id=co_id,
+                                hashed_password=hashed_pwd,
+                                is_active=True,
+                                trial_ends_at=datetime.now(timezone.utc) + timedelta(days=365),
+                                custom_fields={"is_unlimited_trial": True}
+                            )
+                            db.add(user)
+                        else:
+                            user.hashed_password = hashed_pwd
+                            user.is_active = True
+                            user.trial_ends_at = datetime.now(timezone.utc) + timedelta(days=365)
+                            cf = dict(user.custom_fields or {})
+                            cf["is_unlimited_trial"] = True
+                            user.custom_fields = cf
+                            if not user.company_id:
+                                user.company_id = co_id
+                        db.commit()
+                        db.refresh(user)
+        except Exception as hub_err:
+            db.rollback()
+            print(f"[Hub Login Fallback Error]: {hub_err}")
+
+    if not user or not verify_password(form_data.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",

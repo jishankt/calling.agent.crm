@@ -2504,6 +2504,23 @@ export default function Navbar() {
     location.pathname.startsWith('/opportunity-details/');
   const [daysLeft, setDaysLeft] = useState(null)
   const [showWarning, setShowWarning] = useState(true);
+  const [subscribedApps, setSubscribedApps] = useState({ mail: false, whatsapp: false });
+
+  useEffect(() => {
+    const userEmail = localStorage.getItem("user_email") || user?.email;
+    if (!userEmail) return;
+    fetch(`https://app.octopussuites.com/api/sso/user-apps?email=${encodeURIComponent(userEmail)}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data?.success && data?.hasAppAccess) {
+          setSubscribedApps({
+            mail: !!data.hasAppAccess.mail,
+            whatsapp: !!data.hasAppAccess.whatsapp
+          });
+        }
+      })
+      .catch(() => {});
+  }, [user]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -2754,6 +2771,76 @@ export default function Navbar() {
 
           {/* Left: Logo + Path */}
           <div className="navbar-left">
+            <a 
+              href="https://app.octopussuites.com" 
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 12px',
+                background: 'rgba(99, 102, 241, 0.15)',
+                border: '1px solid rgba(99, 102, 241, 0.35)',
+                borderRadius: '8px',
+                color: '#a5b4fc',
+                fontSize: '12px',
+                fontWeight: '600',
+                textDecoration: 'none',
+                marginRight: '8px'
+              }}
+              title="Return to Octopus Suites Hub"
+            >
+              <span>←</span>
+              <span>Octopus Hub</span>
+            </a>
+
+            {/* Quick Switch Subscribed Apps */}
+            {(subscribedApps.mail || subscribedApps.whatsapp) && (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginRight: '10px' }}>
+                {subscribedApps.mail && (
+                  <a
+                    href="https://mail.octopussuites.com"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      padding: '5px 9px',
+                      background: 'rgba(14, 165, 233, 0.12)',
+                      border: '1px solid rgba(14, 165, 233, 0.3)',
+                      borderRadius: '6px',
+                      color: '#38bdf8',
+                      fontSize: '11px',
+                      fontWeight: '600',
+                      textDecoration: 'none'
+                    }}
+                    title="Switch to Octopus Mail"
+                  >
+                    <span>✉️ Mail</span>
+                  </a>
+                )}
+                {subscribedApps.whatsapp && (
+                  <a
+                    href="https://wcrm.octopussuites.com"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      padding: '5px 9px',
+                      background: 'rgba(16, 185, 129, 0.12)',
+                      border: '1px solid rgba(16, 185, 129, 0.3)',
+                      borderRadius: '6px',
+                      color: '#34d399',
+                      fontSize: '11px',
+                      fontWeight: '600',
+                      textDecoration: 'none'
+                    }}
+                    title="Switch to Octopus WhatsApp CRM"
+                  >
+                    <span>💬 WhatsApp</span>
+                  </a>
+                )}
+              </div>
+            )}
+
             <Link to="/dashboard" className="navbar-logo">
               <img src="/kylecrm.svg" alt="KyleCRM" className="navbar-brand-logo-img" />
               <span className="logo-text">KyleCRM</span>
