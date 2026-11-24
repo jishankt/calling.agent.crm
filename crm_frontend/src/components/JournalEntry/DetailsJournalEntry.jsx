@@ -516,56 +516,7 @@ export default function DetailsJournalEntry() {
                 </button>
               </PermissionGuard>
             )}
-                      <div style={{ position: "relative" }} ref={actionMenuRef}>
-              <button
-                type="button"
-                className="so-btn"
-                style={{ width: 36, height: 36, padding: 0, justifyContent: "center", background: "#f1f5f9", color: "#475569" }}
-                onClick={() => setActionMenuOpen(prev => !prev)}
-                title="Actions"
-              >
-                <MoreVertical size={16} />
-              </button>
-              {actionMenuOpen && (
-                <div
-                  style={{
-                    position: "absolute",
-                    top: "calc(100% + 4px)",
-                    right: 0,
-                    background: "#ffffff",
-                    border: "1px solid #e2e8f0",
-                    borderRadius: 8,
-                    boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-                    zIndex: 100,
-                    minWidth: 160,
-                    overflow: "hidden"
-                  }}
-                >
-                  <button
-                    type="button"
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      width: "100%",
-                      padding: "10px 14px",
-                      border: "none",
-                      background: "transparent",
-                      cursor: "pointer",
-                      fontSize: 13,
-                      color: "#1e293b",
-                      textAlign: "left"
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "#f8fafc")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-                    onClick={handleOpenCustomize}
-                  >
-                    <Settings size={14} color="#64748b" />
-                    Customize Form
-                  </button>
-                </div>
-              )}
-            </div>
+                      <div style={{ display: "none" }} />
 </div>
         </div>
 
@@ -950,13 +901,7 @@ export default function DetailsJournalEntry() {
           }}
         />
       )}
-          <CustomizeFormModal
-        isOpen={showCustomizeModal}
-        onClose={() => setShowCustomizeModal(false)}
-        docType="Journal Entry"
-        discoveredSections={discoveredSections}
-        onSaveCustomization={() => journalEntryCustom?.refresh?.()}
-      />
+
     </>
   );
 }

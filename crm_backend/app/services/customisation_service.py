@@ -971,12 +971,25 @@ def extract_standard_fields(model_class) -> List[Dict[str, Any]]:
 def fetch_custom_fields(doctype: str, db: Session) -> List[Dict[str, Any]]:
     """Retrieve tenant custom fields for this DocType from custom_fields table."""
     try:
+        raw_doctype = (doctype or "").strip()
+        raw_clean = raw_doctype.replace(" ", "").lower()
         clean_target = normalize_doctype_name(doctype)
         resolved_target = DOCTYPE_ALIASES.get(clean_target, clean_target)
-        target_set = {clean_target, resolved_target}
+        target_set = {
+            raw_doctype,
+            raw_clean,
+            raw_clean.replace("_", ""),
+            clean_target,
+            resolved_target,
+            raw_doctype.replace("_", " "),
+            raw_doctype.replace(" ", "_"),
+            clean_target.replace("_", " "),
+            clean_target.replace(" ", "_")
+        }
+        target_set = {t.lower().replace(" ", "").replace("_", "") for t in target_set if t}
 
         records = db.query(models.CustomField).filter(
-            func.lower(func.replace(models.CustomField.doctype, ' ', '')).in_(list(target_set))
+            func.lower(func.replace(func.replace(models.CustomField.doctype, ' ', ''), '_', '')).in_(list(target_set))
         ).order_by(models.CustomField.idx).all()
 
         results = []
@@ -1013,12 +1026,25 @@ def fetch_property_setters(doctype: str, db: Session) -> Dict[str, Dict[str, Any
     """
     overrides: Dict[str, Dict[str, Any]] = {}
     try:
+        raw_doctype = (doctype or "").strip()
+        raw_clean = raw_doctype.replace(" ", "").lower()
         clean_target = normalize_doctype_name(doctype)
         resolved_target = DOCTYPE_ALIASES.get(clean_target, clean_target)
-        target_set = {clean_target, resolved_target}
+        target_set = {
+            raw_doctype,
+            raw_clean,
+            raw_clean.replace("_", ""),
+            clean_target,
+            resolved_target,
+            raw_doctype.replace("_", " "),
+            raw_doctype.replace(" ", "_"),
+            clean_target.replace("_", " "),
+            clean_target.replace(" ", "_")
+        }
+        target_set = {t.lower().replace(" ", "").replace("_", "") for t in target_set if t}
 
         records = db.query(models.PropertySetter).filter(
-            func.lower(func.replace(models.PropertySetter.doctype, ' ', '')).in_(list(target_set))
+            func.lower(func.replace(func.replace(models.PropertySetter.doctype, ' ', ''), '_', '')).in_(list(target_set))
         ).all()
 
         for ps in records:
@@ -1049,16 +1075,36 @@ def fetch_saved_layout(doctype: str, db: Session) -> Optional[List[Dict[str, Any
     """
     # 1. Check FormLayout table if it exists
     try:
+        raw_doctype = (doctype or "").strip()
+        raw_clean = raw_doctype.replace(" ", "").lower()
         clean_target = normalize_doctype_name(doctype)
         resolved_target = DOCTYPE_ALIASES.get(clean_target, clean_target)
-        target_set = {clean_target, resolved_target}
+        target_set = {
+            raw_doctype,
+            raw_clean,
+            raw_clean.replace("_", ""),
+            clean_target,
+            resolved_target,
+            raw_doctype.replace("_", " "),
+            raw_doctype.replace(" ", "_"),
+            clean_target.replace("_", " "),
+            clean_target.replace(" ", "_")
+        }
+        target_set = {t.lower().replace(" ", "").replace("_", "") for t in target_set if t}
 
         fl_record = db.query(models.FormLayout).filter(
-            func.lower(func.replace(models.FormLayout.doctype, ' ', '')).in_(list(target_set))
+            func.lower(func.replace(func.replace(models.FormLayout.doctype, ' ', ''), '_', '')).in_(list(target_set))
         ).first()
 
         if fl_record and fl_record.layout_json:
-            parsed = json.loads(fl_record.layout_json) if isinstance(fl_record.layout_json, str) else fl_record.layout_json
+            parsed = fl_record.layout_json
+            if isinstance(parsed, str):
+                try:
+                    parsed = json.loads(parsed)
+                except Exception:
+                    parsed = None
+            if isinstance(parsed, dict) and "sections" in parsed:
+                parsed = parsed["sections"]
             if isinstance(parsed, list) and len(parsed) > 0:
                 return parsed
     except Exception:
@@ -1181,7 +1227,7 @@ STANDARD_QUOTATION_SECTIONS = [
     },
     {
         "key": "totals",
-        "label": "Quotation Totals",
+        "label": "Totals & Margins",
         "columns": 2,
         "fields": [
             {"fieldname": "net_total", "label": "Net Total", "fieldtype": "Currency", "required": False, "read_only": True, "is_custom": False},
@@ -1189,10 +1235,21 @@ STANDARD_QUOTATION_SECTIONS = [
             {"fieldname": "grand_total", "label": "Grand Total", "fieldtype": "Currency", "required": False, "read_only": True, "is_custom": False},
             {"fieldname": "disable_rounded_total", "label": "Rounding", "fieldtype": "Check", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "in_words", "label": "In Words", "fieldtype": "Data", "required": False, "read_only": True, "is_custom": False},
+        ]
+    },
+    {
+        "key": "additional_discount",
+        "parent_key": "totals",
+        "is_sub_section": True,
+        "label": "Additional Discount Options",
+        "columns": 2,
+        "fields": [
             {"fieldname": "apply_discount_on", "label": "Apply Discount On", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False, "options": "Grand Total\nNet Total"},
+            {"fieldname": "apply_additional_discount_on", "label": "Apply Discount On", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False, "options": "Grand Total\nNet Total"},
             {"fieldname": "coupon_code", "label": "Coupon Code", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "additional_discount_percentage", "label": "Additional Discount %", "fieldtype": "Float", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "discount_amount", "label": "Additional Discount Amount", "fieldtype": "Currency", "required": False, "read_only": False, "is_custom": False},
+            {"fieldname": "additional_discount_amount", "label": "Additional Discount Amount", "fieldtype": "Currency", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "referral_sales_partner", "label": "Referral Sales Partner", "fieldtype": "Link", "required": False, "read_only": False, "is_custom": False, "options": "Sales Partner"},
         ]
     },
@@ -1278,20 +1335,21 @@ STANDARD_LEAD_SECTIONS = [
         "columns": 2,
         "fields": [
             {"fieldname": "series", "label": "Series", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
+            {"fieldname": "job_title", "label": "Job Title", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
+            {"fieldname": "lead_owner", "label": "Lead Owner", "fieldtype": "Link", "required": False, "read_only": False, "is_custom": False, "options": "User"},
             {"fieldname": "salutation", "label": "Salutation", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "first_name", "label": "First Name", "fieldtype": "Data", "required": True, "read_only": False, "is_custom": False},
             {"fieldname": "middle_name", "label": "Middle Name", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "last_name", "label": "Last Name", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
-            {"fieldname": "lead_owner", "label": "Lead Owner", "fieldtype": "Link", "required": False, "read_only": False, "is_custom": False, "options": "User"},
-            {"fieldname": "job_title", "label": "Job Title", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
-            {"fieldname": "status", "label": "Status", "fieldtype": "Select", "required": True, "read_only": False, "is_custom": False},
-            {"fieldname": "gender", "label": "Gender", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "lead_category", "label": "Lead Category", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False},
+            {"fieldname": "status", "label": "Status", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False},
+            {"fieldname": "gender", "label": "Gender", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "source", "label": "Source", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False},
-            {"fieldname": "request_type", "label": "Request Type", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "date", "label": "Date", "fieldtype": "Date", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "next_follow_up", "label": "Next Follow-Up", "fieldtype": "Date", "required": False, "read_only": False, "is_custom": False},
-            {"fieldname": "estimated_value", "label": "Estimated Value", "fieldtype": "Currency", "required": False, "read_only": False, "is_custom": False}
+            {"fieldname": "estimated_value", "label": "Estimated Value", "fieldtype": "Float", "required": False, "read_only": False, "is_custom": False},
+            {"fieldname": "currency", "label": "Currency", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False},
+            {"fieldname": "request_type", "label": "Request Type", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False}
         ]
     },
     {
@@ -1304,8 +1362,7 @@ STANDARD_LEAD_SECTIONS = [
             {"fieldname": "territory", "label": "Territory", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "no_of_employees", "label": "No of Employees", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "industry", "label": "Industry", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False},
-            {"fieldname": "market_segment", "label": "Market Segment", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False},
-            {"fieldname": "currency", "label": "Currency", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False}
+            {"fieldname": "market_segment", "label": "Market Segment", "fieldtype": "Select", "required": False, "read_only": False, "is_custom": False}
         ]
     },
     {
@@ -1428,12 +1485,20 @@ STANDARD_CUSTOMER_SECTIONS = [
         ]
     },
     {
-        "key": "sec-2",
-        "label": "Address & Contact",
+        "key": "sec-2-addr",
+        "label": "Address",
         "columns": 2,
         "fields": [
             {"fieldname": "customer_primary_address", "label": "Customer Primary Address", "fieldtype": "Link", "required": False, "read_only": False, "is_custom": False, "options": "Address"},
             {"fieldname": "primary_address", "label": "Primary Address Summary", "fieldtype": "Data", "required": False, "read_only": True, "is_custom": False},
+            {"fieldname": "primary_address_country", "label": "Country", "fieldtype": "Link", "required": False, "read_only": False, "is_custom": False, "options": "Country"}
+        ]
+    },
+    {
+        "key": "sec-2-contact",
+        "label": "Contact",
+        "columns": 2,
+        "fields": [
             {"fieldname": "customer_primary_contact", "label": "Customer Primary Contact", "fieldtype": "Link", "required": False, "read_only": False, "is_custom": False, "options": "Contact"},
             {"fieldname": "primary_contact_number", "label": "Primary Contact Number", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
             {"fieldname": "salutation", "label": "Salutation", "fieldtype": "Link", "required": False, "read_only": False, "is_custom": False, "options": "Salutation"},
@@ -1756,7 +1821,7 @@ STANDARD_TERRITORY_SECTIONS = [
     {
         "key": "territory_details",
         "name": "territory_details",
-        "label": "Territory Details",
+        "label": "Primary Information",
         "columns": 2,
         "fields": [
             {"fieldname": "territory_name", "label": "Territory Identifier", "fieldtype": "Data", "required": True, "read_only": False, "is_custom": False},
@@ -2838,6 +2903,8 @@ STANDARD_SALES_ORDER_SECTIONS = [
             {"fieldname": "cost_center", "label": "Cost Center", "fieldtype": "Link", "required": False, "read_only": False, "is_custom": False, "options": "Cost Center"},
             {"fieldname": "currency", "label": "Currency", "fieldtype": "Link", "required": False, "read_only": False, "is_custom": False, "options": "Currency"},
             {"fieldname": "price_list", "label": "Price List", "fieldtype": "Link", "required": False, "read_only": False, "is_custom": False, "options": "Price List"},
+            {"fieldname": "mode_of_payment", "label": "Mode of Payment", "fieldtype": "Link", "required": False, "read_only": False, "is_custom": False, "options": "Mode of Payment"},
+            {"fieldname": "scan_barcode", "label": "Scan Barcode", "fieldtype": "Data", "required": False, "read_only": False, "is_custom": False},
         ]
     },
     {
@@ -2860,7 +2927,7 @@ STANDARD_SALES_ORDER_SECTIONS = [
     },
     {
         "key": "sales_taxes_charges",
-        "label": "Sales Taxes and Charges",
+        "label": "Taxes & Totals",
         "columns": 2,
         "fields": [
             {"fieldname": "sales_taxes", "label": "Sales Taxes and Charges Table", "fieldtype": "Table", "required": False, "read_only": False, "is_custom": False},
@@ -3594,7 +3661,15 @@ def is_matching_section_backend(sec: dict, target: str) -> bool:
     if norm_target in ("internalcontrols", "internalcontrol", "sec8") and (sec_key in ("sec8", "internalcontrols") or "internal" in sec_label):
         return True
 
-    # Quotation specific 10 sections
+    # Quotation specific sections
+    if "discount" in norm_target and ("discount" in sec_key or "discount" in sec_label):
+        return True
+    if ("total" in norm_target or "margin" in norm_target) and not ("discount" in norm_target):
+        if "discount" in sec_key or "discount" in sec_label:
+            return False
+        if "total" in sec_key or "total" in sec_label or "margin" in sec_label:
+            return True
+
     if norm_target in ("main", "maininfo", "maininformation") and (sec_key in ("main", "maininfo", "maininformation") or "maininfo" in sec_label):
         return True
     if norm_target in ("currencyexchange", "currencyexchangerate", "currency") and ("currency" in sec_key or "currency" in sec_label):
@@ -3652,6 +3727,12 @@ def is_matching_section_backend(sec: dict, target: str) -> bool:
     if norm_target in ("quality", "qualitysettings") and ("qualit" in sec_key or "qualit" in sec_label):
         return True
     if norm_target in ("accounting", "deferredaccounting") and ("account" in sec_key or "account" in sec_label):
+        return True
+
+    if norm_target in ("territorydetails", "territorydetail", "primaryinformation", "primaryinfo", "territoryinfo") and (
+        sec_key in ("territorydetails", "territory_details", "primaryinformation", "primary_information") or 
+        "territory" in sec_label or "primary" in sec_label
+    ):
         return True
 
     return False
@@ -3715,22 +3796,39 @@ def apply_precedence_and_resolve(
                 saved_layout = None
                 normalized_layout = []
             else:
-                addr_contact_sec = None
+                addr_fieldnames = {"customer_primary_address", "primary_address", "primary_address_country", "country"}
+                addr_sec = None
+                contact_sec = None
                 for sec in saved_layout:
                     if not isinstance(sec, dict):
                         continue
-                    if is_matching_section_backend(sec, "address_contact"):
-                        addr_contact_sec = dict(sec)
-                        addr_contact_sec["fields"] = list(sec.get("fields", []))
-                        normalized_layout.append(addr_contact_sec)
+                    if is_matching_section_backend(sec, "address_contact") or sec.get("key") == "sec-2" or sec.get("label") == "Address & Contact":
+                        all_fields = list(sec.get("fields", []))
+                        addr_fields = [f for f in all_fields if (f.get("fieldname") or "").lower() in addr_fieldnames]
+                        contact_fields = [f for f in all_fields if (f.get("fieldname") or "").lower() not in addr_fieldnames]
+
+                        addr_sec = dict(sec)
+                        addr_sec["key"] = "sec-2-addr"
+                        addr_sec["label"] = "Address"
+                        addr_sec["fields"] = addr_fields
+                        normalized_layout.append(addr_sec)
+
+                        contact_sec = dict(sec)
+                        contact_sec["key"] = "sec-2-contact"
+                        contact_sec["label"] = "Contact"
+                        contact_sec["fields"] = contact_fields
+                        normalized_layout.append(contact_sec)
                     elif is_matching_section_backend(sec, "additional_info"):
-                        # Check if fields belong to address_contact
+                        # Check if fields belong to address or contact
                         remaining = []
                         for f in sec.get("fields", []):
                             fn = (f.get("fieldname") or "").lower()
-                            if fn in ["customer_primary_address", "primary_address", "customer_primary_contact"]:
-                                if addr_contact_sec:
-                                    addr_contact_sec["fields"].append(f)
+                            if fn in addr_fieldnames:
+                                if addr_sec:
+                                    addr_sec["fields"].append(f)
+                            elif fn in ["customer_primary_contact", "primary_contact_number", "salutation", "gender"]:
+                                if contact_sec:
+                                    contact_sec["fields"].append(f)
                             else:
                                 remaining.append(f)
                         if remaining:
@@ -3787,15 +3885,23 @@ def apply_precedence_and_resolve(
             if not isinstance(sec, dict):
                 continue
 
+            sec_key = sec.get("key") or "section"
+            raw_key = str(sec_key).lower().replace(" ", "_")
+            is_cust = bool(sec.get("is_custom", False))
+            if raw_key.startswith("custom_") or raw_key.startswith("sec_custom") or raw_key.startswith("custom-sec") or raw_key.startswith("custom"):
+                is_cust = True
+
             sec_copy = {
-                "key": sec.get("key") or "section",
+                "key": sec_key,
                 "label": sec.get("label") or "Section",
                 "columns": sec.get("columns", 2),
                 "emptyCols": sec.get("emptyCols"),
                 "hidden": bool(sec.get("hidden", False)),
                 "read_only": bool(sec.get("read_only", False)),
                 "mandatory": bool(sec.get("mandatory", False)),
-                "is_custom": bool(sec.get("is_custom", False)),
+                "is_custom": is_cust,
+                "parent_key": sec.get("parent_key"),
+                "is_sub_section": bool(sec.get("is_sub_section", False) or sec.get("parent_key")),
                 "fields": []
             }
 

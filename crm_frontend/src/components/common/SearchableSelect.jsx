@@ -69,7 +69,8 @@ const SearchableSelect = ({
    */
   useEffect(() => {
     if (!isOpen) {
-      setSearch(getDisplayValue());
+      const nextDisplay = getDisplayValue();
+      setSearch(prev => (prev !== nextDisplay ? nextDisplay : prev));
     }
   }, [value, options, isOpen]);
 

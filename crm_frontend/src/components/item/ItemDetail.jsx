@@ -3416,62 +3416,8 @@ export default function ItemDetail() {
                             </div>
                         )}
 
-                        {/* MORE ACTIONS (CUSTOMIZE FORM) */}
-                        <div ref={actionMenuRef} style={{ position: "relative" }}>
-                            <button
-                                type="button"
-                                className="pl-btn-secondary"
-                                onClick={() => setActionMenuOpen(prev => !prev)}
-                                title="More Actions"
-                                style={{ padding: "0 8px" }}
-                            >
-                                <MoreVertical size={14} />
-                            </button>
-                            {actionMenuOpen && (
-                                <div
-                                    style={{
-                                        position: "absolute",
-                                        top: "calc(100% + 6px)",
-                                        right: 0,
-                                        backgroundColor: "var(--pl-card-bg, #ffffff)",
-                                        border: "1px solid var(--pl-card-border, #e2e8f0)",
-                                        borderRadius: "8px",
-                                        boxShadow: "var(--pl-card-shadow, 0 12px 32px rgba(15,14,30,0.14))",
-                                        zIndex: 9999,
-                                        minWidth: "180px",
-                                        padding: "4px"
-                                    }}
-                                >
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setActionMenuOpen(false);
-                                            handleOpenCustomize();
-                                        }}
-                                        style={{
-                                            width: "100%",
-                                            display: "flex",
-                                            alignItems: "center",
-                                            gap: "8px",
-                                            padding: "8px 12px",
-                                            border: "none",
-                                            background: "none",
-                                            color: "var(--pl-card-title-color, #0f172a)",
-                                            fontSize: "12.5px",
-                                            fontWeight: 500,
-                                            borderRadius: "6px",
-                                            cursor: "pointer",
-                                            textAlign: "left"
-                                        }}
-                                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "var(--pl-btn-secondary-hover-bg, #f1f5f9)"}
-                                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
-                                    >
-                                        <Settings size={14} color="#00A878" />
-                                        <span>Customize Form</span>
-                                    </button>
-                                </div>
-                            )}
-                        </div>
+                        
+
 
                         {/* 3D PRIMARY SAVE BUTTON */}
                         <PermissionGuard doctype="Item" action="write">
@@ -5029,20 +4975,7 @@ export default function ItemDetail() {
                     document.body
                 )}
             </div>
-
-            {/* Customize Form Modal */}
-            <CustomizeFormModal
-                isOpen={showCustomizeModal}
-                onClose={() => setShowCustomizeModal(false)}
-                doctype="ItemMaster"
-                defaultSections={discoveredSections}
-                onSave={() => {
-                    if (itemCustom && typeof itemCustom.refresh === 'function') {
-                        itemCustom.refresh();
-                    }
-                }}
-            />
-        </>
+</>
     );
 }
 

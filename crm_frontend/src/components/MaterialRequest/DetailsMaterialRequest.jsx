@@ -959,58 +959,7 @@ const DetailsMaterialRequest = () => {
                     </div>
 
                     <div className="clp-header-actions">
-                        <div style={{ position: "relative", display: "inline-block" }}>
-                            <button
-                                type="button"
-                                className="clp-btn-ghost"
-                                style={{ padding: "0 8px", height: "30px", display: "flex", alignItems: "center", justifyContent: "center" }}
-                                onClick={() => setIsMoreMenuOpen((v) => !v)}
-                                title="More Actions"
-                            >
-                                <MoreVertical size={16} />
-                            </button>
-                            {isMoreMenuOpen && (
-                                <div
-                                    className="terr-dropdown-menu"
-                                    style={{
-                                        position: "absolute",
-                                        top: "100%",
-                                        right: 0,
-                                        marginTop: "4px",
-                                        borderRadius: "8px",
-                                        boxShadow: "0 10px 25px rgba(0,0,0,0.2)",
-                                        zIndex: 1000,
-                                        minWidth: "160px",
-                                        overflow: "hidden",
-                                    }}
-                                >
-                                    <button
-                                        type="button"
-                                        className="terr-dropdown-item"
-                                        style={{
-                                            width: "100%",
-                                            padding: "10px 14px",
-                                            display: "flex",
-                                            alignItems: "center",
-                                            gap: "8px",
-                                            background: "transparent",
-                                            border: "none",
-                                            fontSize: "13px",
-                                            fontWeight: 500,
-                                            cursor: "pointer",
-                                            textAlign: "left",
-                                        }}
-                                        onClick={() => {
-                                            setIsMoreMenuOpen(false);
-                                            handleOpenCustomize();
-                                        }}
-                                    >
-                                        <Settings size={14} />
-                                        <span>Customize Form</span>
-                                    </button>
-                                </div>
-                            )}
-                        </div>
+
 
                         <div style={{ position: 'relative', display: 'inline-block' }}>
                             <CreateDropdown
@@ -1717,13 +1666,7 @@ const DetailsMaterialRequest = () => {
                     }}
                 />
             )}
-            <CustomizeFormModal
-                isOpen={showCustomizeModal}
-                onClose={() => setShowCustomizeModal(false)}
-                docType="Material Request"
-                discoveredSections={discoveredSections}
-            />
-        </>
+</>
     );
 };
 

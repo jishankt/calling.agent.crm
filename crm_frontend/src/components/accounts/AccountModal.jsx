@@ -417,13 +417,17 @@ export default function AccountModal({
         ));
     };
 
-    const renderCustomSection = (section) => {
-        if (!section || section.is_visible === false) return null;
+    const renderCustomSection = (section, idx) => {
+        if (!section || section.is_visible === false || section.hidden) return null;
         const fields = section.fields || [];
+        const secKey = section.key || section.name || `sec-${idx}`;
         return (
-            <div className="clp-section-card" key={section.name || section.id} data-section={section.name}>
+            <div className="clp-section-card" key={secKey} data-section={secKey} data-custom-section="true">
                 <div className="clp-section-header">
                     <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">
+                            {accountCustom?.getSectionNumber ? accountCustom.getSectionNumber(secKey, idx + 3) : String(idx + 3).padStart(2, '0')}
+                        </div>
                         <div className="clp-section-title-wrap">
                             <h3 className="clp-section-title">{section.label || section.title || section.name}</h3>
                         </div>

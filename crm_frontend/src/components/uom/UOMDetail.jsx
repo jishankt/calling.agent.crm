@@ -814,69 +814,7 @@ export default function UOMDetail() {
               </button>
             </>
           )}
-          <div style={{ position: "relative" }} ref={moreMenuRef}>
-            <button
-              type="button"
-              style={{
-                padding: "10px",
-                border: "1px solid #e2e8f0",
-                borderRadius: "10px",
-                background: "white",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: "#64748b"
-              }}
-              onClick={() => setIsMoreMenuOpen(prev => !prev)}
-              title="More Options"
-            >
-              <MoreVertical size={18} />
-            </button>
-            {isMoreMenuOpen && (
-              <div
-                style={{
-                  position: "absolute",
-                  right: 0,
-                  top: "100%",
-                  marginTop: "4px",
-                  background: "#fff",
-                  border: "1px solid #e5e7eb",
-                  borderRadius: "8px",
-                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
-                  zIndex: 50,
-                  minWidth: "160px",
-                  overflow: "hidden"
-                }}
-              >
-                <button
-                  type="button"
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    width: "100%",
-                    padding: "10px 14px",
-                    border: "none",
-                    background: "none",
-                    cursor: "pointer",
-                    fontSize: "13px",
-                    color: "#374151",
-                    textAlign: "left"
-                  }}
-                  onClick={() => {
-                    setIsMoreMenuOpen(false);
-                    handleOpenCustomize();
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
-                  onMouseLeave={e => e.currentTarget.style.background = "none"}
-                >
-                  <Settings size={14} />
-                  <span>Customize Form</span>
-                </button>
-              </div>
-            )}
-          </div>
+
         </div>
       </div>
 
@@ -1415,19 +1353,6 @@ export default function UOMDetail() {
         <ItemUOMConversion />
       )}
 
-      {showCustomizeModal && (
-        <CustomizeFormModal
-          isOpen={showCustomizeModal}
-          onClose={() => setShowCustomizeModal(false)}
-          onSave={() => {
-            setShowCustomizeModal(false);
-            uomCustom?.refetch();
-          }}
-          docType="UOM"
-          initialSections={discoveredSections}
-          defaultSections={discoveredSections}
-        />
-      )}
     </div>
   );
 }

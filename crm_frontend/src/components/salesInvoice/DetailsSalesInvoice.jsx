@@ -292,13 +292,6 @@ const DetailsSalesInvoice = () => {
     } = salesInvoiceCustom;
 
     const handleOpenCustomize = () => {
-        const formEl = document.getElementById('sales-invoice-form') || document.querySelector('.clp-form-column');
-        if (formEl) {
-            const discovered = discoverFormLayoutFromDOM(formEl);
-            if (discovered && discovered.length > 0) {
-                setDiscoveredSections(discovered);
-            }
-        }
         setShowCustomizeModal(true);
     };
 
@@ -349,6 +342,24 @@ const DetailsSalesInvoice = () => {
     const renderCustomSection = (sec, idx) => {
         if (!sec || sec.hidden || isSectionHidden(sec.key)) return null;
         const secOrder = getSectionOrder(sec.key, sec.layoutOrder || (idx + 20));
+        const resolvedCols = Math.min(Math.max(sec.columns || getSectionProperty(sec.key, { columns: 2 })?.columns || 2, 1), 4);
+
+        const visibleFields = (sec.fields && sec.fields.length > 0)
+            ? sec.fields.filter(f => !f.hidden && !isFieldHidden(f.fieldname))
+            : [];
+
+        // Distribute fields into resolved column buckets according to custom_column
+        const columnBuckets = Array.from({ length: resolvedCols }, () => []);
+        visibleFields.forEach((f, fIdx) => {
+            let cIdx = -1;
+            if (f.custom_column && f.custom_column.startsWith('col_')) {
+                cIdx = parseInt(f.custom_column.replace('col_', ''), 10);
+            }
+            if (isNaN(cIdx) || cIdx < 0 || cIdx >= resolvedCols) {
+                cIdx = fIdx % resolvedCols;
+            }
+            columnBuckets[cIdx].push(f);
+        });
 
         return (
             <div
@@ -357,7 +368,7 @@ const DetailsSalesInvoice = () => {
                 data-section={sec.key}
                 data-section-key={sec.key}
                 data-section-label={sec.label || 'Custom Section'}
-                data-section-columns={sec.columns || 2}
+                data-section-columns={resolvedCols}
                 data-custom-section="true"
                 style={{ order: secOrder }}
             >
@@ -374,29 +385,51 @@ const DetailsSalesInvoice = () => {
                     </div>
                 </div>
                 <div className="clp-section-body">
-                    <div className="clp-grid-2">
-                        <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                        <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                        {sec.fields && sec.fields.length > 0 ? (
-                            sec.fields.filter(f => !f.hidden && !isFieldHidden(f.fieldname)).map((f) => (
-                                <div key={f.fieldname} className="clp-form-group" data-fieldname={f.fieldname} data-is-custom="true" style={{ order: getFieldOrder(f.fieldname, 0) }}>
-                                    <DynamicCustomField
-                                        field={f}
-                                        value={formData.custom_fields?.[f.fieldname] !== undefined ? formData.custom_fields[f.fieldname] : ""}
-                                        onChange={(val) => setFormData(prev => ({
-                                            ...prev,
-                                            custom_fields: { ...(prev.custom_fields || {}), [f.fieldname]: val }
-                                        }))}
-                                        disabled={f.read_only || sec.read_only || isFieldReadOnly(f.fieldname)}
-                                    />
+                    <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                    <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                    
+                    {visibleFields.length > 0 ? (
+                        <div
+                            className="clp-multi-column-grid"
+                            style={{
+                                display: 'grid',
+                                gridTemplateColumns: `repeat(${resolvedCols}, minmax(0, 1fr))`,
+                                gap: '16px',
+                                alignItems: 'start',
+                                width: '100%'
+                            }}
+                        >
+                            {columnBuckets.map((colItems, cIdx) => (
+                                <div
+                                    key={`col-${cIdx}`}
+                                    style={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        gap: '16px',
+                                        minWidth: 0
+                                    }}
+                                >
+                                    {colItems.map((f) => (
+                                        <div key={f.fieldname} className="clp-form-group" data-fieldname={f.fieldname} data-is-custom="true" style={{ order: getFieldOrder(f.fieldname, 0) }}>
+                                            <DynamicCustomField
+                                                field={f}
+                                                value={formData.custom_fields?.[f.fieldname] !== undefined ? formData.custom_fields[f.fieldname] : ""}
+                                                onChange={(val) => setFormData(prev => ({
+                                                    ...prev,
+                                                    custom_fields: { ...(prev.custom_fields || {}), [f.fieldname]: val }
+                                                }))}
+                                                disabled={f.read_only || sec.read_only || isFieldReadOnly(f.fieldname)}
+                                            />
+                                        </div>
+                                    ))}
                                 </div>
-                            ))
-                        ) : (
-                            <p style={{ fontSize: '13px', color: 'var(--clp-text-muted)', margin: 0, fontStyle: 'italic' }}>
-                                No fields added to this section yet.
-                            </p>
-                        )}
-                    </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <p style={{ fontSize: '13px', color: 'var(--clp-text-muted)', margin: 0, fontStyle: 'italic' }}>
+                            No fields added to this section yet.
+                        </p>
+                    )}
                 </div>
             </div>
         );
@@ -2066,14 +2099,7 @@ const DetailsSalesInvoice = () => {
                                     minWidth: '170px',
                                     padding: '6px'
                                 }}>
-                                    <div
-                                        onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
-                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}
-                                        onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                                    >
-                                        <Settings size={14} /> Customize Form
-                                    </div>
+
                                     <div
                                         onClick={() => { setIsMoreMenuOpen(false); handlePrintInvoice(); }}
                                         style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}
@@ -3522,21 +3548,6 @@ const DetailsSalesInvoice = () => {
                 </div>
             </div>
 
-            {/* Customize Form Modal */}
-            {showCustomizeModal && (
-                <CustomizeFormModal
-                    isOpen={showCustomizeModal}
-                    onClose={() => setShowCustomizeModal(false)}
-                    doctype="Sales Invoice"
-                    defaultSections={discoveredSections}
-                    discoveredSections={discoveredSections}
-                    onSave={() => {
-                        if (typeof refetchCustomFields === "function") {
-                            refetchCustomFields();
-                        }
-                    }}
-                />
-            )}
 
             {showAddToDoModal && (
                 <AddToDoModal
@@ -3546,6 +3557,19 @@ const DetailsSalesInvoice = () => {
                             setAssignedTo(data.assignedTo);
                         }
                         setShowAddToDoModal(false);
+                    }}
+                />
+            )}
+
+            {showCustomizeModal && (
+                <CustomizeFormModal
+                    isOpen={showCustomizeModal}
+                    onClose={() => setShowCustomizeModal(false)}
+                    doctype="Sales Invoice"
+                    onSave={() => {
+                        if (salesInvoiceCustom && typeof salesInvoiceCustom.refresh === 'function') {
+                            salesInvoiceCustom.refresh();
+                        }
                     }}
                 />
             )}

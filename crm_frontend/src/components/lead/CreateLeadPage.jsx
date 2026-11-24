@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { mergeMetadata, isMatchingSection, matchesFieldname, toSnake, toCamel } from "../../utils/metaEngine";
+import { mergeLayout } from "../../utils/mergeLayout";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -3364,17 +3365,20 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
       }
     }
 
-    if (!formData.firstName?.trim()) {
+    const fnProp = leadCustom.getFieldProperty("first_name", { required: true });
+    if (!fnProp.hidden && fnProp.required !== false && !formData.firstName?.trim()) {
       setError("First Name is required in Main Information.");
       scrollToSection("main_info");
       return;
     }
-    if (!formData.organizationName?.trim()) {
+    const orgProp = leadCustom.getFieldProperty("organization_name", { required: true });
+    if (!orgProp.hidden && orgProp.required !== false && !formData.organizationName?.trim()) {
       setError("Organization Name is required in Organization section.");
       scrollToSection("organization");
       return;
     }
-    if (!formData.mobileNo?.trim()) {
+    const mobProp = leadCustom.getFieldProperty("mobile_no", { required: true });
+    if (!mobProp.hidden && mobProp.required !== false && !formData.mobileNo?.trim()) {
       setError("Mobile Number is required in Contact Information.");
       scrollToSection("contact_info");
       return;
@@ -3476,7 +3480,32 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     }
   };
 
-  const renderDefaultField = (fieldname, label, required = false, isReadOnly = false) => {
+  const renderDefaultField = (fieldname, label, required = false, isReadOnly = false, fieldObj = null) => {
+    const isCustomField = Boolean(fieldObj?.is_custom || fieldObj?.isCustom);
+    if (isCustomField) {
+      const fn = fieldObj.fieldname || fieldname;
+      const prop = leadCustom.getFieldProperty(fn, { label: fieldObj.label || label, required: fieldObj.required !== undefined ? fieldObj.required : required, read_only: fieldObj.read_only !== undefined ? fieldObj.read_only : isReadOnly });
+      if (prop.hidden || fieldObj.hidden) return null;
+      const finalLabel = prop.label || fieldObj.label || label || fn;
+      const finalRequired = prop.required !== undefined ? prop.required : (fieldObj.required !== undefined ? fieldObj.required : required);
+      const finalReadOnly = prop.read_only !== undefined ? prop.read_only : (fieldObj.read_only !== undefined ? fieldObj.read_only : isReadOnly);
+
+      return (
+        <DynamicCustomField
+          key={fn}
+          field={{
+            ...fieldObj,
+            label: finalLabel,
+            required: finalRequired,
+            read_only: finalReadOnly
+          }}
+          value={customFieldValues[fn] !== undefined ? customFieldValues[fn] : ""}
+          onChange={(val) => setCustomFieldValues(prev => ({ ...prev, [fn]: val }))}
+          disabled={Boolean(finalReadOnly)}
+        />
+      );
+    }
+
     const prop = leadCustom.getFieldProperty(fieldname, { label, required, read_only: isReadOnly });
     if (prop.hidden) return null;
     const finalLabel = prop.label || label;
@@ -4418,6 +4447,12 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           );
 
         default: {
+          const isCustom = Boolean(fieldObj?.is_custom || fieldObj?.isCustom);
+          if (!isCustom) {
+            console.warn(`[Lead] no renderer for field "${fieldname}"`);
+            return null;
+          }
+
           const foundCustom = (customFields || []).find(cf => cf.fieldname === fieldname || toSnake(cf.fieldname) === toSnake(fieldname));
           const foundField = foundCustom || (savedLayout || []).flatMap(s => s.fields || []).find(f => f.fieldname === fieldname || toSnake(f.fieldname) === toSnake(fieldname));
           if (foundField) {
@@ -4484,173 +4519,16 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   };
 
   const getActiveLayout = () => {
-    const base = mergeMetadata(INITIAL_LAYOUT, customFields, propertySetters);
-    if (!savedLayout || !Array.isArray(savedLayout) || savedLayout.length === 0) return base;
+    const hasSaved = Boolean(
+      leadCustom?.hasSavedLayout &&
+      ((Array.isArray(leadCustom?.sections) && leadCustom.sections.length > 0) ||
+       (Array.isArray(leadCustom?.savedLayout) && leadCustom.savedLayout.length > 0))
+    );
+    const savedLayoutSections = hasSaved
+      ? (Array.isArray(leadCustom?.sections) && leadCustom.sections.length > 0 ? leadCustom.sections : leadCustom.savedLayout)
+      : null;
 
-    // Map existing base sections
-    const baseSecMap = new Map();
-    base.forEach(s => {
-      baseSecMap.set(s.key, s);
-      if (s.label) baseSecMap.set(s.label.toLowerCase(), s);
-    });
-
-    const orderedLayout = [];
-    const usedKeys = new Set();
-    const seenTitles = new Set();
-
-    // Deduplicate savedLayout upfront using isMatchingSection
-    const dedupedSaved = [];
-    (savedLayout || []).forEach(sec => {
-      if (!sec) return;
-      const existing = dedupedSaved.find(ex => isMatchingSection(ex, sec.key) || isMatchingSection(ex, sec.label));
-      if (existing) {
-        const exFns = new Set((existing.fields || []).map(f => String(f.fieldname || '').toLowerCase()));
-        (sec.fields || []).forEach(f => {
-          if (f && f.fieldname && !exFns.has(String(f.fieldname).toLowerCase())) {
-            existing.fields.push(f);
-            exFns.add(String(f.fieldname).toLowerCase());
-          }
-        });
-      } else {
-        dedupedSaved.push(sec);
-      }
-    });
-
-    dedupedSaved.forEach(savedSec => {
-      if (!savedSec) return;
-      const matchedBaseSec = baseSecMap.get(savedSec.key) ||
-        (savedSec.label ? baseSecMap.get(savedSec.label.toLowerCase()) : null) ||
-        base.find(s => isMatchingSection(s, savedSec.key) || isMatchingSection(s, savedSec.label));
-
-      if (matchedBaseSec) {
-        usedKeys.add(matchedBaseSec.key);
-        usedKeys.add(savedSec.key);
-        const titleNorm = String(savedSec.label || matchedBaseSec.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (seenTitles.has(titleNorm)) return;
-        seenTitles.add(titleNorm);
-
-        // Build map of base field definitions
-        const baseFieldMap = new Map();
-        (matchedBaseSec.fields || []).forEach(f => {
-          baseFieldMap.set(f.fieldname, f);
-          baseFieldMap.set(toSnake(f.fieldname), f);
-          baseFieldMap.set(toCamel(f.fieldname), f);
-        });
-
-        const orderedFields = [];
-        const seen = new Set();
-
-        (savedSec.fields || []).forEach(savedF => {
-          const matchedBaseF = baseFieldMap.get(savedF.fieldname) ||
-            baseFieldMap.get(toSnake(savedF.fieldname)) ||
-            baseFieldMap.get(toCamel(savedF.fieldname)) || {};
-
-          const canonicalFieldname = matchedBaseF.fieldname || toCamel(savedF.fieldname);
-          const isHidden = savedF.hidden !== undefined ? savedF.hidden : (matchedBaseF.hidden || false);
-          const isRequired = savedF.required !== undefined ? savedF.required : (matchedBaseF.required || false);
-          const isReadOnly = savedF.read_only !== undefined ? savedF.read_only : (matchedBaseF.read_only || false);
-
-          orderedFields.push({
-            ...matchedBaseF,
-            ...savedF,
-            fieldname: canonicalFieldname,
-            hidden: isHidden,
-            required: isRequired,
-            read_only: isReadOnly,
-            label: savedF.label || matchedBaseF.label || savedF.fieldname
-          });
-          seen.add(toSnake(savedF.fieldname));
-          seen.add(toCamel(savedF.fieldname));
-          seen.add(canonicalFieldname);
-        });
-
-        // Collect all field names explicitly placed in any other section of savedLayout
-        const fieldsInOtherSections = new Set();
-        savedLayout.forEach(otherSec => {
-          if (otherSec && otherSec !== savedSec && Array.isArray(otherSec.fields)) {
-            otherSec.fields.forEach(otherF => {
-              if (otherF && otherF.fieldname) {
-                fieldsInOtherSections.add(otherF.fieldname);
-                fieldsInOtherSections.add(toSnake(otherF.fieldname));
-                fieldsInOtherSections.add(toCamel(otherF.fieldname));
-              }
-            });
-          }
-        });
-
-        (matchedBaseSec.fields || []).forEach(f => {
-          if (!seen.has(f.fieldname) && !seen.has(toSnake(f.fieldname)) && !seen.has(toCamel(f.fieldname)) && !fieldsInOtherSections.has(f.fieldname) && !fieldsInOtherSections.has(toSnake(f.fieldname)) && !fieldsInOtherSections.has(toCamel(f.fieldname))) {
-            orderedFields.push(f);
-          }
-        });
-
-        const isOrg = matchedBaseSec.key === 'organization' || matchedBaseSec.key === 'org_info' || String(matchedBaseSec.label || '').toLowerCase().includes('organization');
-        let finalFields = isOrg ? orderedFields.filter(f => String(f.fieldname || '').toLowerCase() !== 'company') : orderedFields;
-
-        const isMainInfo = matchedBaseSec.key === 'main_info' || matchedBaseSec.key === 'main' || String(matchedBaseSec.label || '').toLowerCase().includes('main information');
-        if (isMainInfo) {
-          const canonicalMainOrder = ['series', 'jobtitle', 'leadowner', 'salutation', 'firstname', 'middlename', 'lastname', 'leadcategory', 'status', 'gender', 'source', 'date', 'nextfollowup', 'estimatedvalue', 'currency', 'requesttype'];
-          finalFields = [...finalFields].sort((a, b) => {
-            const aFn = String(a.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-            const bFn = String(b.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-            const aIdx = canonicalMainOrder.indexOf(aFn);
-            const bIdx = canonicalMainOrder.indexOf(bFn);
-            if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
-            if (aIdx !== -1) return -1;
-            if (bIdx !== -1) return 1;
-            return 0;
-          });
-        }
-
-        orderedLayout.push({
-          ...matchedBaseSec,
-          label: savedSec.label || matchedBaseSec.label,
-          columns: savedSec.columns || matchedBaseSec.columns || 2,
-          emptyCols: savedSec.emptyCols || 0,
-          hidden: savedSec.hidden !== undefined ? savedSec.hidden : matchedBaseSec.hidden,
-          fields: finalFields
-        });
-      } else {
-        // User-created custom section!
-        const titleNorm = String(savedSec.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (seenTitles.has(titleNorm)) return;
-        seenTitles.add(titleNorm);
-        usedKeys.add(savedSec.key);
-        orderedLayout.push({
-          key: savedSec.key,
-          label: savedSec.label || 'Custom Section',
-          columns: savedSec.columns || 2,
-          emptyCols: savedSec.emptyCols || 0,
-          desc: 'Custom configured section',
-          is_custom: true,
-          hidden: savedSec.hidden || false,
-          fields: (savedSec.fields || []).map(f => ({
-            ...f,
-            fieldname: f.fieldname,
-            label: f.label || f.fieldname,
-            hidden: f.hidden || false,
-            required: f.required || false,
-            read_only: f.read_only || false
-          }))
-        });
-      }
-    });
-
-    // Append any default sections that weren't in saved layout (with deduplication)
-    base.forEach(s => {
-      const titleNorm = String(s.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const isAlreadyAdded = usedKeys.has(s.key) ||
-        seenTitles.has(titleNorm) ||
-        orderedLayout.some(existing => isMatchingSection(existing, s.key) || isMatchingSection(existing, s.label));
-
-      if (!isAlreadyAdded) {
-        usedKeys.add(s.key);
-        seenTitles.add(titleNorm);
-        orderedLayout.push(s);
-      }
-    });
-
-    return orderedLayout;
+    return mergeLayout(INITIAL_LAYOUT, savedLayoutSections, leadCustom?.customFields || customFields || []);
   };
 
   const hasCustomFields = customFields && customFields.length > 0;
@@ -4726,13 +4604,16 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     }
 
     // Default mandatory checks for core sections
-    if (sectionKey === "main_info" && !formData.firstName?.trim()) {
+    const fnProp = leadCustom.getFieldProperty("first_name", { required: true });
+    if (sectionKey === "main_info" && !fnProp.hidden && fnProp.required !== false && !formData.firstName?.trim()) {
       return "First Name is required in Main Information.";
     }
-    if (sectionKey === "organization" && !formData.organizationName?.trim()) {
+    const orgProp = leadCustom.getFieldProperty("organization_name", { required: true });
+    if (sectionKey === "organization" && !orgProp.hidden && orgProp.required !== false && !formData.organizationName?.trim()) {
       return "Organization Name is required in Organization section.";
     }
-    if (sectionKey === "contact_info" && !formData.mobileNo?.trim()) {
+    const mobProp = leadCustom.getFieldProperty("mobile_no", { required: true });
+    if (sectionKey === "contact_info" && !mobProp.hidden && mobProp.required !== false && !formData.mobileNo?.trim()) {
       return "Mobile Number is required in Contact Information.";
     }
 
@@ -5135,7 +5016,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                         </div>
                         <div className="clp-section-title-wrap">
                           <h2 className="clp-section-title">
-                            [ {sectionNum} ] {currentSection.label}
+                            {currentSection.label}
                           </h2>
                           <p className="clp-section-desc">
                             {currentSection.desc || `Enter details for ${currentSection.label}`}
@@ -5146,91 +5027,71 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
 
                     <div className="clp-section-body">
                       <div id={`slot-section-${currentSection.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                      {currentSection.key === 'additional_info' ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
-                          <div className="clp-additional-inputs-grid">
-                            {renderDefaultField('campaignName', 'Campaign Name', false, Boolean(currentSection.read_only))}
-                            {renderDefaultField('company', 'Company', false, Boolean(currentSection.read_only))}
-                          </div>
-                          <div className="clp-additional-toggles-grid">
-                            <div className="clp-toggle-box">
-                              {renderDefaultField('disabled', 'Disabled', false, Boolean(currentSection.read_only))}
-                            </div>
-                            <div className="clp-toggle-box">
-                              {renderDefaultField('unsubscribed', 'Unsubscribed', false, Boolean(currentSection.read_only))}
-                            </div>
-                            <div className="clp-toggle-box">
-                              {renderDefaultField('blogSubscriber', 'Blog Subscriber', false, Boolean(currentSection.read_only))}
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        (() => {
-                          const numCols = currentSection.columns || 2;
-                          const fieldsToRender = (currentSection.fields || []).filter(field => !field.hidden);
-                          const hasCustomColAssignment = fieldsToRender.some(f => f.custom_column);
+                      {(() => {
+                        const numCols = currentSection.columns || 2;
+                        const fieldsToRender = (currentSection.fields || []).filter(field => !field.hidden);
+                        const hasCustomColAssignment = fieldsToRender.some(f => f.custom_column && f.custom_column !== 'col_0');
 
-                          if (hasCustomColAssignment || numCols > 2) {
-                            const columnBuckets = Array.from({ length: numCols }, () => []);
-                            fieldsToRender.forEach((field, flatIdx) => {
-                              let cIdx = -1;
-                              if (field.custom_column && field.custom_column.startsWith("col_")) {
-                                cIdx = parseInt(field.custom_column.replace("col_", ""), 10);
-                              }
-                              if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
-                                cIdx = flatIdx % Math.min(2, numCols);
-                              }
-                              columnBuckets[cIdx].push(field);
-                            });
-
-                            return (
-                              <div
-                                className="clp-multi-column-grid"
-                                style={{
-                                  display: "grid",
-                                  gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
-                                  gap: "16px",
-                                  alignItems: "start"
-                                }}
-                              >
-                                {columnBuckets.map((colFields, cIdx) => (
-                                  <div
-                                    key={`col-${cIdx}`}
-                                    style={{
-                                      display: "flex",
-                                      flexDirection: "column",
-                                      gap: "16px",
-                                      minWidth: 0
-                                    }}
-                                  >
-                                    {colFields.map(field =>
-                                      renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only))
-                                    )}
-                                  </div>
-                                ))}
-                              </div>
-                            );
-                          }
+                        if (hasCustomColAssignment || numCols > 2) {
+                          const columnBuckets = Array.from({ length: numCols }, () => []);
+                          fieldsToRender.forEach((field, flatIdx) => {
+                            let cIdx = -1;
+                            if (field.custom_column && field.custom_column.startsWith("col_")) {
+                              cIdx = parseInt(field.custom_column.replace("col_", ""), 10);
+                            }
+                            if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
+                              cIdx = flatIdx % numCols;
+                            }
+                            columnBuckets[cIdx].push(field);
+                          });
 
                           return (
                             <div
-                              className="clp-grid-3"
+                              className="clp-multi-column-grid"
                               style={{
-                                gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`
+                                display: "grid",
+                                gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
+                                gap: "16px",
+                                alignItems: "start",
+                                width: "100%"
                               }}
                             >
-                              {fieldsToRender.map(field =>
-                                renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only))
-                              )}
+                              {columnBuckets.map((colFields, cIdx) => (
+                                <div
+                                  key={`col-${cIdx}`}
+                                  style={{
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    gap: "16px",
+                                    minWidth: 0,
+                                    width: "100%"
+                                  }}
+                                >
+                                  {colFields.map(field =>
+                                    renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only), field)
+                                  )}
+                                </div>
+                              ))}
                             </div>
                           );
-                        })()
-                      )}
+                        }
 
-                      {renderCustomFieldsForSection(
-                        currentSection.key,
-                        currentSection.key === 'additional_info' ? [] : currentSection.fields
-                      )}
+                        return (
+                          <div
+                            className="clp-grid-2"
+                            style={{
+                              width: "100%",
+                              display: "grid",
+                              gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
+                              gap: "12px 16px"
+                            }}
+                          >
+                            {fieldsToRender.map(field =>
+                              renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only), field)
+                            )}
+                          </div>
+                        );
+                      })()}
 
                       {/* Wizard Footer Navigation */}
                       <div className="clp-section-footer">
@@ -5437,7 +5298,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           isOpen={showCustomizeModal}
           onClose={() => setShowCustomizeModal(false)}
           doctype="Lead"
-          defaultSections={discoveredSections}
+          defaultSections={INITIAL_LAYOUT}
           onSave={() => {
             if (leadCustom && typeof leadCustom.refresh === 'function') {
               leadCustom.refresh();

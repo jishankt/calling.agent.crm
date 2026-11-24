@@ -580,15 +580,19 @@ export default function AddressModal({
     ));
   };
 
-  const renderCustomSection = (sec) => {
+  const renderCustomSection = (sec, idx) => {
     if (!sec || sec.hidden) return null;
-    const customFields = (sec.fields || []).filter(f => f.is_custom || f.isCustom);
+    const customFields = (sec.fields || []).filter(f => f.is_custom || f.isCustom || true);
     if (customFields.length === 0) return null;
+    const secKey = sec.key || sec.name || `sec-${idx}`;
 
     return (
-      <div key={sec.key || sec._uid} className="clp-section-card" data-section={sec.key || sec._uid} data-custom-section="true">
+      <div key={secKey} className="clp-section-card" data-section={secKey} data-custom-section="true">
         <div className="clp-section-header">
           <div className="clp-section-header-left">
+            <div className="clp-section-number-badge">
+              {addressCustom?.getSectionNumber ? addressCustom.getSectionNumber(secKey, idx + 4) : String(idx + 4).padStart(2, '0')}
+            </div>
             <div className="clp-section-title-wrap">
               <h3 className="clp-section-title">{sec.label || 'Custom Section'}</h3>
             </div>

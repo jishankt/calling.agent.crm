@@ -983,99 +983,6 @@ export default function CampaignDetails() {
             </div>
           </div>
 
-          <div className="clp-header-actions" style={{ position: "relative" }} ref={moreMenuRef}>
-            <button
-              type="button"
-              className="clp-btn clp-btn-ghost"
-              style={{
-                height: "32px",
-                width: "32px",
-                padding: 0,
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                background: "var(--lp-bg-input)",
-                border: "1px solid var(--lp-border)",
-                borderRadius: "8px",
-                cursor: "pointer",
-                color: "var(--lp-text-primary)"
-              }}
-              onClick={() => setIsMoreMenuOpen(prev => !prev)}
-              title="More Options"
-            >
-              <MoreVertical size={16} />
-            </button>
-            {isMoreMenuOpen && (
-              <div
-                style={{
-                  position: "absolute",
-                  right: 0,
-                  top: "100%",
-                  marginTop: "4px",
-                  background: "var(--lp-bg-card, #ffffff)",
-                  border: "1px solid var(--lp-border, #cbd5e1)",
-                  borderRadius: "8px",
-                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
-                  zIndex: 100,
-                  minWidth: "160px",
-                  padding: "4px"
-                }}
-              >
-                <button
-                  type="button"
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    width: "100%",
-                    padding: "8px 12px",
-                    border: "none",
-                    background: "none",
-                    color: "var(--lp-text-primary)",
-                    fontSize: "13px",
-                    borderRadius: "6px",
-                    cursor: "pointer",
-                    textAlign: "left"
-                  }}
-                  onClick={() => {
-                    setIsMoreMenuOpen(false);
-                    handleOpenCustomize();
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background = "var(--lp-accent-soft, #eff6ff)"}
-                  onMouseLeave={e => e.currentTarget.style.background = "none"}
-                >
-                  <Settings size={14} />
-                  <span>Customize Form</span>
-                </button>
-              </div>
-            )}
-            {(!permissionsLoaded || canWrite) && (
-              <button
-                type="button"
-                className="primary-btn-3d"
-                onClick={handleSave}
-                disabled={saving}
-              >
-                <span className="button-outer">
-                  <span className="button-inner">
-                    <span>
-                      {saving ? (
-                        <>
-                          <div className="sal-spinner-mini" />
-                          <span>Saving...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Check size={13} strokeWidth={2.5} />
-                          <span>Save {getDoctypeAlias("Campaign") || "Campaign"}</span>
-                        </>
-                      )}
-                    </span>
-                  </span>
-                </span>
-              </button>
-            )}
-          </div>
         </header>
 
         {/* ── 2. MAIN WORKSPACE ── */}
@@ -1354,18 +1261,6 @@ export default function CampaignDetails() {
           </div>
         </div>
 
-        {/* Customize Form Modal */}
-        {showCustomizeModal && (
-          <CustomizeFormModal
-            isOpen={showCustomizeModal}
-            onClose={() => setShowCustomizeModal(false)}
-            doctype="Campaign"
-            defaultSections={discoveredSections}
-            onSaveSuccess={() => {
-              campaignCustom?.refetchCustomizations?.();
-            }}
-          />
-        )}
       </div>
     </>
   );

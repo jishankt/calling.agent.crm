@@ -328,11 +328,6 @@ const SalesPersonDetail = () => {
     });
 
     const handleOpenCustomize = () => {
-        const formEl = document.getElementById("sales-person-details-container");
-        if (formEl) {
-            const discovered = discoverFormLayoutFromDOM(formEl);
-            setDiscoveredSections(discovered);
-        }
         setShowCustomizeModal(true);
     };
 
@@ -522,71 +517,17 @@ const SalesPersonDetail = () => {
                 <div className="sp-action-bar">
                     <h2>{id ? formData.sales_person_name : "New Sales Person"}</h2>
                     <div className="bar-right" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <div style={{ position: "relative" }}>
-                            <button
-                                type="button"
-                                style={{
-                                    background: "#ffffff",
-                                    border: "1px solid #e2e8f0",
-                                    borderRadius: "6px",
-                                    padding: "6px 8px",
-                                    cursor: "pointer",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    color: "#475569"
-                                }}
-                                onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
-                                title="More Actions"
-                            >
-                                <MoreVertical size={16} />
-                            </button>
-                            {isMoreMenuOpen && (
-                                <div
-                                    style={{
-                                        position: "absolute",
-                                        top: "100%",
-                                        right: 0,
-                                        marginTop: "4px",
-                                        background: "#ffffff",
-                                        border: "1px solid #e2e8f0",
-                                        borderRadius: "8px",
-                                        boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-                                        zIndex: 50,
-                                        minWidth: "160px",
-                                        padding: "4px"
-                                    }}
-                                >
-                                    <div
-                                        onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
-                                        style={{
-                                            padding: "8px 12px",
-                                            fontSize: "13px",
-                                            cursor: "pointer",
-                                            borderRadius: "6px",
-                                            display: "flex",
-                                            alignItems: "center",
-                                            gap: "8px",
-                                            color: "#1e293b"
-                                        }}
-                                        onMouseEnter={e => e.currentTarget.style.background = "#f8fafc"}
-                                        onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                                    >
-                                        <Settings size={14} /> Customize Form
-                                    </div>
-                                </div>
-                            )}
-                        </div>
+
                         <button className="btn-save" onClick={handleSubmit}>Update</button>
                     </div>
                 </div>
 
                 {/* -- Scrollable Body -- */}
-                <div id="sales-person-details-container" className="sp-body">
+                <div id="sales-person-details-container" className="sp-body" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
                     {/* Card 1 — Sales Person Details */}
                     {!salesPersonCustom?.isSectionHidden('sales_person_details') && (
-                        <div className="sp-card" data-section="sales_person_details">
+                        <div className="sp-card" data-section="sales_person_details" style={{ order: salesPersonCustom?.getSectionOrder('sales_person_details', 1) }}>
                             <div className="sp-card-title">
                                 {salesPersonCustom?.getSectionProperty('sales_person_details', { label: 'Name and Employee ID' })?.label || 'Name and Employee ID'}
                             </div>
@@ -728,7 +669,7 @@ const SalesPersonDetail = () => {
 
                     {/* Card 2 — Sales Person Targets */}
                     {!salesPersonCustom?.isSectionHidden('sales_person_targets') && (
-                        <div className="sp-card" data-section="sales_person_targets" data-fieldname="targets">
+                        <div className="sp-card" data-section="sales_person_targets" data-fieldname="targets" style={{ order: salesPersonCustom?.getSectionOrder('sales_person_targets', 2) }}>
                             <div className="sp-card-title">
                                 {salesPersonCustom?.getSectionProperty('sales_person_targets', { label: 'Sales Person Targets' })?.label || 'Sales Person Targets'}
                             </div>
@@ -773,7 +714,7 @@ const SalesPersonDetail = () => {
                         if (salesPersonCustom.isSectionHidden(sec.key)) return null;
                         const secCustomFields = salesPersonCustom.getSectionCustomFields(sec.key) || [];
                         return (
-                            <div key={sec.key} className="sp-card" data-section={sec.key}>
+                            <div key={sec.key} className="sp-card" data-section={sec.key} style={{ order: salesPersonCustom?.getSectionOrder(sec.key, 3) }}>
                                 <div className="sp-card-title">{sec.label}</div>
                                 <div className="sp-grid-2">
                                     {secCustomFields.map((cf) => (
@@ -795,19 +736,17 @@ const SalesPersonDetail = () => {
             </div>
 
             {/* Customization Modal */}
-            {showCustomizeModal && (
-                <CustomizeFormModal
-                    isOpen={showCustomizeModal}
-                    onClose={() => setShowCustomizeModal(false)}
-                    doctype="Sales Person"
-                    discoveredSections={discoveredSections}
-                    onSave={() => {
-                        if (salesPersonCustom && typeof salesPersonCustom.refresh === 'function') {
-                            salesPersonCustom.refresh();
-                        }
-                    }}
-                />
-            )}
+            <CustomizeFormModal
+                isOpen={showCustomizeModal}
+                onClose={() => setShowCustomizeModal(false)}
+                doctype="Sales Person"
+                onSave={() => {
+                    if (salesPersonCustom && typeof salesPersonCustom.refresh === 'function') {
+                        salesPersonCustom.refresh();
+                    }
+                }}
+            />
+
 
             {/* Item Group Create Modal */}
             {showItemGroupModal && (

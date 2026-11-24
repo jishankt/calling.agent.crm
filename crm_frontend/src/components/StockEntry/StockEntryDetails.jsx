@@ -330,60 +330,7 @@ export default function StockEntryDetails() {
                 </button>
               </PermissionGuard>
             )}
-            <div style={{ position: "relative" }} ref={moreMenuRef}>
-              <button
-                type="button"
-                className="se-btn se-btn-ghost"
-                onClick={() => setIsMoreMenuOpen(prev => !prev)}
-                title="More actions"
-                style={{ height: '28px', width: '28px', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-              >
-                <MoreVertical style={{ width: 16, height: 16, color: '#475569' }} />
-              </button>
-              {isMoreMenuOpen && (
-                <div
-                  style={{
-                    position: "absolute",
-                    top: "100%",
-                    right: 0,
-                    marginTop: "6px",
-                    background: "#FFFFFF",
-                    border: "1px solid #E2E8F0",
-                    borderRadius: "6px",
-                    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
-                    zIndex: 1000,
-                    minWidth: "160px",
-                    padding: "4px 0",
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMoreMenuOpen(false);
-                      handleOpenCustomize();
-                    }}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                      width: "100%",
-                      padding: "8px 12px",
-                      fontSize: "13px",
-                      background: "transparent",
-                      border: "none",
-                      cursor: "pointer",
-                      textAlign: "left",
-                      color: "#1E293B",
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "#F1F5F9")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-                  >
-                    <Settings style={{ width: 14, height: 14, color: '#475569' }} />
-                    Customize Form
-                  </button>
-                </div>
-              )}
-            </div>
+
           </div>
         </header>
 
@@ -646,17 +593,6 @@ export default function StockEntryDetails() {
         </main>
       </div>
 
-      {showCustomizeModal && (
-        <CustomizeFormModal
-          isOpen={showCustomizeModal}
-          onClose={() => setShowCustomizeModal(false)}
-          docType="Stock Entry"
-          initialSections={discoveredSections}
-          onLayoutSaved={() => {
-            stockEntryCustom?.refresh?.();
-          }}
-        />
-      )}
     </>
   );
 }

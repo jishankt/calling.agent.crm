@@ -996,6 +996,7 @@ export default function SupplierPage() {
                       className="pl-input"
                     />
                   </CustomFormField>
+                  {renderCustomFieldsForSection("Primary Corporate Registry Parameters")}
                 </div>
               </div>
 
@@ -1146,7 +1147,7 @@ export default function SupplierPage() {
                       <option value="WhatsApp">WhatsApp</option>
                     </select>
                   </CustomFormField>
-                  {renderCustomFieldsForSection("identity")}
+                  {renderCustomFieldsForSection("Stakeholder Communications Details")}
                 </div>
               </div>
             </div>

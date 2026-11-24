@@ -2694,15 +2694,9 @@ const CreatePurchase = () => {
                         </label>
                       </div>
                     </div>
+                    {renderCustomFieldsForSection("general_details")}
                   </div>
                 </div>
-
-                
-                                {(purchaseOrderCustom?.getCustomFieldsForSection?.("general_details") || []).length > 0 && (
-                                    <div className="pl-grid-2" style={{ marginTop: "14px" }}>
-                                        {renderCustomFieldsForSection("general_details")}
-                                    </div>
-                                )}
                             </div>
                         )}
 {!purchaseOrderCustom?.isSectionHidden?.("accounting_dimensions") && (

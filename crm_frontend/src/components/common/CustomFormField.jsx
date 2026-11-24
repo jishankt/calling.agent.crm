@@ -192,42 +192,7 @@ export default function CustomFormField({
     (configuredSectionObj && (isMatchingSection(configuredSectionObj, effectiveSection) || isMatchingSection(configuredSectionObj, { key: effectiveSection, label: effectiveSection })))
   );
 
-  const isCrossSectionMoved = Boolean(
-    shouldTeleport && hasSavedLayout && targetSectionKey && effectiveSection && !isSameSection
-  );
-
-  const [teleportTarget, setTeleportTarget] = React.useState(null);
-
-  React.useEffect(() => {
-    if (!isCrossSectionMoved || typeof document === 'undefined') {
-      setTeleportTarget(null);
-      return;
-    }
-    const findTarget = () => {
-      const rawTarget = String(targetSectionKey || '');
-      const snkTarget = toSnake(rawTarget);
-      const slot = document.getElementById(`slot-section-${rawTarget}`) ||
-        document.getElementById(`slot-section-${snkTarget}`) ||
-        document.querySelector(`[data-section="${rawTarget}"] .section-dynamic-slot`) ||
-        document.querySelector(`[data-section="${snkTarget}"] .section-dynamic-slot`) ||
-        document.querySelector(`[data-section-label="${rawTarget}"] .section-dynamic-slot`) ||
-        document.querySelector(`[id="sec-${rawTarget}"] .section-dynamic-slot`) ||
-        document.querySelector(`[id="sec-${snkTarget}"] .section-dynamic-slot`) ||
-        document.querySelector(`[data-section="${rawTarget}"] .clp-form-grid`) ||
-        document.querySelector(`[data-section="${rawTarget}"] .form-grid`) ||
-        document.querySelector(`[data-section="${rawTarget}"]`);
-      if (slot) {
-        setTeleportTarget(slot);
-      }
-    };
-    findTarget();
-    const t = setTimeout(findTarget, 50);
-    const t2 = setTimeout(findTarget, 200);
-    return () => {
-      clearTimeout(t);
-      clearTimeout(t2);
-    };
-  }, [isCrossSectionMoved, targetSectionKey]);
+  const isCrossSectionMoved = !isSameSection;
 
   // Check if children already contains an internal label
   const childrenHaveLabel = hasInternalLabel(children);
@@ -263,10 +228,13 @@ export default function CustomFormField({
       }
 
       const childProps = {};
+      const isDomElement = typeof processedChild.type === 'string';
       if (isRo) {
         childProps.disabled = true;
         childProps.readOnly = true;
-        childProps.isReadOnly = true; // Required by SearchableSelect and custom dropdowns
+        if (!isDomElement) {
+          childProps.isReadOnly = true; // Only pass camelCase prop to React components (like SearchableSelect), not native DOM tags
+        }
       }
       if (prop.placeholder && !child.props.placeholder) {
         childProps.placeholder = prop.placeholder;
@@ -283,6 +251,7 @@ export default function CustomFormField({
     <div
       className={isCrossSectionMoved ? `${className} cross-section-moved-field` : className}
       style={{
+        display: 'contents',
         ...(isCrossSectionMoved ? { width: '100%', minWidth: 0 } : {}),
         ...mergedStyle
       }}
@@ -310,27 +279,6 @@ export default function CustomFormField({
     </div>
   );
 
-  // If moved to a different section, teleport into that section's designated target slot
-  if (isCrossSectionMoved && typeof document !== 'undefined') {
-    const rawTarget = String(targetSectionKey || '');
-    const snkTarget = toSnake(rawTarget);
-    const targetSlot = teleportTarget ||
-      document.getElementById(`slot-section-${rawTarget}`) ||
-      document.getElementById(`slot-section-${snkTarget}`) ||
-      document.querySelector(`[data-section="${rawTarget}"] .section-dynamic-slot`) ||
-      document.querySelector(`[data-section="${snkTarget}"] .section-dynamic-slot`) ||
-      document.querySelector(`[data-section-label="${rawTarget}"] .section-dynamic-slot`) ||
-      document.querySelector(`[id="sec-${rawTarget}"] .section-dynamic-slot`) ||
-      document.querySelector(`[id="sec-${snkTarget}"] .section-dynamic-slot`) ||
-      document.querySelector(`[data-section="${rawTarget}"] .clp-form-grid`) ||
-      document.querySelector(`[data-section="${rawTarget}"] .form-grid`) ||
-      document.querySelector(`[data-section="${rawTarget}"]`);
-    if (targetSlot) {
-      return ReactDOM.createPortal(fieldElement, targetSlot);
-    }
-    // Prevent rendering in origin section while destination slot is resolving
-    return null;
-  }
-
+  // Pure React destination rendering: return fieldElement directly without DOM portals or teleportation
   return fieldElement;
 }

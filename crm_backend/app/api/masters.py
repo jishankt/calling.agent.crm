@@ -20,6 +20,8 @@ from app.schemas import *
 from app.models import *
 from app.auth import get_current_user, create_access_token, get_password_hash, verify_password, SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, pwd_context
 from app.utils import ADMIN_ROLES, get_utc_now, convert_to_utc, sync_user_to_master, UPLOAD_DIR, LEADS_UPLOAD_DIR
+from app.global_customization.cache_manager import metadata_cache
+from app.global_customization.metadata_registry import normalize_doctype_name
 
 router = APIRouter()
 
@@ -916,6 +918,13 @@ def create_custom_field(field: CustomFieldCreate, db: Session = Depends(get_db),
     db.commit()
     db.refresh(new_field)
     
+    try:
+        active_schema = getattr(db, "active_schema", "public")
+        clean_dt = normalize_doctype_name(field.doctype)
+        metadata_cache.invalidate_tenant(active_schema, clean_dt)
+    except Exception:
+        pass
+    
     return {
         "id": new_field.id,
         "doctype": new_field.doctype,
@@ -971,6 +980,13 @@ def update_custom_field(field_id: int, field_data: CustomFieldUpdate, db: Sessio
     db.commit()
     db.refresh(existing_field)
     
+    try:
+        active_schema = getattr(db, "active_schema", "public")
+        clean_dt = normalize_doctype_name(target_doctype)
+        metadata_cache.invalidate_tenant(active_schema, clean_dt)
+    except Exception:
+        pass
+    
     return {
         "id": existing_field.id,
         "doctype": existing_field.doctype,
@@ -989,8 +1005,15 @@ def delete_custom_field(field_id: int, db: Session = Depends(get_db), current_us
     field = db.query(CustomField).filter(CustomField.id == field_id).first()
     if not field:
         raise HTTPException(status_code=404, detail="Custom field not found")
+    field_doctype = field.doctype
     db.delete(field)
     db.commit()
+    try:
+        active_schema = getattr(db, "active_schema", "public")
+        clean_dt = normalize_doctype_name(field_doctype)
+        metadata_cache.invalidate_tenant(active_schema, clean_dt)
+    except Exception:
+        pass
     return {"status": "success", "detail": f"Custom field '{field.fieldname}' deleted successfully."}
 
 
@@ -1005,17 +1028,51 @@ def get_form_layout(doctype: str, db: Session = Depends(get_db), current_user: d
 
 @router.post("/api/form-layouts")
 def save_form_layout(data: FormLayoutCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    fl = db.query(FormLayout).filter(FormLayout.doctype == data.doctype).first()
-    if fl:
-        fl.layout_json = data.layout_json
+    fl_json = data.layout_json
+    if isinstance(fl_json, str):
+        try:
+            fl_json = json.loads(fl_json)
+        except Exception:
+            pass
+
+    matching_fls = db.query(FormLayout).filter(_doctype_match_filter(FormLayout.doctype, data.doctype)).all()
+    if matching_fls:
+        fl = matching_fls[0]
+        fl.doctype = data.doctype
+        fl.layout_json = fl_json
+        for extra in matching_fls[1:]:
+            db.delete(extra)
         db.commit()
         db.refresh(fl)
-        return fl
-    new_fl = FormLayout(**data.model_dump())
-    db.add(new_fl)
-    db.commit()
-    db.refresh(new_fl)
-    return new_fl
+    else:
+        new_fl = FormLayout(doctype=data.doctype, layout_json=fl_json)
+        db.add(new_fl)
+        db.commit()
+        db.refresh(new_fl)
+        fl = new_fl
+
+    try:
+        clean_target = data.doctype.strip().lower().replace(" ", "").replace("_", "")
+        legacy_cfs = [
+            cf for cf in db.query(CustomField).all()
+            if (cf.doctype or "").strip().lower().replace(" ", "").replace("_", "") == f"{clean_target}formlayout"
+            or (cf.doctype or "").strip().lower().startswith(f"{clean_target}_form_layout")
+        ]
+        for lcf in legacy_cfs:
+            db.delete(lcf)
+        if legacy_cfs:
+            db.commit()
+    except Exception:
+        pass
+
+    try:
+        active_schema = getattr(db, "active_schema", "public")
+        clean_dt = normalize_doctype_name(data.doctype)
+        metadata_cache.invalidate_tenant(active_schema, clean_dt)
+    except Exception:
+        pass
+
+    return fl
 
 @router.delete("/api/form-layouts/{doctype}")
 def reset_form_layout(doctype: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
@@ -1024,6 +1081,25 @@ def reset_form_layout(doctype: str, db: Session = Depends(get_db), current_user:
         for fl in records:
             db.delete(fl)
         db.commit()
+    try:
+        clean_target = doctype.strip().lower().replace(" ", "").replace("_", "")
+        legacy_cfs = [
+            cf for cf in db.query(CustomField).all()
+            if (cf.doctype or "").strip().lower().replace(" ", "").replace("_", "") == f"{clean_target}formlayout"
+            or (cf.doctype or "").strip().lower().startswith(f"{clean_target}_form_layout")
+        ]
+        for lcf in legacy_cfs:
+            db.delete(lcf)
+        if legacy_cfs:
+            db.commit()
+    except Exception:
+        pass
+    try:
+        active_schema = getattr(db, "active_schema", "public")
+        clean_dt = normalize_doctype_name(doctype)
+        metadata_cache.invalidate_tenant(active_schema, clean_dt)
+    except Exception:
+        pass
     return {"status": "success"}
 
 
@@ -2167,11 +2243,12 @@ def create_property_setter(setter: PropertySetterCreate, db: Session = Depends(g
     ).first()
 
     safe_value = setter.value if setter.value is not None else ""
+    target_setter = None
     if existing:
         existing.value = safe_value
         db.commit()
         db.refresh(existing)
-        return existing
+        target_setter = existing
     else:
         payload = setter.model_dump(exclude={'company_id'})
         payload["value"] = safe_value
@@ -2179,15 +2256,31 @@ def create_property_setter(setter: PropertySetterCreate, db: Session = Depends(g
         db.add(new_setter)
         db.commit()
         db.refresh(new_setter)
-        return new_setter
+        target_setter = new_setter
+
+    try:
+        active_schema = getattr(db, "active_schema", "public")
+        clean_dt = normalize_doctype_name(setter.doctype)
+        metadata_cache.invalidate_tenant(active_schema, clean_dt)
+    except Exception:
+        pass
+
+    return target_setter
 
 @router.delete("/api/property-setters/{setter_id}")
 def delete_property_setter(setter_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     setter = db.query(PropertySetter).filter(PropertySetter.id == setter_id).first()
     if not setter:
         raise HTTPException(status_code=404, detail="Property setter not found")
+    setter_doctype = setter.doctype
     db.delete(setter)
     db.commit()
+    try:
+        active_schema = getattr(db, "active_schema", "public")
+        clean_dt = normalize_doctype_name(setter_doctype)
+        metadata_cache.invalidate_tenant(active_schema, clean_dt)
+    except Exception:
+        pass
     return {"success": True, "detail": "Property setter deleted successfully"}
 
 

@@ -924,159 +924,138 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
 
                     <div className="clp-section-body">
                       <div
+                        className="clp-grid-2 clp-section-fields-grid"
+                        data-section-grid="true"
                         style={{
                           width: "100%",
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: "16px",
                         }}
                       >
-                        <div
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns:
-                              "repeat(auto-fit, minmax(280px, 1fr))",
-                            gap: "16px",
-                            width: "100%",
-                          }}
-                        >
-                          {!territoryCustom?.isFieldHidden("territory_name") && (
-                            <div
-                              className="clp-form-group"
-                              data-fieldname="territory_name"
-                              data-fieldtype="Data"
-                              data-original-label="Territory Identifier"
-                            >
-                              <label className="clp-label">
-                                <span>
-                                  {territoryCustom?.getFieldLabel?.("territory_name", "Territory Identifier") || "Territory Identifier"}{" "}
-                                  {(territoryCustom?.isFieldRequired("territory_name") ?? true) && (
-                                    <span className="clp-required-star">*</span>
-                                  )}
-                                </span>
-                              </label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                value={territoryName}
-                                onChange={(e) => setTerritoryName(e.target.value)}
-                                placeholder="e.g., North America, Western Europe, Kerala South"
-                                autoFocus
-                                required
-                                disabled={territoryCustom?.isFieldReadOnly("territory_name")}
-                              />
-                              <span className="terr-hint-subtle">
-                                Unique identifier for geographic sales attribution and analytics.
-                              </span>
-                            </div>
-                          )}
-
-                          {!territoryCustom?.isFieldHidden("country") && (
-                            <div
-                              className="clp-form-group"
-                              data-fieldname="country"
-                              data-fieldtype="Link"
-                              data-original-label="Country"
-                            >
-                              <label className="clp-label">
-                                <span>
-                                  {territoryCustom?.getFieldLabel?.("country", "Country") || "Country"}{" "}
-                                  {(territoryCustom?.isFieldRequired("country") ?? true) && (
-                                    <span className="clp-required-star">*</span>
-                                  )}
-                                </span>
-                              </label>
-                              <SearchableDropdown
-                                options={countryOptions}
-                                value={country}
-                                onChange={(val) => setCountry(val)}
-                                placeholder="Select Country..."
-                                loading={countriesLoading}
-                                disabled={territoryCustom?.isFieldReadOnly("country")}
-                              />
-                              <span className="terr-hint-subtle">
-                                Nation or primary sovereignty for this territory.
-                              </span>
-                            </div>
-                          )}
-                        </div>
-
-                        <div
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns:
-                              "repeat(auto-fit, minmax(280px, 1fr))",
-                            gap: "16px",
-                            width: "100%",
-                          }}
-                        >
-                          {!territoryCustom?.isFieldHidden("territory_manager") && (
-                            <div
-                              className="clp-form-group"
-                              data-fieldname="territory_manager"
-                              data-fieldtype="Data"
-                              data-original-label="Territory Manager"
-                            >
-                              <label className="clp-label">
-                                {territoryCustom?.getFieldLabel?.("territory_manager", "Territory Manager") || "Territory Manager"}{" "}
-                                {territoryCustom?.isFieldRequired("territory_manager") && (
+                        {!territoryCustom?.isFieldHidden("territory_name") && (
+                          <div
+                            className="clp-form-group"
+                            data-fieldname="territory_name"
+                            data-fieldtype="Data"
+                            data-original-label="Territory Identifier"
+                          >
+                            <label className="clp-label">
+                              <span>
+                                {territoryCustom?.getFieldLabel?.("territory_name", "Territory Identifier") || "Territory Identifier"}{" "}
+                                {(territoryCustom?.isFieldRequired("territory_name") ?? true) && (
                                   <span className="clp-required-star">*</span>
                                 )}
-                              </label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                value={manager}
-                                onChange={(e) => setManager(e.target.value)}
-                                placeholder="Lead Manager Name or Email"
-                                disabled={territoryCustom?.isFieldReadOnly("territory_manager")}
-                              />
-                              <span className="terr-hint-subtle">
-                                Designated sales lead responsible for quota and operational oversight.
                               </span>
-                            </div>
-                          )}
+                            </label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={territoryName}
+                              onChange={(e) => setTerritoryName(e.target.value)}
+                              placeholder="e.g., North America, Western Europe, Kerala South"
+                              autoFocus
+                              required
+                              disabled={territoryCustom?.isFieldReadOnly("territory_name")}
+                            />
+                            <span className="terr-hint-subtle">
+                              Unique identifier for geographic sales attribution and analytics.
+                            </span>
+                          </div>
+                        )}
 
-                          {!territoryCustom?.isFieldHidden("parent_territory") && (
-                            <div
-                              className="clp-form-group"
-                              data-fieldname="parent_territory"
-                              data-fieldtype="Link"
-                              data-original-label="Parent Territory"
-                            >
-                              <label className="clp-label">
-                                {territoryCustom?.getFieldLabel?.("parent_territory", "Parent Territory") || "Parent Territory"}{" "}
-                                {territoryCustom?.isFieldRequired("parent_territory") && (
+                        {!territoryCustom?.isFieldHidden("country") && (
+                          <div
+                            className="clp-form-group"
+                            data-fieldname="country"
+                            data-fieldtype="Link"
+                            data-original-label="Country"
+                          >
+                            <label className="clp-label">
+                              <span>
+                                {territoryCustom?.getFieldLabel?.("country", "Country") || "Country"}{" "}
+                                {(territoryCustom?.isFieldRequired("country") ?? true) && (
                                   <span className="clp-required-star">*</span>
                                 )}
-                              </label>
-                              <select
-                                className="clp-input"
-                                value={parentTerritory}
-                                onChange={(e) => setParentTerritory(e.target.value)}
-                                disabled={territoryCustom?.isFieldReadOnly("parent_territory")}
-                              >
-                                <option value="">Top Level (Global Root)</option>
-                                {(country
-                                  ? allTerritories.filter(
-                                    (t) => t.country === country
-                                  )
-                                  : allTerritories
-                                ).map((t) => (
-                                  <option
-                                    key={t.id}
-                                    value={t.territory_name || t.name}
-                                  >
-                                    {t.territory_name || t.name}
-                                  </option>
-                                ))}
-                              </select>
-                              <span className="terr-hint-subtle">
-                                Parent node for nesting territories into multi-level hierarchies.
                               </span>
-                            </div>
-                          )}
-                        </div>
+                            </label>
+                            <SearchableDropdown
+                              options={countryOptions}
+                              value={country}
+                              onChange={(val) => setCountry(val)}
+                              placeholder="Select Country..."
+                              loading={countriesLoading}
+                              disabled={territoryCustom?.isFieldReadOnly("country")}
+                            />
+                            <span className="terr-hint-subtle">
+                              Nation or primary sovereignty for this territory.
+                            </span>
+                          </div>
+                        )}
+
+                        {!territoryCustom?.isFieldHidden("territory_manager") && (
+                          <div
+                            className="clp-form-group"
+                            data-fieldname="territory_manager"
+                            data-fieldtype="Data"
+                            data-original-label="Territory Manager"
+                          >
+                            <label className="clp-label">
+                              {territoryCustom?.getFieldLabel?.("territory_manager", "Territory Manager") || "Territory Manager"}{" "}
+                              {territoryCustom?.isFieldRequired("territory_manager") && (
+                                <span className="clp-required-star">*</span>
+                              )}
+                            </label>
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={manager}
+                              onChange={(e) => setManager(e.target.value)}
+                              placeholder="Lead Manager Name or Email"
+                              disabled={territoryCustom?.isFieldReadOnly("territory_manager")}
+                            />
+                            <span className="terr-hint-subtle">
+                              Designated sales lead responsible for quota and operational oversight.
+                            </span>
+                          </div>
+                        )}
+
+                        {!territoryCustom?.isFieldHidden("parent_territory") && (
+                          <div
+                            className="clp-form-group"
+                            data-fieldname="parent_territory"
+                            data-fieldtype="Link"
+                            data-original-label="Parent Territory"
+                          >
+                            <label className="clp-label">
+                              {territoryCustom?.getFieldLabel?.("parent_territory", "Parent Territory") || "Parent Territory"}{" "}
+                              {territoryCustom?.isFieldRequired("parent_territory") && (
+                                <span className="clp-required-star">*</span>
+                              )}
+                            </label>
+                            <select
+                              className="clp-input"
+                              value={parentTerritory}
+                              onChange={(e) => setParentTerritory(e.target.value)}
+                              disabled={territoryCustom?.isFieldReadOnly("parent_territory")}
+                            >
+                              <option value="">Top Level (Global Root)</option>
+                              {(country
+                                ? allTerritories.filter(
+                                  (t) => t.country === country
+                                )
+                                : allTerritories
+                              ).map((t) => (
+                                <option
+                                  key={t.id}
+                                  value={t.territory_name || t.name}
+                                >
+                                  {t.territory_name || t.name}
+                                </option>
+                              ))}
+                            </select>
+                            <span className="terr-hint-subtle">
+                              Parent node for nesting territories into multi-level hierarchies.
+                            </span>
+                          </div>
+                        )}
 
                         {!territoryCustom?.isFieldHidden("is_group") && (
                           <div
@@ -1292,10 +1271,20 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
                   )}
 
                   {/* Dynamic Custom Sections */}
-                  {territoryCustom?.getCustomSections()?.map((sec) => (
-                    <div key={sec.name} className="clp-section-card" data-section={sec.name}>
+                  {territoryCustom?.getCustomSections()?.map((sec, idx) => (
+                    <div
+                      key={sec.key || sec.name || `sec-${idx}`}
+                      className="clp-section-card"
+                      data-section={sec.key || sec.name}
+                      data-custom-section="true"
+                    >
                       <div className="clp-section-header">
                         <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">
+                            {territoryCustom?.getSectionNumber
+                              ? territoryCustom.getSectionNumber(sec.key || sec.name, idx + 3)
+                              : String(idx + 3).padStart(2, "0")}
+                          </div>
                           <div className="clp-section-title-wrap">
                             <h3 className="clp-section-title">{sec.label || sec.name}</h3>
                             {sec.description && <p className="clp-section-desc">{sec.description}</p>}
@@ -1312,14 +1301,13 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
                           }}
                         >
                           {(sec.fields || []).map((cf) => (
-                            <div key={cf.fieldname} className="clp-form-group" data-fieldname={cf.fieldname}>
-                              <DynamicCustomField
-                                field={cf}
-                                value={customFields?.[cf.fieldname]}
-                                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                                disabled={cf.read_only}
-                              />
-                            </div>
+                            <DynamicCustomField
+                              key={cf.fieldname}
+                              field={cf}
+                              value={customFields?.[cf.fieldname]}
+                              onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                              disabled={cf.read_only}
+                            />
                           ))}
                         </div>
                       </div>

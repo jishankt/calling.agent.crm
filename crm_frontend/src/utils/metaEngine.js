@@ -23,7 +23,9 @@ export const isMatchingSection = (sec, targetName) => {
     const isSecPureContact = (sKeyNorm === "contact" || sLabelNorm === "contact" || sKeyNorm.startsWith("contact")) && !sKeyNorm.includes("address") && !sLabelNorm.includes("address");
     const isSecCombinedAddrContact = (sKeyNorm.includes("address") && sKeyNorm.includes("contact")) || (sLabelNorm.includes("address") && sLabelNorm.includes("contact"));
     const isTargetCombinedAddrContact = tNorm.includes("address") && tNorm.includes("contact");
-    if ((isTargetPureAddr && isSecPureContact) || (isTargetPureContact && (isSecPureAddr || isSecCombinedAddrContact)) || (isTargetCombinedAddrContact && isSecPureContact)) {
+    if ((isTargetPureAddr && (isSecPureContact || isSecCombinedAddrContact)) || 
+        (isTargetPureContact && (isSecPureAddr || isSecCombinedAddrContact)) || 
+        (isTargetCombinedAddrContact && (isSecPureAddr || isSecPureContact))) {
         return false;
     }
 
@@ -33,6 +35,15 @@ export const isMatchingSection = (sec, targetName) => {
     const isSecTaxSettings = sKeyNorm === "taxsettings" || (sKeyNorm.includes("tax") && sKeyNorm.includes("setting")) || (sLabelNorm.includes("tax") && sLabelNorm.includes("setting"));
     const isSecTaxCharges = sKeyNorm === "salestaxescharges" || (sKeyNorm.includes("tax") && sKeyNorm.includes("charge")) || (sLabelNorm.includes("tax") && sLabelNorm.includes("charge"));
     if ((isTargetTaxSettings && isSecTaxCharges) || (isTargetTaxCharges && isSecTaxSettings)) {
+        return false;
+    }
+
+    // Totals & Margins and Additional Discount Options are separate sections and must not cross-match
+    const isTargetDiscount = tNorm.includes("discount");
+    const isSecDiscount = sKeyNorm.includes("discount") || sLabelNorm.includes("discount");
+    const isTargetTotals = (tNorm.includes("total") || tNorm.includes("margin")) && !isTargetDiscount;
+    const isSecTotals = (sKeyNorm.includes("total") || sLabelNorm.includes("total") || sLabelNorm.includes("margin")) && !isSecDiscount;
+    if ((isTargetTotals && isSecDiscount) || (isTargetDiscount && isSecTotals)) {
         return false;
     }
 
@@ -182,6 +193,13 @@ export const isMatchingSection = (sec, targetName) => {
         "settings", "operationalsettings"
     ];
     if (settingsGroup.includes(tNorm) && (settingsGroup.includes(sKeyNorm) || settingsGroup.includes(sLabelNorm))) {
+        return true;
+    }
+
+    const territoryDetailsGroup = [
+        "territorydetails", "territorydetail", "primaryinformation", "primaryinfo", "territoryinfo"
+    ];
+    if (territoryDetailsGroup.includes(tNorm) && (territoryDetailsGroup.includes(sKeyNorm) || territoryDetailsGroup.includes(sLabelNorm))) {
         return true;
     }
 
@@ -450,6 +468,7 @@ export const matchesFieldname = (name1 = "", name2 = "") => {
     if ((s1 === "enable_deferred_expense" && s2 === "deferred_expense") || (s1 === "deferred_expense" && s2 === "enable_deferred_expense")) return true;
     if ((s1 === "enable_deferred_revenue" && s2 === "deferred_revenue") || (s1 === "deferred_revenue" && s2 === "enable_deferred_revenue")) return true;
     if ((s1 === "warranty_days" && s2 === "warranty_period_days") || (s1 === "warranty_period_days" && s2 === "warranty_days")) return true;
+    if ((s1 === "primary_address_country" && s2 === "country") || (s1 === "country" && s2 === "primary_address_country")) return true;
     if ((s1 === "tags" && s2 === "tags_keywords") || (s1 === "tags_keywords" && s2 === "tags")) return true;
     return false;
 };

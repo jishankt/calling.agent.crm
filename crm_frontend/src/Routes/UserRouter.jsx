@@ -745,10 +745,8 @@ function CustomerRouteWrapper() {
     const returnTo = resolveReturnDestination(location);
     if (returnTo) {
       navigate(returnTo, { state: { ...location.state, returnTo, returnUrl: returnTo }, replace: true });
-    } else if (window.history.length > 1) {
-      window.history.back();
     } else {
-      navigate('/customers');
+      navigate('/customers', { replace: true });
     }
   };
   const handleSuccess = (data) => {
@@ -756,7 +754,14 @@ function CustomerRouteWrapper() {
     if (name) {
       sessionStorage.setItem('newlyCreatedCustomer', name);
     }
-    handleClose();
+    const returnTo = resolveReturnDestination(location);
+    if (returnTo) {
+      navigate(returnTo, { state: { ...location.state, newCustomer: name, newCustomerId: data?.id }, replace: true });
+    } else if (data?.id) {
+      navigate(`/customers/${data.id}`, { replace: true });
+    } else {
+      navigate('/customers', { replace: true });
+    }
   };
   return <CustomerModal isOpen={true} isPage={true} onClose={handleClose} onSuccess={handleSuccess} />;
 }

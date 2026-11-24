@@ -37,24 +37,19 @@ async def get_current_user_info(
     from app.api.role_permissions import get_all_registered_doctypes, get_active_schema
     from app.utils import resolve_tenant_schema
 
-    # Ensure the user's tenant schema is active on the db session
-    schema = resolve_tenant_schema(db, current_user)
-    active_schema = schema or get_active_schema(db)
-    registered_doctypes = get_all_registered_doctypes(db, active_schema)
-
     user_id = current_user.get("user_id")
     email = current_user.get("email") or current_user.get("sub")
     jwt_role = current_user.get("role")
     jwt_roles = current_user.get("roles")
 
-    # For hardcoded super admin user
-    if email == "admin@example.com":
+    # For super admin user
+    if email == "admin@example.com" or (jwt_role and jwt_role.lower() in ["super_admin", "superadmin"]):
         effective_roles = ["super_admin"]
         return {
             "success": True,
             "user": {
                 "id": user_id,
-                "email": "admin@example.com",
+                "email": email or "admin@example.com",
                 "role": "super_admin",
                 "roles": effective_roles,
                 "is_admin": True,
@@ -62,9 +57,17 @@ async def get_current_user_info(
                 "company_name": current_user.get("company_name"),
                 "first_name": "Super",
                 "last_name": "Admin",
-                "permissions": get_resolved_permissions(db, effective_roles, registered_doctypes),
+                "permissions": get_resolved_permissions(db, effective_roles, get_all_registered_doctypes(db, "public")),
             }
         }
+
+    # Ensure the user's tenant schema is active on the db session
+    try:
+        schema = resolve_tenant_schema(db, current_user)
+    except Exception:
+        schema = None
+    active_schema = schema or get_active_schema(db)
+    registered_doctypes = get_all_registered_doctypes(db, active_schema)
 
     # Resolve user from active tenant DB so updated roles & permissions apply immediately
     user = None

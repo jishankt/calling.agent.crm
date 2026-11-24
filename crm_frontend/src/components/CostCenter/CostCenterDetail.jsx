@@ -493,46 +493,7 @@ export default function CostCenterDetail() {
             {!hasUnsavedChanges && (
               <>
                 {/* More Menu */}
-                <div style={{ position: "relative" }}>
-                  <button
-                    type="button"
-                    onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
-                    style={{
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      height: "38px", width: "38px", background: "#ffffff",
-                      border: "1px solid #cbd5e1", borderRadius: "8px",
-                      color: "#475569", cursor: "pointer", transition: "all 0.2s"
-                    }}
-                    onMouseEnter={e => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.borderColor = "#94a3b8"; }}
-                    onMouseLeave={e => { e.currentTarget.style.background = "#ffffff"; e.currentTarget.style.borderColor = "#cbd5e1"; }}
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="12" cy="12" r="1"></circle>
-                      <circle cx="12" cy="5" r="1"></circle>
-                      <circle cx="12" cy="19" r="1"></circle>
-                    </svg>
-                  </button>
 
-                  {isMoreMenuOpen && (
-                    <>
-                      <div onClick={() => setIsMoreMenuOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 99998 }}></div>
-                      <div style={{
-                        position: "absolute", top: "100%", right: 0, marginTop: "8px",
-                        background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px",
-                        boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px",
-                        zIndex: 99999, overflow: "hidden", display: "flex", flexDirection: "column"
-                      }}>
-                        <div onClick={() => { setIsMoreMenuOpen(false); setShowCustomizeModal(true); }}
-                          style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                          onMouseEnter={e => e.target.style.background = "#f8fafc"}
-                          onMouseLeave={e => e.target.style.background = "transparent"}
-                        >
-                          <span>⚙️</span> Customize Form
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </div>
               </>
             )}
 
@@ -800,14 +761,6 @@ export default function CostCenterDetail() {
         </div>
       </div>
 
-      {showCustomizeModal && (
-        <CustomizeFormModal
-          isOpen={showCustomizeModal}
-          onClose={() => setShowCustomizeModal(false)}
-          doctype="Cost Center"
-          docType="Cost Center"
-        />
-      )}
     </>
   );
 }

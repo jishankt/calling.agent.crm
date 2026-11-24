@@ -899,14 +899,7 @@ const PurchaseInvoiceDetail = () => {
                                     boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 99,
                                     minWidth: '170px', padding: '6px'
                                 }}>
-                                    <div
-                                        onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
-                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}
-                                        onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                                    >
-                                        <Settings size={14} /> Customize Form
-                                    </div>
+
                                     <div
                                         onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
                                         style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}
@@ -2114,16 +2107,7 @@ const PurchaseInvoiceDetail = () => {
                                 )}
                             </div>
                         </fieldset>
-
-                        <CustomizeFormModal
-                            isOpen={showCustomizeModal}
-                            onClose={() => setShowCustomizeModal(false)}
-                            doctype="Purchase Invoice"
-                            defaultSections={discoveredSections}
-                            discoveredSections={discoveredSections}
-                            onSave={() => purchaseInvoiceCustom?.refetchCustomFields?.()}
-                        />
-                    </main>
+</main>
                 </div>
             </div>
 

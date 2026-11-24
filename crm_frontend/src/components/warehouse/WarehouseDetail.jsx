@@ -1076,59 +1076,6 @@ export default function WarehouseDetail() {
                         </span>
                     </button>
 
-                    <div style={{ position: 'relative' }} ref={moreMenuRef}>
-                        <button
-                            type="button"
-                            onClick={() => setIsMoreMenuOpen(prev => !prev)}
-                            className="btn-secondary"
-                            style={{ padding: '7px 9px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--lp-btn-secondary-bg)', border: '1px solid var(--lp-btn-secondary-border)', borderRadius: '8px', cursor: 'pointer', color: 'var(--lp-text-primary)' }}
-                            title="More actions"
-                        >
-                            <MoreVertical size={16} />
-                        </button>
-                        {isMoreMenuOpen && (
-                            <div style={{
-                                position: 'absolute',
-                                right: 0,
-                                top: '100%',
-                                marginTop: '6px',
-                                background: 'var(--lp-bg-card, #fff)',
-                                border: '1px solid var(--lp-border, #e2e8f0)',
-                                borderRadius: '8px',
-                                boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
-                                zIndex: 1000,
-                                minWidth: '160px',
-                                padding: '4px 0',
-                                overflow: 'hidden'
-                            }}>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setIsMoreMenuOpen(false);
-                                        handleOpenCustomize();
-                                    }}
-                                    style={{
-                                        width: '100%',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '8px',
-                                        padding: '8px 14px',
-                                        fontSize: '13px',
-                                        border: 'none',
-                                        background: 'none',
-                                        color: 'var(--lp-text-primary, #1e293b)',
-                                        cursor: 'pointer',
-                                        textAlign: 'left'
-                                    }}
-                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--lp-bg-card-hover, #f8fafc)'}
-                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                                >
-                                    <Settings size={14} />
-                                    <span>Customize Form</span>
-                                </button>
-                            </div>
-                        )}
-                    </div>
                 </div>
             </header>
 
@@ -1728,17 +1675,6 @@ export default function WarehouseDetail() {
                 </div>
             </div>
 
-            {showCustomizeModal && (
-                <CustomizeFormModal
-                    isOpen={showCustomizeModal}
-                    onClose={() => setShowCustomizeModal(false)}
-                    docType="Warehouse"
-                    discoveredSections={discoveredSections}
-                    onLayoutSaved={() => {
-                        warehouseCustom.refetchCustomization();
-                    }}
-                />
-            )}
         </div>
     );
 }
