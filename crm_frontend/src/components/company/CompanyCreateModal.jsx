@@ -1,5 +1,5 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   X,
@@ -1341,9 +1341,34 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
     ));
   };
 
+  // Dynamic consecutive section numbering
+  const sectionNumbers = useMemo(() => {
+    const map = {};
+    const seq = [
+      ...(getCustomSectionsAfter('__start__') || []),
+      { key: 'identity_location', hidden: isSectionHidden('identity_location') },
+      ...(getCustomSectionsAfter('identity_location') || []),
+      { key: 'structure_tax', hidden: isSectionHidden('structure_tax') },
+      ...(getCustomSectionsAfter('structure_tax') || []),
+      { key: 'registration_defaults', hidden: isSectionHidden('registration_defaults') },
+      ...(getCustomSectionsAfter('registration_defaults') || []),
+      { key: 'settings', hidden: isSectionHidden('settings') },
+      ...(getCustomSectionsAfter('settings') || []),
+      ...(getCustomSectionsAfter('__end__') || [])
+    ];
+    let counter = 1;
+    seq.forEach(s => {
+      if (!s || s.hidden || isSectionHidden(s.key)) return;
+      if (s.key && !map[s.key]) {
+        map[s.key] = String(counter++).padStart(2, '0');
+      }
+    });
+    return map;
+  }, [companyCustom?.savedLayout, companyCustom?.sections, isSectionHidden, getCustomSectionsAfter]);
+
   const renderCustomSection = (sec, secNumber) => {
     if (!sec || sec.hidden || isSectionHidden(sec.key)) return null;
-    const badgeNum = String(secNumber !== undefined && secNumber !== null ? secNumber : 5).padStart(2, '0');
+    const badgeNum = sectionNumbers[sec.key] || String(secNumber !== undefined && secNumber !== null ? secNumber : 1).padStart(2, '0');
 
     return (
       <div
@@ -1583,9 +1608,9 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
     }
 
     if (typeof validateCompanyForm === 'function') {
-      const validation = validateCompanyForm(formData);
-      if (!validation.isValid) {
-        alert(validation.errors?.[0] || "Please fill in all mandatory fields.");
+      const validation = validateCompanyForm(formData, formData.custom_fields);
+      if (validation && (validation.valid === false || validation.isValid === false)) {
+        alert(validation.errors?.[0] || validation.error || "Please fill in all mandatory fields.");
         return;
       }
     }
@@ -1732,14 +1757,14 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
       {/* Form Body matching CountryCreateForm */}
       <div className="pl-body">
         <div className="pl-form-container" id="company-form">
-          {getCustomSectionsAfter('__start__').map((s, idx) => renderCustomSectionTracked(s, idx + 1))}
+          {getCustomSectionsAfter('__start__').map((s) => renderCustomSectionTracked(s))}
 
           {/* SECTION 1: IDENTITY & LOCATION */}
           {!isSectionHidden('identity_location') && (
             <div data-section="identity_location" data-section-label="Company Identity & Location" style={{ order: getSectionOrder('identity_location', 1) }}>
               <div className="card-header">
                 <div className="card-header-left">
-                  <div className="clp-section-number-badge">01</div>
+                  <div className="clp-section-number-badge">{sectionNumbers['identity_location'] || '01'}</div>
                   <h3 className="pl-section-title">{getSectionProperty('identity_location', { label: 'Company Identity & Location' }).label}</h3>
                 </div>
               </div>
@@ -1855,7 +1880,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
               </div>
             </div>
           )}
-          {getCustomSectionsAfter('identity_location').map((s, idx) => renderCustomSectionTracked(s, idx + 5))}
+          {getCustomSectionsAfter('identity_location').map((s) => renderCustomSectionTracked(s))}
 
           <div className="pl-section-divider" />
 
@@ -1864,7 +1889,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
             <div data-section="structure_tax" data-section-label="Structure & Tax" style={{ order: getSectionOrder('structure_tax', 2) }}>
               <div className="card-header">
                 <div className="card-header-left">
-                  <div className="clp-section-number-badge">02</div>
+                  <div className="clp-section-number-badge">{sectionNumbers['structure_tax'] || '02'}</div>
                   <h3 className="pl-section-title">{getSectionProperty('structure_tax', { label: 'Structure & Tax' }).label}</h3>
                 </div>
               </div>
@@ -1985,7 +2010,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
               </div>
             </div>
           )}
-          {getCustomSectionsAfter('structure_tax').map((s, idx) => renderCustomSectionTracked(s, idx + 5))}
+          {getCustomSectionsAfter('structure_tax').map((s) => renderCustomSectionTracked(s))}
 
           <div className="pl-section-divider" />
 
@@ -1994,7 +2019,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
             <div data-section="registration_defaults" data-section-label="Defaults & Registration Details" style={{ order: getSectionOrder('registration_defaults', 3) }}>
               <div className="card-header">
                 <div className="card-header-left">
-                  <div className="clp-section-number-badge">03</div>
+                  <div className="clp-section-number-badge">{sectionNumbers['registration_defaults'] || '03'}</div>
                   <h3 className="pl-section-title">{getSectionProperty('registration_defaults', { label: 'Defaults & Registration Details' }).label}</h3>
                 </div>
               </div>
@@ -2068,7 +2093,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
               </div>
             </div>
           )}
-          {getCustomSectionsAfter('registration_defaults').map((s, idx) => renderCustomSectionTracked(s, idx + 5))}
+          {getCustomSectionsAfter('registration_defaults').map((s) => renderCustomSectionTracked(s))}
 
           <div className="pl-section-divider" />
 
@@ -2077,7 +2102,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
             <div data-section="settings" data-section-label="Lead Distribution & Settings" style={{ order: getSectionOrder('settings', 4) }}>
               <div className="card-header">
                 <div className="card-header-left">
-                  <div className="clp-section-number-badge">04</div>
+                  <div className="clp-section-number-badge">{sectionNumbers['settings'] || '04'}</div>
                   <h3 className="pl-section-title">{getSectionProperty('settings', { label: 'Lead Distribution & Settings' }).label}</h3>
                 </div>
               </div>
@@ -2126,8 +2151,8 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
               </div>
             </div>
           )}
-          {getCustomSectionsAfter('settings').map((s, idx) => renderCustomSectionTracked(s, idx + 5))}
-          {getCustomSectionsAfter('__end__').map((s, idx) => renderCustomSectionTracked(s, idx + 5))}
+          {getCustomSectionsAfter('settings').map((s) => renderCustomSectionTracked(s))}
+          {getCustomSectionsAfter('__end__').map((s) => renderCustomSectionTracked(s))}
         </div>
       </div>
     </div>

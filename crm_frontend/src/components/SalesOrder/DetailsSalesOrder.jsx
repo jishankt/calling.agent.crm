@@ -1,6 +1,6 @@
 import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { ChevronDown, ChevronRight, Plus, Sparkles, Phone, Mail, Edit3, Trash2, FileText, DollarSign, Calendar, User, TrendingUp, Copy, Check, Barcode, Settings, MoreVertical, Printer } from "lucide-react";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
@@ -93,18 +93,94 @@ const DetailsSalesOrder = () => {
   });
 
   const {
-    getFieldProperty,
-    isFieldHidden,
-    isFieldRequired,
-    isFieldReadOnly,
-    getFieldOrder,
-    isSectionHidden,
-    getSectionProperty,
-    getSectionOrder,
-    getCustomSections,
+    getFieldProperty = (fn, def = {}) => ({ ...def }),
+    isFieldHidden = () => false,
+    isFieldRequired = () => false,
+    isFieldReadOnly = () => false,
+    getFieldOrder = (fn, def = 0) => def,
+    isSectionHidden = () => false,
+    getSectionProperty = (sec, def = {}) => ({ ...def }),
+    getSectionCustomFields = () => [],
+    getCustomSections = () => [],
+    getCustomSectionsAfter = () => [],
+    getSectionNumber = (k, def) => def,
+    getSectionOrder = (k, def) => def,
+    getSectionGridProps = () => ({ numCols: 2, columnBuckets: [[], []], allItems: [] }),
+    registerStandardFields,
     validateForm: validateSOForm,
     refetchCustomFields
-  } = salesOrderCustom;
+  } = salesOrderCustom || {};
+
+  const sectionNumbers = useMemo(() => {
+    const map = {};
+    const allSecs = [
+      ...getCustomSectionsAfter('__start__'),
+      { key: 'general_details', hidden: isSectionHidden('general_details') },
+      ...getCustomSectionsAfter('general_details'),
+      { key: 'items_section', hidden: isSectionHidden('items_section') },
+      ...getCustomSectionsAfter('items_section'),
+      { key: 'sales_taxes_charges', hidden: isSectionHidden('sales_taxes_charges') },
+      ...getCustomSectionsAfter('sales_taxes_charges'),
+      { key: 'discounts_net_total', hidden: isSectionHidden('discounts_net_total') },
+      ...getCustomSectionsAfter('discounts_net_total'),
+      { key: 'address', hidden: isSectionHidden('address') },
+      ...getCustomSectionsAfter('address'),
+      { key: 'terms', hidden: isSectionHidden('terms') },
+      ...getCustomSectionsAfter('terms'),
+      { key: 'sales_team', hidden: isSectionHidden('sales_team') },
+      ...getCustomSectionsAfter('sales_team')
+    ];
+    const defaultOrders = {
+      general_details: 1,
+      items_section: 2,
+      sales_taxes_charges: 3,
+      discounts_net_total: 4,
+      address: 5,
+      terms: 6,
+      sales_team: 7
+    };
+    const sorted = allSecs
+      .filter(s => !s.hidden)
+      .sort((a, b) => getSectionOrder(a.key, defaultOrders[a.key] || 99) - getSectionOrder(b.key, defaultOrders[b.key] || 99));
+
+    let counter = 1;
+    sorted.forEach(s => {
+      if (s.key && !map[s.key]) {
+        map[s.key] = String(counter++).padStart(2, '0');
+      }
+    });
+    return map;
+  }, [salesOrderCustom?.savedLayout, isSectionHidden, getCustomSectionsAfter, getSectionOrder]);
+
+  const orderedDetailsSections = useMemo(() => {
+    const secs = [
+      ...getCustomSectionsAfter('__start__').map(s => ({ key: s.key, isCustom: true, customData: s })),
+      { key: 'general_details', hidden: isSectionHidden('general_details') },
+      ...getCustomSectionsAfter('general_details').map(s => ({ key: s.key, isCustom: true, customData: s })),
+      { key: 'items_section', hidden: isSectionHidden('items_section') },
+      ...getCustomSectionsAfter('items_section').map(s => ({ key: s.key, isCustom: true, customData: s })),
+      { key: 'sales_taxes_charges', hidden: isSectionHidden('sales_taxes_charges') },
+      ...getCustomSectionsAfter('sales_taxes_charges').map(s => ({ key: s.key, isCustom: true, customData: s })),
+      { key: 'discounts_net_total', hidden: isSectionHidden('discounts_net_total') },
+      ...getCustomSectionsAfter('discounts_net_total').map(s => ({ key: s.key, isCustom: true, customData: s }))
+    ];
+    const defaultOrders = {
+      general_details: 1,
+      items_section: 2,
+      sales_taxes_charges: 3,
+      discounts_net_total: 4
+    };
+    return secs
+      .filter(s => !s.hidden)
+      .sort((a, b) => getSectionOrder(a.key, defaultOrders[a.key] || 99) - getSectionOrder(b.key, defaultOrders[b.key] || 99));
+  }, [salesOrderCustom?.savedLayout, isSectionHidden, getCustomSectionsAfter, getSectionOrder]);
+
+  const renderedCustomSectionKeys = new Set();
+  const renderCustomSectionTracked = (sec, idx) => {
+    if (!sec) return null;
+    if (sec.key) renderedCustomSectionKeys.add(sec.key);
+    return renderCustomSection(sec, idx);
+  };
 
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const [discoveredSections, setDiscoveredSections] = useState([]);
@@ -174,8 +250,28 @@ const DetailsSalesOrder = () => {
     if (!sec || isSectionHidden(sec.key)) return null;
     const secKey = sec.key;
     const secLabel = getSectionProperty(secKey, { label: sec.label || 'Custom Section' }).label;
-    const columns = sec.columns || 2;
-    const colClass = columns === 3 ? "clp-grid-3" : (columns === 1 ? "clp-grid-1" : "clp-grid-2");
+    const resolvedCols = Math.min(Math.max(sec.columns || getSectionProperty(secKey, { columns: 2 })?.columns || 2, 1), 4);
+
+    let fields = [];
+    if (salesOrderCustom && typeof salesOrderCustom.getSectionCustomFields === 'function') {
+      fields = salesOrderCustom.getSectionCustomFields(secKey);
+    }
+    if ((!fields || fields.length === 0) && sec.fields && sec.fields.length > 0) {
+      fields = sec.fields;
+    }
+    const visibleFields = (fields || []).filter(cf => !isFieldHidden(cf.fieldname));
+
+    const columnBuckets = Array.from({ length: resolvedCols }, () => []);
+    visibleFields.forEach((cf, fIdx) => {
+      let cIdx = -1;
+      if (cf.custom_column && cf.custom_column.startsWith('col_')) {
+        cIdx = parseInt(cf.custom_column.replace('col_', ''), 10);
+      }
+      if (isNaN(cIdx) || cIdx < 0 || cIdx >= resolvedCols) {
+        cIdx = fIdx % resolvedCols;
+      }
+      columnBuckets[cIdx].push(cf);
+    });
 
     return (
       <div
@@ -184,7 +280,7 @@ const DetailsSalesOrder = () => {
         data-section={secKey}
         data-section-key={secKey}
         data-section-label={secLabel}
-        data-section-columns={columns}
+        data-section-columns={resolvedCols}
         style={{ order: getSectionOrder(secKey, 99) }}
       >
         <div className="clp-section-header">
@@ -195,11 +291,70 @@ const DetailsSalesOrder = () => {
           </div>
         </div>
         <div className="clp-section-body">
-          <div className={colClass}>
-            <div id={`slot-section-${secKey}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-            <div id={`slot-section-${toSnake(secKey)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-            {renderCustomFieldsForSection(secKey)}
-          </div>
+          <div id={`slot-section-${secKey}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+          <div id={`slot-section-${toSnake(secKey)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+          {visibleFields.length > 0 ? (
+            <div
+              className="clp-multi-column-grid"
+              style={{
+                display: 'grid',
+                gridTemplateColumns: `repeat(${resolvedCols}, minmax(0, 1fr))`,
+                gap: '16px',
+                alignItems: 'start',
+                width: '100%'
+              }}
+            >
+              {columnBuckets.map((colItems, cIdx) => (
+                <div
+                  key={`col-${cIdx}`}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '16px',
+                    minWidth: 0
+                  }}
+                >
+                  {colItems.map((cf) => (
+                    <CustomFormField
+                      key={cf.fieldname}
+                      fieldname={cf.fieldname}
+                      label={cf.label}
+                      section={secKey}
+                      customization={salesOrderCustom}
+                      isCustom={true}
+                      required={Boolean(cf.required)}
+                      readOnly={Boolean(cf.read_only)}
+                      hidden={Boolean(cf.hidden)}
+                      showLabel={true}
+                    >
+                      <DynamicCustomField
+                        field={cf}
+                        value={formData?.custom_fields?.[cf.fieldname] ?? formData?.[cf.fieldname] ?? cf.default_value ?? ""}
+                        onChange={(val) => {
+                          const fieldVal = (val && val.target !== undefined) ? val.target.value : val;
+                          setFormData(prev => ({
+                            ...prev,
+                            [cf.fieldname]: fieldVal,
+                            custom_fields: {
+                              ...(prev.custom_fields || {}),
+                              [cf.fieldname]: fieldVal
+                            }
+                          }));
+                          setIsDirty(true);
+                        }}
+                        isReadOnly={isReadOnly || Boolean(cf.read_only)}
+                        formData={formData}
+                      />
+                    </CustomFormField>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p style={{ fontSize: '13px', color: 'var(--clp-text-muted)', margin: 0, fontStyle: 'italic' }}>
+              No fields added to this section yet.
+            </p>
+          )}
         </div>
       </div>
     );
@@ -2442,7 +2597,15 @@ const DetailsSalesOrder = () => {
                       {/* DETAILS TAB */}
                       <div style={{ display: activeSection === "details" ? "flex" : "none", flexDirection: "column", gap: "16px" }}>
                         <>
-                          <div
+                          {orderedDetailsSections.map((secMeta) => {
+                            if (secMeta.isCustom) {
+                              return renderCustomSectionTracked(secMeta.customData);
+                            }
+
+                            // 1. General Details
+                            if (secMeta.key === 'general_details') {
+                              return (
+                                <div
                             className={`clp-section-card ${!openMainAccordion['General Details'] ? 'is-collapsed' : ''}`}
                             data-section="general_details"
                             data-section-key="general_details"
@@ -2569,9 +2732,13 @@ const DetailsSalesOrder = () => {
                               </div>
                             )}
                           </div>
+                              );
+                            }
 
-                          {/* ITEMS */}
-                          <div
+                            // 2. Items
+                            if (secMeta.key === 'items_section') {
+                              return (
+                                <div
                             className={`clp-section-card ${!openMainAccordion['Items'] ? 'is-collapsed' : ''}`}
                             data-section="items_section"
                             data-section-key="items_section"
@@ -2637,9 +2804,13 @@ const DetailsSalesOrder = () => {
                               </div>
                             )}
                           </div>
+                              );
+                            }
 
-                          {/* TAXES & TOTALS */}
-                          <div
+                            // 3. Taxes & Totals
+                            if (secMeta.key === 'sales_taxes_charges') {
+                              return (
+                                <div
                             className={`clp-section-card ${!openMainAccordion['Taxes & Totals'] ? 'is-collapsed' : ''}`}
                             data-section="sales_taxes_charges"
                             data-section-key="sales_taxes_charges"
@@ -2741,9 +2912,13 @@ const DetailsSalesOrder = () => {
                               </div>
                             )}
                           </div>
+                              );
+                            }
 
-                          {/* DISCOUNTS & NET TOTAL */}
-                          <div
+                            // 4. Discounts & Net Total
+                            if (secMeta.key === 'discounts_net_total') {
+                              return (
+                                <div
                             className={`clp-section-card ${!openMainAccordion['Discounts & Net Total'] ? 'is-collapsed' : ''}`}
                             data-section="discounts_net_total"
                             data-section-key="discounts_net_total"
@@ -2819,8 +2994,16 @@ const DetailsSalesOrder = () => {
                               </div>
                             )}
                           </div>
+                              );
+                            }
 
-                          {getCustomSections().map(renderCustomSection)}
+                            return null;
+                          })}
+
+                          {/* Any unanchored custom sections */}
+                          {getCustomSections()
+                            .filter(sec => !renderedCustomSectionKeys.has(sec.key))
+                            .map(renderCustomSectionTracked)}
                         </>
                       </div>
 
@@ -3358,6 +3541,13 @@ const DetailsSalesOrder = () => {
           doctype="Sales Order"
           defaultSections={discoveredSections}
           discoveredSections={discoveredSections}
+          onSave={() => {
+            if (salesOrderCustom && typeof salesOrderCustom.refresh === 'function') {
+              salesOrderCustom.refresh();
+            } else if (salesOrderCustom && typeof salesOrderCustom.fetchMetadata === 'function') {
+              salesOrderCustom.fetchMetadata();
+            }
+          }}
         />
       )}
     </>

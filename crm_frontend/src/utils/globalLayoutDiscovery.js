@@ -63,11 +63,71 @@ export function discoverFormLayoutFromDOM(rootElement = document) {
       formatSectionLabel(rawKey);
 
     const columns = parseInt(secEl.getAttribute('data-section-columns') || '2', 10);
+
+    // Check if this section container contains multiple distinct card sub-containers
+    // (e.g. .pl-form-container, .clp-card, .form-card, .so-card) that each have a title
+    const childCards = Array.from(
+      secEl.querySelectorAll('.pl-form-container, .clp-card, .form-card, .so-card')
+    ).filter(c => c.closest('[data-section]') === secEl);
+
+    const cardsWithTitles = childCards.filter(c => 
+      c.querySelector('.pl-section-title, .section-title, .so-card-title, .clp-section-title, h2, h3, h4')
+    );
+
+    if (cardsWithTitles.length > 1) {
+      cardsWithTitles.forEach((cardEl, cardIdx) => {
+        const titleEl = cardEl.querySelector('.pl-section-title, .section-title, .so-card-title, .clp-section-title, h2, h3, h4');
+        const cardTitle = titleEl?.textContent?.trim() || `Card ${cardIdx + 1}`;
+        const cardKey = cardEl.getAttribute('data-section') || 
+                        cardEl.getAttribute('data-section-key') || 
+                        `${rawKey}_${toSnake(cardTitle) || cardIdx + 1}`;
+
+        try {
+          cardEl.setAttribute('data-section-key', cardKey);
+          cardEl.setAttribute('data-section-label', cardTitle);
+          cardEl.setAttribute('data-parent-section', rawKey);
+        } catch (e) {}
+
+        if (seenSections.has(cardKey.toLowerCase())) return;
+        seenSections.add(cardKey.toLowerCase());
+
+        const cardColsAttr = cardEl.getAttribute('data-section-columns') || 
+                             (cardEl.querySelector('.pl-grid-3, .clp-form-grid-3, [class*="grid-3"]') ? '3' : null) ||
+                             (cardEl.querySelector('.pl-grid-1, .clp-form-grid-1, [class*="grid-1"]') ? '1' : null);
+        const cardColumns = cardColsAttr ? parseInt(cardColsAttr, 10) : columns;
+
+        const fields = scanFieldsFromElement(cardEl, cardKey, seenFieldnames, globalCounter);
+        if (fields.length > 0) {
+          discoveredSections.push({
+            _uid: `discovered_sec_${cardKey}_${discoveredSections.length}`,
+            key: cardKey,
+            parent_key: rawKey,
+            label: cardTitle,
+            columns: isNaN(cardColumns) ? 2 : cardColumns,
+            section_order: discoveredSections.length + 1,
+            hidden: false,
+            read_only: false,
+            mandatory: false,
+            is_custom: false,
+            fields
+          });
+        }
+      });
+      return;
+    }
+
     const fields = scanFieldsFromElement(secEl, rawKey, seenFieldnames, globalCounter);
+
+    const parentSecEl = secEl.parentElement?.closest('[data-section], [data-section-key]');
+    const parentKey = secEl.getAttribute('data-parent-section') || 
+                      (parentSecEl ? (parentSecEl.getAttribute('data-section') || parentSecEl.getAttribute('data-section-key')) : null);
+    const isSubSection = Boolean(parentKey || secEl.getAttribute('data-is-sub-section') === 'true');
 
     discoveredSections.push({
       _uid: `discovered_sec_${rawKey}_${secIdx}`,
       key: rawKey,
+      parent_key: parentKey || null,
+      is_sub_section: isSubSection,
       label,
       columns: isNaN(columns) ? 2 : columns,
       section_order: secIdx + 1,
@@ -99,6 +159,12 @@ function scanFieldsFromElement(container, sectionKey, seenFieldnames = new Set()
   );
 
   candidates.forEach((el) => {
+    // Prevent double-counting fields inside nested sub-sections (e.g. additional_discount inside totals)
+    const closestSection = el.closest('[data-section], [data-section-key]');
+    if (closestSection && closestSection !== container) {
+      return; // Belongs to an inner/nested section container
+    }
+
     // ── Case A: Element is explicitly annotated with [data-fieldname] ──
     if (el.hasAttribute('data-fieldname')) {
       const rawFn = el.getAttribute('data-fieldname');

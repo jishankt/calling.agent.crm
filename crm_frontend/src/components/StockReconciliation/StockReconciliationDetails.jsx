@@ -418,59 +418,7 @@ export default function StockReconciliationDetails() {
                                 </button>
                             </PermissionGuard>
                         )}
-                        <div style={{ position: 'relative' }} ref={moreMenuRef}>
-                            <button
-                                type="button"
-                                onClick={() => setIsMoreMenuOpen(prev => !prev)}
-                                className="so-btn-icon"
-                                style={{ width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                                title="More actions"
-                            >
-                                <MoreVertical size={16} />
-                            </button>
-                            {isMoreMenuOpen && (
-                                <div style={{
-                                    position: 'absolute',
-                                    right: 0,
-                                    top: '100%',
-                                    marginTop: '6px',
-                                    background: '#ffffff',
-                                    border: '1px solid #e2e8f0',
-                                    borderRadius: '8px',
-                                    boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
-                                    zIndex: 1000,
-                                    minWidth: '160px',
-                                    padding: '4px 0',
-                                    overflow: 'hidden'
-                                }}>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setIsMoreMenuOpen(false);
-                                            handleOpenCustomize();
-                                        }}
-                                        style={{
-                                            width: '100%',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '8px',
-                                            padding: '8px 14px',
-                                            fontSize: '13px',
-                                            border: 'none',
-                                            background: 'none',
-                                            color: '#1e293b',
-                                            cursor: 'pointer',
-                                            textAlign: 'left'
-                                        }}
-                                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#eff6ff'}
-                                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                                    >
-                                        <Settings size={14} />
-                                        <span>Customize Form</span>
-                                    </button>
-                                </div>
-                            )}
-                        </div>
+
                     </div>
                 </div>
 
@@ -745,17 +693,6 @@ export default function StockReconciliationDetails() {
                 </div>
             </div>
 
-            {showCustomizeModal && (
-                <CustomizeFormModal
-                    isOpen={showCustomizeModal}
-                    onClose={() => setShowCustomizeModal(false)}
-                    docType="Stock Reconciliation"
-                    initialSections={discoveredSections}
-                    onLayoutSaved={() => {
-                        stockReconCustom?.refresh?.();
-                    }}
-                />
-            )}
         </>
     );
 }

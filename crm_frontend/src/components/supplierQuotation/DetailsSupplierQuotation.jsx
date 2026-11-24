@@ -1737,14 +1737,7 @@ const DetailsSupplierQuotation = () => {
                     </div>
 
                     <div className="so-topbar-right">
-                        <button
-                            type="button"
-                            className="so-btn so-btn-secondary"
-                            onClick={handleOpenCustomize}
-                            style={{ display: "inline-flex", alignItems: "center", gap: "6px", marginRight: "8px" }}
-                        >
-                            <Settings size={15} /> Customize Form
-                        </button>
+
 
                         {(!formData.status || formData.status === 'Draft') && (
                             (!isSaved || isDirty)
@@ -2432,21 +2425,7 @@ const DetailsSupplierQuotation = () => {
                                         </div>
 
                                         {getCustomSections().map(renderCustomSection)}
-
-                                        <CustomizeFormModal
-                                            isOpen={showCustomizeModal}
-                                            onClose={() => setShowCustomizeModal(false)}
-                                            doctype="Supplier Quotation"
-                                            defaultSections={discoveredSections}
-                                            onSave={() => {
-                                                if (typeof sqCustom?.refetchCustomFields === "function") {
-                                                    sqCustom.refetchCustomFields();
-                                                }
-                                            }}
-                                        />
-
-
-                                        {/* Hidden file input for Attachments */}
+{/* Hidden file input for Attachments */}
                                         <input
                                             type="file"
                                             id="so-attachment-upload"

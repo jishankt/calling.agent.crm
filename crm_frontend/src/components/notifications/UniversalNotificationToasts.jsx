@@ -1784,7 +1784,7 @@ const UniversalNotificationToasts = ({ theme = "dark" }) => {
                             left: 0,
                             right: 0,
                             bottom: 0,
-                            zIndex: 999998,
+                            zIndex: 9999998,
                             background: "rgba(0, 0, 0, 0.4)",
                             backdropFilter: "blur(2px)",
                             WebkitBackdropFilter: "blur(2px)",
@@ -1798,7 +1798,7 @@ const UniversalNotificationToasts = ({ theme = "dark" }) => {
                         style={{
                             ...getPositionStyles(preferences.popup_position),
                             position: "fixed",
-                            zIndex: 999999,
+                            zIndex: 9999999,
                             pointerEvents: "none",
                         }}
                     >

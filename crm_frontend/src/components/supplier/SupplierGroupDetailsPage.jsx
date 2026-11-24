@@ -313,69 +313,8 @@ function SupplierGroupDetailsPage({ groupId: propGroupId, onBack: propOnBack }) 
                     </button>
 
                     <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                        {/* More Actions 3-Dots Button with Customize Form */}
-                        <div style={{ position: 'relative' }} ref={moreMenuRef}>
-                            <button
-                                type="button"
-                                style={{
-                                    height: '38px',
-                                    padding: '0 12px',
-                                    borderRadius: '8px',
-                                    border: '1px solid #e2e8f0',
-                                    background: '#ffffff',
-                                    color: '#475569',
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center'
-                                }}
-                                onClick={() => setIsMoreMenuOpen(prev => !prev)}
-                                title="More options"
-                            >
-                                <MoreVertical size={16} />
-                            </button>
-                            {isMoreMenuOpen && (
-                                <div
-                                    className="terr-dropdown-menu"
-                                    style={{
-                                        position: "absolute",
-                                        top: "100%",
-                                        right: 0,
-                                        marginTop: "6px",
-                                        borderRadius: "8px",
-                                        boxShadow: "0 10px 25px rgba(0,0,0,0.18)",
-                                        zIndex: 1000,
-                                        minWidth: "160px",
-                                        overflow: "hidden",
-                                    }}
-                                >
-                                    <button
-                                        type="button"
-                                        className="terr-dropdown-item"
-                                        style={{
-                                            width: "100%",
-                                            padding: "10px 14px",
-                                            display: "flex",
-                                            alignItems: "center",
-                                            gap: "8px",
-                                            background: "transparent",
-                                            border: "none",
-                                            fontSize: "13px",
-                                            fontWeight: 500,
-                                            cursor: "pointer",
-                                            textAlign: "left",
-                                        }}
-                                        onClick={() => {
-                                            setIsMoreMenuOpen(false);
-                                            handleOpenCustomize();
-                                        }}
-                                    >
-                                        <Settings size={14} />
-                                        <span>Customize Form</span>
-                                    </button>
-                                </div>
-                            )}
-                        </div>
+                        
+
 
                         {isEditing ? (
                             <>
@@ -696,21 +635,6 @@ function SupplierGroupDetailsPage({ groupId: propGroupId, onBack: propOnBack }) 
 
             </div>
 
-            {/* Customize Form Modal */}
-            {showCustomizeModal && (
-                <CustomizeFormModal
-                    isOpen={showCustomizeModal}
-                    onClose={() => setShowCustomizeModal(false)}
-                    onSave={() => {
-                        setShowCustomizeModal(false);
-                        supplierGroupCustom?.refetch();
-                        fetchDetails();
-                    }}
-                    docType="Supplier Group"
-                    initialSections={discoveredSections}
-                    defaultSections={discoveredSections}
-                />
-            )}
         </div>
     );
 }

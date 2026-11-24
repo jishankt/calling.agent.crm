@@ -683,56 +683,7 @@ export default function ItemGroupDetail() {
           </div>
           <div className="topbar-right">
             <button className="icon-btn"><Printer size={18} /></button>
-            <div style={{ position: 'relative' }} ref={moreMenuRef}>
-              <button
-                className="icon-btn"
-                onClick={() => setIsMoreMenuOpen(prev => !prev)}
-                title="More options"
-              >
-                <MoreVertical size={18} />
-              </button>
-              {isMoreMenuOpen && (
-                <div
-                  className="terr-dropdown-menu"
-                  style={{
-                    position: "absolute",
-                    top: "100%",
-                    right: 0,
-                    marginTop: "6px",
-                    borderRadius: "8px",
-                    boxShadow: "0 10px 25px rgba(0,0,0,0.18)",
-                    zIndex: 1000,
-                    minWidth: "160px",
-                    overflow: "hidden",
-                  }}
-                >
-                  <button
-                    type="button"
-                    className="terr-dropdown-item"
-                    style={{
-                      width: "100%",
-                      padding: "10px 14px",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                      background: "transparent",
-                      border: "none",
-                      fontSize: "13px",
-                      fontWeight: 500,
-                      cursor: "pointer",
-                      textAlign: "left",
-                    }}
-                    onClick={() => {
-                      setIsMoreMenuOpen(false);
-                      handleOpenCustomize();
-                    }}
-                  >
-                    <Settings size={14} />
-                    <span>Customize Form</span>
-                  </button>
-                </div>
-              )}
-            </div>
+
 
             {permissionsLoaded && canDelete && (
               <button className="delete-btn" onClick={handleDelete}>
@@ -928,21 +879,6 @@ export default function ItemGroupDetail() {
         />
       )}
 
-      {/* Customize Form Modal */}
-      {showCustomizeModal && (
-        <CustomizeFormModal
-          isOpen={showCustomizeModal}
-          onClose={() => setShowCustomizeModal(false)}
-          onSave={() => {
-            setShowCustomizeModal(false);
-            itemGroupCustom?.refetch();
-            fetchGroup();
-          }}
-          docType="Item Group"
-          initialSections={discoveredSections}
-          defaultSections={discoveredSections}
-        />
-      )}
     </div>
   );
 }

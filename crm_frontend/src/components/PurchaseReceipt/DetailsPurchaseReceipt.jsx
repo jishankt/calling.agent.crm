@@ -2629,26 +2629,7 @@ const DetailsPurchaseReceipt = () => {
                                         padding: "4px 0",
                                     }}
                                 >
-                                    <button
-                                        type="button"
-                                        onClick={handleOpenCustomize}
-                                        style={{
-                                            width: "100%",
-                                            padding: "8px 14px",
-                                            background: "none",
-                                            border: "none",
-                                            textAlign: "left",
-                                            fontSize: "13px",
-                                            color: "var(--pl-text, #1e293b)",
-                                            cursor: "pointer",
-                                            display: "flex",
-                                            alignItems: "center",
-                                            gap: "8px",
-                                        }}
-                                    >
-                                        <Settings size={14} color="#64748b" />
-                                        Customize Form
-                                    </button>
+
                                     <button
                                         type="button"
                                         onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
@@ -4560,24 +4541,9 @@ const DetailsPurchaseReceipt = () => {
                         }}
                     />
                 )}
-
-                <CustomizeFormModal
-                    isOpen={showCustomizeModal}
-                    onClose={() => setShowCustomizeModal(false)}
-                    doctype="Purchase Receipt"
-                    defaultSections={discoveredSections}
-                    discoveredSections={discoveredSections}
-                    onLayoutSaved={() => {
-                        if (typeof purchaseReceiptCustom?.refresh === "function") {
-                            purchaseReceiptCustom.refresh();
-                        } else if (typeof purchaseReceiptCustom?.refetchCustomFields === "function") {
-                            purchaseReceiptCustom.refetchCustomFields();
-                        }
-                    }}
-                />
-            </div>
+</div>
         </>
     );
 };
 
-export default DetailsPurchaseReceipt;
+export default DetailsPurchaseReceipt;

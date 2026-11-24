@@ -1,6 +1,6 @@
 import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import ReactDOM from "react-dom";
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { API_BASE_URL } from "../../config";
@@ -39,6 +39,101 @@ import CreateContact from "../contact/CreateContact";
 import PaymentTermsTemplateModal from "../modeOfPayment/PaymentTermsTemplateModal";
 import SalesStageModal from "../salesStage/SalesStageModal";
 import PriceListModal from "../priceList/PriceListModal";
+
+export const DEFAULT_CUSTOMER_SECTIONS = [
+  {
+    key: "sec-1",
+    label: "Organization",
+    columns: 2,
+    fields: [
+      { fieldname: "customer_name", label: "Customer Name", fieldtype: "Data", required: true, read_only: false },
+      { fieldname: "customer_type", label: "Customer Type", fieldtype: "Select", required: true, read_only: false, options: "Individual\nCompany\nPartnership" },
+      { fieldname: "customer_group", label: "Customer Group", fieldtype: "Link", required: true, read_only: false, options: "Customer Group" },
+      { fieldname: "territory", label: "Territory", fieldtype: "Link", required: true, read_only: false, options: "Territory" },
+      { fieldname: "customer_since", label: "Customer Since", fieldtype: "Date", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "sec-2-addr",
+    label: "Address",
+    columns: 2,
+    fields: [
+      { fieldname: "customer_primary_address", label: "Customer Primary Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
+      { fieldname: "primary_address", label: "Primary Address Summary", fieldtype: "Data", required: false, read_only: true },
+      { fieldname: "primary_address_country", label: "Country", fieldtype: "Link", required: false, read_only: false, options: "Country" }
+    ]
+  },
+  {
+    key: "sec-2-contact",
+    label: "Contact",
+    columns: 2,
+    fields: [
+      { fieldname: "customer_primary_contact", label: "Customer Primary Contact", fieldtype: "Link", required: false, read_only: false, options: "Contact" },
+      { fieldname: "primary_contact_number", label: "Primary Contact Number", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "salutation", label: "Salutation", fieldtype: "Link", required: false, read_only: false, options: "Salutation" },
+      { fieldname: "gender", label: "Gender", fieldtype: "Link", required: false, read_only: false, options: "Gender" }
+    ]
+  },
+  {
+    key: "sec-4",
+    label: "Tax & Legal",
+    columns: 2,
+    fields: [
+      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Link", required: false, read_only: false, options: "Tax Category" },
+      { fieldname: "tax_registration_no", label: "Tax Registration No / TRN", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "trade_license_no", label: "Trade License No", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "trade_license_issued", label: "Trade License Issued", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "trade_license_expiry", label: "Trade License Expiry", fieldtype: "Date", required: false, read_only: false },
+      { fieldname: "is_tax_payer", label: "Tax Registered", fieldtype: "Check", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "sec-5",
+    label: "Financial",
+    columns: 2,
+    fields: [
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
+      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: false, read_only: false, options: "Price List" },
+      { fieldname: "payment_terms", label: "Payment Terms Template", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
+      { fieldname: "credit_limit", label: "Credit Limit", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "bank_accounts", label: "Bank Accounts", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "sec-6",
+    label: "CRM & Sales",
+    columns: 2,
+    fields: [
+      { fieldname: "lead_source", label: "Lead Source", fieldtype: "Link", required: false, read_only: false, options: "Lead Source" },
+      { fieldname: "sales_stage", label: "Sales Stage", fieldtype: "Link", required: false, read_only: false, options: "Sales Stage" },
+      { fieldname: "sales_person", label: "Sales Person", fieldtype: "Link", required: false, read_only: false, options: "Sales Person" },
+      { fieldname: "account_manager", label: "Account Manager", fieldtype: "Data", required: false, read_only: false },
+      { fieldname: "campaign", label: "Campaign", fieldtype: "Link", required: false, read_only: false, options: "Campaign" },
+      { fieldname: "annual_revenue", label: "Annual Revenue", fieldtype: "Float", required: false, read_only: false },
+      { fieldname: "employee_count", label: "Employee Count", fieldtype: "Int", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "sec-7",
+    label: "Documents & KYC",
+    columns: 1,
+    fields: [
+      { fieldname: "documents", label: "Documents & KYC Verification", fieldtype: "Table", required: false, read_only: false }
+    ]
+  },
+  {
+    key: "sec-8",
+    label: "Internal Controls",
+    columns: 2,
+    fields: [
+      { fieldname: "disabled", label: "Account Status", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_frozen", label: "Freeze Control", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "is_internal_customer", label: "Customer Classification", fieldtype: "Check", required: false, read_only: false },
+      { fieldname: "freeze_reason", label: "Freeze Reason", fieldtype: "Small Text", required: false, read_only: false },
+      { fieldname: "notes", label: "Internal Notes", fieldtype: "Small Text", required: false, read_only: false }
+    ]
+  }
+];
 
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap');
@@ -1656,13 +1751,8 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   const [loadingAddresses, setLoadingAddresses] = useState(false);
 
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
-  const [discoveredSections, setDiscoveredSections] = useState(null);
 
   const handleOpenCustomize = () => {
-    const formEl = document.getElementById("customer-modal-form") || document.querySelector(".clp-container") || document.querySelector(".customer-modal");
-    if (formEl) {
-      setDiscoveredSections(discoverFormLayoutFromDOM(formEl));
-    }
     setShowCustomizeModal(true);
   };
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -1708,7 +1798,9 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     setFieldValue,
     prepareCustomFieldsForSave,
     getSectionCustomFields,
-    getCustomSections
+    getCustomSections,
+    getSectionGridProps,
+    getSectionProperty
   } = customerCustom;
 
   const customSections = getCustomSections();
@@ -1840,8 +1932,12 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     closeSubModal();
     if (typeof onClose === 'function') {
       onClose();
-    } else {
+    } else if (isPage) {
+      navigate('/customers', { replace: true });
+    } else if (window.history.length > 1) {
       window.history.back();
+    } else {
+      navigate('/customers', { replace: true });
     }
   };
 
@@ -3024,12 +3120,17 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
 
       if (response.ok) {
         const resData = await response.json();
-        if (onSuccess) onSuccess(resData);
-        alert(editingCustomer ? "Customer updated successfully" : "Customer created successfully");
 
         sessionStorage.removeItem('customerModalFormData');
         sessionStorage.removeItem('customerModalIsOpen');
         sessionStorage.removeItem('navigatingFromCustomerModal');
+
+        alert(editingCustomer ? "Customer updated successfully" : "Customer created successfully");
+
+        if (typeof onSuccess === 'function') {
+          onSuccess(resData);
+          return;
+        }
 
         if (location.state?.returnUrl) {
           const returnState = location.state.returnState || {};
@@ -3126,6 +3227,1223 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
 `;
 
 
+
+
+  // Hoisted standard field definitions across all steps for unified cross-section customisation
+                  const standardOrgFields = [
+                  {
+                    fieldname: "customer_name",
+                    label: formData.customer_type === 'Company' ? 'Organization Name' : 'Customer Name',
+                    required: true,
+                    order: 1,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="customer_name"
+                        section="sec-1"
+                        customization={customerCustom}
+                        label={formData.customer_type === 'Company' ? 'Organization Name' : 'Customer Name'}
+                        required={true}
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <input
+                          type="text"
+                          name="customer_name"
+                          className="clp-input customer-input"
+                          value={formData.customer_name}
+                          onChange={e => handleChange("customer_name", e.target.value)}
+                          placeholder={getFieldProperty("customer_name").placeholder || "Enter customer / organization name"}
+                          disabled={isFieldReadOnly("customer_name")}
+                          readOnly={isFieldReadOnly("customer_name")}
+                          autoFocus={!isFieldReadOnly("customer_name")}
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "customer_type",
+                    label: "Customer Type",
+                    required: true,
+                    order: 2,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="customer_type"
+                        section="sec-1"
+                        customization={customerCustom}
+                        label="Customer Type"
+                        required={true}
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <select
+                          name="customer_type"
+                          className="clp-select customer-select"
+                          value={formData.customer_type}
+                          onChange={(e) => handleChange("customer_type", e.target.value)}
+                          disabled={isFieldReadOnly("customer_type")}
+                        >
+                          <option value="Individual">Individual</option>
+                          <option value="Company">Company</option>
+                          <option value="Partnership">Partnership</option>
+                        </select>
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "customer_group",
+                    label: "Customer Group",
+                    required: true,
+                    order: 3,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="customer_group"
+                        section="sec-1"
+                        customization={customerCustom}
+                        label="Customer Group"
+                        required={true}
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <SearchableSelect
+                          name="customer_group"
+                          options={meta.customer_groups}
+                          value={formData.customer_group}
+                          onChange={(val) => handleChange("customer_group", val)}
+                          placeholder={getFieldProperty("customer_group").placeholder || "Select customer group..."}
+                          entityName="Customer Group"
+                          onCreateNew={() => openSubModal('new-customer-group')}
+                          canNavigate={true}
+                          disabled={isFieldReadOnly("customer_group")}
+                          onNavigateToDetail={() => {
+                            if (formData.customer_group && customerGroupsData.length > 0) {
+                              const found = customerGroupsData.find(g => g.group_name === formData.customer_group);
+                              if (found?.id) {
+                                saveModalState();
+                                navigate(`/customer-groups/${found.id}`);
+                              }
+                            }
+                          }}
+                          className="clp-input customer-input"
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "territory",
+                    label: "Territory",
+                    required: true,
+                    order: 4,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="territory"
+                        section="sec-1"
+                        customization={customerCustom}
+                        label="Territory"
+                        required={true}
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <SearchableSelect
+                          name="territory"
+                          options={meta.territories}
+                          value={formData.territory}
+                          onChange={(val) => handleChange("territory", val)}
+                          placeholder={getFieldProperty("territory").placeholder || "Select territory..."}
+                          entityName="Territory"
+                          onCreateNew={() => openSubModal('new-territory')}
+                          canNavigate={true}
+                          disabled={isFieldReadOnly("territory")}
+                          onNavigateToDetail={() => {
+                            if (formData.territory && territoriesData.length > 0) {
+                              const found = territoriesData.find(t => t.territory_name === formData.territory);
+                              if (found?.id) {
+                                saveModalState();
+                                navigate(`/territories/${found.id}`);
+                              }
+                            }
+                          }}
+                          className="clp-input customer-input"
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "customer_since",
+                    label: "Customer Since",
+                    required: false,
+                    order: 5,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="customer_since"
+                        section="sec-1"
+                        customization={customerCustom}
+                        label="Customer Since"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <input
+                          type="date"
+                          name="customer_since"
+                          className="clp-input customer-input"
+                          value={formData.customer_since || ""}
+                          onChange={e => handleChange("customer_since", e.target.value)}
+                          disabled={isFieldReadOnly("customer_since")}
+                          onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                        />
+                      </CustomFormField>
+                    )
+                  }
+                ];
+
+
+                  const addressFields = [
+                  {
+                    fieldname: "customer_primary_address",
+                    label: "Customer Primary Address",
+                    required: false,
+                    order: 1,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="customer_primary_address"
+                        section="sec-2-addr"
+                        customization={customerCustom}
+                        label="Customer Primary Address"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <SearchableSelect
+                          name="customer_primary_address"
+                          options={linkedAddressesData.map(a =>
+                            `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}`
+                          )}
+                          value={formData.primary_address_id ?
+                            (() => {
+                              const a = linkedAddressesData.find(a => a.id === formData.primary_address_id);
+                              return a ? `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}` : "";
+                            })() : ""}
+                          onChange={(val) => {
+                            const address = linkedAddressesData.find(a =>
+                              `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}` === val
+                            );
+                            if (address) {
+                              handleChange("primary_address_id", address.id);
+                              handleChange("primary_address_text", `${address.address_line1 || address.building_name || ''} ${address.address_line2 || address.street || ''}`);
+                              if (address.country) {
+                                handleChange("primary_address_country", address.country);
+                              }
+                            }
+                          }}
+                          placeholder={getFieldProperty("customer_primary_address").placeholder || "Select address..."}
+                          entityName="Address"
+                          onCreateNew={() => openSubModal('new-address')}
+                          canNavigate={true}
+                          onNavigateToDetail={() => {
+                            if (formData.primary_address_id) {
+                              saveModalState();
+                              navigate(`/addresses/${formData.primary_address_id}`);
+                            }
+                          }}
+                          loading={loadingAddresses}
+                          className="clp-input customer-input"
+                        />
+                        <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)', marginTop: '2px' }}>
+                          Reselect, if the chosen address is edited after save
+                        </div>
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "primary_address",
+                    label: "Primary Address Summary",
+                    required: false,
+                    order: 2,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="primary_address"
+                        section="sec-2-addr"
+                        customization={customerCustom}
+                        label="Primary Address Summary"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <input
+                          type="text"
+                          name="primary_address"
+                          className="clp-input customer-input"
+                          value={formData.primary_address_text || ""}
+                          readOnly
+                          placeholder="Auto-populated from selected primary address"
+                          style={{ opacity: 0.85 }}
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "primary_address_country",
+                    aliases: ["country"],
+                    label: "Country",
+                    required: false,
+                    order: 3,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="primary_address_country"
+                        section="sec-2-addr"
+                        customization={customerCustom}
+                        label="Country"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <SearchableSelect
+                          name="primary_address_country"
+                          options={meta.countries}
+                          value={formData.primary_address_country || ""}
+                          onChange={(val) => handleChange("primary_address_country", val)}
+                          placeholder="Select country..."
+                          entityName="Country"
+                          onCreateNew={() => openSubModal('new-country')}
+                          canNavigate={true}
+                          onNavigateToDetail={() => {
+                            if (formData.primary_address_country && countriesData.length > 0) {
+                              const found = countriesData.find(c => c.country_name === formData.primary_address_country);
+                              if (found?.id) {
+                                saveModalState();
+                                navigate(`/countries/${found.id}`);
+                              }
+                            }
+                          }}
+                          className="clp-input customer-input"
+                          disabled={isFieldReadOnly("primary_address_country")}
+                        />
+                      </CustomFormField>
+                    )
+                  }
+                ];
+
+
+                  const contactFields = [
+                  {
+                    fieldname: "customer_primary_contact",
+                    label: "Customer Primary Contact",
+                    required: false,
+                    order: 1,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="customer_primary_contact"
+                        section="sec-2-contact"
+                        customization={customerCustom}
+                        label="Customer Primary Contact"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <SearchableSelect
+                          name="customer_primary_contact"
+                          options={linkedContactsData.map(c =>
+                            `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}`
+                          )}
+                          value={formData.primary_contact_id ?
+                            (() => {
+                              const c = linkedContactsData.find(c => c.id === formData.primary_contact_id);
+                              return c ? `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}` : "";
+                            })() : ""}
+                          onChange={(val) => {
+                            const contact = linkedContactsData.find(c =>
+                              `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}` === val
+                            );
+                            if (contact) {
+                              handleChange("primary_contact_id", contact.id);
+                              handleChange("primary_contact_name", `${contact.first_name} ${contact.last_name || ''}`);
+                            }
+                          }}
+                          placeholder={getFieldProperty("customer_primary_contact").placeholder || "Select contact..."}
+                          entityName="Contact"
+                          onCreateNew={() => {
+                            sessionStorage.setItem('customerModalFormData', JSON.stringify(formData));
+                            sessionStorage.setItem('customerModalIsOpen', 'true');
+                            sessionStorage.setItem('returnToCustomerModal', 'true');
+                            if (editingCustomer?.id) {
+                              sessionStorage.setItem('editingCustomerId', editingCustomer.id);
+                            }
+                            saveModalState();
+                            navigate('/create-contact');
+                          }}
+                          canNavigate={true}
+                          onNavigateToDetail={() => {
+                            if (formData.primary_contact_id) {
+                              saveModalState();
+                              navigate(`/contact-list?contact_id=${formData.primary_contact_id}`);
+                            }
+                          }}
+                          loading={loadingContacts}
+                          className="clp-input customer-input"
+                        />
+                        <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)', marginTop: '2px' }}>
+                          Reselect, if the chosen contact is edited after save
+                        </div>
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "primary_contact_number",
+                    label: "Primary Contact Number",
+                    required: false,
+                    order: 2,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="primary_contact_number"
+                        section="sec-2-contact"
+                        customization={customerCustom}
+                        label="Primary Contact Number"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <input
+                          type="text"
+                          name="primary_contact_number"
+                          className="clp-input customer-input"
+                          value={formData.primary_contact_number || ""}
+                          onChange={e => handleChange("primary_contact_number", e.target.value)}
+                          placeholder={getFieldProperty("primary_contact_number").placeholder || "Enter contact number..."}
+                          disabled={isFieldReadOnly("primary_contact_number")}
+                          readOnly={isFieldReadOnly("primary_contact_number")}
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "salutation",
+                    label: "Salutation",
+                    required: false,
+                    order: 3,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="salutation"
+                        section="sec-2-contact"
+                        customization={customerCustom}
+                        label="Salutation"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <SearchableSelect
+                          name="salutation"
+                          options={meta.salutations}
+                          value={formData.salutation}
+                          onChange={(val) => handleChange("salutation", val)}
+                          placeholder={getFieldProperty("salutation").placeholder || "Select salutation..."}
+                          entityName="Salutation"
+                          onCreateNew={() => openSubModal('new-salutation')}
+                          canNavigate={true}
+                          disabled={isFieldReadOnly("salutation")}
+                          isReadOnly={isFieldReadOnly("salutation")}
+                          onNavigateToDetail={() => {
+                            if (formData.salutation && salutationsData.length > 0) {
+                              const found = salutationsData.find(s => s.name === formData.salutation);
+                              if (found?.id) {
+                                saveModalState();
+                                navigate(`/salutations/${found.id}`);
+                              }
+                            }
+                          }}
+                          className="clp-input customer-input"
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "gender",
+                    label: "Gender",
+                    required: false,
+                    order: 4,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="gender"
+                        section="sec-2-contact"
+                        customization={customerCustom}
+                        label="Gender"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <SearchableSelect
+                          name="gender"
+                          options={meta.genders}
+                          value={formData.gender}
+                          onChange={(val) => handleChange("gender", val)}
+                          placeholder={getFieldProperty("gender").placeholder || "Select gender..."}
+                          entityName="Gender"
+                          onCreateNew={() => openSubModal('new-gender')}
+                          canNavigate={true}
+                          disabled={isFieldReadOnly("gender")}
+                          isReadOnly={isFieldReadOnly("gender")}
+                          onNavigateToDetail={() => {
+                            const genderId = genderIdMap[formData.gender];
+                            if (genderId) {
+                              saveModalState();
+                              navigate(`/genders/${genderId}`);
+                            } else {
+                              alert("Could not find ID for this gender. Please select a valid gender.");
+                            }
+                          }}
+                          className="clp-input customer-input"
+                        />
+                      </CustomFormField>
+                    )
+                  }
+                ];
+
+
+                  const standardTaxFields = [
+                  {
+                    fieldname: "tax_category",
+                    label: "Tax Category",
+                    required: false,
+                    order: 1,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="tax_category"
+                        section="sec-4"
+                        customization={customerCustom}
+                        label="Tax Category"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <SearchableSelect
+                          name="tax_category"
+                          options={meta.tax_categories}
+                          value={formData.tax_category}
+                          onChange={(val) => handleChange("tax_category", val)}
+                          placeholder={getFieldProperty("tax_category").placeholder || "Select tax category..."}
+                          entityName="Tax Category"
+                          onCreateNew={() => openSubModal('new-tax-category')}
+                          canNavigate={true}
+                          disabled={isFieldReadOnly("tax_category")}
+                          isReadOnly={isFieldReadOnly("tax_category")}
+                          onNavigateToDetail={() => {
+                            if (formData.tax_category && taxCategoriesData.length > 0) {
+                              const found = taxCategoriesData.find(tc => tc.title === formData.tax_category);
+                              if (found?.id) {
+                                saveModalState();
+                                navigate(`/tax-categories/${found.id}`);
+                              }
+                            }
+                          }}
+                          className="clp-input customer-input"
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "tax_registration_no",
+                    label: "Tax Registration No / TRN",
+                    required: false,
+                    order: 2,
+                    render: () => {
+                      const activeCountry = formData.primary_address_country || formData.country || "India";
+                      const currentTaxRule = getTaxRuleForCountry(activeCountry);
+                      const taxValidation = validateTaxRegistrationNo(formData.tax_registration_no, activeCountry);
+                      const dynamicLabel = currentTaxRule?.label
+                        ? `Tax Registration No / ${currentTaxRule.label} (${activeCountry})`
+                        : "Tax Registration No / TRN";
+                      const dynamicPlaceholder = getFieldProperty("tax_registration_no").placeholder || currentTaxRule?.placeholder || "e.g., 1001234567890";
+                      const hasTaxError = Boolean(formData.tax_registration_no && !taxValidation.isValid);
+                      const readOnly = isFieldReadOnly("tax_registration_no");
+
+                      return (
+                        <CustomFormField
+                          fieldname="tax_registration_no"
+                          section="sec-4"
+                          customization={customerCustom}
+                          label="Tax Registration No / TRN"
+                          className="clp-form-group customer-group"
+                          labelClassName="clp-label customer-label"
+                          showLabel={false}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <label className="clp-label customer-label">
+                              {dynamicLabel}
+                            </label>
+                            {currentTaxRule?.exactDigits && (
+                              <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 500 }}>
+                                {Array.isArray(currentTaxRule.exactDigits) ? currentTaxRule.exactDigits.join('/') : currentTaxRule.exactDigits} digits
+                              </span>
+                            )}
+                          </div>
+                          <input
+                            type="text"
+                            name="tax_registration_no"
+                            className="clp-input customer-input"
+                            style={{
+                              borderColor: hasTaxError ? '#ef4444' : undefined,
+                              boxShadow: hasTaxError ? '0 0 0 1px #ef4444' : undefined
+                            }}
+                            value={formData.tax_registration_no}
+                            onChange={e => handleChange("tax_registration_no", e.target.value)}
+                            placeholder={dynamicPlaceholder}
+                            disabled={readOnly}
+                            readOnly={readOnly}
+                          />
+                          {hasTaxError ? (
+                            <span style={{ fontSize: '11px', color: '#ef4444', marginTop: '4px', display: 'block' }}>
+                              {taxValidation.error}
+                            </span>
+                          ) : currentTaxRule?.description ? (
+                            <span style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px', display: 'block' }}>
+                              {currentTaxRule.description}
+                            </span>
+                          ) : null}
+                        </CustomFormField>
+                      );
+                    }
+                  },
+                  {
+                    fieldname: "trade_license_no",
+                    label: "Trade License No",
+                    required: false,
+                    order: 3,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="trade_license_no"
+                        section="sec-4"
+                        customization={customerCustom}
+                        label="Trade License No"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <input
+                          type="text"
+                          name="trade_license_no"
+                          className="clp-input customer-input"
+                          value={formData.trade_license_no}
+                          onChange={e => handleChange("trade_license_no", e.target.value)}
+                          placeholder={getFieldProperty("trade_license_no").placeholder || "Trade license number"}
+                          disabled={isFieldReadOnly("trade_license_no")}
+                          readOnly={isFieldReadOnly("trade_license_no")}
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "trade_license_issued",
+                    label: "Trade License Issued",
+                    required: false,
+                    order: 4,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="trade_license_issued"
+                        section="sec-4"
+                        customization={customerCustom}
+                        label="Trade License Issued"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <input
+                          type="date"
+                          name="trade_license_issued"
+                          className="clp-input customer-input"
+                          value={formData.trade_license_issued || ""}
+                          onChange={e => handleChange("trade_license_issued", e.target.value)}
+                          disabled={isFieldReadOnly("trade_license_issued")}
+                          readOnly={isFieldReadOnly("trade_license_issued")}
+                          onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "trade_license_expiry",
+                    label: "Trade License Expiry",
+                    required: false,
+                    order: 5,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="trade_license_expiry"
+                        section="sec-4"
+                        customization={customerCustom}
+                        label="Trade License Expiry"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <input
+                          type="date"
+                          name="trade_license_expiry"
+                          className="clp-input customer-input"
+                          value={formData.trade_license_expiry}
+                          onChange={e => handleChange("trade_license_expiry", e.target.value)}
+                          disabled={isFieldReadOnly("trade_license_expiry")}
+                          readOnly={isFieldReadOnly("trade_license_expiry")}
+                          onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "is_tax_payer",
+                    label: "Tax Registered",
+                    required: false,
+                    order: 6,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="is_tax_payer"
+                        section="sec-4"
+                        customization={customerCustom}
+                        label="Tax Registered"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <CustomerSwitch
+                          checked={formData.is_tax_payer}
+                          onChange={val => handleChange("is_tax_payer", val)}
+                          disabled={isFieldReadOnly("is_tax_payer")}
+                        />
+                      </CustomFormField>
+                    )
+                  }
+                ];
+
+
+                  const standardFinancialFields = [
+                  {
+                    fieldname: "currency",
+                    label: "Currency",
+                    required: true,
+                    order: 1,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="currency"
+                        section="sec-5"
+                        customization={customerCustom}
+                        label="Currency"
+                        required={true}
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <SearchableSelect
+                          name="currency"
+                          options={meta.currencies}
+                          value={formData.currency}
+                          onChange={(val) => !currencyLocked && !isFieldReadOnly("currency") && handleChange("currency", val)}
+                          placeholder={getFieldProperty("currency").placeholder || "Select currency..."}
+                          entityName="Currency"
+                          isReadOnly={currencyLocked || isFieldReadOnly("currency")}
+                          disabled={currencyLocked || isFieldReadOnly("currency")}
+                          canNavigate={true}
+                          onNavigateToDetail={() => {
+                            if (formData.currency && currenciesData.length > 0) {
+                              const found = currenciesData.find(c => c.currency_name === formData.currency);
+                              if (found?.id) {
+                                saveModalState();
+                                navigate(`/currencies/${found.id}`);
+                              }
+                            }
+                          }}
+                          className="clp-input customer-input"
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "price_list",
+                    label: "Price List",
+                    required: false,
+                    order: 2,
+                    render: () => (
+                      <div key="price_list" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div className="clp-form-group customer-group" style={{ marginBottom: 0 }}>
+                          <label className="clp-label customer-label">Pricing Type</label>
+                          <CustomerSwitch
+                            checked={formData.auto_create_price_list}
+                            disabled={isFieldReadOnly("price_list")}
+                            onChange={val => {
+                              handleChange("auto_create_price_list", val);
+                              if (val) handleChange("price_list", "");
+                            }}
+                          />
+                        </div>
+                        {!formData.auto_create_price_list && (
+                          <CustomFormField
+                            fieldname="price_list"
+                            section="sec-5"
+                            customization={customerCustom}
+                            label="Price List"
+                            className="clp-form-group customer-group"
+                            labelClassName="clp-label customer-label"
+                          >
+                            <SearchableSelect
+                              name="price_list"
+                              options={meta.price_lists}
+                              value={formData.price_list}
+                              onChange={(val) => handleChange("price_list", val)}
+                              placeholder={getFieldProperty("price_list").placeholder || "Select price list..."}
+                              entityName="Price List"
+                              onCreateNew={() => openSubModal('new-price-list')}
+                              canNavigate={true}
+                              disabled={isFieldReadOnly("price_list")}
+                              isReadOnly={isFieldReadOnly("price_list")}
+                              onNavigateToDetail={() => {
+                                if (formData.price_list && priceListsData.length > 0) {
+                                  const found = priceListsData.find(pl => pl.price_list_name === formData.price_list);
+                                  if (found?.id) {
+                                    saveModalState();
+                                    navigate(`/price-lists/${found.id}`);
+                                  }
+                                }
+                              }}
+                              className="clp-input customer-input"
+                            />
+                          </CustomFormField>
+                        )}
+                      </div>
+                    )
+                  },
+                  {
+                    fieldname: "payment_terms",
+                    aliases: ["payment_terms_template"],
+                    label: "Payment Terms Template",
+                    required: false,
+                    order: 3,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="payment_terms"
+                        section="sec-5"
+                        customization={customerCustom}
+                        label="Payment Terms Template"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <SearchableSelect
+                          name="payment_terms"
+                          options={meta.payment_terms_templates}
+                          value={formData.payment_terms_template}
+                          onChange={(val) => handleChange("payment_terms_template", val)}
+                          placeholder={getFieldProperty("payment_terms_template").placeholder || "Select payment terms template..."}
+                          entityName="Payment Terms Template"
+                          onCreateNew={() => openSubModal('new-payment-terms-template')}
+                          canNavigate={true}
+                          disabled={isFieldReadOnly("payment_terms") || isFieldReadOnly("payment_terms_template")}
+                          isReadOnly={isFieldReadOnly("payment_terms") || isFieldReadOnly("payment_terms_template")}
+                          onNavigateToDetail={() => {
+                            if (formData.payment_terms_template && paymentTermsTemplatesData.length > 0) {
+                              const found = paymentTermsTemplatesData.find(t => t.template_name === formData.payment_terms_template);
+                              if (found?.id) {
+                                saveModalState();
+                                navigate(`/payment-terms-templates/${found.id}`);
+                              }
+                            }
+                          }}
+                          className="clp-input customer-input"
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "credit_limit",
+                    label: "Credit Limit",
+                    required: false,
+                    order: 4,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="credit_limit"
+                        section="sec-5"
+                        customization={customerCustom}
+                        label="Credit Limit"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <input
+                          type="number"
+                          name="credit_limit"
+                          className="clp-input customer-input"
+                          value={formData.credit_limit}
+                          onChange={e => handleChange("credit_limit", e.target.value)}
+                          placeholder={getFieldProperty("credit_limit").placeholder || "0.00"}
+                          disabled={isFieldReadOnly("credit_limit")}
+                          readOnly={isFieldReadOnly("credit_limit")}
+                        />
+                      </CustomFormField>
+                    )
+                  }
+                ];
+
+
+                  const standardCrmFields = [
+                  {
+                    fieldname: "lead_source",
+                    label: "Lead Source",
+                    required: false,
+                    order: 1,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="lead_source"
+                        section="sec-6"
+                        customization={customerCustom}
+                        label="Lead Source"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <SearchableSelect
+                          name="lead_source"
+                          options={meta.lead_sources}
+                          value={formData.lead_source}
+                          onChange={(val) => handleChange("lead_source", val)}
+                          placeholder={getFieldProperty("lead_source").placeholder || "Select lead source..."}
+                          entityName="Source"
+                          onCreateNew={() => openSubModal('new-lead-source')}
+                          canNavigate={true}
+                          disabled={isFieldReadOnly("lead_source")}
+                          isReadOnly={isFieldReadOnly("lead_source")}
+                          onNavigateToDetail={() => {
+                            if (formData.lead_source && sourcesData.length > 0) {
+                              const found = sourcesData.find(s => s === formData.lead_source);
+                              if (found) {
+                                saveModalState();
+                                navigate(`/sources/${encodeURIComponent(formData.lead_source)}`);
+                              }
+                            }
+                          }}
+                          className="clp-input customer-input"
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "sales_stage",
+                    label: "Sales Stage",
+                    required: false,
+                    order: 2,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="sales_stage"
+                        section="sec-6"
+                        customization={customerCustom}
+                        label="Sales Stage"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <SearchableSelect
+                          name="sales_stage"
+                          options={meta.sales_stages}
+                          value={formData.sales_stage}
+                          onChange={(val) => handleChange("sales_stage", val)}
+                          placeholder={getFieldProperty("sales_stage").placeholder || "Select sales stage..."}
+                          entityName="Sales Stage"
+                          onCreateNew={() => openSubModal('new-sales-stage')}
+                          canNavigate={true}
+                          disabled={isFieldReadOnly("sales_stage")}
+                          isReadOnly={isFieldReadOnly("sales_stage")}
+                          onNavigateToDetail={() => {
+                            if (formData.sales_stage && salesStagesData.length > 0) {
+                              const found = salesStagesData.find(s => s.name === formData.sales_stage);
+                              if (found?.id) {
+                                saveModalState();
+                                navigate(`/sales-stages/${found.id}`);
+                              }
+                            }
+                          }}
+                          className="clp-input customer-input"
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "sales_person",
+                    label: "Sales Person",
+                    required: false,
+                    order: 3,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="sales_person"
+                        section="sec-6"
+                        customization={customerCustom}
+                        label="Sales Person"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <SearchableSelect
+                          name="sales_person"
+                          options={meta.sales_persons}
+                          value={formData.sales_person}
+                          onChange={(val) => handleChange("sales_person", val)}
+                          placeholder={getFieldProperty("sales_person").placeholder || "Select sales person..."}
+                          entityName="Sales Person"
+                          onCreateNew={() => {
+                            saveModalState();
+                            navigate('/salesperson/new');
+                          }}
+                          canNavigate={true}
+                          disabled={isFieldReadOnly("sales_person")}
+                          isReadOnly={isFieldReadOnly("sales_person")}
+                          onNavigateToDetail={() => {
+                            if (formData.sales_person && salesPersonsData.length > 0) {
+                              const found = salesPersonsData.find(s => s.sales_person_name === formData.sales_person);
+                              if (found?.id) {
+                                saveModalState();
+                                navigate(`/salesperson/${found.id}`);
+                              }
+                            }
+                          }}
+                          className="clp-input customer-input"
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "account_manager",
+                    label: "Account Manager",
+                    required: false,
+                    order: 4,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="account_manager"
+                        section="sec-6"
+                        customization={customerCustom}
+                        label="Account Manager"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <input
+                          type="text"
+                          name="account_manager"
+                          className="clp-input customer-input"
+                          value={formData.account_manager}
+                          onChange={e => handleChange("account_manager", e.target.value)}
+                          placeholder={getFieldProperty("account_manager").placeholder || "Account manager"}
+                          disabled={isFieldReadOnly("account_manager")}
+                          readOnly={isFieldReadOnly("account_manager")}
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "campaign",
+                    label: "Campaign",
+                    required: false,
+                    order: 5,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="campaign"
+                        section="sec-6"
+                        customization={customerCustom}
+                        label="Campaign"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <SearchableSelect
+                          name="campaign"
+                          options={meta.campaigns}
+                          value={formData.campaign}
+                          onChange={(val) => handleChange("campaign", val)}
+                          placeholder={getFieldProperty("campaign").placeholder || "Select campaign..."}
+                          entityName="Campaign"
+                          onCreateNew={() => openSubModal('new-campaign')}
+                          canNavigate={true}
+                          disabled={isFieldReadOnly("campaign")}
+                          isReadOnly={isFieldReadOnly("campaign")}
+                          onNavigateToDetail={() => {
+                            if (formData.campaign && campaignsData.length > 0) {
+                              const found = campaignsData.find(c => c.campaign_name === formData.campaign);
+                              if (found?.id) {
+                                saveModalState();
+                                navigate(`/campaigns/${found.id}`);
+                              }
+                            }
+                          }}
+                          className="clp-input customer-input"
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "annual_revenue",
+                    label: "Annual Revenue",
+                    required: false,
+                    order: 6,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="annual_revenue"
+                        section="sec-6"
+                        customization={customerCustom}
+                        label="Annual Revenue"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <input
+                          type="number"
+                          name="annual_revenue"
+                          className="clp-input customer-input"
+                          value={formData.annual_revenue}
+                          onChange={e => handleChange("annual_revenue", e.target.value)}
+                          placeholder={getFieldProperty("annual_revenue").placeholder || "Annual revenue"}
+                          disabled={isFieldReadOnly("annual_revenue")}
+                          readOnly={isFieldReadOnly("annual_revenue")}
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "employee_count",
+                    label: "Employee Count",
+                    required: false,
+                    order: 7,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="employee_count"
+                        section="sec-6"
+                        customization={customerCustom}
+                        label="Employee Count"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <input
+                          type="number"
+                          name="employee_count"
+                          className="clp-input customer-input"
+                          value={formData.employee_count}
+                          onChange={e => handleChange("employee_count", e.target.value)}
+                          placeholder={getFieldProperty("employee_count").placeholder || "Number of employees"}
+                          disabled={isFieldReadOnly("employee_count")}
+                          readOnly={isFieldReadOnly("employee_count")}
+                        />
+                      </CustomFormField>
+                    )
+                  }
+                ];
+
+
+                  const standardInternalControlFields = [
+                  {
+                    fieldname: "disabled",
+                    label: "Account Status",
+                    required: false,
+                    order: 1,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="disabled"
+                        section="sec-8"
+                        customization={customerCustom}
+                        label="Account Status"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <CustomerSwitch
+                          checked={formData.disabled}
+                          onChange={val => handleChange("disabled", val)}
+                          disabled={isFieldReadOnly("disabled")}
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "is_frozen",
+                    label: "Freeze Control",
+                    required: false,
+                    order: 2,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="is_frozen"
+                        section="sec-8"
+                        customization={customerCustom}
+                        label="Freeze Control"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <CustomerSwitch
+                          checked={formData.is_frozen}
+                          onChange={val => handleChange("is_frozen", val)}
+                          disabled={isFieldReadOnly("is_frozen")}
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "is_internal_customer",
+                    label: "Customer Classification",
+                    required: false,
+                    order: 3,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="is_internal_customer"
+                        section="sec-8"
+                        customization={customerCustom}
+                        label="Customer Classification"
+                        className="clp-form-group customer-group"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <CustomerSwitch
+                          checked={formData.is_internal_customer}
+                          onChange={val => handleChange("is_internal_customer", val)}
+                          disabled={isFieldReadOnly("is_internal_customer")}
+                        />
+                      </CustomFormField>
+                    )
+                  },
+                  {
+                    fieldname: "freeze_reason",
+                    label: "Freeze Reason",
+                    required: false,
+                    order: 4,
+                    render: () => formData.is_frozen ? (
+                      <CustomFormField
+                        fieldname="freeze_reason"
+                        section="sec-8"
+                        customization={customerCustom}
+                        label="Freeze Reason"
+                        className="clp-form-group customer-group clp-grid-full"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <textarea
+                          name="freeze_reason"
+                          className="clp-textarea customer-textarea"
+                          rows="2"
+                          value={formData.freeze_reason}
+                          onChange={e => handleChange("freeze_reason", e.target.value)}
+                          placeholder={getFieldProperty("freeze_reason").placeholder || "Reason for freezing this account..."}
+                          disabled={isFieldReadOnly("freeze_reason")}
+                          readOnly={isFieldReadOnly("freeze_reason")}
+                        />
+                      </CustomFormField>
+                    ) : null
+                  },
+                  {
+                    fieldname: "notes",
+                    label: "Internal Notes",
+                    required: false,
+                    order: 5,
+                    render: () => (
+                      <CustomFormField
+                        fieldname="notes"
+                        section="sec-8"
+                        customization={customerCustom}
+                        label="Internal Notes"
+                        className="clp-form-group customer-group clp-grid-full"
+                        labelClassName="clp-label customer-label"
+                      >
+                        <textarea
+                          name="notes"
+                          className="clp-textarea customer-textarea"
+                          rows="3"
+                          value={formData.notes}
+                          onChange={e => handleChange("notes", e.target.value)}
+                          placeholder={getFieldProperty("notes").placeholder || "Additional notes about this customer..."}
+                          disabled={isFieldReadOnly("notes")}
+                          readOnly={isFieldReadOnly("notes")}
+                        />
+                      </CustomFormField>
+                    )
+                  }
+                ];
+
+
+  const allCustomerStandardFields = [
+    ...standardOrgFields,
+    ...addressFields,
+    ...contactFields,
+    ...standardTaxFields,
+    ...standardFinancialFields,
+    ...standardCrmFields,
+    ...standardInternalControlFields
+  ];
+
+  if (customerCustom && typeof customerCustom.registerStandardFields === 'function') {
+    customerCustom.registerStandardFields(allCustomerStandardFields);
+  }
 
   const pageModalContent = (
     <div className="clp-page">
@@ -3285,7 +4603,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
           <div
             data-section="sec-1"
             data-section-label="Organization"
-            data-section-columns="2"
+            data-section-columns={customerCustom && typeof customerCustom.getSectionProperty === 'function' ? (customerCustom.getSectionProperty('sec-1')?.columns || 2) : 2}
             style={{
               display: (activeStep === 'sec-1' || activeStep === 'organization') && (!customerCustom || !customerCustom.isSectionHidden('sec-1')) ? 'block' : 'none',
               order: customerCustom && typeof customerCustom.getSectionOrder === 'function' ? customerCustom.getSectionOrder('sec-1', 1) : 1
@@ -3306,426 +4624,248 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 </div>
               }
             >
-              <div className="clp-form-grid-2 customer-grid">
-                <div id="slot-section-sec-1" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                <div id="slot-section-organization" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                <CustomFormField
-                  fieldname="customer_name"
-                  section="sec-1"
-                  customization={customerCustom}
-                  label={formData.customer_type === 'Company' ? 'Organization Name' : 'Customer Name'}
-                  required={true}
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <input
-                    type="text"
-                    name="customer_name"
-                    className="clp-input customer-input"
-                    value={formData.customer_name}
-                    onChange={e => handleChange("customer_name", e.target.value)}
-                    placeholder={getFieldProperty("customer_name").placeholder || "Enter customer / organization name"}
-                    disabled={isFieldReadOnly("customer_name")}
-                    readOnly={isFieldReadOnly("customer_name")}
-                    autoFocus={!isFieldReadOnly("customer_name")}
-                  />
-                </CustomFormField>
+              {(() => {
+                // hoisted standard fields
 
-                <CustomFormField
-                  fieldname="customer_type"
-                  section="sec-1"
-                  customization={customerCustom}
-                  label="Customer Type"
-                  required={true}
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <select
-                    name="customer_type"
-                    className="clp-select customer-select"
-                    value={formData.customer_type}
-                    onChange={(e) => handleChange("customer_type", e.target.value)}
-                    disabled={isFieldReadOnly("customer_type")}
+                const { numCols, columnBuckets } = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
+                  ? customerCustom.getSectionGridProps('sec-1', 2, standardOrgFields)
+                  : { numCols: 2, columnBuckets: [standardOrgFields.slice(0, 3), standardOrgFields.slice(3)] };
+
+                return (
+                  <div
+                    className="clp-multi-column-grid"
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
+                      gap: '16px',
+                      alignItems: 'start',
+                      width: '100%'
+                    }}
                   >
-                    <option value="Individual">Individual</option>
-                    <option value="Company">Company</option>
-                    <option value="Partnership">Partnership</option>
-                  </select>
-                </CustomFormField>
-
-                <CustomFormField
-                  fieldname="customer_group"
-                  section="sec-1"
-                  customization={customerCustom}
-                  label="Customer Group"
-                  required={true}
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <SearchableSelect
-                    name="customer_group"
-                    options={meta.customer_groups}
-                    value={formData.customer_group}
-                    onChange={(val) => handleChange("customer_group", val)}
-                    placeholder={getFieldProperty("customer_group").placeholder || "Select customer group..."}
-                    entityName="Customer Group"
-                    onCreateNew={() => openSubModal('new-customer-group')}
-                    canNavigate={true}
-                    disabled={isFieldReadOnly("customer_group")}
-                    onNavigateToDetail={() => {
-                      if (formData.customer_group && customerGroupsData.length > 0) {
-                        const found = customerGroupsData.find(g => g.group_name === formData.customer_group);
-                        if (found?.id) {
-                          saveModalState();
-                          navigate(`/customer-groups/${found.id}`);
-                        }
-                      }
-                    }}
-                    className="clp-input customer-input"
-                  />
-                </CustomFormField>
-
-                <CustomFormField
-                  fieldname="territory"
-                  section="sec-1"
-                  customization={customerCustom}
-                  label="Territory"
-                  required={true}
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <SearchableSelect
-                    name="territory"
-                    options={meta.territories}
-                    value={formData.territory}
-                    onChange={(val) => handleChange("territory", val)}
-                    placeholder={getFieldProperty("territory").placeholder || "Select territory..."}
-                    entityName="Territory"
-                    onCreateNew={() => openSubModal('new-territory')}
-                    canNavigate={true}
-                    disabled={isFieldReadOnly("territory")}
-                    onNavigateToDetail={() => {
-                      if (formData.territory && territoriesData.length > 0) {
-                        const found = territoriesData.find(t => t.territory_name === formData.territory);
-                        if (found?.id) {
-                          saveModalState();
-                          navigate(`/territories/${found.id}`);
-                        }
-                      }
-                    }}
-                    className="clp-input customer-input"
-                  />
-                </CustomFormField>
-
-                <CustomFormField
-                  fieldname="customer_since"
-                  section="sec-1"
-                  customization={customerCustom}
-                  label="Customer Since"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <input
-                    type="date"
-                    name="customer_since"
-                    className="clp-input customer-input"
-                    value={formData.customer_since || ""}
-                    onChange={e => handleChange("customer_since", e.target.value)}
-                    disabled={isFieldReadOnly("customer_since")}
-                    onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
-                  />
-                </CustomFormField>
-
-                {/* Custom fields in Organization section */}
-                {renderCustomFieldsForSection("sec-1", "Organization")}
-              </div>
+                    <div id="slot-section-sec-1" className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                    <div id="slot-section-organization" className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                    {columnBuckets.map((colItems, cIdx) => (
+                      <div
+                        key={`col-${cIdx}`}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '16px',
+                          minWidth: 0
+                        }}
+                      >
+                        {colItems.map((item) => {
+                          if (item.hidden) return null;
+                          if (item.render) {
+                            return (
+                              <React.Fragment key={item.fieldname}>
+                                {item.render()}
+                              </React.Fragment>
+                            );
+                          }
+                          if (item.is_custom) {
+                            const cf = item.field || item;
+                            if (!cf || !cf.fieldname) return null;
+                            return (
+                              <DynamicCustomField
+                                key={cf.fieldname}
+                                field={cf}
+                                value={getFieldValue(cf.fieldname)}
+                                onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                disabled={Boolean(cf.read_only || isFieldReadOnly(cf.fieldname))}
+                              />
+                            );
+                          }
+                          return null;
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </CollapsibleSection>
           </div>
 
           {/* Section 2: Address & Contact */}
           <div
-            data-section="sec-2"
-            data-section-label="Address & Contact"
-            data-section-columns="2"
+            id="step-container-sec-2"
             style={{
-              display: (activeStep === 'sec-2' || activeStep === 'address_contact') && (!customerCustom || !customerCustom.isSectionHidden('sec-2')) ? 'block' : 'none',
+              display: (activeStep === 'sec-2' || activeStep === 'address_contact' || activeStep === 'sec-2-addr' || activeStep === 'sec-2-contact') && (!customerCustom || (!customerCustom.isSectionHidden('sec-2-addr') || !customerCustom.isSectionHidden('sec-2-contact') || !customerCustom.isSectionHidden('sec-2'))) ? 'block' : 'none',
               order: customerCustom && typeof customerCustom.getSectionOrder === 'function' ? customerCustom.getSectionOrder('sec-2', 2) : 2
             }}
           >
             <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-              <CollapsibleSection id="sec-2-addr" number="01" title="Address" subtitle="Select or link primary customer address" defaultExpanded={true}>
-                <div style={{ marginBottom: '12px' }}>
-                  <p style={{ fontSize: '12.5px', color: 'var(--clp-text-muted)', margin: 0 }}>
-                    Select primary address to make the customer searchable with these fields
-                  </p>
-                </div>
+              {(() => {
+                // hoisted standard fields
 
-                <div className="clp-form-grid-2 customer-grid">
-                  <div id="slot-section-sec-2" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                  <div id="slot-section-address_contact" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                  <div id="slot-section-address" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                  <CustomFormField
-                    fieldname="customer_primary_address"
-                    section="sec-2"
-                    customization={customerCustom}
-                    label="Customer Primary Address"
-                    className="clp-form-group customer-group"
-                    labelClassName="clp-label customer-label"
-                  >
-                    <SearchableSelect
-                      name="customer_primary_address"
-                      options={linkedAddressesData.map(a =>
-                        `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}`
-                      )}
-                      value={formData.primary_address_id ?
-                        (() => {
-                          const a = linkedAddressesData.find(a => a.id === formData.primary_address_id);
-                          return a ? `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}` : "";
-                        })() : ""}
-                      onChange={(val) => {
-                        const address = linkedAddressesData.find(a =>
-                          `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}` === val
-                        );
-                        if (address) {
-                          handleChange("primary_address_id", address.id);
-                          handleChange("primary_address_text", `${address.address_line1 || address.building_name || ''} ${address.address_line2 || address.street || ''}`);
-                          if (address.country) {
-                            handleChange("primary_address_country", address.country);
-                          }
-                        }
+                // hoisted standard fields
+
+                const addrGrid = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
+                  ? (customerCustom.getSectionGridProps('sec-2-addr', 2, addressFields) || customerCustom.getSectionGridProps('address', 2, addressFields))
+                  : { numCols: 2, columnBuckets: [addressFields.slice(0, 2), addressFields.slice(2)] };
+
+                const contactGrid = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
+                  ? (customerCustom.getSectionGridProps('sec-2-contact', 2, contactFields) || customerCustom.getSectionGridProps('contact', 2, contactFields))
+                  : { numCols: 2, columnBuckets: [contactFields.slice(0, 2), contactFields.slice(2)] };
+
+                const addrCols = addrGrid?.numCols || 2;
+                const contactCols = contactGrid?.numCols || 2;
+
+                return (
+                  <>
+                    {/* Section 02a: Address */}
+                    <div
+                      data-section="sec-2-addr"
+                      data-section-label="Address"
+                      data-section-columns={addrCols}
+                      style={{
+                        display: customerCustom?.isSectionHidden('sec-2-addr') || customerCustom?.isSectionHidden('address') ? 'none' : 'block'
                       }}
-                      placeholder={getFieldProperty("customer_primary_address").placeholder || "Select address..."}
-                      entityName="Address"
-                      onCreateNew={() => openSubModal('new-address')}
-                      canNavigate={true}
-                      onNavigateToDetail={() => {
-                        if (formData.primary_address_id) {
-                          saveModalState();
-                          navigate(`/addresses/${formData.primary_address_id}`);
-                        }
-                      }}
-                      loading={loadingAddresses}
-                      className="clp-input customer-input"
-                    />
-                    <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)', marginTop: '2px' }}>
-                      Reselect, if the chosen address is edited after save
+                    >
+                      <CollapsibleSection
+                        id="sec-2-addr"
+                        number="01"
+                        title="Address"
+                        subtitle="Select or link primary customer address"
+                        defaultExpanded={true}
+                      >
+                        <div style={{ marginBottom: '12px' }}>
+                          <p style={{ fontSize: '12.5px', color: 'var(--clp-text-muted)', margin: 0 }}>
+                            Select primary address to make the customer searchable with these fields
+                          </p>
+                        </div>
+                        <div id="slot-section-sec-2-addr" className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                        <div id="slot-section-address" className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                        <div
+                          className="clp-multi-column-grid"
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: `repeat(${addrCols}, minmax(0, 1fr))`,
+                            gap: '16px',
+                            alignItems: 'start',
+                            width: '100%'
+                          }}
+                        >
+                          {addrGrid.columnBuckets.map((colItems, cIdx) => (
+                            <div
+                              key={`addr-col-${cIdx}`}
+                              style={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '16px',
+                                minWidth: 0
+                              }}
+                            >
+                              {colItems.map((item) => {
+                                if (item.hidden) return null;
+                                if (item.render) {
+                                  return (
+                                    <React.Fragment key={item.fieldname}>
+                                      {item.render()}
+                                    </React.Fragment>
+                                  );
+                                }
+                                if (item.is_custom) {
+                                  const cf = item.field || item;
+                                  if (!cf || !cf.fieldname) return null;
+                                  return (
+                                    <DynamicCustomField
+                                      key={cf.fieldname}
+                                      field={cf}
+                                      value={getFieldValue(cf.fieldname)}
+                                      onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                      disabled={Boolean(cf.read_only || isFieldReadOnly(cf.fieldname))}
+                                    />
+                                  );
+                                }
+                                return null;
+                              })}
+                            </div>
+                          ))}
+                        </div>
+                      </CollapsibleSection>
                     </div>
-                  </CustomFormField>
 
-                  <CustomFormField
-                    fieldname="primary_address"
-                    section="sec-2"
-                    customization={customerCustom}
-                    label="Primary Address Summary"
-                    className="clp-form-group customer-group"
-                    labelClassName="clp-label customer-label"
-                  >
-                    <input
-                      type="text"
-                      name="primary_address"
-                      className="clp-input customer-input"
-                      value={formData.primary_address_text || ""}
-                      readOnly
-                      placeholder="Auto-populated from selected primary address"
-                      style={{ opacity: 0.85 }}
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="primary_address_country"
-                    section="sec-2"
-                    customization={customerCustom}
-                    label="Country"
-                    className="clp-form-group customer-group"
-                    labelClassName="clp-label customer-label"
-                  >
-                    <SearchableSelect
-                      name="primary_address_country"
-                      options={meta.countries}
-                      value={formData.primary_address_country || ""}
-                      onChange={(val) => handleChange("primary_address_country", val)}
-                      placeholder="Select country..."
-                      entityName="Country"
-                      onCreateNew={() => openSubModal('new-country')}
-                      canNavigate={true}
-                      onNavigateToDetail={() => {
-                        if (formData.primary_address_country && countriesData.length > 0) {
-                          const found = countriesData.find(c => c.country_name === formData.primary_address_country);
-                          if (found?.id) {
-                            saveModalState();
-                            navigate(`/countries/${found.id}`);
-                          }
-                        }
+                    {/* Section 02b: Contact */}
+                    <div
+                      data-section="sec-2-contact"
+                      data-section-label="Contact"
+                      data-section-columns={contactCols}
+                      style={{
+                        display: customerCustom?.isSectionHidden('sec-2-contact') || customerCustom?.isSectionHidden('contact') ? 'none' : 'block'
                       }}
-                      className="clp-input customer-input"
-                      disabled={isFieldReadOnly("primary_address_country")}
-                    />
-                  </CustomFormField>
-                </div>
-              </CollapsibleSection>
-
-              {/* Section 2b: Contact */}
-              <CollapsibleSection
-                id="sec-2-contact"
-                number="02"
-                title="Contact"
-                subtitle="Primary contact person and communication details"
-                defaultExpanded={true}
-                footer={
-                  <div className="clp-section-footer">
-                    <button type="button" className="clp-btn clp-btn-ghost" onClick={handlePrevStep}>
-                      <ChevronLeft size={14} /> Previous
-                    </button>
-                    <button type="button" className="clp-btn clp-btn-primary" onClick={handleNextStep}>
-                      Next <ChevronRight size={14} />
-                    </button>
-                  </div>
-                }
-              >
-                <div className="clp-form-grid-2 customer-grid">
-                  <div id="slot-section-contact" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                  <CustomFormField
-                    fieldname="customer_primary_contact"
-                    section="sec-2"
-                    customization={customerCustom}
-                    label="Customer Primary Contact"
-                    className="clp-form-group customer-group"
-                    labelClassName="clp-label customer-label"
-                  >
-                    <SearchableSelect
-                      name="customer_primary_contact"
-                      options={linkedContactsData.map(c =>
-                        `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}`
-                      )}
-                      value={formData.primary_contact_id ?
-                        (() => {
-                          const c = linkedContactsData.find(c => c.id === formData.primary_contact_id);
-                          return c ? `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}` : "";
-                        })() : ""}
-                      onChange={(val) => {
-                        const contact = linkedContactsData.find(c =>
-                          `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}` === val
-                        );
-                        if (contact) {
-                          handleChange("primary_contact_id", contact.id);
-                          handleChange("primary_contact_name", `${contact.first_name} ${contact.last_name || ''}`);
+                    >
+                      <CollapsibleSection
+                        id="sec-2-contact"
+                        number="02"
+                        title="Contact"
+                        subtitle="Primary contact person and communication details"
+                        defaultExpanded={true}
+                        footer={
+                          <div className="clp-section-footer">
+                            <button type="button" className="clp-btn clp-btn-ghost" onClick={handlePrevStep}>
+                              <ChevronLeft size={14} /> Previous
+                            </button>
+                            <button type="button" className="clp-btn clp-btn-primary" onClick={handleNextStep}>
+                              Next <ChevronRight size={14} />
+                            </button>
+                          </div>
                         }
-                      }}
-                      placeholder={getFieldProperty("customer_primary_contact").placeholder || "Select contact..."}
-                      entityName="Contact"
-                      onCreateNew={() => {
-                        sessionStorage.setItem('customerModalFormData', JSON.stringify(formData));
-                        sessionStorage.setItem('customerModalIsOpen', 'true');
-                        sessionStorage.setItem('returnToCustomerModal', 'true');
-                        if (editingCustomer?.id) {
-                          sessionStorage.setItem('editingCustomerId', editingCustomer.id);
-                        }
-                        saveModalState();
-                        navigate('/create-contact');
-                      }}
-                      canNavigate={true}
-                      onNavigateToDetail={() => {
-                        if (formData.primary_contact_id) {
-                          saveModalState();
-                          navigate(`/contact-list?contact_id=${formData.primary_contact_id}`);
-                        }
-                      }}
-                      loading={loadingContacts}
-                      className="clp-input customer-input"
-                    />
-                    <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)', marginTop: '2px' }}>
-                      Reselect, if the chosen contact is edited after save
+                      >
+                        <div id="slot-section-sec-2-contact" className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                        <div id="slot-section-contact" className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                        <div
+                          className="clp-multi-column-grid"
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: `repeat(${contactCols}, minmax(0, 1fr))`,
+                            gap: '16px',
+                            alignItems: 'start',
+                            width: '100%'
+                          }}
+                        >
+                          {contactGrid.columnBuckets.map((colItems, cIdx) => (
+                            <div
+                              key={`contact-col-${cIdx}`}
+                              style={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '16px',
+                                minWidth: 0
+                              }}
+                            >
+                              {colItems.map((item) => {
+                                if (item.hidden) return null;
+                                if (item.render) {
+                                  return (
+                                    <React.Fragment key={item.fieldname}>
+                                      {item.render()}
+                                    </React.Fragment>
+                                  );
+                                }
+                                if (item.is_custom) {
+                                  const cf = item.field || item;
+                                  if (!cf || !cf.fieldname) return null;
+                                  return (
+                                    <DynamicCustomField
+                                      key={cf.fieldname}
+                                      field={cf}
+                                      value={getFieldValue(cf.fieldname)}
+                                      onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                      disabled={Boolean(cf.read_only || isFieldReadOnly(cf.fieldname))}
+                                    />
+                                  );
+                                }
+                                return null;
+                              })}
+                            </div>
+                          ))}
+                        </div>
+                      </CollapsibleSection>
                     </div>
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="primary_contact_number"
-                    section="sec-2"
-                    customization={customerCustom}
-                    label="Primary Contact Number"
-                    className="clp-form-group customer-group"
-                    labelClassName="clp-label customer-label"
-                  >
-                    <input
-                      type="text"
-                      name="primary_contact_number"
-                      className="clp-input customer-input"
-                      value={formData.primary_contact_number || ""}
-                      onChange={e => handleChange("primary_contact_number", e.target.value)}
-                      placeholder={getFieldProperty("primary_contact_number").placeholder || "Enter contact number..."}
-                      disabled={isFieldReadOnly("primary_contact_number")}
-                      readOnly={isFieldReadOnly("primary_contact_number")}
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="salutation"
-                    section="sec-2"
-                    customization={customerCustom}
-                    label="Salutation"
-                    className="clp-form-group customer-group"
-                    labelClassName="clp-label customer-label"
-                  >
-                    <SearchableSelect
-                      name="salutation"
-                      options={meta.salutations}
-                      value={formData.salutation}
-                      onChange={(val) => handleChange("salutation", val)}
-                      placeholder={getFieldProperty("salutation").placeholder || "Select salutation..."}
-                      entityName="Salutation"
-                      onCreateNew={() => openSubModal('new-salutation')}
-                      canNavigate={true}
-                      disabled={isFieldReadOnly("salutation")}
-                      isReadOnly={isFieldReadOnly("salutation")}
-                      onNavigateToDetail={() => {
-                        if (formData.salutation && salutationsData.length > 0) {
-                          const found = salutationsData.find(s => s.name === formData.salutation);
-                          if (found?.id) {
-                            saveModalState();
-                            navigate(`/salutations/${found.id}`);
-                          }
-                        }
-                      }}
-                      className="clp-input customer-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="gender"
-                    section="sec-2"
-                    customization={customerCustom}
-                    label="Gender"
-                    className="clp-form-group customer-group"
-                    labelClassName="clp-label customer-label"
-                  >
-                    <SearchableSelect
-                      name="gender"
-                      options={meta.genders}
-                      value={formData.gender}
-                      onChange={(val) => handleChange("gender", val)}
-                      placeholder={getFieldProperty("gender").placeholder || "Select gender..."}
-                      entityName="Gender"
-                      onCreateNew={() => openSubModal('new-gender')}
-                      canNavigate={true}
-                      disabled={isFieldReadOnly("gender")}
-                      isReadOnly={isFieldReadOnly("gender")}
-                      onNavigateToDetail={() => {
-                        const genderId = genderIdMap[formData.gender];
-                        if (genderId) {
-                          saveModalState();
-                          navigate(`/genders/${genderId}`);
-                        } else {
-                          alert("Could not find ID for this gender. Please select a valid gender.");
-                        }
-                      }}
-                      className="clp-input customer-input"
-                    />
-                  </CustomFormField>
-
-                  {/* Custom fields in Address & Contact section */}
-                  {renderCustomFieldsForSection('sec-2', 'Address & Contact')}
-                </div>
-              </CollapsibleSection>
+                  </>
+                );
+              })()}
             </div>
           </div>
 
@@ -3733,7 +4873,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
           <div
             data-section="sec-4"
             data-section-label="Tax & Legal"
-            data-section-columns="2"
+            data-section-columns={customerCustom && typeof customerCustom.getSectionProperty === 'function' ? (customerCustom.getSectionProperty('sec-4')?.columns || 2) : 2}
             style={{
               display: (activeStep === 'sec-4' || activeStep === 'tax_legal') && (!customerCustom || !customerCustom.isSectionHidden('sec-4')) ? 'block' : 'none',
               order: customerCustom && typeof customerCustom.getSectionOrder === 'function' ? customerCustom.getSectionOrder('sec-4', 3) : 3
@@ -3756,178 +4896,65 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 </div>
               }
             >
-              <div className="clp-form-grid-2 customer-grid">
-                <div id="slot-section-sec-4" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                <div id="slot-section-tax_legal" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                <CustomFormField
-                  fieldname="tax_category"
-                  section="sec-4"
-                  customization={customerCustom}
-                  label="Tax Category"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <SearchableSelect
-                    name="tax_category"
-                    options={meta.tax_categories}
-                    value={formData.tax_category}
-                    onChange={(val) => handleChange("tax_category", val)}
-                    placeholder={getFieldProperty("tax_category").placeholder || "Select tax category..."}
-                    entityName="Tax Category"
-                    onCreateNew={() => openSubModal('new-tax-category')}
-                    canNavigate={true}
-                    disabled={isFieldReadOnly("tax_category")}
-                    isReadOnly={isFieldReadOnly("tax_category")}
-                    onNavigateToDetail={() => {
-                      if (formData.tax_category && taxCategoriesData.length > 0) {
-                        const found = taxCategoriesData.find(tc => tc.title === formData.tax_category);
-                        if (found?.id) {
-                          saveModalState();
-                          navigate(`/tax-categories/${found.id}`);
-                        }
-                      }
+              {(() => {
+                // hoisted standard fields
+
+                const { numCols, columnBuckets } = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
+                  ? customerCustom.getSectionGridProps('sec-4', 2, standardTaxFields)
+                  : { numCols: 2, columnBuckets: [standardTaxFields.slice(0, 3), standardTaxFields.slice(3)] };
+
+                return (
+                  <div
+                    className="clp-multi-column-grid"
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
+                      gap: '16px',
+                      alignItems: 'start',
+                      width: '100%'
                     }}
-                    className="clp-input customer-input"
-                  />
-                </CustomFormField>
-
-                <CustomFormField
-                  fieldname="tax_registration_no"
-                  section="sec-4"
-                  customization={customerCustom}
-                  label="Tax Registration No / TRN"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                  showLabel={false}
-                >
-                  {(() => {
-                    const activeCountry = formData.primary_address_country || formData.country || "India";
-                    const currentTaxRule = getTaxRuleForCountry(activeCountry);
-                    const taxValidation = validateTaxRegistrationNo(formData.tax_registration_no, activeCountry);
-                    const dynamicLabel = currentTaxRule?.label
-                      ? `Tax Registration No / ${currentTaxRule.label} (${activeCountry})`
-                      : "Tax Registration No / TRN";
-                    const dynamicPlaceholder = getFieldProperty("tax_registration_no").placeholder || currentTaxRule?.placeholder || "e.g., 1001234567890";
-                    const hasTaxError = Boolean(formData.tax_registration_no && !taxValidation.isValid);
-                    const readOnly = isFieldReadOnly("tax_registration_no");
-
-                    return (
-                      <>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <label className="clp-label customer-label">
-                            {dynamicLabel}
-                          </label>
-                          {currentTaxRule?.exactDigits && (
-                            <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 500 }}>
-                              {Array.isArray(currentTaxRule.exactDigits) ? currentTaxRule.exactDigits.join('/') : currentTaxRule.exactDigits} digits
-                            </span>
-                          )}
-                        </div>
-                        <input
-                          type="text"
-                          name="tax_registration_no"
-                          className="clp-input customer-input"
-                          style={{
-                            borderColor: hasTaxError ? '#ef4444' : undefined,
-                            boxShadow: hasTaxError ? '0 0 0 1px #ef4444' : undefined
-                          }}
-                          value={formData.tax_registration_no}
-                          onChange={e => handleChange("tax_registration_no", e.target.value)}
-                          placeholder={dynamicPlaceholder}
-                          disabled={readOnly}
-                          readOnly={readOnly}
-                        />
-                        {hasTaxError ? (
-                          <span style={{ fontSize: '11px', color: '#ef4444', marginTop: '4px', display: 'block' }}>
-                            {taxValidation.error}
-                          </span>
-                        ) : currentTaxRule?.description ? (
-                          <span style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px', display: 'block' }}>
-                            {currentTaxRule.description}
-                          </span>
-                        ) : null}
-                      </>
-                    );
-                  })()}
-                </CustomFormField>
-
-                <CustomFormField
-                  fieldname="trade_license_no"
-                  section="sec-4"
-                  customization={customerCustom}
-                  label="Trade License No"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <input
-                    type="text"
-                    name="trade_license_no"
-                    className="clp-input customer-input"
-                    value={formData.trade_license_no}
-                    onChange={e => handleChange("trade_license_no", e.target.value)}
-                    placeholder={getFieldProperty("trade_license_no").placeholder || "Trade license number"}
-                    disabled={isFieldReadOnly("trade_license_no")}
-                    readOnly={isFieldReadOnly("trade_license_no")}
-                  />
-                </CustomFormField>
-
-                <CustomFormField
-                  fieldname="trade_license_issued"
-                  section="sec-4"
-                  customization={customerCustom}
-                  label="Trade License Issued"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <input
-                    type="date"
-                    name="trade_license_issued"
-                    className="clp-input customer-input"
-                    value={formData.trade_license_issued || ""}
-                    onChange={e => handleChange("trade_license_issued", e.target.value)}
-                    disabled={isFieldReadOnly("trade_license_issued")}
-                    readOnly={isFieldReadOnly("trade_license_issued")}
-                    onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
-                  />
-                </CustomFormField>
-
-                <CustomFormField
-                  fieldname="trade_license_expiry"
-                  section="sec-4"
-                  customization={customerCustom}
-                  label="Trade License Expiry"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <input
-                    type="date"
-                    name="trade_license_expiry"
-                    className="clp-input customer-input"
-                    value={formData.trade_license_expiry}
-                    onChange={e => handleChange("trade_license_expiry", e.target.value)}
-                    disabled={isFieldReadOnly("trade_license_expiry")}
-                    readOnly={isFieldReadOnly("trade_license_expiry")}
-                    onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
-                  />
-                </CustomFormField>
-
-                <CustomFormField
-                  fieldname="is_tax_payer"
-                  section="sec-4"
-                  customization={customerCustom}
-                  label="Tax Registered"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <CustomerSwitch
-                    checked={formData.is_tax_payer}
-                    onChange={val => handleChange("is_tax_payer", val)}
-                    disabled={isFieldReadOnly("is_tax_payer")}
-                  />
-                </CustomFormField>
-                {/* Custom fields in Tax section */}
-                {renderCustomFieldsForSection('sec-4', 'Tax & Legal')}
-              </div>
+                  >
+                    <div id="slot-section-sec-4" className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                    <div id="slot-section-tax_legal" className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                    {columnBuckets.map((colItems, cIdx) => (
+                      <div
+                        key={`col-${cIdx}`}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '16px',
+                          minWidth: 0
+                        }}
+                      >
+                        {colItems.map((item) => {
+                          if (item.hidden) return null;
+                          if (item.render) {
+                            return (
+                              <React.Fragment key={item.fieldname}>
+                                {item.render()}
+                              </React.Fragment>
+                            );
+                          }
+                          if (item.is_custom) {
+                            const cf = item.field || item;
+                            if (!cf || !cf.fieldname) return null;
+                            return (
+                              <DynamicCustomField
+                                key={cf.fieldname}
+                                field={cf}
+                                value={getFieldValue(cf.fieldname)}
+                                onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                disabled={Boolean(cf.read_only || isFieldReadOnly(cf.fieldname))}
+                              />
+                            );
+                          }
+                          return null;
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </CollapsibleSection>
           </div>
 
@@ -3958,139 +4985,65 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 </div>
               }
             >
-              <div className="clp-form-grid-2 customer-grid">
-                <div id="slot-section-sec-5" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                <div id="slot-section-financial" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                <CustomFormField
-                  fieldname="currency"
-                  section="sec-5"
-                  customization={customerCustom}
-                  label="Currency"
-                  required={true}
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <SearchableSelect
-                    name="currency"
-                    options={meta.currencies}
-                    value={formData.currency}
-                    onChange={(val) => !currencyLocked && !isFieldReadOnly("currency") && handleChange("currency", val)}
-                    placeholder={getFieldProperty("currency").placeholder || "Select currency..."}
-                    entityName="Currency"
-                    isReadOnly={currencyLocked || isFieldReadOnly("currency")}
-                    disabled={currencyLocked || isFieldReadOnly("currency")}
-                    canNavigate={true}
-                    onNavigateToDetail={() => {
-                      if (formData.currency && currenciesData.length > 0) {
-                        const found = currenciesData.find(c => c.currency_name === formData.currency);
-                        if (found?.id) {
-                          saveModalState();
-                          navigate(`/currencies/${found.id}`);
-                        }
-                      }
-                    }}
-                    className="clp-input customer-input"
-                  />
-                </CustomFormField>
+              {(() => {
+                // hoisted standard fields
 
-                <div className="clp-form-group customer-group">
-                  <label className="clp-label customer-label">Pricing Type</label>
-                  <CustomerSwitch
-                    checked={formData.auto_create_price_list}
-                    disabled={isFieldReadOnly("price_list")}
-                    onChange={val => {
-                      handleChange("auto_create_price_list", val);
-                      if (val) handleChange("price_list", "");
-                    }}
-                  />
-                </div>
+                const { numCols, columnBuckets } = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
+                  ? customerCustom.getSectionGridProps('sec-5', 2, standardFinancialFields)
+                  : { numCols: 2, columnBuckets: [standardFinancialFields.slice(0, 2), standardFinancialFields.slice(2)] };
 
-                {!formData.auto_create_price_list && (
-                  <CustomFormField
-                    fieldname="price_list"
-                    section="sec-5"
-                    customization={customerCustom}
-                    label="Price List"
-                    className="clp-form-group customer-group"
-                    labelClassName="clp-label customer-label"
+                return (
+                  <div
+                    className="clp-multi-column-grid"
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
+                      gap: '16px',
+                      alignItems: 'start',
+                      width: '100%'
+                    }}
                   >
-                    <SearchableSelect
-                      name="price_list"
-                      options={meta.price_lists}
-                      value={formData.price_list}
-                      onChange={(val) => handleChange("price_list", val)}
-                      placeholder={getFieldProperty("price_list").placeholder || "Select price list..."}
-                      entityName="Price List"
-                      onCreateNew={() => openSubModal('new-price-list')}
-                      canNavigate={true}
-                      disabled={isFieldReadOnly("price_list")}
-                      isReadOnly={isFieldReadOnly("price_list")}
-                      onNavigateToDetail={() => {
-                        if (formData.price_list && priceListsData.length > 0) {
-                          const found = priceListsData.find(pl => pl.price_list_name === formData.price_list);
-                          if (found?.id) {
-                            saveModalState();
-                            navigate(`/price-lists/${found.id}`);
+                    <div id="slot-section-sec-5" className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                    <div id="slot-section-financial" className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                    {columnBuckets.map((colItems, cIdx) => (
+                      <div
+                        key={`col-${cIdx}`}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '16px',
+                          minWidth: 0
+                        }}
+                      >
+                        {colItems.map((item) => {
+                          if (item.hidden) return null;
+                          if (item.render) {
+                            return (
+                              <React.Fragment key={item.fieldname}>
+                                {item.render()}
+                              </React.Fragment>
+                            );
                           }
-                        }
-                      }}
-                      className="clp-input customer-input"
-                    />
-                  </CustomFormField>
-                )}
-
-                <CustomFormField
-                  fieldname="payment_terms"
-                  section="sec-5"
-                  customization={customerCustom}
-                  label="Payment Terms Template"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <SearchableSelect
-                    name="payment_terms"
-                    options={meta.payment_terms_templates}
-                    value={formData.payment_terms_template}
-                    onChange={(val) => handleChange("payment_terms_template", val)}
-                    placeholder={getFieldProperty("payment_terms_template").placeholder || "Select payment terms template..."}
-                    entityName="Payment Terms Template"
-                    onCreateNew={() => openSubModal('new-payment-terms-template')}
-                    canNavigate={true}
-                    disabled={isFieldReadOnly("payment_terms") || isFieldReadOnly("payment_terms_template")}
-                    isReadOnly={isFieldReadOnly("payment_terms") || isFieldReadOnly("payment_terms_template")}
-                    onNavigateToDetail={() => {
-                      if (formData.payment_terms_template && paymentTermsTemplatesData.length > 0) {
-                        const found = paymentTermsTemplatesData.find(t => t.template_name === formData.payment_terms_template);
-                        if (found?.id) {
-                          saveModalState();
-                          navigate(`/payment-terms-templates/${found.id}`);
-                        }
-                      }
-                    }}
-                    className="clp-input customer-input"
-                  />
-                </CustomFormField>
-
-                <CustomFormField
-                  fieldname="credit_limit"
-                  section="sec-5"
-                  customization={customerCustom}
-                  label="Credit Limit"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <input
-                    type="number"
-                    name="credit_limit"
-                    className="clp-input customer-input"
-                    value={formData.credit_limit}
-                    onChange={e => handleChange("credit_limit", e.target.value)}
-                    placeholder={getFieldProperty("credit_limit").placeholder || "0.00"}
-                    disabled={isFieldReadOnly("credit_limit")}
-                    readOnly={isFieldReadOnly("credit_limit")}
-                  />
-                </CustomFormField>
-              </div>
+                          if (item.is_custom) {
+                            const cf = item.field || item;
+                            if (!cf || !cf.fieldname) return null;
+                            return (
+                              <DynamicCustomField
+                                key={cf.fieldname}
+                                field={cf}
+                                value={getFieldValue(cf.fieldname)}
+                                onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                disabled={isFieldReadOnly(cf.fieldname)}
+                              />
+                            );
+                          }
+                          return null;
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
 
               {/* Bank Accounts Section */}
               <div style={{ marginTop: 24 }}>
@@ -4279,202 +5232,65 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 </div>
               }
             >
-              <div className="clp-form-grid-2 customer-grid">
-                <div id="slot-section-sec-6" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                <div id="slot-section-crm_sales" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                <CustomFormField
-                  fieldname="lead_source"
-                  section="sec-6"
-                  customization={customerCustom}
-                  label="Lead Source"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <SearchableSelect
-                    name="lead_source"
-                    options={meta.lead_sources}
-                    value={formData.lead_source}
-                    onChange={(val) => handleChange("lead_source", val)}
-                    placeholder={getFieldProperty("lead_source").placeholder || "Select lead source..."}
-                    entityName="Source"
-                    onCreateNew={() => openSubModal('new-lead-source')}
-                    canNavigate={true}
-                    disabled={isFieldReadOnly("lead_source")}
-                    isReadOnly={isFieldReadOnly("lead_source")}
-                    onNavigateToDetail={() => {
-                      if (formData.lead_source && sourcesData.length > 0) {
-                        const found = sourcesData.find(s => s === formData.lead_source);
-                        if (found) {
-                          saveModalState();
-                          navigate(`/sources/${encodeURIComponent(formData.lead_source)}`);
-                        }
-                      }
+              {(() => {
+                // hoisted standard fields
+
+                const { numCols, columnBuckets } = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
+                  ? customerCustom.getSectionGridProps('sec-6', 2, standardCrmFields)
+                  : { numCols: 2, columnBuckets: [standardCrmFields.slice(0, 4), standardCrmFields.slice(4)] };
+
+                return (
+                  <div
+                    className="clp-multi-column-grid"
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
+                      gap: '16px',
+                      alignItems: 'start',
+                      width: '100%'
                     }}
-                    className="clp-input customer-input"
-                  />
-                </CustomFormField>
-
-                <CustomFormField
-                  fieldname="sales_stage"
-                  section="sec-6"
-                  customization={customerCustom}
-                  label="Sales Stage"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <SearchableSelect
-                    name="sales_stage"
-                    options={meta.sales_stages}
-                    value={formData.sales_stage}
-                    onChange={(val) => handleChange("sales_stage", val)}
-                    placeholder={getFieldProperty("sales_stage").placeholder || "Select sales stage..."}
-                    entityName="Sales Stage"
-                    onCreateNew={() => openSubModal('new-sales-stage')}
-                    canNavigate={true}
-                    disabled={isFieldReadOnly("sales_stage")}
-                    isReadOnly={isFieldReadOnly("sales_stage")}
-                    onNavigateToDetail={() => {
-                      if (formData.sales_stage && salesStagesData.length > 0) {
-                        const found = salesStagesData.find(s => s.name === formData.sales_stage);
-                        if (found?.id) {
-                          saveModalState();
-                          navigate(`/sales-stages/${found.id}`);
-                        }
-                      }
-                    }}
-                    className="clp-input customer-input"
-                  />
-                </CustomFormField>
-
-                <CustomFormField
-                  fieldname="sales_person"
-                  section="sec-6"
-                  customization={customerCustom}
-                  label="Sales Person"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <SearchableSelect
-                    name="sales_person"
-                    options={meta.sales_persons}
-                    value={formData.sales_person}
-                    onChange={(val) => handleChange("sales_person", val)}
-                    placeholder={getFieldProperty("sales_person").placeholder || "Select sales person..."}
-                    entityName="Sales Person"
-                    onCreateNew={() => {
-                      saveModalState();
-                      navigate('/salesperson/new');
-                    }}
-                    canNavigate={true}
-                    disabled={isFieldReadOnly("sales_person")}
-                    isReadOnly={isFieldReadOnly("sales_person")}
-                    onNavigateToDetail={() => {
-                      if (formData.sales_person && salesPersonsData.length > 0) {
-                        const found = salesPersonsData.find(s => s.sales_person_name === formData.sales_person);
-                        if (found?.id) {
-                          saveModalState();
-                          navigate(`/salesperson/${found.id}`);
-                        }
-                      }
-                    }}
-                    className="clp-input customer-input"
-                  />
-                </CustomFormField>
-
-                <CustomFormField
-                  fieldname="account_manager"
-                  section="sec-6"
-                  customization={customerCustom}
-                  label="Account Manager"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <input
-                    type="text"
-                    name="account_manager"
-                    className="clp-input customer-input"
-                    value={formData.account_manager}
-                    onChange={e => handleChange("account_manager", e.target.value)}
-                    placeholder={getFieldProperty("account_manager").placeholder || "Account manager"}
-                    disabled={isFieldReadOnly("account_manager")}
-                    readOnly={isFieldReadOnly("account_manager")}
-                  />
-                </CustomFormField>
-
-                <CustomFormField
-                  fieldname="campaign"
-                  section="sec-6"
-                  customization={customerCustom}
-                  label="Campaign"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <SearchableSelect
-                    name="campaign"
-                    options={meta.campaigns}
-                    value={formData.campaign}
-                    onChange={(val) => handleChange("campaign", val)}
-                    placeholder={getFieldProperty("campaign").placeholder || "Select campaign..."}
-                    entityName="Campaign"
-                    onCreateNew={() => openSubModal('new-campaign')}
-                    canNavigate={true}
-                    disabled={isFieldReadOnly("campaign")}
-                    isReadOnly={isFieldReadOnly("campaign")}
-                    onNavigateToDetail={() => {
-                      if (formData.campaign && campaignsData.length > 0) {
-                        const found = campaignsData.find(c => c.campaign_name === formData.campaign);
-                        if (found?.id) {
-                          saveModalState();
-                          navigate(`/campaigns/${found.id}`);
-                        }
-                      }
-                    }}
-                    className="clp-input customer-input"
-                  />
-                </CustomFormField>
-
-                <CustomFormField
-                  fieldname="annual_revenue"
-                  section="sec-6"
-                  customization={customerCustom}
-                  label="Annual Revenue"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <input
-                    type="number"
-                    name="annual_revenue"
-                    className="clp-input customer-input"
-                    value={formData.annual_revenue}
-                    onChange={e => handleChange("annual_revenue", e.target.value)}
-                    placeholder={getFieldProperty("annual_revenue").placeholder || "Annual revenue"}
-                    disabled={isFieldReadOnly("annual_revenue")}
-                    readOnly={isFieldReadOnly("annual_revenue")}
-                  />
-                </CustomFormField>
-
-                <CustomFormField
-                  fieldname="employee_count"
-                  section="sec-6"
-                  customization={customerCustom}
-                  label="Employee Count"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <input
-                    type="number"
-                    name="employee_count"
-                    className="clp-input customer-input"
-                    value={formData.employee_count}
-                    onChange={e => handleChange("employee_count", e.target.value)}
-                    placeholder={getFieldProperty("employee_count").placeholder || "Number of employees"}
-                    disabled={isFieldReadOnly("employee_count")}
-                    readOnly={isFieldReadOnly("employee_count")}
-                  />
-                </CustomFormField>
-                {/* Custom fields in CRM & Sales section */}
-                {renderCustomFieldsForSection('sec-6', 'CRM & Sales')}
-              </div>
+                  >
+                    <div id="slot-section-sec-6" className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                    <div id="slot-section-crm_sales" className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                    {columnBuckets.map((colItems, cIdx) => (
+                      <div
+                        key={`col-${cIdx}`}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '16px',
+                          minWidth: 0
+                        }}
+                      >
+                        {colItems.map((item) => {
+                          if (item.hidden) return null;
+                          if (item.render) {
+                            return (
+                              <React.Fragment key={item.fieldname}>
+                                {item.render()}
+                              </React.Fragment>
+                            );
+                          }
+                          if (item.is_custom) {
+                            const cf = item.field || item;
+                            if (!cf || !cf.fieldname) return null;
+                            return (
+                              <DynamicCustomField
+                                key={cf.fieldname}
+                                field={cf}
+                                value={getFieldValue(cf.fieldname)}
+                                onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                disabled={isFieldReadOnly(cf.fieldname)}
+                              />
+                            );
+                          }
+                          return null;
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </CollapsibleSection>
           </div>
 
@@ -4911,21 +5727,57 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     </div>
                   }
                 >
-                  <div className="clp-form-grid-2 customer-grid">
-                    <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                    <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                    {sec.label && <div id={`slot-section-${toSnake(sec.label)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>}
-                    <div id={`slot-section-custom-sec-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                    {secCustomFields.map(cf => (
-                      <DynamicCustomField
-                        key={cf.fieldname}
-                        field={cf}
-                        value={getFieldValue(cf.fieldname)}
-                        onChange={(val) => setFieldValue(cf.fieldname, val)}
-                        disabled={isFieldReadOnly(cf.fieldname)}
-                      />
-                    ))}
-                  </div>
+                  {(() => {
+                    const { numCols, columnBuckets } = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
+                      ? customerCustom.getSectionGridProps(sec.key, sec.columns || 2, [])
+                      : {
+                          numCols: sec.columns || 2,
+                          columnBuckets: [secCustomFields]
+                        };
+
+                    return (
+                      <div
+                        className="clp-multi-column-grid"
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
+                          gap: '16px',
+                          alignItems: 'start',
+                          width: '100%'
+                        }}
+                      >
+                        <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                        <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                        {sec.label && <div id={`slot-section-${toSnake(sec.label)}`} className="section-dynamic-slot" style={{ display: 'none' }}></div>}
+                        <div id={`slot-section-custom-sec-${sec.key}`} className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                        {columnBuckets.map((colItems, cIdx) => (
+                          <div
+                            key={`col-${cIdx}`}
+                            style={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '16px',
+                              minWidth: 0
+                            }}
+                          >
+                            {colItems.map((item) => {
+                              const cf = item.field || item;
+                              if (!cf || !cf.fieldname || cf.hidden) return null;
+                              return (
+                                <DynamicCustomField
+                                  key={cf.fieldname}
+                                  field={cf}
+                                  value={getFieldValue(cf.fieldname)}
+                                  onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                  disabled={Boolean(cf.read_only || isFieldReadOnly(cf.fieldname))}
+                                />
+                              );
+                            })}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </CollapsibleSection>
               </div>
             );
@@ -4974,97 +5826,65 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 </div>
               }
             >
-              <div className="clp-form-grid-2 customer-grid">
-                <div id="slot-section-sec-8" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                <div id="slot-section-internal_controls" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                <CustomFormField
-                  fieldname="disabled"
-                  section="sec-8"
-                  customization={customerCustom}
-                  label="Account Status"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <CustomerSwitch
-                    checked={formData.disabled}
-                    onChange={val => handleChange("disabled", val)}
-                    disabled={isFieldReadOnly("disabled")}
-                  />
-                </CustomFormField>
+              {(() => {
+                // hoisted standard fields
 
-                <CustomFormField
-                  fieldname="is_frozen"
-                  section="sec-8"
-                  customization={customerCustom}
-                  label="Freeze Control"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <CustomerSwitch
-                    checked={formData.is_frozen}
-                    onChange={val => handleChange("is_frozen", val)}
-                    disabled={isFieldReadOnly("is_frozen")}
-                  />
-                </CustomFormField>
+                const { numCols, columnBuckets } = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
+                  ? customerCustom.getSectionGridProps('sec-8', 2, standardInternalControlFields)
+                  : { numCols: 2, columnBuckets: [standardInternalControlFields.slice(0, 3), standardInternalControlFields.slice(3)] };
 
-                <CustomFormField
-                  fieldname="is_internal_customer"
-                  section="sec-8"
-                  customization={customerCustom}
-                  label="Customer Classification"
-                  className="clp-form-group customer-group"
-                  labelClassName="clp-label customer-label"
-                >
-                  <CustomerSwitch
-                    checked={formData.is_internal_customer}
-                    onChange={val => handleChange("is_internal_customer", val)}
-                    disabled={isFieldReadOnly("is_internal_customer")}
-                  />
-                </CustomFormField>
-
-                {formData.is_frozen && (
-                  <CustomFormField
-                    fieldname="freeze_reason"
-                    section="sec-8"
-                    customization={customerCustom}
-                    label="Freeze Reason"
-                    className="clp-form-group customer-group clp-grid-full"
-                    labelClassName="clp-label customer-label"
+                return (
+                  <div
+                    className="clp-multi-column-grid"
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
+                      gap: '16px',
+                      alignItems: 'start',
+                      width: '100%'
+                    }}
                   >
-                    <textarea
-                      name="freeze_reason"
-                      className="clp-textarea customer-textarea"
-                      rows="2"
-                      value={formData.freeze_reason}
-                      onChange={e => handleChange("freeze_reason", e.target.value)}
-                      placeholder={getFieldProperty("freeze_reason").placeholder || "Reason for freezing this account..."}
-                      disabled={isFieldReadOnly("freeze_reason")}
-                      readOnly={isFieldReadOnly("freeze_reason")}
-                    />
-                  </CustomFormField>
-                )}
-
-                <CustomFormField
-                  fieldname="notes"
-                  section="sec-8"
-                  customization={customerCustom}
-                  label="Internal Notes"
-                  className="clp-form-group customer-group clp-grid-full"
-                  labelClassName="clp-label customer-label"
-                >
-                  <textarea
-                    name="notes"
-                    className="clp-textarea customer-textarea"
-                    rows="3"
-                    value={formData.notes}
-                    onChange={e => handleChange("notes", e.target.value)}
-                    placeholder={getFieldProperty("notes").placeholder || "Additional notes about this customer..."}
-                    disabled={isFieldReadOnly("notes")}
-                    readOnly={isFieldReadOnly("notes")}
-                  />
-                </CustomFormField>
-                {renderCustomFieldsForSection('sec-8', 'Internal Controls')}
-              </div>
+                    <div id="slot-section-sec-8" className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                    <div id="slot-section-internal_controls" className="section-dynamic-slot" style={{ display: 'none' }}></div>
+                    {columnBuckets.map((colItems, cIdx) => (
+                      <div
+                        key={`col-${cIdx}`}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '16px',
+                          minWidth: 0
+                        }}
+                      >
+                        {colItems.map((item) => {
+                          if (item.hidden) return null;
+                          if (item.render) {
+                            return (
+                              <React.Fragment key={item.fieldname}>
+                                {item.render()}
+                              </React.Fragment>
+                            );
+                          }
+                          if (item.is_custom) {
+                            const cf = item.field || item;
+                            if (!cf || !cf.fieldname) return null;
+                            return (
+                              <DynamicCustomField
+                                key={cf.fieldname}
+                                field={cf}
+                                value={getFieldValue(cf.fieldname)}
+                                onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                disabled={isFieldReadOnly(cf.fieldname)}
+                              />
+                            );
+                          }
+                          return null;
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </CollapsibleSection>
           </div>
         </div>
@@ -5093,7 +5913,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         isOpen={showCustomizeModal}
         onClose={() => setShowCustomizeModal(false)}
         doctype="Customer"
-        defaultSections={discoveredSections}
+        defaultSections={DEFAULT_CUSTOMER_SECTIONS}
         onSave={() => {
           if (customerCustom && typeof customerCustom.refresh === 'function') {
             customerCustom.refresh();

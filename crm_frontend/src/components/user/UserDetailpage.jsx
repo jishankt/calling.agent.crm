@@ -1907,31 +1907,6 @@ export default function UserDetailPage({ currentModule }) {
                             <button className="arrow-btn">—</button>
                         </div>
                         <button className="action-btn"><PrinterIcon /></button>
-                        <div style={{ position: 'relative' }} ref={moreMenuRef}>
-                            <button
-                                type="button"
-                                className="action-btn"
-                                onClick={() => setShowMoreMenu(!showMoreMenu)}
-                                title="More Options"
-                                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                            >
-                                <MoreIcon />
-                            </button>
-                            {showMoreMenu && (
-                                <div className="user-more-dropdown-menu">
-                                    <div
-                                        className="user-more-dropdown-item"
-                                        onClick={() => {
-                                            setShowMoreMenu(false);
-                                            handleOpenCustomize();
-                                        }}
-                                    >
-                                        <Settings size={14} />
-                                        <span>Customize Form</span>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
                         {canEdit && (
                             <button className="action-btn primary" onClick={handleSave} disabled={saving}>
                                 {saving ? 'Saving...' : 'Save'}
@@ -2595,15 +2570,7 @@ export default function UserDetailPage({ currentModule }) {
             )}
 
             {success && <div className="success-toast">{success}</div>}
-
-            <CustomizeFormModal
-                isOpen={showCustomizeModal}
-                onClose={() => setShowCustomizeModal(false)}
-                doctype="User"
-                defaultSections={discoveredSections}
-                discoveredSections={discoveredSections}
-            />
-        </>
+</>
     );
 }
 

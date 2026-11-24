@@ -2462,54 +2462,7 @@ const DetailsEmployee = () => {
                 </div>
               </div>
             </button>
-            <div style={{ position: "relative" }} ref={actionMenuRef}>
-              <button
-                type="button"
-                className="pl-btn-secondary"
-                style={{ padding: "0 8px", height: "32px", display: "flex", alignItems: "center", justifyContent: "center" }}
-                onClick={() => setActionMenuOpen((prev) => !prev)}
-                title="More Actions"
-              >
-                <MoreVertical size={16} />
-              </button>
-              {actionMenuOpen && (
-                <div
-                  style={{
-                    position: "absolute",
-                    top: "calc(100% + 4px)",
-                    right: 0,
-                    background: "var(--pl-card-bg, #ffffff)",
-                    border: "1px solid var(--pl-card-border, #e2e8f0)",
-                    borderRadius: "8px",
-                    boxShadow: "0 10px 25px rgba(0,0,0,0.12)",
-                    zIndex: 1000,
-                    minWidth: "160px",
-                    padding: "4px 0",
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={handleOpenCustomize}
-                    style={{
-                      width: "100%",
-                      padding: "8px 14px",
-                      background: "none",
-                      border: "none",
-                      textAlign: "left",
-                      fontSize: "13px",
-                      color: "var(--pl-text, #1e293b)",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                    }}
-                  >
-                    <Settings size={14} color="#64748b" />
-                    Customize Form
-                  </button>
-                </div>
-              )}
-            </div>
+
           </div>
         </div>
 
@@ -5388,14 +5341,7 @@ const DetailsEmployee = () => {
           </div>
         </div>
       )}
-      <CustomizeFormModal
-        isOpen={showCustomizeModal}
-        onClose={() => setShowCustomizeModal(false)}
-        doctype="Employee"
-        discoveredSections={discoveredSections}
-        onLayoutSaved={() => employeeCustom?.refresh?.()}
-      />
-    </>
+</>
   );
 };
 

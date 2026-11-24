@@ -605,55 +605,7 @@ export default function PriceListDetail() {
           </div>
           <div className="topbar-right">
             <button className="icon-btn"><Printer size={18} /></button>
-            <div style={{ position: "relative" }} ref={actionMenuRef}>
-              <button
-                className="icon-btn"
-                onClick={() => setActionMenuOpen(!actionMenuOpen)}
-                title="More Actions"
-              >
-                <MoreVertical size={18} />
-              </button>
-              {actionMenuOpen && (
-                <div
-                  style={{
-                    position: "absolute",
-                    top: "calc(100% + 6px)",
-                    right: 0,
-                    backgroundColor: "#ffffff",
-                    border: "1px solid #e2e8f0",
-                    borderRadius: "8px",
-                    boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
-                    zIndex: 1000,
-                    minWidth: "180px",
-                    padding: "4px"
-                  }}
-                >
-                  <button
-                    onClick={handleOpenCustomize}
-                    style={{
-                      width: "100%",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                      padding: "8px 12px",
-                      border: "none",
-                      background: "none",
-                      color: "#334155",
-                      fontSize: "13px",
-                      fontWeight: 500,
-                      borderRadius: "6px",
-                      cursor: "pointer",
-                      textAlign: "left"
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#f1f5f9"}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
-                  >
-                    <Settings size={15} color="#0e8a66" />
-                    Customize Form
-                  </button>
-                </div>
-              )}
-            </div>
+
 
             {permissionsLoaded && canDelete && (
               <button className="delete-btn" onClick={handleDelete}>
@@ -1016,19 +968,7 @@ export default function PriceListDetail() {
           </div>
         </div>
       )}
-      {/* Customize Form Modal */}
-      <CustomizeFormModal
-        isOpen={showCustomizeModal}
-        onClose={() => setShowCustomizeModal(false)}
-        onSave={() => {
-          setShowCustomizeModal(false);
-          priceListCustom?.refetch();
-        }}
-        docType="Price List"
-        initialSections={discoveredSections}
-        defaultSections={discoveredSections}
-      />
-    </div>
+</div>
   );
 };
 

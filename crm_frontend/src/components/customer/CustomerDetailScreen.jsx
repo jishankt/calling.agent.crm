@@ -3184,15 +3184,7 @@ export default function CustomerDetailScreen() {
           onClose={closeSubModal}
         />
       )}
-
-      {/* Customize Form Modal */}
-      <CustomizeFormModal
-        isOpen={showCustomizeModal}
-        onClose={() => setShowCustomizeModal(false)}
-        doctype="Customer"
-        onSave={() => customerCustom.refresh()}
-      />
-    </div>
+</div>
   );
 }
 

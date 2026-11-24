@@ -6892,35 +6892,38 @@ const INITIAL_LAYOUT = [
   {
     key: "main_info",
     label: "Main Information",
+    desc: "Basic lead identity, ownership, and classification",
+    icon: <User size={16} />,
     fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Data", is_default: true, custom_column: "col_0" },
-      { fieldname: "salutation", label: "Salutation", fieldtype: "Select", is_default: true, custom_column: "col_0" },
-      { fieldname: "firstName", label: "First Name", fieldtype: "Data", is_default: true, required: true, custom_column: "col_0" },
-      { fieldname: "middleName", label: "Middle Name", fieldtype: "Data", is_default: true, custom_column: "col_0" },
-      { fieldname: "lastName", label: "Last Name", fieldtype: "Data", is_default: true, custom_column: "col_0" },
-      { fieldname: "leadCategory", label: "Lead Category", fieldtype: "Select", is_default: true, custom_column: "col_0" },
-      { fieldname: "jobTitle", label: "Job Title", fieldtype: "Data", is_default: true, custom_column: "col_0" },
-      { fieldname: "gender", label: "Gender", fieldtype: "Select", is_default: true, custom_column: "col_0" },
-      { fieldname: "source", label: "Source", fieldtype: "Select", is_default: true, custom_column: "col_0" },
-      { fieldname: "leadOwner", label: "Lead Owner", fieldtype: "Link", is_default: true, custom_column: "col_1" },
-      { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true, required: true, custom_column: "col_1" },
-      { fieldname: "requestType", label: "Request Type", fieldtype: "Select", is_default: true, custom_column: "col_1" },
-      { fieldname: "date", label: "Date", fieldtype: "Date", is_default: true, custom_column: "col_1" },
-      { fieldname: "currency", label: "Currency", fieldtype: "Select", is_default: true, custom_column: "col_1" },
-      { fieldname: "estimatedValue", label: "Estimated Value", fieldtype: "Currency", is_default: true, custom_column: "col_1" },
-      { fieldname: "nextFollowUp", label: "Next Follow-Up", fieldtype: "Date", is_default: true, custom_column: "col_1" }
+      { fieldname: "series", label: "Series", fieldtype: "Data", is_default: true },
+      { fieldname: "jobTitle", label: "Job Title", fieldtype: "Data", is_default: true },
+      { fieldname: "leadOwner", label: "Lead Owner", fieldtype: "Link", is_default: true },
+      { fieldname: "salutation", label: "Salutation", fieldtype: "Select", is_default: true },
+      { fieldname: "firstName", label: "First Name", fieldtype: "Data", is_default: true, required: true },
+      { fieldname: "middleName", label: "Middle Name", fieldtype: "Data", is_default: true },
+      { fieldname: "lastName", label: "Last Name", fieldtype: "Data", is_default: true },
+      { fieldname: "leadCategory", label: "Lead Category", fieldtype: "Select", is_default: true },
+      { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true },
+      { fieldname: "gender", label: "Gender", fieldtype: "Select", is_default: true },
+      { fieldname: "source", label: "Source", fieldtype: "Select", is_default: true },
+      { fieldname: "date", label: "Date", fieldtype: "Date", is_default: true },
+      { fieldname: "nextFollowUp", label: "Next Follow-Up", fieldtype: "Date", is_default: true },
+      { fieldname: "estimatedValue", label: "Estimated Value", fieldtype: "Float", is_default: true },
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", is_default: true },
+      { fieldname: "requestType", label: "Request Type", fieldtype: "Select", is_default: true }
     ]
   }, {
     key: "organization",
     label: "Organization",
+    desc: "Company, revenue, territory, and market classification",
+    icon: <Building size={16} />,
     fields: [
       { fieldname: "organizationName", label: "Organization Name", fieldtype: "Data", is_default: true, required: true },
       { fieldname: "annualRevenue", label: "Annual Revenue", fieldtype: "Data", is_default: true },
       { fieldname: "territory", label: "Territory", fieldtype: "Select", is_default: true },
       { fieldname: "noOfEmployees", label: "No of Employees", fieldtype: "Select", is_default: true },
       { fieldname: "industry", label: "Industry", fieldtype: "Select", is_default: true },
-      { fieldname: "marketSegment", label: "Market Segment", fieldtype: "Select", is_default: true },
-      { fieldname: "currency", label: "Currency", fieldtype: "Select", is_default: true },
+      { fieldname: "marketSegment", label: "Market Segment", fieldtype: "Select", is_default: true }
     ]
   }, {
     key: "address_contacts",
@@ -14163,12 +14166,7 @@ export default function LeadScreen() {
                   >
                     <Pencil size={14} /> {viewMode === 'edit' ? 'View Mode' : 'Edit Lead'}
                   </div>
-                  <div
-                    onClick={() => { setShowActionDropdown(false); setShowCustomizeModal(true); }}
-                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
-                  >
-                    <Settings size={14} /> Customize Form
-                  </div>
+
                   <div
                     onClick={() => { setShowActionDropdown(false); setShowShareModal(true); }}
                     style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
@@ -14832,50 +14830,19 @@ export default function LeadScreen() {
 
                             const renderGridContent = () => {
                               if (gridFields.length === 0) return null;
-                              const isMainInfo = currentSection.key === 'main_info';
-                              if (isMainInfo || hasCustomColAssignment || numCols > 2) {
+                              if (hasCustomColAssignment || numCols > 2) {
                                 const columnBuckets = Array.from({ length: numCols }, () => []);
-                                const col0Keys = ['series', 'salutation', 'firstname', 'middlename', 'lastname', 'leadcategory', 'jobtitle', 'gender', 'source'];
-                                const col1Keys = ['leadowner', 'status', 'requesttype', 'date', 'currency', 'estimatedvalue', 'nextfollowup'];
 
                                 gridFields.forEach((field, flatIdx) => {
                                   let cIdx = -1;
                                   if (field.custom_column && field.custom_column.startsWith("col_")) {
                                     cIdx = parseInt(field.custom_column.replace("col_", ""), 10);
                                   }
-                                  if (isMainInfo && (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols)) {
-                                    const fn = String(field.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-                                    if (col0Keys.includes(fn)) cIdx = 0;
-                                    else if (col1Keys.includes(fn)) cIdx = 1;
-                                  }
                                   if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
-                                    cIdx = isMainInfo ? (columnBuckets[0].length <= columnBuckets[1].length ? 0 : 1) : (flatIdx % Math.min(2, numCols));
+                                    cIdx = flatIdx % Math.min(2, numCols);
                                   }
                                   columnBuckets[cIdx].push(field);
                                 });
-
-                                if (isMainInfo) {
-                                  columnBuckets[0].sort((a, b) => {
-                                    const aFn = String(a.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-                                    const bFn = String(b.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-                                    const aIdx = col0Keys.indexOf(aFn);
-                                    const bIdx = col0Keys.indexOf(bFn);
-                                    if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
-                                    if (aIdx !== -1) return -1;
-                                    if (bIdx !== -1) return 1;
-                                    return 0;
-                                  });
-                                  columnBuckets[1].sort((a, b) => {
-                                    const aFn = String(a.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-                                    const bFn = String(b.fieldname || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-                                    const aIdx = col1Keys.indexOf(aFn);
-                                    const bIdx = col1Keys.indexOf(bFn);
-                                    if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
-                                    if (aIdx !== -1) return -1;
-                                    if (bIdx !== -1) return 1;
-                                    return 0;
-                                  });
-                                }
 
                                 return (
                                   <div
@@ -19017,21 +18984,7 @@ export default function LeadScreen() {
           }}
         />
       )}
-      {/* G——G—— Customize Form Modal G——G—— */}
-      <CustomizeFormModal
-        isOpen={showCustomizeModal}
-        onClose={() => setShowCustomizeModal(false)}
-        doctype="Lead"
-        defaultSections={INITIAL_LAYOUT}
-        onSave={() => {
-          fetchCustomFields();
-          fetchPropertySetters();
-          fetchCustomLayout();
-          if (leadCustom?.refresh) leadCustom.refresh();
-        }}
-      />
-
-      {/* New Task Modal */}
+{/* New Task Modal */}
       {showNewTaskModal && (
         <NewTaskModal
           onClose={() => setShowNewTaskModal(false)}

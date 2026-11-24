@@ -113,18 +113,7 @@ function SupplierDeatails() {
   const [documents, setDocuments] = useState([]);
   const [accounts, setAccounts] = useState([]);
 
-  // Customize Form Modal State
-  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
-  const [discoveredSections, setDiscoveredSections] = useState([]);
 
-  const handleOpenCustomize = () => {
-    const formEl = document.getElementById("supplier-comprehensive-form") || document.querySelector(".pl-main-column");
-    if (formEl) {
-      const discovered = discoverFormLayoutFromDOM(formEl);
-      setDiscoveredSections(discovered);
-    }
-    setShowCustomizeModal(true);
-  };
   const [customFields, setCustomFields] = useState([]);
 
   // Live Summary Accordion State (Quick Overview open by default; multiple openable simultaneously)
@@ -670,18 +659,8 @@ function SupplierDeatails() {
           </div>
         </div>
 
-        {/* HEADER ACTIONS: Customize Form button on left, 3D Primary Save button on right */}
+        {/* HEADER ACTIONS: 3D Primary Save button on right */}
         <div className="clp-header-actions">
-          {/* Customize Form Button */}
-          <button
-            type="button"
-            className="pl-btn-secondary"
-            onClick={handleOpenCustomize}
-            title="Customize Form"
-          >
-            <Settings size={13} />
-            <span>Customize Form</span>
-          </button>
 
           {/* Primary Action Button: 3D Save Button */}
           <button
@@ -2039,16 +2018,7 @@ function SupplierDeatails() {
           </aside>
         </div>
       </div>
-
-      {/* Customize Form Modal */}
-      <CustomizeFormModal
-        isOpen={showCustomizeModal}
-        onClose={() => setShowCustomizeModal(false)}
-        doctype="Supplier"
-        defaultSections={discoveredSections}
-        onSave={() => fetchCustomFields()}
-      />
-    </div>
+</div>
   );
 }
 

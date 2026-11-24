@@ -1,5 +1,5 @@
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { matchesFieldname, toSnake, isMatchingSection } from '../utils/metaEngine';
@@ -141,9 +141,124 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
   const [metadata, setMetadata] = useState(null);
 
-  const [savedLayout, setSavedLayout] = useState(hasSnapshot ? docLayoutSnapshot : null);
+  const [savedLayout, setSavedLayout] = useState(null);
 
   const [customFieldValues, setCustomFieldValues] = useState(options?.initialCustomValues || options?.custom_fields || {});
+
+  // Optional external standard field and section registry for cross-section rendering
+  const registeredStandardFields = options?.standardFields || options?.registeredFields || null;
+  const dynamicStandardFieldsRef = useRef(registeredStandardFields || []);
+  const dynamicRegisteredSectionsRef = useRef([]);
+
+  const registerStandardSections = useCallback((secs) => {
+    if (!secs) return;
+    const arr = Array.isArray(secs) ? secs : [secs];
+    const existing = dynamicRegisteredSectionsRef.current || [];
+    const seen = new Set(existing.map(s => String(s?.key || s?.id || '').toLowerCase().replace(/[^a-z0-9]/g, '')));
+    let updated = false;
+    arr.forEach(s => {
+      if (!s) return;
+      const key = s.key || s.id;
+      if (key) {
+        const norm = String(key).toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!seen.has(norm)) {
+          seen.add(norm);
+          existing.push(s);
+          updated = true;
+        }
+      }
+    });
+    if (updated) {
+      dynamicRegisteredSectionsRef.current = [...existing];
+    }
+  }, []);
+
+  const registerStandardFields = useCallback((fields) => {
+    if (!fields) return;
+    const arr = Array.isArray(fields) ? fields : [fields];
+    const existing = dynamicStandardFieldsRef.current || [];
+    const seen = new Set(existing.map(f => String(f?.fieldname || f?.key || '').toLowerCase().replace(/[^a-z0-9]/g, '')));
+    let updated = false;
+    arr.forEach(f => {
+      if (!f) return;
+      const fn = f.fieldname || f.key;
+      if (fn) {
+        const norm = String(fn).toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!seen.has(norm)) {
+          seen.add(norm);
+          existing.push(f);
+          updated = true;
+        } else {
+          const idx = existing.findIndex(e => String(e?.fieldname || e?.key || '').toLowerCase().replace(/[^a-z0-9]/g, '') === norm);
+          if (idx !== -1) {
+            existing[idx] = { ...existing[idx], ...f };
+            if (f.render) {
+              existing[idx].render = f.render;
+            }
+            updated = true;
+          }
+        }
+      }
+    });
+    if (updated) {
+      dynamicStandardFieldsRef.current = [...existing];
+    }
+  }, []);
+
+  /**
+   * Discovers the complete layout directly from registered standard fields & sections.
+   * This is 100% immune to inactive tabs, collapsed DOM elements, and CSS display:none!
+   */
+  const getDiscoveredLayout = useCallback(() => {
+    const regSecs = dynamicRegisteredSectionsRef.current || [];
+    const regFields = dynamicStandardFieldsRef.current || [];
+
+    // Group fields by their declared section
+    const secMap = new Map();
+
+    regSecs.forEach((sec, idx) => {
+      const key = sec.key || sec.id;
+      if (!key) return;
+      secMap.set(String(key).toLowerCase(), {
+        _uid: `sec_${key}_${idx}`,
+        key: key,
+        label: sec.label || sec.title || key,
+        columns: sec.columns || 2,
+        hidden: Boolean(sec.hidden),
+        read_only: Boolean(sec.read_only),
+        fields: []
+      });
+    });
+
+    regFields.forEach((f, fIdx) => {
+      const secKey = f.section || f.defaultSection || 'main';
+      const secKeyLower = String(secKey).toLowerCase();
+      if (!secMap.has(secKeyLower)) {
+        secMap.set(secKeyLower, {
+          _uid: `sec_${secKey}_${secMap.size}`,
+          key: secKey,
+          label: secKey.charAt(0).toUpperCase() + secKey.slice(1).replace(/_/g, ' '),
+          columns: 2,
+          hidden: false,
+          read_only: false,
+          fields: []
+        });
+      }
+      const targetSec = secMap.get(secKeyLower);
+      targetSec.fields.push({
+        fieldname: f.fieldname || f.key,
+        label: f.label || f.fieldname || f.key,
+        fieldtype: f.fieldtype || 'Data',
+        options: f.options || '',
+        required: Boolean(f.required || f.reqd),
+        read_only: Boolean(f.read_only || f.readOnly),
+        is_custom: Boolean(f.is_custom),
+        custom_column: f.custom_column || null
+      });
+    });
+
+    return Array.from(secMap.values());
+  }, []);
 
   const [fieldOverrides, setFieldOverrides] = useState(() => (doctype ? getActiveFieldOverrides(doctype) : {}));
 
@@ -234,13 +349,11 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
       setMetadata(data);
 
-
-
-      if (!hasSnapshot) {
-
-        const hasLayout = Boolean(data.has_saved_layout && (data.layout?.length > 0 || data.sections?.length > 0));
-        setSavedLayout(hasLayout ? (data.layout || data.sections) : null);
-
+      if (data.has_saved_layout && (data.layout?.length > 0 || data.sections?.length > 0)) {
+        setLayoutRestored(false);
+        setSavedLayout(data.layout || data.sections);
+      } else {
+        setSavedLayout(null);
       }
 
     } catch (err) {
@@ -305,8 +418,12 @@ export function useDocTypeCustomization(doctype, options = {}) {
         if (e.detail?.restored) {
           setLayoutRestored(true);
           setSavedLayout(null);
+          lastSectionOrderCache.current.clear();
         } else {
           setLayoutRestored(false);
+          if (Array.isArray(e.detail?.sections) && e.detail.sections.length > 0) {
+            setSavedLayout(e.detail.sections);
+          }
         }
         fetchMetadata();
       }
@@ -322,39 +439,8 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
 
 
-  // Sync snapshot changes if loaded asynchronously
-
-  useEffect(() => {
-
-    if (docLayoutSnapshot) {
-
-      if (Array.isArray(docLayoutSnapshot) && docLayoutSnapshot.length > 0) {
-
-        setSavedLayout(docLayoutSnapshot);
-
-      } else if (typeof docLayoutSnapshot === 'string') {
-
-        try {
-
-          const parsed = JSON.parse(docLayoutSnapshot);
-
-          if (Array.isArray(parsed) && parsed.length > 0) {
-
-            setSavedLayout(parsed);
-
-          }
-
-        } catch (e) {
-
-          // ignore invalid json
-
-        }
-
-      }
-
-    }
-
-  }, [docLayoutSnapshot]);
+  // Central Global DocType Customization is the authoritative layout for ALL records of this DocType.
+  // Historical record snapshots (_form_layout inside custom_fields) must NEVER override the global DocType customization.
 
 
 
@@ -439,7 +525,7 @@ export function useDocTypeCustomization(doctype, options = {}) {
   const hasSavedLayout = Boolean(
     !layoutRestored && (
       metadata?.has_saved_layout ||
-      (hasSnapshot && docLayoutSnapshot && (Array.isArray(docLayoutSnapshot) ? docLayoutSnapshot.length > 0 : true))
+      (Array.isArray(savedLayout) && savedLayout.length > 0)
     )
   );
 
@@ -834,15 +920,16 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
     const targetNorm = rawTarget.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-    const sec = sections.find(s => {
-
+    // Exact key or label match first so 'main' never fuzzy matches 'main_2'
+    let sec = sections.find(s => {
       const sKeyNorm = String(s.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-
       const sLabelNorm = String(s.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-
-      return sKeyNorm === targetNorm || sLabelNorm === targetNorm || matchesFieldname(s.key, rawTarget) || isMatchingSection(s, rawTarget);
-
+      return sKeyNorm === targetNorm || sLabelNorm === targetNorm;
     });
+
+    if (!sec) {
+      sec = sections.find(s => matchesFieldname(s.key, rawTarget) || isMatchingSection(s, rawTarget));
+    }
 
     if (!sec) return defaultVal;
 
@@ -910,15 +997,16 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
     if (sections && Array.isArray(sections)) {
 
+      // Match exact key or label first to avoid card vs tab collisions
       matchedSec = sections.find(s => {
-
         const sKeyNorm = String(s.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-
         const sLabelNorm = String(s.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-
-        return sKeyNorm === targetNorm || sLabelNorm === targetNorm || matchesFieldname(s.key, rawTarget) || isMatchingSection(s, rawTarget);
-
+        return sKeyNorm === targetNorm || sLabelNorm === targetNorm;
       });
+
+      if (!matchedSec) {
+        matchedSec = sections.find(s => matchesFieldname(s.key, rawTarget) || isMatchingSection(s, rawTarget));
+      }
 
       if (matchedSec) {
 
@@ -954,9 +1042,14 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
       const cfSecNorm = cfSec.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-      const matchesThisSection = (matchedSec && isMatchingSection(matchedSec, cfSec)) ||
-        isMatchingSection({ key: rawTarget, label: rawTarget }, cfSec) ||
-        (cfSecNorm && targetNorm && cfSecNorm === targetNorm);
+      let matchesThisSection = false;
+      if (cfSecNorm === targetNorm) {
+        matchesThisSection = true;
+      } else if (matchedSec && (String(matchedSec.key || '').toLowerCase().replace(/[^a-z0-9]/g, '') === cfSecNorm || String(matchedSec.label || '').toLowerCase().replace(/[^a-z0-9]/g, '') === cfSecNorm)) {
+        matchesThisSection = true;
+      } else if (!matchedSec) {
+        matchesThisSection = isMatchingSection({ key: rawTarget, label: rawTarget }, cfSec);
+      }
 
 
 
@@ -982,15 +1075,20 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
     if (!sections || !Array.isArray(sections)) return null;
 
-    const targetKey = String(sectionKeyOrLabel || '').toLowerCase();
+    const targetKey = String(sectionKeyOrLabel || '').trim();
+    const targetNorm = targetKey.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-    const sec = sections.find(s =>
+    // 1. Exact key or label match first
+    let sec = sections.find(s => {
+      const sKeyNorm = String(s.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const sLabelNorm = String(s.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      return sKeyNorm === targetNorm || sLabelNorm === targetNorm;
+    });
 
-      matchesFieldname(s.key, targetKey) ||
-
-      (s.label && s.label.toLowerCase() === targetKey)
-
-    );
+    // 2. Canonical section matcher (handles sec-1 <-> organization, sec-2-addr <-> address, sec-4 <-> tax_legal, etc.)
+    if (!sec) {
+      sec = sections.find(s => isMatchingSection(s, sectionKeyOrLabel) || matchesFieldname(s.key, targetKey));
+    }
 
     return sec && Array.isArray(sec.fields) ? sec.fields : null;
 
@@ -1047,6 +1145,10 @@ export function useDocTypeCustomization(doctype, options = {}) {
           let val = formData[cml] !== undefined ? formData[cml] : formData[fn];
 
           if (val === undefined && formData[snk] !== undefined) val = formData[snk];
+
+          if ((val === undefined || val === null || val === '') && (snk === 'status' || fn === 'status' || (field.label || '').toLowerCase() === 'status')) {
+            val = formData.status || 'Draft';
+          }
 
 
 
@@ -1121,9 +1223,14 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
 
           if (val === undefined || val === null || String(val).trim() === '') {
+            if (snk === 'status' || fn === 'status' || (field.label || '').toLowerCase() === 'status') {
+              val = formData?.status || 'Draft';
+              continue;
+            }
             const errStr = `"${field.label || fn}" is required and cannot be empty.`;
             return {
               valid: false,
+              isValid: false,
               error: errStr,
               message: errStr,
               errors: [errStr]
@@ -1136,7 +1243,7 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
     }
 
-    return { valid: true };
+    return { valid: true, isValid: true, errors: [] };
 
   }, [sections, customFieldValues]);
 
@@ -1239,8 +1346,8 @@ export function useDocTypeCustomization(doctype, options = {}) {
     'custom_fields', 'customfields', 'identity', 'financial', 'procurement', 'address_compliance', 'accounting', 'settings',
 
     'tax_legal', 'taxlegal', 'crm_sales', 'crmsales', 'documents_kyc', 'documentskyc', 'internal_controls', 'internalcontrols',
-    'basic', 'basic_info', 'basicinfo', 'inventory', 'variants', 'purchasing', 'sales', 'pricing', 'tax', 'manufacturing', 'quality', 'accounting'
-
+    'basic', 'basic_info', 'basicinfo', 'inventory', 'variants', 'purchasing', 'sales', 'pricing', 'tax', 'manufacturing', 'quality', 'accounting',
+    'territory_details', 'territorydetails', 'primary_information', 'primaryinformation', 'primary_info', 'primaryinfo', 'territory_targets', 'territorytargets'
   ]), []);
 
 
@@ -1248,6 +1355,9 @@ export function useDocTypeCustomization(doctype, options = {}) {
   const isCustomSec = useCallback((s) => {
 
     if (!s) return false;
+
+    // Sub-cards belonging to a parent section are NOT new top-level custom tabs
+    if (s.parent_key) return false;
 
     const rawKey = String(s.key || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
 
@@ -1303,7 +1413,7 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
     if (!sections || !Array.isArray(sections)) return [];
 
-    return sections.filter(s => isCustomSec(s)).map(s => {
+    return sections.filter(s => isCustomSec(s)).map((s, idx) => {
 
       const isSecRo = Boolean(s.read_only);
 
@@ -1315,7 +1425,18 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
       }));
 
-      return { ...s, fields: resolvedFields };
+      const resolvedKey = s.key || s.name || `custom_section_${idx + 1}`;
+      const resolvedName = s.name || s.key || resolvedKey;
+      const resolvedLabel = s.label || s.title || s.name || `Custom Section ${idx + 1}`;
+
+      return {
+        ...s,
+        key: resolvedKey,
+        name: resolvedName,
+        label: resolvedLabel,
+        title: resolvedLabel,
+        fields: resolvedFields
+      };
 
     });
 
@@ -1476,69 +1597,78 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
 
     // Map provided standardFields with render functions by fieldname
-
     const stdFieldMap = new Map();
-
     actualStandardFields.forEach(std => {
-
+      if (!std) return;
       const fn = std.fieldname || std.key;
-
       if (fn) {
-
         stdFieldMap.set(fn, std);
-
         stdFieldMap.set(toSnake(fn), std);
-
         stdFieldMap.set(fn.toLowerCase(), std);
-
+        stdFieldMap.set(String(fn).toLowerCase().replace(/[^a-z0-9]/g, ''), std);
       }
-
     });
 
-
+    // Automatically accumulate provided standardFields into global dynamic registry
+    if (actualStandardFields && actualStandardFields.length > 0) {
+      const existing = dynamicStandardFieldsRef.current || [];
+      const seenFns = new Set(existing.map(s => String(s?.fieldname || s?.key || '').toLowerCase().replace(/[^a-z0-9]/g, '')));
+      let updated = false;
+      actualStandardFields.forEach(std => {
+        if (!std) return;
+        const fn = std.fieldname || std.key;
+        if (fn) {
+          const normKey = String(fn).toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (!seenFns.has(normKey)) {
+            seenFns.add(normKey);
+            existing.push({ ...std, originalSection: sectionKeyOrLabel });
+            updated = true;
+          }
+        }
+      });
+      if (updated) {
+        dynamicStandardFieldsRef.current = existing;
+      }
+    }
 
     // If configuredFields exist (from saved layout or backend sections)
-
     if (configuredFields && Array.isArray(configuredFields) && configuredFields.length > 0) {
-
       configuredFields.forEach((item, idx) => {
-
         if (!item || (!item.fieldname && !item.key)) return;
-
         const fn = item.fieldname || item.key;
-
         const snk = toSnake(fn);
+        const normKey = String(fn).toLowerCase().replace(/[^a-z0-9]/g, '');
 
         if (!addedKeys.has(snk) && !addedKeys.has(fn)) {
-
           const fProp = getFieldProperty(fn, { hidden: item.hidden, read_only: item.read_only, label: item.label });
-
           if (fProp.hidden) return;
 
-          const matchingStd = stdFieldMap.get(fn) || stdFieldMap.get(snk) || stdFieldMap.get(fn.toLowerCase());
+          const sourceStd = (dynamicStandardFieldsRef.current && dynamicStandardFieldsRef.current.length > 0)
+            ? dynamicStandardFieldsRef.current
+            : (Array.isArray(registeredStandardFields) ? registeredStandardFields : []);
+          const fnLower = fn.toLowerCase();
+          const globalMatch = sourceStd.find(s => {
+            const k = s?.fieldname || s?.key;
+            if (!k) return false;
+            const kLower = String(k).toLowerCase();
+            return k === fn || toSnake(k) === snk || kLower === fnLower || kLower.replace(/[^a-z0-9]/g, '') === normKey;
+          });
+          const matchingStd = stdFieldMap.get(fn) || stdFieldMap.get(snk) || stdFieldMap.get(fnLower) || stdFieldMap.get(normKey) || globalMatch;
 
           const isCustomField = item.is_custom !== undefined ? item.is_custom : (fProp.is_custom || false);
 
+          const finalRender = matchingStd?.render || item.render || null;
+
           allItems.push({
-
             ...matchingStd,
-
             ...item,
-
             ...fProp,
-
-            render: matchingStd?.render, // PRESERVE render function!
-
+            render: finalRender, // PRESERVE render function with fallback!
             fieldname: fn,
-
             order: getFieldOrder(fn, matchingStd?.order || (idx + 1)),
-
             custom_column: fProp.custom_column || item.custom_column || matchingStd?.custom_column,
-
             is_custom: isCustomField,
-
             field: matchingStd?.field || item.field || { ...item, ...fProp, fieldname: fn, is_custom: isCustomField }
-
           });
 
           addedKeys.add(snk);
@@ -1657,7 +1787,7 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
       if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
 
-        cIdx = flatIdx % Math.min(2, numCols);
+        cIdx = flatIdx % numCols;
 
       }
 
@@ -1683,27 +1813,33 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
 
 
+  const lastSectionOrderCache = useRef(new Map());
+
   const getSectionOrder = useCallback((sectionKeyOrLabel, defaultOrder = 0) => {
-
-    if (!hasSavedLayout || !sections || !Array.isArray(sections)) return defaultOrder;
-
     const rawTarget = String(sectionKeyOrLabel || '');
+    if (!hasSavedLayout || layoutRestored) {
+      return defaultOrder;
+    }
+    const activeSecs = (savedLayout && savedLayout.length > 0) ? savedLayout : (sections && sections.length > 0 ? sections : null);
+    if (!activeSecs || !Array.isArray(activeSecs) || activeSecs.length === 0) {
+      return defaultOrder;
+    }
 
     const targetNorm = rawTarget.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-    const idx = sections.findIndex(s => {
-
+    // Exact key or label match first so 'main' never fuzzy matches 'main_2'
+    let idx = activeSecs.findIndex(s => {
       const sKeyNorm = String(s.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-
       const sLabelNorm = String(s.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-
-      return sKeyNorm === targetNorm || sLabelNorm === targetNorm || matchesFieldname(s.key, rawTarget) || isMatchingSection(s, rawTarget);
-
+      return sKeyNorm === targetNorm || sLabelNorm === targetNorm;
     });
 
-    return idx !== -1 ? idx + 1 : defaultOrder;
+    if (idx === -1) {
+      idx = activeSecs.findIndex(s => matchesFieldname(s.key, rawTarget) || isMatchingSection(s, rawTarget));
+    }
 
-  }, [hasSavedLayout, sections]);
+    return idx !== -1 ? idx + 1 : defaultOrder;
+  }, [hasSavedLayout, layoutRestored, savedLayout, sections]);
 
 
 
@@ -1753,12 +1889,12 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
 
 
-    // 2. Append truly custom sections from getCustomSections that are not hidden BEFORE sorting
+    // 2. Append truly custom top-level sections (exclude sub-cards with parent_key)
     const allCandidateSteps = [...visibleSteps];
     const customSecs = getCustomSections();
     if (customSecs && Array.isArray(customSecs) && customSecs.length > 0) {
       customSecs.forEach((sec, idx) => {
-        if (sec.hidden) return;
+        if (sec.hidden || sec.parent_key) return;
         const secKey = String(sec.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
         const secLabel = String(sec.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
         const alreadyExists = allCandidateSteps.some(s => {
@@ -1780,54 +1916,79 @@ export function useDocTypeCustomization(doctype, options = {}) {
       });
     }
 
-    // 3. Sort all candidate steps (both default and custom) according to sections order if customized sections exist
+    // 3. For DocTypes with predefined tabs, preserve their established tab names:
+    // Only update title/label if the top-level section explicitly matches s.id/s.key AND has a custom user label
+    // Never allow inner sub-card labels to overwrite top-level tabs.
     let sortedSteps = [...allCandidateSteps];
-    if (sections && Array.isArray(sections) && sections.length > 0) {
-      sortedSteps.sort((a, b) => {
-        const keyA = a.id || a.key || a.value || a.fieldname;
-        const titleA = a.title || a.label || a.name;
-        const keyB = b.id || b.key || b.value || b.fieldname;
-        const titleB = b.title || b.label || b.name;
 
-        const idxA = sections.findIndex(sec => 
-          matchesFieldname(sec.key, keyA) || 
-          matchesFieldname(sec.label, titleA) ||
-          isMatchingSection(sec, keyA) || 
-          isMatchingSection(sec, titleA)
-        );
-        const idxB = sections.findIndex(sec => 
-          matchesFieldname(sec.key, keyB) || 
-          matchesFieldname(sec.label, titleB) ||
-          isMatchingSection(sec, keyB) || 
-          isMatchingSection(sec, titleB)
-        );
+    // Helper to find a section's index in the layout for steps
+    const findSectionLayoutIndex = (step) => {
+      if (!sections || !Array.isArray(sections) || sections.length === 0) return -1;
+      const stepKey = step.id || step.key || step.value || step.fieldname;
+      const stepTitle = step.title || step.label || step.name;
+      const normKey = String(stepKey || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const normTitle = String(stepTitle || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+      // Standard section aliases across models and forms
+      const STEP_ALIASES = {
+        'sec1': ['sec1', 'organization', 'org', 'primaryinformation', 'primaryinfo', 'maininformation', 'maininfo', 'basicinfo'],
+        'sec2': ['sec2', 'sec2addr', 'sec2contact', 'address', 'contact', 'addresscontact', 'addressandcontact', 'addressesterms'],
+        'sec4': ['sec4', 'taxlegal', 'taxandlegal', 'tax', 'legal'],
+        'sec5': ['sec5', 'financial', 'financialdetails', 'accounts', 'accounting'],
+        'sec6': ['sec6', 'crmsales', 'crmandsales', 'sales', 'crm'],
+        'sec7': ['sec7', 'documentskyc', 'documentsandkyc', 'documents', 'kyc'],
+        'sec8': ['sec8', 'internalcontrols', 'internalcontrol', 'controls', 'settings'],
+        'sec9': ['sec9', 'additionalinfo', 'additionalinformation', 'moreinfo']
+      };
+
+      const stepAliases = STEP_ALIASES[normKey] || [normKey];
+
+      // 1. Check exact key or alias match
+      let idx = sections.findIndex(sec => {
+        if (sec.parent_key) return false;
+        const sKey = String(sec.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        return stepAliases.includes(sKey) || matchesFieldname(sec.key, stepKey);
+      });
+      if (idx !== -1) return idx;
+
+      // 2. Check title / label match
+      if (normTitle) {
+        idx = sections.findIndex(sec => {
+          if (sec.parent_key) return false;
+          const sLabel = String(sec.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (sLabel === normTitle) return true;
+          if (normTitle === 'addressandcontact' && (sLabel === 'address' || sLabel === 'contact')) return true;
+          return false;
+        });
+        if (idx !== -1) return idx;
+      }
+
+      return -1;
+    };
+
+    if (hasSavedLayout && !layoutRestored && sections && Array.isArray(sections) && sections.length > 0) {
+      sortedSteps.sort((a, b) => {
+        const idxA = findSectionLayoutIndex(a);
+        const idxB = findSectionLayoutIndex(b);
 
         if (idxA !== -1 && idxB !== -1) return idxA - idxB;
         if (idxA !== -1) return -1;
         if (idxB !== -1) return 1;
+
+        const origIdxA = defaultSteps.findIndex(s => (s.id || s.key) === (a.id || a.key));
+        const origIdxB = defaultSteps.findIndex(s => (s.id || s.key) === (b.id || b.key));
+        if (origIdxA !== -1 && origIdxB !== -1) return origIdxA - origIdxB;
         return 0;
       });
-    }
-
-    // 4. Update title/label if renamed in sections
-    if (sections && Array.isArray(sections) && sections.length > 0) {
-      sortedSteps = sortedSteps.map(s => {
-        const stepKey = s.id || s.key || s.value || s.fieldname;
-        const stepTitle = s.title || s.label || s.name;
-        const foundSec = sections.find(sec => 
-          matchesFieldname(sec.key, stepKey) || 
-          matchesFieldname(sec.label, stepTitle) ||
-          isMatchingSection(sec, stepKey) || 
-          isMatchingSection(sec, stepTitle)
-        );
-        if (foundSec && foundSec.label && foundSec.label !== stepTitle) {
-          return {
-            ...s,
-            ...(s.title !== undefined ? { title: foundSec.label } : {}),
-            ...(s.label !== undefined ? { label: foundSec.label } : {})
-          };
-        }
-        return s;
+    } else {
+      // Default layout or layout restored: strictly preserve original defaultSteps sequence!
+      sortedSteps.sort((a, b) => {
+        const origIdxA = defaultSteps.findIndex(s => (s.id || s.key) === (a.id || a.key));
+        const origIdxB = defaultSteps.findIndex(s => (s.id || s.key) === (b.id || b.key));
+        if (origIdxA !== -1 && origIdxB !== -1) return origIdxA - origIdxB;
+        if (origIdxA !== -1) return -1;
+        if (origIdxB !== -1) return 1;
+        return 0;
       });
     }
 
@@ -1902,234 +2063,49 @@ export function useDocTypeCustomization(doctype, options = {}) {
   useEffect(() => {
     if (typeof document === 'undefined') return;
 
-    let isDestroyed = false;
-
-    const applyLayoutEngine = () => {
-      if (isDestroyed) return;
-
-      const normDoc = (d) => String(d || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const isCustomized = Boolean(hasSavedLayout && sections && sections.length > 0);
-
-      if (!isCustomized) {
-        // Clean up any previously applied custom styles if layout was reset
-        document.querySelectorAll('[data-custom-hidden="true"]').forEach(el => {
-          el.style.removeProperty('display');
-          el.removeAttribute('data-custom-hidden');
+    // Clean up any legacy DOM mutation inline styles, overrides, or classes that may have been previously injected
+    const cleanupLegacyDomStyles = () => {
+      document.querySelectorAll('[data-custom-hidden="true"]').forEach(el => {
+        el.style.removeProperty('display');
+        el.removeAttribute('data-custom-hidden');
+      });
+      document.querySelectorAll('[data-custom-field-hidden="true"]').forEach(el => {
+        el.style.removeProperty('display');
+        el.removeAttribute('data-custom-field-hidden');
+      });
+      document.querySelectorAll('.clp-custom-readonly').forEach(el => {
+        el.classList.remove('clp-custom-readonly');
+        el.querySelectorAll('input, select, textarea').forEach(inp => {
+          inp.disabled = false;
+          inp.readOnly = false;
+          inp.removeAttribute('aria-disabled');
         });
-        document.querySelectorAll('[data-custom-field-hidden="true"]').forEach(el => {
-          el.style.removeProperty('display');
-          el.removeAttribute('data-custom-field-hidden');
-        });
-        document.querySelectorAll('.clp-custom-readonly').forEach(el => {
-          el.classList.remove('clp-custom-readonly');
-          el.querySelectorAll('input, select, textarea').forEach(inp => {
-            inp.disabled = false;
-            inp.readOnly = false;
-            inp.removeAttribute('aria-disabled');
-          });
-        });
-        document.querySelectorAll('.clp-custom-star').forEach(s => s.remove());
-        document.querySelectorAll('.clp-step-item, .nav-tab, button[role="tab"], .so-step-btn').forEach(btn => {
-          btn.style.removeProperty('order');
-        });
-        document.querySelectorAll('[data-custom-flex-parent="true"]').forEach(parent => {
-          parent.style.removeProperty('display');
-          parent.style.removeProperty('flex-direction');
-          parent.removeAttribute('data-custom-flex-parent');
-        });
-        document.querySelectorAll('[data-section], [data-section-key], [data-section-label], [id^="sec-"]').forEach(el => {
-          el.style.removeProperty('order');
-        });
-        document.querySelectorAll('.clp-form-group, .emp-fg, .form-group, [data-fieldname], [name]').forEach(el => {
-          el.style.removeProperty('order');
-        });
-        return;
-      }
-
-      // --- SECTION-LEVEL ENFORCEMENT ---
-      (sections || []).forEach((sec, secIdx) => {
-        if (!sec) return;
-        const sKey = String(sec.key || '').trim();
-        const sLabel = String(sec.label || '').trim();
-        const sNormKey = normDoc(sKey);
-        const sNormLabel = normDoc(sLabel);
-
-        const sectionEls = Array.from(document.querySelectorAll(
-          `[data-section="${sKey}"], [data-section-key="${sKey}"], [data-section-label="${sLabel}"], [id="sec-${sKey}"], [id="sec-${sNormKey}"]`
-        ));
-
-        const tabButtons = Array.from(document.querySelectorAll(
-          `.nav-tab, button[role="tab"], [data-step], [data-tab], .so-step-btn`
-        )).filter(el => {
-          const tabText = normDoc(el.textContent);
-          const tabId = normDoc(el.getAttribute('data-step') || el.getAttribute('data-tab') || el.id);
-          return (sNormKey && tabId === sNormKey) || (sNormKey && tabText.includes(sNormKey)) || (sNormLabel && tabText.includes(sNormLabel));
-        });
-
-        // 1. Section Visibility
-        const isHidden = Boolean(sec.hidden);
-        sectionEls.forEach(el => {
-          if (isHidden) {
-            el.style.setProperty('display', 'none', 'important');
-            el.setAttribute('data-custom-hidden', 'true');
-          } else if (el.getAttribute('data-custom-hidden') === 'true') {
-            el.style.removeProperty('display');
-            el.removeAttribute('data-custom-hidden');
-          }
-        });
-
-        tabButtons.forEach(btn => {
-          if (isHidden) {
-            btn.style.setProperty('display', 'none', 'important');
-            btn.setAttribute('data-custom-hidden', 'true');
-          } else if (btn.getAttribute('data-custom-hidden') === 'true') {
-            btn.style.removeProperty('display');
-            btn.removeAttribute('data-custom-hidden');
-          }
-        });
-
-        // 2. Section Ordering
-        if (
-          cleanDt !== 'lead' && cleanDt !== 'company' && cleanDt !== 'opportunity' &&
-          cleanDt !== 'costcenter' && cleanDt !== 'cost_center' && cleanDt !== 'cost centers' &&
-          cleanDt !== 'customer' && cleanDt !== 'supplier' && cleanDt !== 'itemmaster' && cleanDt !== 'item' &&
-          cleanDt !== 'salesorder' && cleanDt !== 'sales_order' && cleanDt !== 'salesinvoice' && cleanDt !== 'sales_invoice' &&
-          cleanDt !== 'quotation' && cleanDt !== 'purchaseorder' && cleanDt !== 'purchase_order' &&
-          cleanDt !== 'purchaseinvoice' && cleanDt !== 'purchase_invoice' &&
-          cleanDt !== 'purchasereceipt' && cleanDt !== 'purchase_receipt' &&
-          cleanDt !== 'deliverynote' && cleanDt !== 'delivery_note' &&
-          cleanDt !== 'supplierquotation' && cleanDt !== 'supplier_quotation' &&
-          cleanDt !== 'paymententry' && cleanDt !== 'payment_entry' &&
-          cleanDt !== 'paymententries' && cleanDt !== 'payment_entries' &&
-          cleanDt !== 'salesperson' && cleanDt !== 'sales_person' &&
-          cleanDt !== 'sales person' && cleanDt !== 'salespersons' && cleanDt !== 'sales_persons' &&
-          cleanDt !== 'territory' && cleanDt !== 'territories'
-        ) {
-          sectionEls.forEach(el => {
-            el.style.order = String(secIdx + 1);
-            if (
-              el.parentElement &&
-              el.parentElement.style.display !== 'none' &&
-              window.getComputedStyle(el.parentElement).display !== 'none' &&
-              window.getComputedStyle(el.parentElement).display !== 'flex'
-            ) {
-              el.parentElement.style.display = 'flex';
-              el.parentElement.style.flexDirection = 'column';
-              el.parentElement.setAttribute('data-custom-flex-parent', 'true');
-            }
-          });
-
-          tabButtons.forEach(btn => {
-            btn.style.order = String(secIdx + 1);
-            if (
-              btn.parentElement &&
-              btn.parentElement.style.display !== 'none' &&
-              window.getComputedStyle(btn.parentElement).display !== 'none' &&
-              window.getComputedStyle(btn.parentElement).display !== 'flex'
-            ) {
-              btn.parentElement.style.display = 'flex';
-              btn.parentElement.setAttribute('data-custom-flex-parent', 'true');
-            }
-          });
-        } else {
-          sectionEls.forEach(el => {
-            el.style.removeProperty('order');
-            if (el.parentElement && el.parentElement.getAttribute('data-custom-flex-parent') === 'true') {
-              el.parentElement.style.removeProperty('display');
-              el.parentElement.style.removeProperty('flex-direction');
-              el.parentElement.removeAttribute('data-custom-flex-parent');
-            }
-          });
-          tabButtons.forEach(btn => {
-            btn.style.removeProperty('order');
-            if (btn.parentElement && btn.parentElement.getAttribute('data-custom-flex-parent') === 'true') {
-              btn.parentElement.style.removeProperty('display');
-              btn.parentElement.removeAttribute('data-custom-flex-parent');
-            }
-          });
-        }
-
-        // --- FIELD-LEVEL ENFORCEMENT WITHIN SECTION ---
-        (sec.fields || []).forEach((field, fIdx) => {
-          if (!field || !field.fieldname) return;
-          const fn = field.fieldname;
-          const snk = toSnake(fn);
-
-          const fieldEls = Array.from(document.querySelectorAll(
-            `[data-fieldname="${fn}"], [data-fieldname="${snk}"], [name="${fn}"], [name="${snk}"]`
-          )).map(node => {
-            if (node.getAttribute('data-fieldname')) return node;
-            return node.closest('[data-fieldname], .clp-form-group, .form-group') || node;
-          });
-
-          const uniqueFieldEls = Array.from(new Set(fieldEls));
-
-          uniqueFieldEls.forEach(el => {
-            // 3. Field Visibility
-            const fHidden = isFieldHidden(fn);
-            if (fHidden) {
-              el.style.setProperty('display', 'none', 'important');
-              el.setAttribute('data-custom-field-hidden', 'true');
-            } else if (el.getAttribute('data-custom-field-hidden') === 'true') {
-              el.style.removeProperty('display');
-              el.removeAttribute('data-custom-field-hidden');
-            }
-
-            // 4. Field Ordering
-            if (
-              cleanDt !== 'paymententry' && cleanDt !== 'payment_entry' &&
-              cleanDt !== 'paymententries' && cleanDt !== 'payment_entries'
-            ) {
-              el.style.order = String(field.order || (fIdx + 1));
-            } else {
-              el.style.removeProperty('order');
-            }
-
-            // 5. Mandatory
-            const fRequired = isFieldRequired(fn);
-            const inputControls = Array.from(el.querySelectorAll('input:not([type="hidden"]), select, textarea'));
-            if (inputControls.length === 0 && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA')) {
-              inputControls.push(el);
-            }
-
-            inputControls.forEach(inp => {
-              if (fRequired) {
-                inp.required = true;
-                inp.setAttribute('aria-required', 'true');
-              } else if (!field.is_default_required && !inp.dataset.origRequired) {
-                inp.required = false;
-                inp.removeAttribute('aria-required');
-              }
-            });
-
-            // 6. Read-Only
-            const fReadOnly = isFieldReadOnly(fn);
-            inputControls.forEach(inp => {
-              if (fReadOnly) {
-                inp.disabled = true;
-                inp.readOnly = true;
-                inp.setAttribute('aria-disabled', 'true');
-                el.classList.add('clp-custom-readonly');
-              } else if (!isSubmitted && el.classList.contains('clp-custom-readonly')) {
-                inp.disabled = false;
-                inp.readOnly = false;
-                inp.removeAttribute('aria-disabled');
-                el.classList.remove('clp-custom-readonly');
-              }
-            });
-          });
-        });
+      });
+      document.querySelectorAll('.clp-custom-star').forEach(s => s.remove());
+      document.querySelectorAll('.clp-step-item, .nav-tab, button[role="tab"], .so-step-btn').forEach(btn => {
+        btn.style.removeProperty('order');
+      });
+      document.querySelectorAll('[data-custom-flex-parent="true"]').forEach(parent => {
+        parent.style.removeProperty('display');
+        parent.style.removeProperty('flex-direction');
+        parent.removeAttribute('data-custom-flex-parent');
+      });
+      document.querySelectorAll('[data-custom-column-override="true"], [data-custom-order-override="true"]').forEach(el => {
+        el.style.removeProperty('order');
+        el.style.removeProperty('grid-column');
+        el.style.removeProperty('grid-row');
+        el.removeAttribute('data-custom-column-override');
+        el.removeAttribute('data-custom-order-override');
+      });
+      document.querySelectorAll('[data-custom-grid-override="true"]').forEach(el => {
+        el.style.removeProperty('grid-auto-flow');
+        el.style.removeProperty('grid-template-columns');
+        el.removeAttribute('data-custom-grid-override');
       });
     };
 
-    applyLayoutEngine();
-    const t1 = setTimeout(applyLayoutEngine, 150);
-
-    return () => {
-      isDestroyed = true;
-      clearTimeout(t1);
-    };
-  }, [doctype, sections, propertyOverrides, hasSavedLayout, isFieldHidden, isFieldRequired, isFieldReadOnly, isSubmitted]);
+    cleanupLegacyDomStyles();
+  }, [doctype, hasSavedLayout]);
 
   return {
 
@@ -2236,6 +2212,10 @@ export function useDocTypeCustomization(doctype, options = {}) {
     getSectionGridProps,
 
     getSectionOrder,
+
+    registerStandardFields,
+    registerStandardSections,
+    getDiscoveredLayout,
 
     getOrderedTabs: getDynamicStepConfig,
 

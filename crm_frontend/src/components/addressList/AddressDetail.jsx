@@ -447,58 +447,7 @@ export default function AddressDetail() {
           </div>
           <div className="topbar-right">
             <button className="icon-btn"><Printer size={18} /></button>
-            <div ref={actionMenuRef} style={{ position: "relative" }}>
-              <button
-                className="icon-btn"
-                onClick={() => setActionMenuOpen(prev => !prev)}
-                title="More Options"
-              >
-                <MoreVertical size={18} />
-              </button>
-              {actionMenuOpen && (
-                <div
-                  style={{
-                    position: "absolute",
-                    right: 0,
-                    top: "100%",
-                    marginTop: "4px",
-                    background: "white",
-                    border: "1px solid #e2e8f0",
-                    borderRadius: "8px",
-                    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
-                    zIndex: 50,
-                    minWidth: "160px",
-                    overflow: "hidden"
-                  }}
-                >
-                  <button
-                    type="button"
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                      width: "100%",
-                      padding: "10px 14px",
-                      border: "none",
-                      background: "none",
-                      fontSize: "13px",
-                      color: "#1e293b",
-                      cursor: "pointer",
-                      textAlign: "left"
-                    }}
-                    onClick={() => {
-                      setActionMenuOpen(false);
-                      setShowCustomizeModal(true);
-                    }}
-                    onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
-                    onMouseLeave={e => e.currentTarget.style.background = "none"}
-                  >
-                    <Settings size={14} />
-                    <span>Customize Form</span>
-                  </button>
-                </div>
-              )}
-            </div>
+
 
             {permissionsLoaded && canDelete && (
               <button className="delete-btn" onClick={handleDelete}>
@@ -758,21 +707,7 @@ export default function AddressDetail() {
           isEditing={true}
         />
       )}
-
-      {/* Customize Form Modal */}
-      <CustomizeFormModal
-        isOpen={showCustomizeModal}
-        onClose={() => setShowCustomizeModal(false)}
-        doctype="Address"
-        onSave={() => {
-          setShowCustomizeModal(false);
-          addressCustom?.refetch?.();
-        }}
-        onLayoutSaved={() => {
-          addressCustom?.refresh?.();
-        }}
-      />
-    </div>
+</div>
   );
 }
 

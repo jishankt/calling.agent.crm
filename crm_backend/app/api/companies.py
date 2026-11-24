@@ -44,8 +44,13 @@ def create_company(
         raise HTTPException(status_code=400, detail="Company with this name already exists")
     
     # 3. Create Instance
-    # exclude_none=True ഉപയോഗിക്കുന്നത് parent_company_id null ആകുമ്പോൾ പ്രശ്നമുണ്ടാക്കാതിരിക്കാനാണ്
-    new_company = Company(**company_data.model_dump(exclude_unset=True, exclude_none=True))
+    # Filter only valid columns that exist on Company model to be completely safe against unexpected attributes
+    company_dict = company_data.model_dump(exclude_unset=True, exclude_none=True)
+    valid_cols = {col.key for col in Company.__table__.columns}
+    filtered_data = {k: v for k, v in company_dict.items() if k in valid_cols}
+    if "custom_fields" in company_dict and "custom_fields" in valid_cols:
+        filtered_data["custom_fields"] = company_dict["custom_fields"]
+    new_company = Company(**filtered_data)
     
     # 4. Database Operations
     try:
@@ -154,11 +159,13 @@ def update_company(
         if name_check:
             raise HTTPException(status_code=400, detail="Another company with this name already exists")
 
-    # Update only the provided fields
+    # Update only the provided fields that exist on Company model
     update_data = company_update.model_dump(exclude_unset=True)
+    valid_cols = {col.key for col in Company.__table__.columns}
     
     for key, value in update_data.items():
-        setattr(db_company, key, value)
+        if key in valid_cols:
+            setattr(db_company, key, value)
         
     db.commit()
     db.refresh(db_company)

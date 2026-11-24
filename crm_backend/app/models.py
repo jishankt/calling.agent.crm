@@ -364,6 +364,7 @@ class Company(Base):
     registration_details = Column(Text, nullable=True) 
     allow_lead_distribution = Column(Boolean, default=False)
     lead_distribution_type = Column(String(50), nullable=True)
+    custom_fields = Column(JSON, nullable=True, default={})
 
     parent_company_id = Column(String, ForeignKey("companies.id"), nullable=True)
     children = relationship("Company", backref=backref("parent", remote_side=[id]))

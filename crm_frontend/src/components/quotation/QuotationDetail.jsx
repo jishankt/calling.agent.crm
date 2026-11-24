@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
@@ -440,6 +440,10 @@ const QuotationDetail = () => {
   // Global Custom Layout & Fields Hook
   const {
     savedLayout,
+    hasSavedLayout,
+    isSectionHidden,
+    getSectionNumber,
+    getSectionOrder,
     customFields,
     refresh: refreshCustomLayout,
     getFieldProperty,
@@ -449,6 +453,7 @@ const QuotationDetail = () => {
     getCustomSectionsAfter,
     getSectionProperty,
     getSectionGridProps,
+    registerStandardFields,
   } = useDocTypeCustomization('Quotation', {
     docstatus: header.docstatus,
     id,
@@ -457,9 +462,116 @@ const QuotationDetail = () => {
   });
   const [customValues, setCustomValues] = useState({});
 
+  // Dynamic sequential section numbering strictly matching visible rendered sequence
+  const sectionNumbers = useMemo(() => {
+    const map = {};
+    const allSecs = [
+      ...getCustomSectionsAfter('__start__'),
+      { key: 'main', hidden: isSectionHidden('main') },
+      ...getCustomSectionsAfter('main'),
+      { key: 'currency_exchange', hidden: isSectionHidden('currency_exchange') },
+      ...getCustomSectionsAfter('currency_exchange'),
+      { key: 'items_section', hidden: isSectionHidden('items_section') || getFieldProperty('items', { hidden: false }).hidden },
+      ...getCustomSectionsAfter('items_section'),
+      { key: 'taxes', hidden: isSectionHidden('taxes') },
+      ...getCustomSectionsAfter('taxes'),
+      { key: 'totals', hidden: isSectionHidden('totals') },
+      ...getCustomSectionsAfter('totals'),
+      { key: 'address', hidden: isSectionHidden('address') },
+      ...getCustomSectionsAfter('address'),
+      { key: 'payment_terms_schedule', hidden: isSectionHidden('payment_terms_schedule') },
+      ...getCustomSectionsAfter('payment_terms_schedule'),
+      { key: 'terms_conditions_details', hidden: isSectionHidden('terms_conditions_details') },
+      ...getCustomSectionsAfter('terms_conditions_details'),
+      { key: 'lost_reasons_competitors', hidden: isSectionHidden('lost_reasons_competitors') },
+      ...getCustomSectionsAfter('lost_reasons_competitors'),
+      { key: 'additional_info', hidden: isSectionHidden('additional_info') },
+      ...getCustomSectionsAfter('additional_info')
+    ];
+    const defaultOrders = {
+      main: 1,
+      currency_exchange: 2,
+      items_section: 3,
+      taxes: 4,
+      totals: 5,
+      address: 6,
+      payment_terms_schedule: 7,
+      terms_conditions_details: 8,
+      lost_reasons_competitors: 9,
+      additional_info: 10
+    };
+    // Sort by getSectionOrder
+    const sorted = allSecs
+      .filter(s => !s.hidden)
+      .sort((a, b) => getSectionOrder(a.key, defaultOrders[a.key] || 99) - getSectionOrder(b.key, defaultOrders[b.key] || 99));
+
+    let counter = 1;
+    sorted.forEach(s => {
+      if (s.key && !map[s.key]) {
+        map[s.key] = String(counter++).padStart(2, '0');
+      }
+    });
+    return map;
+  }, [savedLayout, hasSavedLayout, isSectionHidden, getCustomSectionsAfter, getFieldProperty, getSectionOrder]);
+
+  // Dynamic physical section sequence for Tab 1 (Details) strictly matching customize form order
+  const orderedDetailsSections = useMemo(() => {
+    const tab1Secs = [
+      ...getCustomSectionsAfter('__start__').map(s => ({ key: s.key, isCustom: true, customData: s })),
+      { key: 'main', hidden: isSectionHidden('main') },
+      ...getCustomSectionsAfter('main').map(s => ({ key: s.key, isCustom: true, customData: s })),
+      { key: 'currency_exchange', hidden: isSectionHidden('currency_exchange') },
+      ...getCustomSectionsAfter('currency_exchange').map(s => ({ key: s.key, isCustom: true, customData: s })),
+      { key: 'items_section', hidden: isSectionHidden('items_section') || getFieldProperty('items', { hidden: false }).hidden },
+      ...getCustomSectionsAfter('items_section').map(s => ({ key: s.key, isCustom: true, customData: s })),
+      { key: 'taxes', hidden: isSectionHidden('taxes') },
+      ...getCustomSectionsAfter('taxes').map(s => ({ key: s.key, isCustom: true, customData: s })),
+      { key: 'totals', hidden: isSectionHidden('totals') },
+      ...getCustomSectionsAfter('totals').map(s => ({ key: s.key, isCustom: true, customData: s }))
+    ];
+    const defaultOrders = {
+      main: 1,
+      currency_exchange: 2,
+      items_section: 3,
+      taxes: 4,
+      totals: 5
+    };
+    return tab1Secs
+      .filter(s => !s.hidden)
+      .sort((a, b) => getSectionOrder(a.key, defaultOrders[a.key] || 99) - getSectionOrder(b.key, defaultOrders[b.key] || 99));
+  }, [savedLayout, hasSavedLayout, isSectionHidden, getCustomSectionsAfter, getFieldProperty, getSectionOrder]);
+
+  // Dynamic physical section sequence for Tab 2 (More Information) strictly matching customize form order
+  const orderedMoreInfoSections = useMemo(() => {
+    const tab2Secs = [
+      { key: 'address', hidden: isSectionHidden('address') },
+      ...getCustomSectionsAfter('address').map(s => ({ key: s.key, isCustom: true, customData: s })),
+      { key: 'payment_terms_schedule', hidden: isSectionHidden('payment_terms_schedule') },
+      ...getCustomSectionsAfter('payment_terms_schedule').map(s => ({ key: s.key, isCustom: true, customData: s })),
+      { key: 'terms_conditions_details', hidden: isSectionHidden('terms_conditions_details') },
+      ...getCustomSectionsAfter('terms_conditions_details').map(s => ({ key: s.key, isCustom: true, customData: s })),
+      { key: 'lost_reasons_competitors', hidden: isSectionHidden('lost_reasons_competitors') },
+      ...getCustomSectionsAfter('lost_reasons_competitors').map(s => ({ key: s.key, isCustom: true, customData: s })),
+      { key: 'additional_info', hidden: isSectionHidden('additional_info') },
+      ...getCustomSectionsAfter('additional_info').map(s => ({ key: s.key, isCustom: true, customData: s }))
+    ];
+    const defaultOrders = {
+      address: 6,
+      payment_terms_schedule: 7,
+      terms_conditions_details: 8,
+      lost_reasons_competitors: 9,
+      additional_info: 10
+    };
+    return tab2Secs
+      .filter(s => !s.hidden)
+      .sort((a, b) => getSectionOrder(a.key, defaultOrders[a.key] || 99) - getSectionOrder(b.key, defaultOrders[b.key] || 99));
+  }, [savedLayout, hasSavedLayout, isSectionHidden, getCustomSectionsAfter, getFieldProperty, getSectionOrder]);
+
   // Helper to render user-created custom section in Details view
-  const renderCustomSection = (sec) => {
+  const renderCustomSection = (sec, idx) => {
     if (!sec || sec.hidden) return null;
+    const badgeNum = sectionNumbers[sec.key] || getSectionNumber(sec.key, sec.layoutOrder || (idx + 1));
+    const secOrder = getSectionOrder(sec.key, sec.layoutOrder || (idx + 10));
     const numCols = sec.columns || 2;
     const columnBuckets = Array.from({ length: numCols }, () => []);
     const visibleFields = (sec.fields || []).filter(f => !f.hidden);
@@ -476,9 +588,10 @@ const QuotationDetail = () => {
     });
 
     return (
-      <div key={sec.key} className="clp-section-card">
+      <div key={sec.key} className="clp-section-card" data-section={sec.key} style={{ order: secOrder }}>
         <div className="clp-section-header" style={{ cursor: 'default' }}>
-          <div className="clp-section-header-left">
+          <div className="clp-section-header-left" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div className="clp-section-number-badge">{badgeNum}</div>
             <div className="clp-section-title-wrap">
               <h2 className="clp-section-title">{sec.label || 'Custom Section'}</h2>
               <p className="clp-section-desc">Custom section configured for Quotation</p>
@@ -1407,6 +1520,9 @@ const QuotationDetail = () => {
     }
 
     const finalHeader = { ...header };
+    if (!finalHeader.status) {
+      finalHeader.status = moreInfoData?.status || 'Draft';
+    }
     if (finalHeader.valid_till === "") finalHeader.valid_till = null;
     if (finalHeader.date === "") finalHeader.date = null;
     finalHeader.additional_discount_percentage = parseFloat(finalHeader.additional_discount_percentage) || 0;
@@ -4870,6 +4986,207 @@ const QuotationDetail = () => {
   const partyEmail = selectedPartyObj?.email_id || selectedPartyObj?.email || '';
   const grandTotalDisplay = (header.currency || '') + ' ' + (parseFloat(totals.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
+
+  // Hoisted standard field definitions for QuotationDetail
+  const standardMainFields = [
+                                {
+                                  fieldname: 'series',
+                                  render: () => !getFieldProperty('series', { hidden: false }).hidden && (
+                                    <div key="series" className="clp-form-group" data-fieldname="series" data-original-label="Naming Series">
+                                      <label className="clp-label"><span>{getFieldProperty('series', { label: 'Naming Series' }).label}{getFieldProperty('series', { required: true }).required && <span className="clp-required-star">*</span>}</span></label>
+                                      <ClickToCopy text={header.series} disabled={header.docstatus > 0 || header.status === 'Cancelled'}>
+                                        <input
+                                          type="text"
+                                          value={header.series}
+                                          readOnly
+                                          disabled={getFieldProperty('series', {}).read_only}
+                                          className="clp-input"
+                                          style={{ background: 'var(--lp-bg-input)', opacity: 0.8, cursor: 'not-allowed' }}
+                                          title="Auto-generated quotation ID"
+                                        />
+                                      </ClickToCopy>
+                                    </div>
+                                  )
+                                },
+                                {
+                                  fieldname: 'quotation_to',
+                                  render: () => !getFieldProperty('quotation_to', { hidden: false }).hidden && (
+                                    <div key="quotation_to" className="clp-form-group" data-fieldname="quotation_to" data-original-label="Quotation To">
+                                      <label className="clp-label"><span>Quotation To{getFieldProperty('quotation_to', { required: true }).required && <span className="clp-required-star">*</span>}</span></label>
+                                      <select
+                                        className="clp-select"
+                                        value={quotationTo}
+                                        disabled={getFieldProperty('quotation_to', {}).read_only}
+                                        onChange={(e) => {
+                                          const val = e.target.value;
+                                          setQuotationTo(val);
+                                          setSelectedParty('');
+                                          setPartySearch('');
+                                          setAddresses([]);
+                                          userSwitchedPartyType.current = true;
+                                          setHeader(prev => ({ ...prev, customer: '', quotation_to: val }));
+                                        }}
+                                      >
+                                        <option value="Customer">Customer</option>
+                                        <option value="Lead">Lead</option>
+                                      </select>
+                                    </div>
+                                  )
+                                },
+                                {
+                                  fieldname: 'customer',
+                                  render: () => !getFieldProperty('customer', { hidden: false }).hidden && (
+                                    <div key="customer" className="clp-form-group" data-fieldname="customer" data-original-label={`${quotationTo} Name`}>
+                                      <label className="clp-label"><span>{quotationTo} Name{getFieldProperty('customer', { required: true }).required && <span className="clp-required-star">*</span>}</span></label>
+                                      <SearchableSelect
+                                        className="clp-input"
+                                        value={selectedParty || header.customer}
+                                        onChange={(val) => {
+                                          setSelectedParty(val);
+                                          setHeader(prev => ({ ...prev, customer: val }));
+                                        }}
+                                        options={partyList.map(p => {
+                                          const label = getPartyDisplayName(p) || `ID #${p.id}`;
+                                          return { value: p.id, label };
+                                        })}
+                                        placeholder={`Select ${quotationTo}...`}
+                                        onCreateNew={() => {
+                                          if (quotationTo === 'Customer') setShowCustomerModal(true);
+                                          else setShowLeadModal(true);
+                                        }}
+                                        createNewText={`+ Create a new ${quotationTo}`}
+                                        isReadOnly={header.docstatus > 0 || header.status === 'Cancelled' || getFieldProperty('customer', {}).read_only}
+                                      />
+                                    </div>
+                                  )
+                                },
+                                {
+                                  fieldname: 'date',
+                                  render: () => !getFieldProperty('date', { hidden: false }).hidden && (
+                                    <div key="date" className="clp-form-group" data-fieldname="date" data-original-label="Date">
+                                      <label className="clp-label"><span>{getFieldProperty('date', { label: 'Date' }).label}{getFieldProperty('date', { required: true }).required && <span className="clp-required-star">*</span>}</span></label>
+                                      <input
+                                        type="date"
+                                        name="date"
+                                        className="clp-input"
+                                        value={header.date}
+                                        onChange={handleHeaderChange}
+                                        disabled={getFieldProperty('date', {}).read_only}
+                                        onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                                      />
+                                    </div>
+                                  )
+                                },
+                                {
+                                  fieldname: 'order_type',
+                                  render: () => !getFieldProperty('order_type', { hidden: false }).hidden && (
+                                    <div key="order_type" className="clp-form-group" data-fieldname="order_type" data-original-label="Order Type">
+                                      <label className="clp-label"><span>{getFieldProperty('order_type', { label: 'Order Type' }).label}{getFieldProperty('order_type', { required: true }).required && <span className="clp-required-star">*</span>}</span></label>
+                                      <select
+                                        name="order_type"
+                                        className="clp-select"
+                                        value={header.order_type}
+                                        onChange={handleHeaderChange}
+                                        disabled={getFieldProperty('order_type', {}).read_only}
+                                      >
+                                        <option value="Sales">Sales</option>
+                                        <option value="Maintenance">Maintenance</option>
+                                        <option value="Shopping Cart">Shopping Cart</option>
+                                      </select>
+                                    </div>
+                                  )
+                                },
+                                {
+                                  fieldname: 'valid_till',
+                                  render: () => !getFieldProperty('valid_till', { hidden: false }).hidden && (
+                                    <div key="valid_till" className="clp-form-group" data-fieldname="valid_till" data-original-label="Valid Till">
+                                      <label className="clp-label"><span>{getFieldProperty('valid_till', { label: 'Valid Till' }).label}{getFieldProperty('valid_till', { required: true }).required && <span className="clp-required-star">*</span>}</span></label>
+                                      <input
+                                        type="date"
+                                        name="valid_till"
+                                        className="clp-input"
+                                        value={header.valid_till}
+                                        onChange={handleHeaderChange}
+                                        disabled={getFieldProperty('valid_till', {}).read_only}
+                                        onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                                        min={new Date().toISOString().split('T')[0]}
+                                      />
+                                    </div>
+                                  )
+                                }
+                              ];
+
+  const standardCurrencyFields = [
+    {
+      fieldname: 'currency',
+      label: 'Currency',
+      required: true,
+      order: 1,
+      render: () => (
+        <div key="currency" className="clp-form-group" data-fieldname="currency" data-original-label="Currency" data-original-required="true">
+          <label className="clp-label"><span>{getFieldProperty('currency', { label: 'Currency' }).label}{getFieldProperty('currency', { required: true }).required && <span className="clp-required-star">*</span>}</span></label>
+          <SearchableCurrencyDropdown
+            options={currencyList}
+            value={header.currency}
+            onChange={(val) => handleHeaderChange({ target: { name: 'currency', value: val } })}
+            disabled={header.docstatus > 0 || getFieldProperty('currency', {}).read_only}
+          />
+        </div>
+      )
+    },
+    {
+      fieldname: 'exchange_rate',
+      label: 'Exchange Rate',
+      required: false,
+      order: 2,
+      render: () => (header.currency && companyCurrency && header.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3)) ? (
+        <div key="exchange_rate" className="clp-form-group clp-box05-horizontal-field" data-fieldname="exchange_rate" data-original-label="Exchange Rate">
+          <label className="clp-label"><span>{getFieldProperty('exchange_rate', { label: 'Exchange Rate' }).label}{getFieldProperty('exchange_rate', {}).required && <span className="clp-required-star">*</span>}</span></label>
+          <input
+            type="number"
+            name="exchange_rate"
+            className="clp-input clp-input-amount"
+            value={header.exchange_rate ?? 1}
+            onChange={handleHeaderChange}
+            step="any"
+            min="0"
+            placeholder="1"
+            disabled={header.docstatus > 0 || getFieldProperty('exchange_rate', {}).read_only}
+          />
+        </div>
+      ) : null
+    },
+    {
+      fieldname: 'scan_barcode',
+      label: 'Scan Barcode',
+      required: false,
+      order: 3,
+      render: () => (
+        <div key="scan_barcode" className="clp-form-group" data-fieldname="scan_barcode" data-original-label="Scan Barcode">
+          <label className="clp-label"><span>{getFieldProperty('scan_barcode', { label: 'Scan Barcode' }).label}{getFieldProperty('scan_barcode', {}).required && <span className="clp-required-star">*</span>}</span></label>
+          <input
+            type="text"
+            name="scan_barcode"
+            className="clp-input"
+            value={header.scan_barcode || ''}
+            onChange={handleHeaderChange}
+            placeholder="Scan barcode and press Enter..."
+            disabled={header.docstatus > 0 || getFieldProperty('scan_barcode', {}).read_only}
+          />
+        </div>
+      )
+    }
+  ];
+
+  const allQuotationFields = [
+    ...standardMainFields,
+    ...standardCurrencyFields
+  ];
+
+  if (typeof registerStandardFields === 'function') {
+    registerStandardFields(allQuotationFields);
+  }
+
   if (isLoading) {
     return (
       <div className="quotation-detail-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', color: 'var(--lp-text-muted)' }}>
@@ -5116,14 +5433,6 @@ const QuotationDetail = () => {
                   )}
 
                   <div
-                    onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
-                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                  >
-                    <Settings size={14} /> Customize Form
-                  </div>
-                  <div
                     onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
                     style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
                     onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
@@ -5358,17 +5667,20 @@ const QuotationDetail = () => {
                   {/* TAB 01: Quotation Details (Main Information, Currency, Items, Taxes, Totals) */}
                   <div style={{ display: activeTab === 'Details' ? 'flex' : 'none', flexDirection: 'column', gap: '16px' }}>
                     <>
-                      {/* Custom Sections positioned before Main Information */}
-                      {getCustomSectionsAfter('__start__').map(renderCustomSection)}
-
-                      <div id="quotation-sec-01" className={`clp-section-card ${!expandedBoxes.main_info ? 'is-collapsed' : ''}`} data-section="main" data-section-label="Main Information">
+                      {orderedDetailsSections.map((secMeta) => {
+                        if (secMeta.isCustom) {
+                          return renderCustomSection(secMeta.customData);
+                        }
+                        if (secMeta.key === 'main') {
+                          return (
+                      <div key="main" id="quotation-sec-01" className={`clp-section-card ${!expandedBoxes.main_info ? 'is-collapsed' : ''}`} data-section="main" data-section-label="Main Information" style={{ order: getSectionOrder('main', 1) }}>
                         <div
                           className="clp-section-header"
                           onClick={() => toggleBox('main_info')}
                           style={{ cursor: 'pointer' }}
                         >
                           <div className="clp-section-header-left">
-                            <div className="clp-section-number-badge">01</div>
+                            <div className="clp-section-number-badge">{sectionNumbers['main'] || '01'}</div>
                             <div className="clp-section-title-wrap">
                               <h2 className="clp-section-title">Main Information</h2>
                               <p className="clp-section-desc">Enter details for Main Information</p>
@@ -5381,133 +5693,7 @@ const QuotationDetail = () => {
                         <div className="clp-section-body" style={{ display: expandedBoxes.main_info ? 'block' : 'none' }}>
                           <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                             {(() => {
-                              const standardMainFields = [
-                                {
-                                  fieldname: 'series',
-                                  render: () => !getFieldProperty('series', { hidden: false }).hidden && (
-                                    <div key="series" className="clp-form-group" data-fieldname="series" data-original-label="Naming Series">
-                                      <label className="clp-label"><span>{getFieldProperty('series', { label: 'Naming Series' }).label}{getFieldProperty('series', { required: true }).required && <span className="clp-required-star">*</span>}</span></label>
-                                      <ClickToCopy text={header.series} disabled={header.docstatus > 0 || header.status === 'Cancelled'}>
-                                        <input
-                                          type="text"
-                                          value={header.series}
-                                          readOnly
-                                          disabled={getFieldProperty('series', {}).read_only}
-                                          className="clp-input"
-                                          style={{ background: 'var(--lp-bg-input)', opacity: 0.8, cursor: 'not-allowed' }}
-                                          title="Auto-generated quotation ID"
-                                        />
-                                      </ClickToCopy>
-                                    </div>
-                                  )
-                                },
-                                {
-                                  fieldname: 'quotation_to',
-                                  render: () => !getFieldProperty('quotation_to', { hidden: false }).hidden && (
-                                    <div key="quotation_to" className="clp-form-group" data-fieldname="quotation_to" data-original-label="Quotation To">
-                                      <label className="clp-label"><span>Quotation To{getFieldProperty('quotation_to', { required: true }).required && <span className="clp-required-star">*</span>}</span></label>
-                                      <select
-                                        className="clp-select"
-                                        value={quotationTo}
-                                        disabled={getFieldProperty('quotation_to', {}).read_only}
-                                        onChange={(e) => {
-                                          const val = e.target.value;
-                                          setQuotationTo(val);
-                                          setSelectedParty('');
-                                          setPartySearch('');
-                                          setAddresses([]);
-                                          userSwitchedPartyType.current = true;
-                                          setHeader(prev => ({ ...prev, customer: '', quotation_to: val }));
-                                        }}
-                                      >
-                                        <option value="Customer">Customer</option>
-                                        <option value="Lead">Lead</option>
-                                      </select>
-                                    </div>
-                                  )
-                                },
-                                {
-                                  fieldname: 'customer',
-                                  render: () => !getFieldProperty('customer', { hidden: false }).hidden && (
-                                    <div key="customer" className="clp-form-group" data-fieldname="customer" data-original-label={`${quotationTo} Name`}>
-                                      <label className="clp-label"><span>{quotationTo} Name{getFieldProperty('customer', { required: true }).required && <span className="clp-required-star">*</span>}</span></label>
-                                      <SearchableSelect
-                                        className="clp-input"
-                                        value={selectedParty || header.customer}
-                                        onChange={(val) => {
-                                          setSelectedParty(val);
-                                          setHeader(prev => ({ ...prev, customer: val }));
-                                        }}
-                                        options={partyList.map(p => {
-                                          const label = getPartyDisplayName(p) || `ID #${p.id}`;
-                                          return { value: p.id, label };
-                                        })}
-                                        placeholder={`Select ${quotationTo}...`}
-                                        onCreateNew={() => {
-                                          if (quotationTo === 'Customer') setShowCustomerModal(true);
-                                          else setShowLeadModal(true);
-                                        }}
-                                        createNewText={`+ Create a new ${quotationTo}`}
-                                        isReadOnly={header.docstatus > 0 || header.status === 'Cancelled' || getFieldProperty('customer', {}).read_only}
-                                      />
-                                    </div>
-                                  )
-                                },
-                                {
-                                  fieldname: 'date',
-                                  render: () => !getFieldProperty('date', { hidden: false }).hidden && (
-                                    <div key="date" className="clp-form-group" data-fieldname="date" data-original-label="Date">
-                                      <label className="clp-label"><span>{getFieldProperty('date', { label: 'Date' }).label}{getFieldProperty('date', { required: true }).required && <span className="clp-required-star">*</span>}</span></label>
-                                      <input
-                                        type="date"
-                                        name="date"
-                                        className="clp-input"
-                                        value={header.date}
-                                        onChange={handleHeaderChange}
-                                        disabled={getFieldProperty('date', {}).read_only}
-                                        onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
-                                      />
-                                    </div>
-                                  )
-                                },
-                                {
-                                  fieldname: 'order_type',
-                                  render: () => !getFieldProperty('order_type', { hidden: false }).hidden && (
-                                    <div key="order_type" className="clp-form-group" data-fieldname="order_type" data-original-label="Order Type">
-                                      <label className="clp-label"><span>{getFieldProperty('order_type', { label: 'Order Type' }).label}{getFieldProperty('order_type', { required: true }).required && <span className="clp-required-star">*</span>}</span></label>
-                                      <select
-                                        name="order_type"
-                                        className="clp-select"
-                                        value={header.order_type}
-                                        onChange={handleHeaderChange}
-                                        disabled={getFieldProperty('order_type', {}).read_only}
-                                      >
-                                        <option value="Sales">Sales</option>
-                                        <option value="Maintenance">Maintenance</option>
-                                        <option value="Shopping Cart">Shopping Cart</option>
-                                      </select>
-                                    </div>
-                                  )
-                                },
-                                {
-                                  fieldname: 'valid_till',
-                                  render: () => !getFieldProperty('valid_till', { hidden: false }).hidden && (
-                                    <div key="valid_till" className="clp-form-group" data-fieldname="valid_till" data-original-label="Valid Till">
-                                      <label className="clp-label"><span>{getFieldProperty('valid_till', { label: 'Valid Till' }).label}{getFieldProperty('valid_till', { required: true }).required && <span className="clp-required-star">*</span>}</span></label>
-                                      <input
-                                        type="date"
-                                        name="valid_till"
-                                        className="clp-input"
-                                        value={header.valid_till}
-                                        onChange={handleHeaderChange}
-                                        disabled={getFieldProperty('valid_till', {}).read_only}
-                                        onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
-                                        min={new Date().toISOString().split('T')[0]}
-                                      />
-                                    </div>
-                                  )
-                                }
-                              ];
+                              // hoisted standardMainFields
 
                                 const { numCols, columnBuckets } = getSectionGridProps('main', standardMainFields);
 
@@ -5562,19 +5748,18 @@ const QuotationDetail = () => {
                             </fieldset>
                           </div>
                         </div>
-
-                      {/* Custom Sections positioned after Main Information */}
-                      {getCustomSectionsAfter('main').map(renderCustomSection)}
-
-                      {/* STEP 02: Currency & Exchange Rate */}
-                      <div id="quotation-sec-02" className={`clp-section-card ${!expandedBoxes.currency_price ? 'is-collapsed' : ''}`} data-section="currency_exchange" data-section-label="Currency & Exchange Rate">
+                          );
+                        }
+                        if (secMeta.key === 'currency_exchange') {
+                          return (
+                      <div key="currency_exchange" id="quotation-sec-02" className={`clp-section-card ${!expandedBoxes.currency_price ? 'is-collapsed' : ''}`} data-section="currency_exchange" data-section-label="Currency & Exchange Rate" style={{ order: getSectionOrder('currency_exchange', 2) }}>
                         <div
                           className="clp-section-header"
                           onClick={() => toggleBox('currency_price')}
                           style={{ cursor: 'pointer' }}
                         >
                           <div className="clp-section-header-left">
-                            <div className="clp-section-number-badge">02</div>
+                            <div className="clp-section-number-badge">{sectionNumbers['currency_exchange'] || '02'}</div>
                             <div className="clp-section-title-wrap">
                               <h2 className="clp-section-title">Currency &amp; Exchange Rate</h2>
                               <p className="clp-section-desc">Quotation currency and multi-currency exchange rates</p>
@@ -5587,60 +5772,47 @@ const QuotationDetail = () => {
 
                         <div className="clp-section-body" style={{ display: expandedBoxes.currency_price ? 'block' : 'none' }}>
                           <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
-                            <div className="details-grid">
-                              <div className="clp-form-group" data-fieldname="currency" data-original-label="Currency" data-original-required="true">
-                                <label className="clp-label"><span>Currency<span className="clp-required-star">*</span></span></label>
-                                <SearchableCurrencyDropdown
-                                  options={currencyList}
-                                  value={header.currency}
-                                  onChange={(val) => handleHeaderChange({ target: { name: 'currency', value: val } })}
-                                  disabled={header.docstatus > 0}
-                                />
-                              </div>
+                            {(() => {
+                              const { numCols, columnBuckets } = getSectionGridProps('currency_exchange', 2, standardCurrencyFields);
 
-                              {header.currency && companyCurrency && header.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
-                                <div className="clp-form-group clp-box05-horizontal-field" data-fieldname="exchange_rate" data-original-label="Exchange Rate">
-                                  <label className="clp-label"><span>Exchange Rate</span></label>
-                                  <input
-                                    type="number"
-                                    name="exchange_rate"
-                                    className="clp-input clp-input-amount"
-                                    value={header.exchange_rate ?? 1}
-                                    onChange={handleHeaderChange}
-                                    step="any"
-                                    min="0"
-                                    placeholder="1"
-                                  />
+                              return (
+                                <div
+                                  className="clp-multi-column-grid"
+                                  style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
+                                    gap: '16px',
+                                    alignItems: 'start',
+                                    width: '100%'
+                                  }}
+                                >
+                                  {columnBuckets.map((colItems, cIdx) => (
+                                    <div key={cIdx} style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0 }}>
+                                      {colItems.map((item, iIdx) => {
+                                        if (item?.render) return <React.Fragment key={item.fieldname || iIdx}>{item.render()}</React.Fragment>;
+                                        return null;
+                                      })}
+                                    </div>
+                                  ))}
                                 </div>
-                              )}
-
-                              <div className="clp-form-group" data-fieldname="scan_barcode" data-original-label="Scan Barcode">
-                                <label className="clp-label"><span>Scan Barcode</span></label>
-                                <input
-                                  type="text"
-                                  name="scan_barcode"
-                                  className="clp-input"
-                                  value={header.scan_barcode || ''}
-                                  onChange={handleHeaderChange}
-                                  placeholder="Scan barcode & press Enter..."
-                                  disabled={header.docstatus > 0}
-                                />
-                              </div>
-                            </div>
+                              );
+                            })()}
                           </fieldset>
                         </div>
                       </div>
-
-                      {/* STEP 03: Item Details */}
-                      {!getFieldProperty('items', { hidden: false }).hidden && (
-                        <div id="quotation-sec-03" className={`clp-section-card ${!expandedBoxes.items ? 'is-collapsed' : ''}`} data-section="items_section" data-section-label="Quotation Items">
+                          );
+                        }
+                        if (secMeta.key === 'items_section') {
+                          if (getFieldProperty('items', { hidden: false }).hidden) return null;
+                          return (
+                        <div key="items_section" id="quotation-sec-03" className={`clp-section-card ${!expandedBoxes.items ? 'is-collapsed' : ''}`} data-section="items_section" data-section-label="Quotation Items" style={{ order: getSectionOrder('items_section', 3) }}>
                           <div
                             className="clp-section-header"
                             onClick={() => toggleBox('items')}
                             style={{ cursor: 'pointer' }}
                           >
                             <div className="clp-section-header-left">
-                              <div className="clp-section-number-badge">03</div>
+                              <div className="clp-section-number-badge">{sectionNumbers['items_section'] || '03'}</div>
                               <div className="clp-section-title-wrap">
                                 <h2 className="clp-section-title">
                                   {getFieldProperty('items', { label: 'Item Details' }).label}
@@ -5671,17 +5843,18 @@ const QuotationDetail = () => {
                             </div>
                           )}
                         </div>
-                      )}
-
-                      {/* STEP 04: Taxes and Charges */}
-                      <div id="quotation-sec-04" className={`clp-section-card ${!expandedBoxes.taxes ? 'is-collapsed' : ''}`} data-section="taxes" data-section-label="Taxes and Charges">
+                          );
+                        }
+                        if (secMeta.key === 'taxes') {
+                          return (
+                      <div key="taxes" id="quotation-sec-04" className={`clp-section-card ${!expandedBoxes.taxes ? 'is-collapsed' : ''}`} data-section="taxes" data-section-label="Taxes and Charges" style={{ order: getSectionOrder('taxes', 4) }}>
                         <div
                           className="clp-section-header"
                           onClick={() => toggleBox('taxes')}
                           style={{ cursor: 'pointer' }}
                         >
                           <div className="clp-section-header-left">
-                            <div className="clp-section-number-badge">04</div>
+                            <div className="clp-section-number-badge">{sectionNumbers['taxes'] || '04'}</div>
                             <div className="clp-section-title-wrap">
                               <h2 className="clp-section-title">Taxes &amp; Charges</h2>
                               <p className="clp-section-desc">Configure tax categories and charges</p>
@@ -5821,16 +5994,18 @@ const QuotationDetail = () => {
                           </div>
                         )}
                       </div>
-
-                      {/* STEP 05: Total & Additional Discount (Combined) */}
-                      <div id="quotation-sec-05" className={`clp-section-card ${!expandedBoxes.totals ? 'is-collapsed' : ''}`} data-section="totals" data-section-label="Totals & Margins">
+                          );
+                        }
+                        if (secMeta.key === 'totals') {
+                          return (
+                      <div key="totals" id="quotation-sec-05" className={`clp-section-card ${!expandedBoxes.totals ? 'is-collapsed' : ''}`} data-section="totals" data-section-label="Totals & Margins" style={{ order: getSectionOrder('totals', 5) }}>
                         <div
                           className="clp-section-header"
                           onClick={() => toggleBox('totals')}
                           style={{ cursor: 'pointer' }}
                         >
                           <div className="clp-section-header-left">
-                            <div className="clp-section-number-badge">05</div>
+                            <div className="clp-section-number-badge">{sectionNumbers['totals'] || '05'}</div>
                             <div className="clp-section-title-wrap">
                               <h2 className="clp-section-title">Total &amp; Additional Discount</h2>
                               <p className="clp-section-desc">Review totals and additional discount</p>
@@ -5846,184 +6021,252 @@ const QuotationDetail = () => {
                             <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                               {/* Row 1 & 2: Totals Grid */}
                               <div className="details-grid">
-                                <div className="clp-form-group clp-box05-net-total clp-box05-horizontal-field">
-                                  <label className="clp-label"><span>Net Total ({header.currency || companyCurrency})</span></label>
-                                  <input
-                                    type="text"
-                                    className="clp-input clp-input-amount"
-                                    readOnly
-                                    value={parseFloat(totals.net_total || 0).toFixed(2)}
-                                    style={{ background: 'var(--lp-bg-input)', fontWeight: 600, cursor: 'not-allowed' }}
-                                  />
-                                </div>
+                                {!getFieldProperty('net_total', {}).hidden && (
+                                  <div className="clp-form-group clp-box05-net-total clp-box05-horizontal-field" data-fieldname="net_total" style={{ order: getFieldOrder('net_total', 1) }}>
+                                    <label className="clp-label"><span>{getFieldProperty('net_total', { label: `Net Total (${header.currency || companyCurrency})` }).label}</span></label>
+                                    <input
+                                      type="text"
+                                      name="net_total"
+                                      className="clp-input clp-input-amount"
+                                      readOnly
+                                      value={parseFloat(totals.net_total || 0).toFixed(2)}
+                                      style={{ background: 'var(--lp-bg-input)', fontWeight: 600, cursor: 'not-allowed' }}
+                                    />
+                                  </div>
+                                )}
 
-                                <div className="clp-form-group clp-box05-total-taxes clp-box05-horizontal-field">
-                                  <label className="clp-label"><span>Total Taxes ({header.currency || companyCurrency})</span></label>
-                                  <input
-                                    type="text"
-                                    className="clp-input clp-input-amount"
-                                    readOnly
-                                    value={parseFloat(totals.total_taxes || 0).toFixed(2)}
-                                    style={{ background: 'var(--lp-bg-input)', fontWeight: 600, cursor: 'not-allowed' }}
-                                  />
-                                </div>
+                                {!getFieldProperty('total_taxes', {}).hidden && (
+                                  <div className="clp-form-group clp-box05-total-taxes clp-box05-horizontal-field" data-fieldname="total_taxes" style={{ order: getFieldOrder('total_taxes', 2) }}>
+                                    <label className="clp-label"><span>{getFieldProperty('total_taxes', { label: `Total Taxes (${header.currency || companyCurrency})` }).label}</span></label>
+                                    <input
+                                      type="text"
+                                      name="total_taxes"
+                                      className="clp-input clp-input-amount"
+                                      readOnly
+                                      value={parseFloat(totals.total_taxes || 0).toFixed(2)}
+                                      style={{ background: 'var(--lp-bg-input)', fontWeight: 600, cursor: 'not-allowed' }}
+                                    />
+                                  </div>
+                                )}
 
-                                <div className="clp-form-group clp-box05-grand-total clp-box05-horizontal-field">
-                                  <label className="clp-label"><span>Grand Total ({header.currency || companyCurrency})</span></label>
-                                  <input
-                                    type="text"
-                                    className="clp-input clp-input-amount"
-                                    readOnly
-                                    value={parseFloat(totals.grand_total || 0).toFixed(2)}
-                                    style={{ background: 'var(--lp-bg-input)', fontWeight: 700, fontSize: '13px', color: 'var(--lp-accent-primary, #2563eb)', cursor: 'not-allowed' }}
-                                  />
-                                </div>
+                                {!getFieldProperty('grand_total', {}).hidden && (
+                                  <div className="clp-form-group clp-box05-grand-total clp-box05-horizontal-field" data-fieldname="grand_total" style={{ order: getFieldOrder('grand_total', 3) }}>
+                                    <label className="clp-label"><span>{getFieldProperty('grand_total', { label: `Grand Total (${header.currency || companyCurrency})` }).label}</span></label>
+                                    <input
+                                      type="text"
+                                      name="grand_total"
+                                      className="clp-input clp-input-amount"
+                                      readOnly
+                                      value={parseFloat(totals.grand_total || 0).toFixed(2)}
+                                      style={{ background: 'var(--lp-bg-input)', fontWeight: 700, fontSize: '13px', color: 'var(--lp-accent-primary, #2563eb)', cursor: 'not-allowed' }}
+                                    />
+                                  </div>
+                                )}
 
                                 {/* Disable Rounded Total (beside Grand Total on Row 2) */}
-                                <div className="clp-form-group clp-box05-rounding clp-box05-horizontal-field">
-                                  <label className="clp-label"><span>Rounding</span></label>
-                                  <div
-                                    className="clp-input"
-                                    style={{
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      cursor: 'pointer',
-                                      padding: '0 10px'
-                                    }}
-                                  >
-                                    <label className="clp-toggle-switch" style={{ margin: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', userSelect: 'none', width: '100%' }}>
-                                      <input
-                                        type="checkbox"
-                                        name="disable_rounded_total"
-                                        checked={!!header.disable_rounded_total}
-                                        onChange={handleHeaderChange}
-                                        style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
-                                      />
-                                      <span className={`clp-switch-track ${header.disable_rounded_total ? 'is-on' : 'is-off'}`} style={{ flexShrink: 0 }}>
-                                        <span className="clp-switch-icon clp-switch-icon-check" aria-hidden="true">
-                                          <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
-                                            <polyline points="20 6 9 17 4 12" />
-                                          </svg>
-                                        </span>
-                                        <span className="clp-switch-icon clp-switch-icon-cross" aria-hidden="true">
-                                          <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
-                                            <line x1="18" y1="6" x2="6" y2="18" />
-                                            <line x1="6" y1="6" x2="18" y2="18" />
-                                          </svg>
-                                        </span>
-                                        <span className="clp-switch-thumb">
-                                          <span className="clp-switch-grip">
-                                            <span />
-                                            <span />
-                                            <span />
+                                {!getFieldProperty('disable_rounded_total', {}).hidden && (
+                                  <div className="clp-form-group clp-box05-rounding clp-box05-horizontal-field" data-fieldname="disable_rounded_total" style={{ order: getFieldOrder('disable_rounded_total', 4) }}>
+                                    <label className="clp-label"><span>{getFieldProperty('disable_rounded_total', { label: 'Rounding' }).label}</span></label>
+                                    <div
+                                      className="clp-input"
+                                      style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        cursor: 'pointer',
+                                        padding: '0 10px'
+                                      }}
+                                    >
+                                      <label className="clp-toggle-switch" style={{ margin: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', userSelect: 'none', width: '100%' }}>
+                                        <input
+                                          type="checkbox"
+                                          name="disable_rounded_total"
+                                          checked={!!header.disable_rounded_total}
+                                          onChange={handleHeaderChange}
+                                          disabled={getFieldProperty('disable_rounded_total', {}).read_only}
+                                          style={{ position: 'absolute', opacity: 0, width: 0, height: 0, pointerEvents: 'none' }}
+                                        />
+                                        <span className={`clp-switch-track ${header.disable_rounded_total ? 'is-on' : 'is-off'}`} style={{ flexShrink: 0 }}>
+                                          <span className="clp-switch-icon clp-switch-icon-check" aria-hidden="true">
+                                            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                                              <polyline points="20 6 9 17 4 12" />
+                                            </svg>
+                                          </span>
+                                          <span className="clp-switch-icon clp-switch-icon-cross" aria-hidden="true">
+                                            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                                              <line x1="18" y1="6" x2="6" y2="18" />
+                                              <line x1="6" y1="6" x2="18" y2="18" />
+                                            </svg>
+                                          </span>
+                                          <span className="clp-switch-thumb">
+                                            <span className="clp-switch-grip">
+                                              <span />
+                                              <span />
+                                              <span />
+                                            </span>
                                           </span>
                                         </span>
-                                      </span>
-                                      <span className="clp-label" style={{ margin: 0, cursor: 'pointer', fontSize: '11.5px', fontWeight: 600, flex: 1, whiteSpace: 'nowrap' }}>
-                                        <span className="clp-label-full-text">Disable Rounded Total</span>
-                                        <span className="clp-label-compact-text">Disable Rounded</span>
-                                      </span>
-                                      <span className={`clp-switch-badge ${header.disable_rounded_total ? 'is-on' : 'is-off'}`} style={{ fontSize: '9.5px', padding: '1px 5px', flexShrink: 0 }}>
-                                        {header.disable_rounded_total ? 'ON' : 'OFF'}
-                                      </span>
-                                    </label>
+                                        <span className="clp-label" style={{ margin: 0, cursor: 'pointer', fontSize: '11.5px', fontWeight: 600, flex: 1, whiteSpace: 'nowrap' }}>
+                                          <span className="clp-label-full-text">{getFieldProperty('disable_rounded_total', { label: 'Disable Rounded Total' }).label}</span>
+                                          <span className="clp-label-compact-text">Disable Rounded</span>
+                                        </span>
+                                        <span className={`clp-switch-badge ${header.disable_rounded_total ? 'is-on' : 'is-off'}`} style={{ fontSize: '9.5px', padding: '1px 5px', flexShrink: 0 }}>
+                                          {header.disable_rounded_total ? 'ON' : 'OFF'}
+                                        </span>
+                                      </label>
+                                    </div>
                                   </div>
-                                </div>
+                                )}
 
                                 {/* In Words (Row 3, spans full width 2 columns) */}
-                                <div className="clp-form-group clp-box05-in-words clp-box05-horizontal-field" style={{ gridColumn: '1 / -1' }}>
-                                  <label className="clp-label"><span>In Words ({header.currency || companyCurrency})</span></label>
-                                  <input
-                                    type="text"
-                                    className="clp-input"
-                                    readOnly
-                                    value={totals.in_words || ''}
-                                    style={{ background: 'var(--lp-bg-input)', color: 'var(--lp-text-secondary)', cursor: 'not-allowed' }}
-                                  />
-                                </div>
+                                {!getFieldProperty('in_words', {}).hidden && (
+                                  <div className="clp-form-group clp-box05-in-words clp-box05-horizontal-field" data-fieldname="in_words" style={{ gridColumn: '1 / -1', order: getFieldOrder('in_words', 5) }}>
+                                    <label className="clp-label"><span>{getFieldProperty('in_words', { label: `In Words (${header.currency || companyCurrency})` }).label}</span></label>
+                                    <input
+                                      type="text"
+                                      name="in_words"
+                                      className="clp-input"
+                                      readOnly
+                                      value={totals.in_words || ''}
+                                      style={{ background: 'var(--lp-bg-input)', color: 'var(--lp-text-secondary)', cursor: 'not-allowed' }}
+                                    />
+                                  </div>
+                                )}
+
+                                {/* Dynamic Custom Fields in Totals */}
+                                {getSectionCustomFields('totals').filter(cf => !cf.hidden).map((cf) => (
+                                  <div key={cf.fieldname} className="clp-form-group" style={{ order: getFieldOrder(cf.fieldname, 10) }} data-fieldname={cf.fieldname} data-is-custom="true">
+                                    <DynamicCustomField
+                                      field={cf}
+                                      value={customFieldValues[cf.fieldname]}
+                                      onChange={(val) => setCustomFieldValues(prev => ({ ...prev, [cf.fieldname]: val }))}
+                                      disabled={cf.read_only || header.docstatus > 0}
+                                    />
+                                  </div>
+                                ))}
                               </div>
 
                               {/* Sub-section: Additional Discount - Compact */}
-                              <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px dashed var(--lp-border, rgba(0,0,0,0.12))' }}>
+                              <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px dashed var(--lp-border, rgba(0,0,0,0.12))' }} data-section="additional_discount" data-section-label="Additional Discount Options">
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px' }}>
                                   <Percent size={13} color="var(--lp-accent-primary, #2563eb)" />
                                   <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Additional Discount</span>
                                 </div>
                                 <div className="details-grid clp-discount-grid">
-                                  <div className="clp-form-group clp-box05-horizontal-field">
-                                    <label className="clp-label"><span>Apply Discount On</span></label>
-                                    <select
-                                      name="apply_additional_discount_on"
-                                      className="clp-select"
-                                      value={header.apply_additional_discount_on || 'Grand Total'}
-                                      onChange={handleHeaderChange}
-                                    >
-                                      <option value="Grand Total">Grand Total</option>
-                                      <option value="Net Total">Net Total</option>
-                                    </select>
-                                  </div>
+                                  {!getFieldProperty('apply_additional_discount_on', {}).hidden && (
+                                    <div className="clp-form-group clp-box05-horizontal-field" data-fieldname="apply_additional_discount_on" style={{ order: getFieldOrder('apply_additional_discount_on', 1) }}>
+                                      <label className="clp-label"><span>{getFieldProperty('apply_additional_discount_on', { label: 'Apply Discount On' }).label}</span></label>
+                                      <select
+                                        name="apply_additional_discount_on"
+                                        className="clp-select"
+                                        value={header.apply_additional_discount_on || 'Grand Total'}
+                                        onChange={handleHeaderChange}
+                                        disabled={getFieldProperty('apply_additional_discount_on', {}).read_only}
+                                      >
+                                        <option value="Grand Total">Grand Total</option>
+                                        <option value="Net Total">Net Total</option>
+                                      </select>
+                                    </div>
+                                  )}
 
-                                  <div className="clp-form-group clp-box05-horizontal-field clp-discount-col2">
-                                    <label className="clp-label"><span>Coupon Code</span></label>
-                                    <input
-                                      type="text"
-                                      name="coupon_code"
-                                      className="clp-input"
-                                      value={header.coupon_code || ''}
-                                      onChange={handleHeaderChange}
-                                      placeholder="COUPON2026"
-                                    />
-                                  </div>
+                                  {!getFieldProperty('coupon_code', {}).hidden && (
+                                    <div className="clp-form-group clp-box05-horizontal-field clp-discount-col2" data-fieldname="coupon_code" style={{ order: getFieldOrder('coupon_code', 2) }}>
+                                      <label className="clp-label"><span>{getFieldProperty('coupon_code', { label: 'Coupon Code' }).label}</span></label>
+                                      <input
+                                        type="text"
+                                        name="coupon_code"
+                                        className="clp-input"
+                                        value={header.coupon_code || ''}
+                                        onChange={handleHeaderChange}
+                                        placeholder="COUPON2026"
+                                        disabled={getFieldProperty('coupon_code', {}).read_only}
+                                      />
+                                    </div>
+                                  )}
 
-                                  <div className="clp-form-group clp-box05-horizontal-field">
-                                    <label className="clp-label"><span>Additional Discount %</span></label>
-                                    <input
-                                      type="number"
-                                      name="additional_discount_percentage"
-                                      className="clp-input clp-input-amount"
-                                      value={header.additional_discount_percentage || ''}
-                                      onChange={handleHeaderChange}
-                                      placeholder="0.00"
-                                    />
-                                  </div>
+                                  {!getFieldProperty('additional_discount_percentage', {}).hidden && (
+                                    <div className="clp-form-group clp-box05-horizontal-field" data-fieldname="additional_discount_percentage" style={{ order: getFieldOrder('additional_discount_percentage', 3) }}>
+                                      <label className="clp-label"><span>{getFieldProperty('additional_discount_percentage', { label: 'Additional Discount %' }).label}</span></label>
+                                      <input
+                                        type="number"
+                                        name="additional_discount_percentage"
+                                        className="clp-input clp-input-amount"
+                                        value={header.additional_discount_percentage || ''}
+                                        onChange={handleHeaderChange}
+                                        placeholder="0.00"
+                                        disabled={getFieldProperty('additional_discount_percentage', {}).read_only}
+                                      />
+                                    </div>
+                                  )}
 
-                                  <div className="clp-form-group clp-box05-horizontal-field clp-discount-col2">
-                                    <label className="clp-label"><span>Additional Discount Amount ({header.currency || companyCurrency})</span></label>
-                                    <input
-                                      type="number"
-                                      name="additional_discount_amount"
-                                      className="clp-input clp-input-amount"
-                                      value={header.additional_discount_amount || ''}
-                                      onChange={handleHeaderChange}
-                                      placeholder="0.00"
-                                    />
-                                  </div>
+                                  {!getFieldProperty('additional_discount_amount', {}).hidden && (
+                                    <div className="clp-form-group clp-box05-horizontal-field clp-discount-col2" data-fieldname="additional_discount_amount" style={{ order: getFieldOrder('additional_discount_amount', 4) }}>
+                                      <label className="clp-label"><span>{getFieldProperty('additional_discount_amount', { label: `Additional Discount Amount (${header.currency || companyCurrency})` }).label}</span></label>
+                                      <input
+                                        type="number"
+                                        name="additional_discount_amount"
+                                        className="clp-input clp-input-amount"
+                                        value={header.additional_discount_amount || ''}
+                                        onChange={handleHeaderChange}
+                                        placeholder="0.00"
+                                        disabled={getFieldProperty('additional_discount_amount', {}).read_only}
+                                      />
+                                    </div>
+                                  )}
 
-                                  <div className="clp-form-group clp-box05-partner clp-box05-horizontal-field">
-                                    <label className="clp-label"><span>Referral Sales Partner</span></label>
-                                    <input
-                                      type="text"
-                                      name="referral_sales_partner"
-                                      className="clp-input"
-                                      value={header.referral_sales_partner || ''}
-                                      onChange={handleHeaderChange}
-                                      placeholder="Partner Name"
-                                    />
-                                  </div>
+                                  {!getFieldProperty('referral_sales_partner', {}).hidden && (
+                                    <div className="clp-form-group clp-box05-partner clp-box05-horizontal-field" data-fieldname="referral_sales_partner" style={{ order: getFieldOrder('referral_sales_partner', 5) }}>
+                                      <label className="clp-label"><span>{getFieldProperty('referral_sales_partner', { label: 'Referral Sales Partner' }).label}</span></label>
+                                      <input
+                                        type="text"
+                                        name="referral_sales_partner"
+                                        className="clp-input"
+                                        value={header.referral_sales_partner || ''}
+                                        onChange={handleHeaderChange}
+                                        placeholder="Partner Name"
+                                        disabled={getFieldProperty('referral_sales_partner', {}).read_only}
+                                      />
+                                    </div>
+                                  )}
+
+                                  {/* Dynamic Custom Fields in Additional Discount */}
+                                  {getSectionCustomFields('additional_discount').filter(cf => !cf.hidden).map((cf) => (
+                                    <div key={cf.fieldname} className="clp-form-group" style={{ order: getFieldOrder(cf.fieldname, 10) }} data-fieldname={cf.fieldname} data-is-custom="true">
+                                      <DynamicCustomField
+                                        field={cf}
+                                        value={customFieldValues[cf.fieldname]}
+                                        onChange={(val) => setCustomFieldValues(prev => ({ ...prev, [cf.fieldname]: val }))}
+                                        disabled={cf.read_only || header.docstatus > 0}
+                                      />
+                                    </div>
+                                  ))}
                                 </div>
                               </div>
                             </fieldset>
                           </div>
                         )}
                       </div>
+                          );
+                        }
+                        return null;
+                      })}
+
+                      {/* Any remaining unanchored Custom Sections */}
+                      {getCustomSections()
+                        .filter(sec => !['__start__', 'main', 'currency_exchange', 'items_section', 'taxes', 'totals', 'address', 'payment_terms_schedule', 'terms_conditions_details', 'lost_reasons_competitors', 'additional_info'].includes(sec.afterSection) && !orderedDetailsSections.some(os => os.key === sec.key))
+                        .map(renderCustomSection)}
                     </>
                   </div>
 
                   {/* TAB 02: More Information (Global Addresses, Terms, More Info & Lost, Connections) */}
                   <div style={{ display: activeTab === 'MoreInfo' ? 'flex' : 'none', flexDirection: 'column', gap: '12px' }}>
                     <>
-                      {/* 1. Global Addresses Accordion Card */}
-                      <div className={`clp-section-card ${!isAddressesExpanded ? 'is-collapsed' : ''}`} data-section="address" data-section-label="Dynamic Mapped Office & Billing Locations">
+                      {orderedMoreInfoSections.map((secMeta) => {
+                        if (secMeta.isCustom) {
+                          return renderCustomSection(secMeta.customData);
+                        }
+                        if (secMeta.key === 'address') {
+                          return (
+                      <div key="address" className={`clp-section-card ${!isAddressesExpanded ? 'is-collapsed' : ''}`} data-section="address" data-section-label="Dynamic Mapped Office & Billing Locations" style={{ order: getSectionOrder('address', 6) }}>
                         <div
                           className="clp-section-header"
                           onClick={() => setIsAddressesExpanded(prev => !prev)}
@@ -6050,12 +6293,11 @@ const QuotationDetail = () => {
                           </div>
                         </div>
                       </div>
-
-                      {/* Custom Sections positioned after Address */}
-                      {getCustomSectionsAfter('address').map(renderCustomSection)}
-
-                      {/* 2. Payment Terms & Schedule Accordion Card */}
-                      <div className={`clp-section-card ${!isPaymentTermsExpanded ? 'is-collapsed' : ''}`} data-section="payment_terms_schedule" data-section-label="Payment Terms & Schedule">
+                          );
+                        }
+                        if (secMeta.key === 'payment_terms_schedule') {
+                          return (
+                      <div key="payment_terms_schedule" className={`clp-section-card ${!isPaymentTermsExpanded ? 'is-collapsed' : ''}`} data-section="payment_terms_schedule" data-section-label="Payment Terms & Schedule" style={{ order: getSectionOrder('payment_terms_schedule', 7) }}>
                         <div
                           className="clp-section-header"
                           onClick={() => setIsPaymentTermsExpanded(prev => !prev)}
@@ -6112,12 +6354,11 @@ const QuotationDetail = () => {
                           </fieldset>
                         </div>
                       </div>
-
-                      {/* Custom Sections positioned after payment_terms_schedule */}
-                      {getCustomSectionsAfter('payment_terms_schedule').map(renderCustomSection)}
-
-                      {/* 3. Terms & Conditions Details Accordion Card */}
-                      <div className="clp-section-card" data-section="terms_conditions_details" data-section-label="Terms & Conditions Details">
+                          );
+                        }
+                        if (secMeta.key === 'terms_conditions_details') {
+                          return (
+                      <div key="terms_conditions_details" className="clp-section-card" data-section="terms_conditions_details" data-section-label="Terms & Conditions Details" style={{ order: getSectionOrder('terms_conditions_details', 8) }}>
                         <div className="clp-section-header">
                           <div className="clp-section-header-left">
                             <div className="clp-section-number-badge" style={{ background: 'rgba(16, 185, 129, 0.1)', color: '#10b981' }}>
@@ -6146,12 +6387,11 @@ const QuotationDetail = () => {
                           </fieldset>
                         </div>
                       </div>
-
-                      {/* Custom Sections positioned after terms_conditions_details */}
-                      {getCustomSectionsAfter('terms_conditions_details').map(renderCustomSection)}
-
-                      {/* 4. Lost Reasons & Competitors Accordion Card */}
-                      <div className={`clp-section-card ${!isMoreInfoExpanded ? 'is-collapsed' : ''}`} data-section="lost_reasons_competitors" data-section-label="Lost Reasons & Competitors">
+                          );
+                        }
+                        if (secMeta.key === 'lost_reasons_competitors') {
+                          return (
+                      <div key="lost_reasons_competitors" className={`clp-section-card ${!isMoreInfoExpanded ? 'is-collapsed' : ''}`} data-section="lost_reasons_competitors" data-section-label="Lost Reasons & Competitors" style={{ order: getSectionOrder('lost_reasons_competitors', 9) }}>
                         <div
                           className="clp-section-header"
                           onClick={() => setIsMoreInfoExpanded(prev => !prev)}
@@ -6205,12 +6445,11 @@ const QuotationDetail = () => {
                           </fieldset>
                         </div>
                       </div>
-
-                      {/* Custom Sections positioned after lost_reasons_competitors */}
-                      {getCustomSectionsAfter('lost_reasons_competitors').map(renderCustomSection)}
-
-                      {/* 5. Additional Info Accordion Card */}
-                      <div className="clp-section-card" data-section="additional_info" data-section-label="Additional Info">
+                          );
+                        }
+                        if (secMeta.key === 'additional_info') {
+                          return (
+                      <div key="additional_info" className="clp-section-card" data-section="additional_info" data-section-label="Additional Info" style={{ order: getSectionOrder('additional_info', 10) }}>
                         <div className="clp-section-header">
                           <div className="clp-section-header-left">
                             <div className="clp-section-number-badge" style={{ background: 'rgba(99, 102, 241, 0.1)', color: '#6366f1' }}>
@@ -6239,9 +6478,10 @@ const QuotationDetail = () => {
                           </fieldset>
                         </div>
                       </div>
-
-                      {/* Custom Sections positioned after additional_info */}
-                      {getCustomSectionsAfter('additional_info').map(renderCustomSection)}
+                          );
+                        }
+                        return null;
+                      })}
 
                       {/* 4. Connections Accordion Card */}
                       <div className={`clp-section-card ${!isConnectionsExpanded ? 'is-collapsed' : ''}`}>
@@ -7015,6 +7255,7 @@ const QuotationDetail = () => {
           }}
         />
       )}
+
 
       {showLeadAlert && (
         <div style={{
