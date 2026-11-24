@@ -471,19 +471,11 @@ const DetailsDeliveryNote = () => {
                         const token2 = localStorage.getItem("access_token") || localStorage.getItem("token");
                         const authHeaders = { "Content-Type": "application/json", "Authorization": `Bearer ${token2}` };
                         fetch(`${API_BASE_URL}/sales-invoices/count-by-delivery-note/${data.series || id}`, { headers: authHeaders })
-                            .then(res => res.json())
+                            .then(res => res.ok ? res.json() : { count: 0 })
                             .then(d => setSalesInvoiceCount(d.count || 0))
                             .catch(() => setSalesInvoiceCount(0));
-                        fetch(`${API_BASE_URL}/sales-orders/count-by-delivery-note/${data.series || id}`, { headers: authHeaders })
-                            .then(res => res.json())
-                            .then(d => setSalesOrderCount(d.count || 0))
-                            .catch(() => setSalesOrderCount(0));
-                        fetch(`${API_BASE_URL}/delivery-notes/count-returns/${id}`, { headers: authHeaders })
-                            .then(res => res.json())
-                            .then(d => setSalesReturnCount(d.count || 0))
-                            .catch(() => setSalesReturnCount(0));
                         fetch(`${API_BASE_URL}/delivery-trips/count-by-delivery-note/${data.series || id}`, { headers: authHeaders })
-                            .then(res => res.json())
+                            .then(res => res.ok ? res.json() : { count: 0 })
                             .then(d => setDeliveryTripCount(d.count || 0))
                             .catch(() => setDeliveryTripCount(0));
                     } catch (e) {
@@ -817,7 +809,12 @@ const DetailsDeliveryNote = () => {
                 }));
             }
         } catch (error) {
-            console.error("Error fetching exchange rate:", error);
+            // Silently fallback if custom exchange rate table is unconfigured
+            setFormData(prev => ({
+                ...prev,
+                exchange_rate: prev.exchange_rate || 1,
+                base_currency: prev.base_currency || baseCompanyCurrency
+            }));
         }
     };
 
