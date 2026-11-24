@@ -589,6 +589,95 @@ def resolve_tenant_schema_for_user(db: Session, company_id: Optional[str], user_
     return None
 
 
+@router.get("/api/sso/login")
+async def sso_login(token: str, db: Session = Depends(get_db)):
+    from fastapi.responses import RedirectResponse
+    from urllib.parse import quote
+    import httpx
+    from datetime import datetime, timezone, timedelta
+
+    if not token:
+        return RedirectResponse("https://app.octopussuites.com?error=Missing%20SSO%20token")
+
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            verify_res = await client.get(
+                f"http://127.0.0.1:8099/api/sso/verify?token={token}&app=crm"
+            )
+            if verify_res.status_code != 200:
+                err_msg = verify_res.json().get("error", "SSO verification failed")
+                return RedirectResponse(f"https://app.octopussuites.com?error={quote(err_msg)}")
+
+            verify_data = verify_res.json()
+            user_data = verify_data.get("user") or {}
+            email = (user_data.get("email") or "").strip().lower()
+            name = user_data.get("name") or email.split("@")[0]
+            role = user_data.get("role") or "Administrator"
+
+            if not email:
+                return RedirectResponse("https://app.octopussuites.com?error=Invalid%20user%20data%20from%20Hub")
+
+            # Check user in database
+            user = db.query(User).filter(func.lower(User.email) == email).first()
+
+            # Find company
+            co = db.query(Company).filter(Company.company_name.ilike("%Kyle Solutions%")).first()
+            co_id = str(co.id) if co else "f3e6ead0-ea3a-4476-a23a-c9ad43382ebb"
+
+            name_parts = name.split(" ", 1)
+            fn = name_parts[0]
+            ln = name_parts[1] if len(name_parts) > 1 else ""
+
+            if not user:
+                user = User(
+                    email=email,
+                    first_name=fn,
+                    last_name=ln,
+                    mobile="9999999999",
+                    employee_type="admin",
+                    role=role if role in ADMIN_ROLES else "Administrator",
+                    roles=[role if role in ADMIN_ROLES else "Administrator"],
+                    company_id=co_id,
+                    hashed_password=get_password_hash("Password123!"),
+                    is_active=True,
+                    trial_ends_at=datetime.now(timezone.utc) + timedelta(days=365),
+                    custom_fields={"is_unlimited_trial": True}
+                )
+                db.add(user)
+            else:
+                user.is_active = True
+                user.trial_ends_at = datetime.now(timezone.utc) + timedelta(days=365)
+                cf = dict(user.custom_fields or {})
+                cf["is_unlimited_trial"] = True
+                user.custom_fields = cf
+                if not user.company_id:
+                    user.company_id = co_id
+            db.commit()
+            db.refresh(user)
+
+            # Generate CRM token
+            expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+            to_encode = {
+                "sub": user.email,
+                "email": user.email,
+                "role": user.role,
+                "roles": user.roles or [user.role],
+                "user_id": user.id,
+                "company_id": user.company_id,
+                "company_name": "Kyle Solutions",
+                "trial_ends_at": user.trial_ends_at.isoformat() if user.trial_ends_at else None,
+                "is_unlimited_trial": True,
+                "has_password": True,
+                "exp": expire
+            }
+            crm_token = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+
+            return RedirectResponse(f"https://crm.octopussuites.com/sso/callback?token={crm_token}&email={email}")
+    except Exception as e:
+        print(f"[CRM SSO Login Error]: {e}")
+        return RedirectResponse("https://app.octopussuites.com?error=SSO%20login%20error")
+
+
 @router.post("/api/login")
 async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     from datetime import datetime, timezone, timedelta

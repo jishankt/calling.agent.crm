@@ -1,5 +1,6 @@
 import { Route, Routes, useLocation, useNavigate, Outlet, Navigate } from 'react-router-dom'
 import LoginPage from '../Pages/LoginPage'
+import SsoCallback from '../Pages/SsoCallback'
 import DashboardPage from '../Pages/DashboardPage'
 import UserDocumentation from '../Pages/UserDocumentation'
 import LeadListPage from '../Pages/LeadListPage'
@@ -825,6 +826,8 @@ function UserRouter() {
       {/* ========================================================= */}
       <Route path='/' element={token ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
       <Route path='/login' element={token ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
+      <Route path='/sso/callback' element={<SsoCallback />} />
+      <Route path='/sso' element={<SsoCallback />} />
       <Route path='/signup' element={<EmailLogin />} />
       <Route path='/onboarding' element={<Onboarding />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
