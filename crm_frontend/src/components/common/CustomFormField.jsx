@@ -251,7 +251,6 @@ export default function CustomFormField({
     <div
       className={isCrossSectionMoved ? `${className} cross-section-moved-field` : className}
       style={{
-        display: 'contents',
         ...(isCrossSectionMoved ? { width: '100%', minWidth: 0 } : {}),
         ...mergedStyle
       }}
