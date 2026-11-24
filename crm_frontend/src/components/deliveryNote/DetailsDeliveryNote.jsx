@@ -2568,14 +2568,7 @@ const DetailsDeliveryNote = () => {
                                     minWidth: '170px', padding: '6px'
                                 }}>
 
-                                    <div
-                                        onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
-                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
-                                        onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover, #f8fafc)'}
-                                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                                    >
-                                        <Settings size={14} /> Customize Form
-                                    </div>
+
                                     <div
                                         onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
                                         style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
@@ -3739,20 +3732,7 @@ const DetailsDeliveryNote = () => {
                     </div>
                 </div>
             )}
-        {showCustomizeModal && (
-                <CustomizeFormModal
-                    isOpen={showCustomizeModal}
-                    onClose={() => setShowCustomizeModal(false)}
-                    doctype="Delivery Note"
-                    defaultSections={discoveredSections}
-                    discoveredSections={discoveredSections}
-                    onSave={() => {
-                        if (typeof deliveryNoteCustom?.refetchCustomFields === "function") {
-                            deliveryNoteCustom.refetchCustomFields();
-                        }
-                    }}
-                />
-            )}
+
         </>
     );
 };
