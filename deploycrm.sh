@@ -13,9 +13,10 @@ echo "=========================================="
 echo ""
 echo ">>> [1/6] Pulling branch: $BRANCH"
 cd /opt/kyle_crm
+git config core.symlinks false 2>/dev/null || true
 git fetch origin
 git stash 2>/dev/null || true
-git checkout -f "$BRANCH" 2>/dev/null || git checkout -b "$BRANCH" origin/"$BRANCH"
+git checkout -f "$BRANCH" 2>/dev/null || git checkout -B "$BRANCH" origin/"$BRANCH"
 git pull origin "$BRANCH"
 
 # --- Frontend ---
