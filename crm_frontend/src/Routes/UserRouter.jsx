@@ -816,13 +816,16 @@ function UserRouter() {
   const navigate = useNavigate();
   // You no longer need useLocation() or the manual authRoutes array here!
 
+  const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+
   return (
     <Routes>
       {/* ========================================================= */}
       {/* PUBLIC AUTH ROUTES (No Navbar)                            */}
       {/* ========================================================= */}
-      <Route path='/' element={<EmailLogin />} />
-      <Route path='/login' element={<LoginPage />} />
+      <Route path='/' element={token ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
+      <Route path='/login' element={token ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
+      <Route path='/signup' element={<EmailLogin />} />
       <Route path='/onboarding' element={<Onboarding />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
