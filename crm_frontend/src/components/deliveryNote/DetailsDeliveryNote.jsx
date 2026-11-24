@@ -2064,17 +2064,6 @@ const DetailsDeliveryNote = () => {
 
     const partyDisplay = formData.customer || '';
 
-    if (isLoading) {
-        return (
-            <div className="quotation-detail-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', color: 'var(--lp-text-muted)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <RefreshCw className="animate-spin" size={20} />
-                    <span>Loading {getDoctypeAlias('Delivery Note')} Details...</span>
-                </div>
-            </div>
-        );
-    }
-
     const standardDetailsFields = useMemo(() => [
         {
             fieldname: 'series',
@@ -2299,6 +2288,17 @@ const DetailsDeliveryNote = () => {
 
     if (typeof registerStandardFields === 'function') {
         registerStandardFields(allStandardDeliveryNoteFields);
+    }
+
+    if (isLoading) {
+        return (
+            <div className="quotation-detail-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', color: 'var(--lp-text-muted)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <RefreshCw className="animate-spin" size={20} />
+                    <span>Loading {getDoctypeAlias('Delivery Note')} Details...</span>
+                </div>
+            </div>
+        );
     }
 
     const renderSectionGrid = (secKey, standardSecFields = []) => {
