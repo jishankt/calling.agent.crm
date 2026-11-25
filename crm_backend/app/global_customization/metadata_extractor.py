@@ -129,8 +129,13 @@ def extract_doctype_metadata(doctype: str) -> Dict[str, Any]:
 
         # UI Mandatory vs Database Nullable
         # Database nullable=False for primary key or auto-managed fields does not mean UI required
-        is_required = bool(not col.nullable and not is_pk and def_val is None)
-        is_read_only = bool(is_pk or fn in ["created_at", "updated_at", "created_by", "updated_by"])
+        auto_managed_fields = {
+            "id", "customer_code", "supplier_code", "series", "naming_series",
+            "created_at", "updated_at", "created_by", "updated_by", "company_id"
+        }
+        is_auto_managed = bool(is_pk or fn in auto_managed_fields)
+        is_required = bool(not col.nullable and not is_auto_managed and def_val is None)
+        is_read_only = bool(is_pk or fn in ["created_at", "updated_at", "created_by", "updated_by", "customer_code", "supplier_code", "series"])
 
         fields.append({
             "fieldname": fn,
