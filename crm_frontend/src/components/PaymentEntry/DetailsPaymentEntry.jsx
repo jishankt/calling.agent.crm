@@ -664,8 +664,32 @@ const DetailsPaymentEntry = () => {
     };
 
     const handleSubmitDocument = async () => {
-    const confirmSubmit = window.confirm("Would you like to submit?");
-    if (!confirmSubmit) return;
+        // Validate custom fields
+        if (paymentEntryCustom && typeof paymentEntryCustom.validateForm === 'function') {
+            const validation = paymentEntryCustom.validateForm(formData);
+            if (!validation.valid) {
+                alert(validation.error);
+                return;
+            }
+        }
+
+        if (!formData.series || !formData.posting_date || !formData.payment_type) {
+            alert("Please fill in all required fields (Series, Posting Date, Payment Type).");
+            return;
+        }
+        if (formData.payment_type === "Receive" && !formData.account_paid_to) {
+            alert("Please specify Account Paid To for a Receive payment.");
+            return;
+        }
+        if (formData.payment_type === "Pay" && !formData.account_paid_from) {
+            alert("Please specify Account Paid From for a Pay payment.");
+            return;
+        }
+        if (formData.payment_type === "Internal Transfer" && (!formData.account_paid_from || !formData.account_paid_to)) {
+            alert("Please specify both Account Paid From and Account Paid To for an Internal Transfer.");
+            return;
+        }
+
         if (!window.confirm("Are you sure you want to submit this Payment Entry? It cannot be edited after submission.")) {
             return;
         }
@@ -1116,7 +1140,7 @@ const DetailsPaymentEntry = () => {
                         </PermissionGuard>
                     )}
 
-                    {docStatus === "Draft" && !isDirty && (
+                    {docStatus === "Draft" && (
                         <PermissionGuard doctype="Payment Entry" action="submit">
                             <button
                                 type="button"

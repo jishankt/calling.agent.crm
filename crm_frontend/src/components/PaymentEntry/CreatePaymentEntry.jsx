@@ -818,8 +818,6 @@ const CreatePaymentEntry = () => {
     };
 
     const handleSubmitDocument = async () => {
-    const confirmSubmit = window.confirm("Would you like to submit?");
-    if (!confirmSubmit) return;
         if (!entryId) {
             alert("Please save the Payment Entry first before submitting.");
             return;
@@ -1277,7 +1275,7 @@ const CreatePaymentEntry = () => {
                         </button>
                     )}
 
-                    {docStatus === "Draft" && isSaved && !isDirty && (
+                    {docStatus === "Draft" && isSaved && (
                         <PermissionGuard doctype="Payment Entry" action="submit">
                             <button
                                 type="button"
