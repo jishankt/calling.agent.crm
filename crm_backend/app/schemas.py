@@ -6130,6 +6130,7 @@ class IntegrationBase(BaseModel):
     api_key: Optional[str] = None
     api_secret: Optional[str] = None
     webhook_secret: Optional[str] = None
+    webhook_url: Optional[str] = None
     sync_direction: Optional[str] = "2_way"
     is_active: Optional[bool] = True
 

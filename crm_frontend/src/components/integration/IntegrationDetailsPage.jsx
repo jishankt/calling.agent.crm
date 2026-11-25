@@ -25,37 +25,9 @@ export default function IntegrationDetailsPage() {
     const isExchangeRate = formData.integration_name === "Exchange Rate API";
     useEffect(() => {
         if (id) {
-            // First fetch generic integration to get the name, 
-            // if it's ERPNext, the specific fetch will run next?
-            // Actually, we should just fetch the integration by ID.
             fetchIntegration();
         }
     }, [id]);
-
-    const fetchERPNextConfig = async () => {
-        try {
-            const token = localStorage.getItem("token") || localStorage.getItem("access_token");
-            const res = await fetch(`${API_BASE_URL}/integrations/erpnext/config`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            if (res.ok) {
-                const data = await res.json();
-                setFormData(prev => ({
-                    ...prev,
-                    integration_name: "ERPNext",
-                    base_url: data.base_url || "",
-                    api_key: data.api_key || "",
-                    api_secret: data.api_secret || "",
-                    sync_direction: data.sync_direction || "2_way",
-                    webhook_url: data.webhook_url || "",
-                    webhook_secret: data.webhook_secret || "",
-                    is_active: data.is_active !== undefined ? data.is_active : true
-                }));
-            }
-        } catch (e) {
-            console.error("Failed to fetch tenant ERPNext config:", e);
-        }
-    };
 
     const fetchIntegration = async () => {
         try {
@@ -65,15 +37,20 @@ export default function IntegrationDetailsPage() {
             });
             if (res.ok) {
                 const data = await res.json();
-                setFormData(data);
-                
-                // If it's ERPNext, fetch the specific config to get the webhook_url
-                if (data.integration_name === "ERPNext" || data.integration_name === "ERP Integration") {
-                    fetchERPNextConfig();
-                }
+                const defaultWebhookUrl = `${window.location.origin}/api/integrations/erpnext/webhook/lead`;
+                setFormData({
+                    integration_name: data.integration_name || "",
+                    base_url: (data.base_url || "").trim(),
+                    api_key: data.api_key || "",
+                    api_secret: data.api_secret || "",
+                    sync_direction: data.sync_direction || "2_way",
+                    webhook_url: data.webhook_url || defaultWebhookUrl,
+                    webhook_secret: data.webhook_secret || "",
+                    is_active: data.is_active !== undefined ? data.is_active : true
+                });
             }
         } catch (e) {
-            console.error(e);
+            console.error("Failed to fetch integration:", e);
         }
     };
 
@@ -83,56 +60,38 @@ export default function IntegrationDetailsPage() {
         setSaveSuccess(false);
         try {
             const token = localStorage.getItem("token") || localStorage.getItem("access_token");
-            
-            if (isERPNext) {
-                const res = await fetch(`${API_BASE_URL}/integrations/erpnext/config`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`
-                    },
-                    body: JSON.stringify({
-                        base_url: formData.base_url,
-                        api_key: formData.api_key,
-                        api_secret: formData.api_secret,
-                        sync_direction: formData.sync_direction,
-                        is_active: formData.is_active
-                    })
-                });
+            const url = `${API_BASE_URL}/integrations/${id}`;
+            const res = await fetch(url, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    integration_name: formData.integration_name,
+                    base_url: (formData.base_url || "").trim(),
+                    api_key: formData.api_key,
+                    api_secret: formData.api_secret,
+                    sync_direction: formData.sync_direction,
+                    is_active: formData.is_active
+                })
+            });
 
-                if (res.ok) {
-                    const data = await res.json();
-                    setFormData(prev => ({
-                        ...prev,
-                        webhook_url: data.webhook_url,
-                        webhook_secret: data.webhook_secret
-                    }));
-                    setSaveSuccess(true);
-                    setTimeout(() => setSaveSuccess(false), 3000);
-                } else {
-                    alert("Failed to save ERPNext tenant configuration");
-                }
+            if (res.ok) {
+                const data = await res.json();
+                setFormData(prev => ({
+                    ...prev,
+                    ...data,
+                    base_url: (data.base_url || "").trim(),
+                    webhook_url: data.webhook_url || prev.webhook_url
+                }));
+                setSaveSuccess(true);
+                setTimeout(() => setSaveSuccess(false), 3000);
             } else {
-                const url = `${API_BASE_URL}/integrations/${id}`;
-                const method = "PUT";
-
-                const res = await fetch(url, {
-                    method,
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`
-                    },
-                    body: JSON.stringify(formData)
-                });
-
-                if (res.ok) {
-                    navigate("/integrations");
-                } else {
-                    alert("Failed to save integration");
-                }
+                alert("Failed to save integration configuration");
             }
         } catch (e) {
-            console.error(e);
+            console.error("Failed to save integration:", e);
         } finally {
             setLoading(false);
         }
@@ -167,7 +126,7 @@ export default function IntegrationDetailsPage() {
 
             {saveSuccess && (
                 <div style={{ marginBottom: "20px", background: "#f0fdf4", border: "1px solid #bbf7d0", padding: "12px 16px", borderRadius: "8px", color: "#166534", display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", fontWeight: "500" }}>
-                    <Check size={18} /> ERPNext configuration saved successfully for your tenant!
+                    <Check size={18} /> Configuration saved successfully!
                 </div>
             )}
 

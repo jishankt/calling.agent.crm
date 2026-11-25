@@ -387,38 +387,73 @@ def create_integration(
 
 @router.get("/", response_model=List[schemas.IntegrationResponse])
 def get_integrations(
+    request: Request,
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     company_id = current_user.get("company_id")
 
     if current_user.get("role") != "super_admin":
-        return db.query(models.Integration).filter(
+        integrations = db.query(models.Integration).filter(
             models.Integration.company_id == str(company_id)
         ).all()
-        
-    return db.query(models.Integration).all()
+    else:
+        integrations = db.query(models.Integration).all()
+
+    base_webhook_url = str(request.base_url).rstrip("/") + "/api/integrations/erpnext/webhook/lead"
+    result = []
+    for item in integrations:
+        res = schemas.IntegrationResponse.model_validate(item)
+        if item.integration_name in ("ERPNext", "ERP Integration"):
+            res.webhook_url = base_webhook_url
+        result.append(res)
+    return result
 
 @router.get("/{integration_id}", response_model=schemas.IntegrationResponse)
-def get_integration(integration_id: int, db: Session = Depends(get_db)):
+def get_integration(integration_id: int, request: Request, db: Session = Depends(get_db)):
     integration = db.query(models.Integration).filter(models.Integration.id == integration_id).first()
     if not integration:
         raise HTTPException(status_code=404, detail="Integration not found")
-    return integration
+
+    if not integration.webhook_secret and integration.integration_name in ("ERPNext", "ERP Integration"):
+        integration.webhook_secret = secrets.token_hex(24)
+        try:
+            db.commit()
+            db.refresh(integration)
+        except Exception:
+            db.rollback()
+
+    res = schemas.IntegrationResponse.model_validate(integration)
+    if integration.integration_name in ("ERPNext", "ERP Integration"):
+        res.webhook_url = str(request.base_url).rstrip("/") + "/api/integrations/erpnext/webhook/lead"
+    return res
 
 @router.put("/{integration_id}", response_model=schemas.IntegrationResponse)
-def update_integration(integration_id: int, integration_update: schemas.IntegrationUpdate, db: Session = Depends(get_db)):
+def update_integration(
+    integration_id: int, 
+    integration_update: schemas.IntegrationUpdate, 
+    request: Request,
+    db: Session = Depends(get_db)
+):
     db_integration = db.query(models.Integration).filter(models.Integration.id == integration_id).first()
     if not db_integration:
         raise HTTPException(status_code=404, detail="Integration not found")
     
     for key, value in integration_update.dict(exclude_unset=True).items():
+        if key == "base_url" and isinstance(value, str):
+            value = value.strip().rstrip("/")
         setattr(db_integration, key, value)
     
+    if not db_integration.webhook_secret and db_integration.integration_name in ("ERPNext", "ERP Integration"):
+        db_integration.webhook_secret = secrets.token_hex(24)
+
     try:
         db.commit()
         db.refresh(db_integration)
-        return db_integration
+        res = schemas.IntegrationResponse.model_validate(db_integration)
+        if db_integration.integration_name in ("ERPNext", "ERP Integration"):
+            res.webhook_url = str(request.base_url).rstrip("/") + "/api/integrations/erpnext/webhook/lead"
+        return res
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
