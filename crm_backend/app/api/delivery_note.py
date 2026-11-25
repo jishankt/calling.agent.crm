@@ -9,7 +9,7 @@ Delivery Note API — CRUD endpoints
 
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app import models, schemas
 from app.database import get_db
@@ -239,6 +239,11 @@ def list_delivery_notes(
 ):
     try:
         query = filter_query_by_owner(db.query(models.DeliveryNote), models.DeliveryNote, db, current_user, "DeliveryNote", "read")
+        query = query.options(
+            selectinload(models.DeliveryNote.items),
+            selectinload(models.DeliveryNote.sales_taxes),
+            selectinload(models.DeliveryNote.sales_team)
+        )
         if sales_order_id:
             query = query.filter(models.DeliveryNote.sales_order == sales_order_id)
         return query.order_by(models.DeliveryNote.id.desc()).all()

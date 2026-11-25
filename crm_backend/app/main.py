@@ -231,200 +231,202 @@ from app.database import SessionLocal
 from app.models import Lead
 from app.utils import get_utc_now
 
+def sync_erp_leads_job():
+    try:
+        from sqlalchemy import text
+        from datetime import datetime, timedelta
+        import urllib.parse
+        import requests
+
+        db_integration = SessionLocal()
+        active_integrations = []
+        try:
+            from app.models import Integration
+            db_integration.execute(text("SET search_path TO public"))
+            active_integrations = db_integration.query(Integration).filter(
+                Integration.integration_name == "ERPNext", 
+                Integration.is_active == True,
+                Integration.base_url.isnot(None),
+                Integration.api_key.isnot(None)
+            ).all()
+        finally:
+            db_integration.close()
+
+        if not active_integrations:
+            return
+
+        for integration in active_integrations:
+            try:
+                # Determine the timestamp to fetch leads from
+                integration_time = integration.created_at
+                if integration_time and integration_time.tzinfo:
+                    integration_time = integration_time.astimezone().replace(tzinfo=None)
+                elif not integration_time:
+                    integration_time = datetime.now()
+                    
+                one_day_ago = datetime.now() - timedelta(days=1)
+                sync_from = max(integration_time, one_day_ago)
+                sync_from_str = sync_from.strftime("%Y-%m-%d %H:%M:%S")
+                filters = f'[["creation", ">", "{sync_from_str}"]]'
+
+                erp_base_url = integration.base_url.strip().rstrip("/")
+                erp_token = integration.api_key.strip() if integration.api_key else ""
+                if integration.api_secret and not erp_token.startswith("token "):
+                    auth_val = f"token {erp_token}:{integration.api_secret.strip()}"
+                elif not erp_token.startswith("token ") and ":" in erp_token:
+                    auth_val = f"token {erp_token}"
+                else:
+                    auth_val = erp_token if erp_token.startswith("token ") else f"token {erp_token}"
+
+                # Resolve this tenant's target schema
+                target_schema = "public"
+                db_p = SessionLocal()
+                try:
+                    db_p.execute(text("SET search_path TO public"))
+                    comp_res = db_p.execute(
+                        text("SELECT owner_id FROM public.companies WHERE id = :company_id LIMIT 1"),
+                        {"company_id": integration.company_id}
+                    ).first()
+                    if comp_res and comp_res[0]:
+                        target_schema = f"comp_{comp_res[0]}"
+                    elif integration.company_id and integration.company_id.startswith("comp_"):
+                        target_schema = integration.company_id
+                finally:
+                    db_p.close()
+
+                import urllib.parse
+                fields_to_fetch = '["name","lead_name","salutation","first_name","middle_name","last_name","job_title","gender","source","request_type","type","email_id","mobile_no","phone","phone_ext","company_name","no_of_employees","annual_revenue","industry","territory","country","city","state","qualification_status","qualified_by","qualified_on","company","campaign_name","language","disabled","unsubscribed","blog_subscriber","custom_date","lead_owner"]'
+                order_by = urllib.parse.quote('creation desc')
+                erp_url = f"{erp_base_url}/api/resource/Lead?fields={urllib.parse.quote(fields_to_fetch)}&filters={urllib.parse.quote(filters)}&order_by={order_by}&limit=10"
+                headers = {
+                    "Authorization": auth_val,
+                    "Content-Type": "application/json"
+                }
+                res = requests.get(erp_url, headers=headers, timeout=8)
+                if res.status_code == 200:
+                    data = res.json().get("data", [])
+                    db = SessionLocal()
+                    db.active_schema = target_schema
+                    try:
+                        db.execute(text(f'SET LOCAL search_path TO "{target_schema}", public'))
+                        from app.models import User, Industry, Campaign, Territory, SourceMaster, CountryMaster, SalutationMaster, GenderMaster
+                        tenant_user = db.query(User).first()
+                        tenant_owner_name = tenant_user.first_name if tenant_user else "Admin"
+                        tenant_owner_email = tenant_user.email if tenant_user else "admin"
+
+                        for erp_lead in reversed(data):
+                            existing = db.query(Lead).filter(Lead.erp_lead_id == erp_lead.get("name")).first()
+                            if not existing:
+                                current_year = datetime.now().year
+                                prefix = f"CRM-LEAD-{current_year}-"
+                                all_series = [r[0] for r in db.query(Lead.series).filter(Lead.series.like(f"{prefix}%")).all()]
+                                max_no = 0
+                                for s in all_series:
+                                    try:
+                                        num = int(s.split("-")[-1])
+                                        if num > max_no:
+                                            max_no = num
+                                    except Exception:
+                                        pass
+                                new_series = f"{prefix}{str(max_no + 1).zfill(4)}"
+                                
+                                # Auto-create master lookup records if they don't exist
+                                if erp_lead.get("industry"):
+                                    if not db.query(Industry).filter(Industry.industry_name == erp_lead.get("industry")).first():
+                                        db.add(Industry(industry_name=erp_lead.get("industry")))
+                                        db.flush()
+                                if erp_lead.get("campaign_name"):
+                                    if not db.query(Campaign).filter(Campaign.campaign_name == erp_lead.get("campaign_name")).first():
+                                        db.add(Campaign(campaign_name=erp_lead.get("campaign_name")))
+                                        db.flush()
+                                if erp_lead.get("territory"):
+                                    if not db.query(Territory).filter(Territory.territory_name == erp_lead.get("territory")).first():
+                                        db.add(Territory(territory_name=erp_lead.get("territory"), country=erp_lead.get("country") or "Unknown"))
+                                        db.flush()
+                                if erp_lead.get("source"):
+                                    if not db.query(SourceMaster).filter(SourceMaster.name == erp_lead.get("source")).first():
+                                        db.add(SourceMaster(name=erp_lead.get("source")))
+                                        db.flush()
+                                if erp_lead.get("country"):
+                                    if not db.query(CountryMaster).filter(CountryMaster.country_name == erp_lead.get("country")).first():
+                                        db.add(CountryMaster(country_name=erp_lead.get("country")))
+                                        db.flush()
+                                if erp_lead.get("salutation"):
+                                    if not db.query(SalutationMaster).filter(SalutationMaster.name == erp_lead.get("salutation")).first():
+                                        db.add(SalutationMaster(name=erp_lead.get("salutation")))
+                                        db.flush()
+                                if erp_lead.get("gender"):
+                                    if not db.query(GenderMaster).filter(GenderMaster.name == erp_lead.get("gender")).first():
+                                        db.add(GenderMaster(name=erp_lead.get("gender")))
+                                        db.flush()
+                                
+                                db.flush()
+                                
+                                new_lead = Lead(
+                                    series=new_series,
+                                    erp_lead_id=erp_lead.get("name"),
+                                    salutation=erp_lead.get("salutation"),
+                                    first_name=erp_lead.get("first_name") or erp_lead.get("lead_name") or "ERP Lead",
+                                    middle_name=erp_lead.get("middle_name"),
+                                    last_name=erp_lead.get("last_name"),
+                                    full_name=erp_lead.get("lead_name"),
+                                    job_title=erp_lead.get("job_title"),
+                                    gender=erp_lead.get("gender"),
+                                    source=erp_lead.get("source"),
+                                    request_type=erp_lead.get("request_type"),
+                                    lead_type=erp_lead.get("type"),
+                                    email=erp_lead.get("email_id"),
+                                    mobile_no=erp_lead.get("mobile_no"),
+                                    phone=erp_lead.get("phone"),
+                                    phone_ext=erp_lead.get("phone_ext"),
+                                    whatsapp=erp_lead.get("whatsapp"),
+                                    organization_name=erp_lead.get("company_name"),
+                                    no_of_employees=erp_lead.get("no_of_employees"),
+                                    annual_revenue=erp_lead.get("annual_revenue"),
+                                    industry=erp_lead.get("industry"),
+                                    territory=erp_lead.get("territory"),
+                                    city=erp_lead.get("city"),
+                                    state_province=erp_lead.get("state"),
+                                    country=erp_lead.get("country"),
+                                    qualification_status=erp_lead.get("qualification_status"),
+                                    qualified_by=erp_lead.get("qualified_by"),
+                                    qualified_on=erp_lead.get("qualified_on"),
+                                    company=erp_lead.get("company"),
+                                    campaign_name=erp_lead.get("campaign_name"),
+                                    print_language=erp_lead.get("language"),
+                                    disabled=erp_lead.get("disabled") == 1,
+                                    unsubscribed=erp_lead.get("unsubscribed") == 1,
+                                    blog_subscriber=erp_lead.get("blog_subscriber") == 1,
+                                    date=erp_lead.get("custom_date"),
+                                    lead_owner=tenant_owner_email,
+                                    assigned_to=tenant_owner_name,
+                                    is_from_erp=True,
+                                    created_at=get_utc_now(),
+                                    updated_at=get_utc_now()
+                                )
+                                db.add(new_lead)
+                                db.commit()
+                                print(f"[ERP POLLING] Successfully imported ERP Lead {erp_lead.get('name')} into {target_schema}.leads")
+                    except Exception as ex:
+                        print(f"[ERP POLLING ERROR INNER] Tenant {integration.company_id}: {ex}")
+                        db.rollback()
+                    finally:
+                        db.close()
+            except Exception as ex:
+                print(f"[ERP POLLING ERROR] Tenant {integration.company_id}: {ex}")
+
+    except Exception as e:
+        print(f"[ERP POLLING ERROR] Exception: {e}")
+
 async def poll_erp_leads():
     # Wait for the app to fully boot
     await asyncio.sleep(10)
-    from sqlalchemy import inspect, text
-    from app.database import engine
-    from datetime import datetime, timedelta
     while True:
         try:
-            print("[ERP POLLING] Fetching leads from ERP...")
-            
-            db_integration = SessionLocal()
-            active_integrations = []
-            try:
-                from app.models import Integration
-                db_integration.execute(text("SET search_path TO public"))
-                active_integrations = db_integration.query(Integration).filter(
-                    Integration.integration_name == "ERPNext", 
-                    Integration.is_active == True,
-                    Integration.base_url.isnot(None),
-                    Integration.api_key.isnot(None)
-                ).all()
-            finally:
-                db_integration.close()
-
-            if not active_integrations:
-                await asyncio.sleep(60)
-                continue
-
-            for integration in active_integrations:
-                try:
-                    # Determine the timestamp to fetch leads from
-                    integration_time = integration.created_at
-                    if integration_time and integration_time.tzinfo:
-                        # Convert aware UTC to local naive for Frappe
-                        integration_time = integration_time.astimezone().replace(tzinfo=None)
-                    elif not integration_time:
-                        integration_time = datetime.now()
-                        
-                    one_day_ago = datetime.now() - timedelta(days=1)
-                    # This ensures we NEVER fetch leads older than the integration configuration
-                    sync_from = max(integration_time, one_day_ago)
-                    sync_from_str = sync_from.strftime("%Y-%m-%d %H:%M:%S")
-                    filters = f'[["creation", ">", "{sync_from_str}"]]'
-
-                    erp_base_url = integration.base_url.strip().rstrip("/")
-                    erp_token = integration.api_key.strip() if integration.api_key else ""
-                    if integration.api_secret and not erp_token.startswith("token "):
-                        auth_val = f"token {erp_token}:{integration.api_secret.strip()}"
-                    elif not erp_token.startswith("token ") and ":" in erp_token:
-                        auth_val = f"token {erp_token}"
-                    else:
-                        auth_val = erp_token if erp_token.startswith("token ") else f"token {erp_token}"
-
-                    # Resolve this tenant's target schema
-                    target_schema = "public"
-                    db_p = SessionLocal()
-                    try:
-                        db_p.execute(text("SET search_path TO public"))
-                        comp_res = db_p.execute(
-                            text("SELECT owner_id FROM public.companies WHERE id = :company_id LIMIT 1"),
-                            {"company_id": integration.company_id}
-                        ).first()
-                        if comp_res and comp_res[0]:
-                            target_schema = f"comp_{comp_res[0]}"
-                        elif integration.company_id and integration.company_id.startswith("comp_"):
-                            target_schema = integration.company_id
-                    finally:
-                        db_p.close()
-
-                    import urllib.parse
-                    fields_to_fetch = '["name","lead_name","salutation","first_name","middle_name","last_name","job_title","gender","source","request_type","type","email_id","mobile_no","phone","phone_ext","company_name","no_of_employees","annual_revenue","industry","territory","country","city","state","qualification_status","qualified_by","qualified_on","company","campaign_name","language","disabled","unsubscribed","blog_subscriber","custom_date","lead_owner"]'
-                    order_by = urllib.parse.quote('creation desc')
-                    erp_url = f"{erp_base_url}/api/resource/Lead?fields={urllib.parse.quote(fields_to_fetch)}&filters={urllib.parse.quote(filters)}&order_by={order_by}&limit=10"
-                    headers = {
-                        "Authorization": auth_val,
-                        "Content-Type": "application/json"
-                    }
-                    res = requests.get(erp_url, headers=headers, timeout=10)
-                    if res.status_code == 200:
-                        data = res.json().get("data", [])
-                        db = SessionLocal()
-                        db.active_schema = target_schema
-                        try:
-                            db.execute(text(f'SET LOCAL search_path TO "{target_schema}", public'))
-                            from app.models import User, Industry, Campaign, Territory, SourceMaster, CountryMaster, SalutationMaster, GenderMaster
-                            tenant_user = db.query(User).first()
-                            tenant_owner_name = tenant_user.first_name if tenant_user else "Admin"
-                            tenant_owner_email = tenant_user.email if tenant_user else "admin"
-
-                            for erp_lead in reversed(data):
-                                existing = db.query(Lead).filter(Lead.erp_lead_id == erp_lead.get("name")).first()
-                                if not existing:
-                                    current_year = datetime.now().year
-                                    prefix = f"CRM-LEAD-{current_year}-"
-                                    all_series = [r[0] for r in db.query(Lead.series).filter(Lead.series.like(f"{prefix}%")).all()]
-                                    max_no = 0
-                                    for s in all_series:
-                                        try:
-                                            num = int(s.split("-")[-1])
-                                            if num > max_no:
-                                                max_no = num
-                                        except Exception:
-                                            pass
-                                    new_series = f"{prefix}{str(max_no + 1).zfill(4)}"
-                                    
-                                    # Auto-create master lookup records if they don't exist
-                                    if erp_lead.get("industry"):
-                                        if not db.query(Industry).filter(Industry.industry_name == erp_lead.get("industry")).first():
-                                            db.add(Industry(industry_name=erp_lead.get("industry")))
-                                            db.flush()
-                                    if erp_lead.get("campaign_name"):
-                                        if not db.query(Campaign).filter(Campaign.campaign_name == erp_lead.get("campaign_name")).first():
-                                            db.add(Campaign(campaign_name=erp_lead.get("campaign_name")))
-                                            db.flush()
-                                    if erp_lead.get("territory"):
-                                        if not db.query(Territory).filter(Territory.territory_name == erp_lead.get("territory")).first():
-                                            db.add(Territory(territory_name=erp_lead.get("territory"), country=erp_lead.get("country") or "Unknown"))
-                                            db.flush()
-                                    if erp_lead.get("source"):
-                                        if not db.query(SourceMaster).filter(SourceMaster.name == erp_lead.get("source")).first():
-                                            db.add(SourceMaster(name=erp_lead.get("source")))
-                                            db.flush()
-                                    if erp_lead.get("country"):
-                                        if not db.query(CountryMaster).filter(CountryMaster.country_name == erp_lead.get("country")).first():
-                                            db.add(CountryMaster(country_name=erp_lead.get("country")))
-                                            db.flush()
-                                    if erp_lead.get("salutation"):
-                                        if not db.query(SalutationMaster).filter(SalutationMaster.name == erp_lead.get("salutation")).first():
-                                            db.add(SalutationMaster(name=erp_lead.get("salutation")))
-                                            db.flush()
-                                    if erp_lead.get("gender"):
-                                        if not db.query(GenderMaster).filter(GenderMaster.name == erp_lead.get("gender")).first():
-                                            db.add(GenderMaster(name=erp_lead.get("gender")))
-                                            db.flush()
-                                    
-                                    db.flush()
-                                    
-                                    new_lead = Lead(
-                                        series=new_series,
-                                        erp_lead_id=erp_lead.get("name"),
-                                        salutation=erp_lead.get("salutation"),
-                                        first_name=erp_lead.get("first_name") or erp_lead.get("lead_name") or "ERP Lead",
-                                        middle_name=erp_lead.get("middle_name"),
-                                        last_name=erp_lead.get("last_name"),
-                                        full_name=erp_lead.get("lead_name"),
-                                        job_title=erp_lead.get("job_title"),
-                                        gender=erp_lead.get("gender"),
-                                        source=erp_lead.get("source"),
-                                        request_type=erp_lead.get("request_type"),
-                                        lead_type=erp_lead.get("type"),
-                                        email=erp_lead.get("email_id"),
-                                        mobile_no=erp_lead.get("mobile_no"),
-                                        phone=erp_lead.get("phone"),
-                                        phone_ext=erp_lead.get("phone_ext"),
-                                        whatsapp=erp_lead.get("whatsapp"),
-                                        organization_name=erp_lead.get("company_name"),
-                                        no_of_employees=erp_lead.get("no_of_employees"),
-                                        annual_revenue=erp_lead.get("annual_revenue"),
-                                        industry=erp_lead.get("industry"),
-                                        territory=erp_lead.get("territory"),
-                                        city=erp_lead.get("city"),
-                                        state_province=erp_lead.get("state"),
-                                        country=erp_lead.get("country"),
-                                        qualification_status=erp_lead.get("qualification_status"),
-                                        qualified_by=erp_lead.get("qualified_by"),
-                                        qualified_on=erp_lead.get("qualified_on"),
-                                        company=erp_lead.get("company"),
-                                        campaign_name=erp_lead.get("campaign_name"),
-                                        print_language=erp_lead.get("language"),
-                                        disabled=erp_lead.get("disabled") == 1,
-                                        unsubscribed=erp_lead.get("unsubscribed") == 1,
-                                        blog_subscriber=erp_lead.get("blog_subscriber") == 1,
-                                        date=erp_lead.get("custom_date"),
-                                        lead_owner=tenant_owner_email,
-                                        assigned_to=tenant_owner_name,
-                                        is_from_erp=True,
-                                        created_at=get_utc_now(),
-                                        updated_at=get_utc_now()
-                                    )
-                                    db.add(new_lead)
-                                    db.commit()
-                                    print(f"[ERP POLLING] Successfully imported ERP Lead {erp_lead.get('name')} into {target_schema}.leads")
-                        except Exception as ex:
-                            print(f"[ERP POLLING ERROR INNER] Tenant {integration.company_id}: {ex}")
-                            db.rollback()
-                        finally:
-                            db.close()
-                except Exception as ex:
-                    print(f"[ERP POLLING ERROR] Tenant {integration.company_id}: {ex}")
-
+            await asyncio.to_thread(sync_erp_leads_job)
         except Exception as e:
-            print(f"[ERP POLLING ERROR] Exception: {e}")
-        
-        await asyncio.sleep(15)  # Fast 15-second polling interval
+            print(f"[ERP POLLING LOOP ERROR]: {e}")
+        await asyncio.sleep(45)
 
 
 

@@ -9,7 +9,7 @@ Sales Return API — CRUD endpoints
 
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app import models, schemas
 from app.database import get_db
@@ -177,6 +177,11 @@ def list_sales_returns(
 ):
     try:
         query = filter_query_by_owner(db.query(models.SalesReturn), models.SalesReturn, db, current_user, "SalesReturn", "read")
+        query = query.options(
+            selectinload(models.SalesReturn.items),
+            selectinload(models.SalesReturn.sales_taxes),
+            selectinload(models.SalesReturn.sales_team)
+        )
         return query.order_by(models.SalesReturn.id.desc()).all()
     except HTTPException:
         raise
