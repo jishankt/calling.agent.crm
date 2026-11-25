@@ -3077,12 +3077,17 @@ class UOMMasterUpdate(BaseModel):
  
 class UOMMasterResponse(UOMMasterBase):
     id:          str
-    custom_fields: Dict[str, Any] = Field(default_factory=dict)
+    custom_fields: Optional[Dict[str, Any]] = Field(default_factory=dict)
     created_at:  datetime
     updated_at:  Optional[datetime] = None
     created_by:  Optional[str]      = None
     barcodes:    List[UOMBarcodeResponse]    = []
     conversions: List[UOMConversionResponse] = []
+
+    @field_validator("custom_fields", mode="before")
+    @classmethod
+    def coerce_custom_fields(cls, v):
+        return v if isinstance(v, dict) else {}
  
     model_config = ConfigDict(from_attributes=True)
  

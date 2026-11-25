@@ -33,6 +33,18 @@ import { useDocTypePermissions } from './usePermissions';
 
  */
 
+const docTypeMetadataCache = new Map();
+const docTypeInFlightPromises = new Map();
+
+export function invalidateDocTypeCustomizationCache(doctype = null) {
+  if (doctype) {
+    const key = String(doctype).toLowerCase().replace(/[\s_]+/g, '');
+    docTypeMetadataCache.delete(key);
+  } else {
+    docTypeMetadataCache.clear();
+  }
+}
+
 export function useDocTypeCustomization(doctype, options = {}) {
 
   const docLayoutSnapshot = options?.layout || options?.custom_fields?._form_layout || options?.customFields?._form_layout;
@@ -306,47 +318,50 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
 
   // Central Metadata Fetcher
-
   const fetchMetadata = useCallback(async () => {
-
     if (!doctype) {
-
       setLoading(false);
-
       return;
-
     }
 
-
+    const cacheKey = cleanDt;
+    if (docTypeMetadataCache.has(cacheKey)) {
+      const cached = docTypeMetadataCache.get(cacheKey);
+      setMetadata(cached);
+      if (cached.has_saved_layout && (cached.layout?.length > 0 || cached.sections?.length > 0)) {
+        setLayoutRestored(false);
+        setSavedLayout(cached.layout || cached.sections);
+      } else {
+        setSavedLayout(null);
+      }
+      setLoading(false);
+      return;
+    }
 
     setLoading(true);
-
     setError(null);
 
-
-
     try {
-
       const authToken = typeof window !== 'undefined'
-
         ? localStorage.getItem('access_token') || localStorage.getItem('token')
-
         : token;
 
-
-
       const endpoint = `${API_BASE_URL}/customisation/resolve/${encodeURIComponent(doctype)}`;
+      
+      let fetchPromise;
+      if (docTypeInFlightPromises.has(cacheKey)) {
+        fetchPromise = docTypeInFlightPromises.get(cacheKey);
+      } else {
+        fetchPromise = axios.get(endpoint, {
+          headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}
+        }).then(res => res.data || {}).finally(() => {
+          docTypeInFlightPromises.delete(cacheKey);
+        });
+        docTypeInFlightPromises.set(cacheKey, fetchPromise);
+      }
 
-      const res = await axios.get(endpoint, {
-
-        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}
-
-      });
-
-
-
-      const data = res.data || {};
-
+      const data = await fetchPromise;
+      docTypeMetadataCache.set(cacheKey, data);
       setMetadata(data);
 
       if (data.has_saved_layout && (data.layout?.length > 0 || data.sections?.length > 0)) {
@@ -355,11 +370,8 @@ export function useDocTypeCustomization(doctype, options = {}) {
       } else {
         setSavedLayout(null);
       }
-
     } catch (err) {
-
       console.warn(`[useDocTypeCustomization] Could not fetch resolver for ${doctype}:`, err);
-
       setError(err?.response?.data?.detail || err.message || 'Failed to resolve DocType customisation');
 
       

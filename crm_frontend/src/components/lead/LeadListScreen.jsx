@@ -2351,7 +2351,16 @@ export default function LeadListScreen({ currentModule }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {paginatedLeads.map(lead => (
+                      {loading ? (
+                        <tr>
+                          <td colSpan={isSuperAdmin ? 7 : 6} style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                              <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                              <span>Loading leads...</span>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : paginatedLeads.map(lead => (
                         <tr key={lead.id} className={selectedLeads.includes(lead.id) ? 'selected-row' : ''} onClick={() => handleLeadClick(lead)}>
                           <td onClick={(e) => e.stopPropagation()}>
                             <input

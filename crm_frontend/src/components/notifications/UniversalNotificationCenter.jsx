@@ -245,7 +245,8 @@ const UniversalNotificationCenter = ({ theme = "dark" }) => {
     useEffect(() => {
         fetchCounts();
         fetchPreferences();
-        const interval = setInterval(fetchCounts, 15000);
+        // Relaxed fallback poll to 60s because real-time SSE stream handles live events
+        const interval = setInterval(fetchCounts, 60000);
         return () => clearInterval(interval);
     }, [fetchCounts, fetchPreferences]);
 
@@ -1900,7 +1901,7 @@ export const UniversalNotificationsPage = ({ defaultTab = "all" }) => {
         fetchCounts();
         fetchPreferences();
         fetchNotifications();
-        const interval = setInterval(fetchCounts, 20000);
+        const interval = setInterval(fetchCounts, 60000);
         return () => clearInterval(interval);
     }, [fetchCounts, fetchPreferences, fetchNotifications]);
 

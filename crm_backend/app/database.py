@@ -13,6 +13,8 @@ try:
 except ImportError:
     pass
 
+import time
+
 SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:1234@localhost:5432/KyleCrm")
 database = Database(SQLALCHEMY_DATABASE_URL)
 
@@ -21,11 +23,42 @@ ALGORITHM = "HS256"
 
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL,
-    pool_size=10, 
-    max_overflow=20
+    pool_size=20, 
+    max_overflow=40,
+    pool_pre_ping=True,
+    pool_recycle=300
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, expire_on_commit=False, bind=engine)
+
+_KNOWN_SCHEMAS = set()
+_LAST_SCHEMA_REFRESH = 0.0
+_USER_SCHEMA_CACHE = {}
+
+def get_known_schemas(db=None) -> set:
+    global _KNOWN_SCHEMAS, _LAST_SCHEMA_REFRESH
+    now = time.time()
+    if _KNOWN_SCHEMAS and (now - _LAST_SCHEMA_REFRESH < 60.0):
+        return _KNOWN_SCHEMAS
+    try:
+        should_close = False
+        if db is None:
+            db = SessionLocal()
+            should_close = True
+        res = db.execute(text("SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'comp_%' OR schema_name = 'public'")).fetchall()
+        _KNOWN_SCHEMAS = {row[0] for row in res}
+        _LAST_SCHEMA_REFRESH = now
+        if should_close:
+            db.close()
+    except Exception:
+        pass
+    return _KNOWN_SCHEMAS
+
+def invalidate_schema_cache():
+    global _KNOWN_SCHEMAS, _LAST_SCHEMA_REFRESH, _USER_SCHEMA_CACHE
+    _KNOWN_SCHEMAS = set()
+    _LAST_SCHEMA_REFRESH = 0.0
+    _USER_SCHEMA_CACHE.clear()
 
 @event.listens_for(SessionLocal, "after_begin")
 def set_search_path(session, transaction, connection):
@@ -153,7 +186,6 @@ def get_db(request: Request = None):
     db = SessionLocal()
     db.active_schema = "public"
     try:
-        db.execute(text("SET search_path TO public"))
         if request:
             schema_override = request.query_params.get("company_schema") 
             
@@ -167,14 +199,25 @@ def get_db(request: Request = None):
                     company_name = payload.get("company_name") 
                     jwt_company_id = payload.get("company_id")
                     
+                    known_schemas = get_known_schemas(db)
+                    cache_key = (user_id, jwt_company_id, schema_override if role == "super_admin" else None)
+                    
+                    # 0. Fast-path: check in-memory cache
+                    if not schema_override and cache_key in _USER_SCHEMA_CACHE:
+                        cached_schema = _USER_SCHEMA_CACHE[cache_key]
+                        if cached_schema in known_schemas:
+                            db.active_schema = cached_schema
+                            db.execute(text(f'SET search_path TO "{cached_schema}", public'))
+                            yield db
+                            return
+                    
                     schema_name = None
 
                     # Direct lookup if JWT company_id or query param company_id maps to an existing tenant schema
                     effective_cid = request.query_params.get("company_id") or jwt_company_id
                     if effective_cid:
                         cid_cand = f"comp_{effective_cid}"
-                        db.execute(text("SET search_path TO public"))
-                        if db.execute(text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :s"), {"s": cid_cand}).scalar():
+                        if cid_cand in known_schemas:
                             schema_name = cid_cand
                         else:
                             owner_row = db.execute(
@@ -183,7 +226,7 @@ def get_db(request: Request = None):
                             ).first()
                             if owner_row and owner_row[0]:
                                 owner_cand = f"comp_{owner_row[0]}"
-                                if db.execute(text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :s"), {"s": owner_cand}).scalar():
+                                if owner_cand in known_schemas:
                                     schema_name = owner_cand
                     
                     # 1. If role is super_admin and company_schema override or company_id is provided
@@ -192,18 +235,16 @@ def get_db(request: Request = None):
 
                     company_id_param = request.query_params.get("company_id")
                     if role == "super_admin" and company_id_param:
-                        db.execute(text("SET search_path TO public"))
                         creator = db.execute(
-                            text("SELECT owner_id FROM companies WHERE id = :cid LIMIT 1"),
+                            text("SELECT owner_id FROM public.companies WHERE id = :cid LIMIT 1"),
                             {"cid": company_id_param}
                         ).first()
                         if creator and creator[0]:
                             schema_name = f"comp_{creator[0]}"
 
                     if not schema_name and company_name:
-                        db.execute(text("SET search_path TO public"))
                         creator = db.execute(
-                            text("SELECT owner_id FROM companies WHERE company_name = :company_name ORDER BY created_at ASC LIMIT 1"),
+                            text("SELECT owner_id FROM public.companies WHERE company_name = :company_name ORDER BY created_at ASC LIMIT 1"),
                             {"company_name": company_name}
                         ).first()
                         
@@ -221,12 +262,11 @@ def get_db(request: Request = None):
                         uuid_match = re.search(r"[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}", request.url.path)
                         if uuid_match:
                             entity_id = uuid_match.group(0)
-                            db.execute(text("SET search_path TO public"))
-                            schemas_res = db.execute(text("SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'comp_%'")).all()
-                            for row in schemas_res:
-                                sch = row[0]
+                            for sch in list(known_schemas):
+                                if not sch.startswith("comp_"):
+                                    continue
                                 try:
-                                    db.execute(text(f"SET search_path TO {sch}, public"))
+                                    db.execute(text(f'SET search_path TO "{sch}", public'))
                                     # Check in leads, opportunities, companies
                                     if db.execute(text("SELECT 1 FROM leads WHERE id = :id LIMIT 1"), {"id": entity_id}).scalar():
                                         schema_name = sch; break
@@ -238,48 +278,17 @@ def get_db(request: Request = None):
                                     db.rollback()
                     
                     # Validate that schema_name actually exists in the database
-                    if schema_name:
-                        db.execute(text("SET search_path TO public"))
-                        exists = db.execute(
-                            text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :schema"),
-                            {"schema": schema_name}
-                        ).scalar()
-                        if not exists:
-                            schema_name = f"comp_{user_id}" if user_id else "public"
+                    if schema_name and schema_name not in known_schemas:
+                        schema_name = f"comp_{user_id}" if user_id else "public"
                             
                     # 5. Fallback to user's own schema or public (Never pick an arbitrary tenant schema)
-                    if not schema_name:
-                        schema_name = f"comp_{user_id}" if user_id else "public"
+                    if not schema_name or schema_name not in known_schemas:
+                        schema_name = f"comp_{user_id}" if (user_id and f"comp_{user_id}" in known_schemas) else "public"
                         
-                    # Final validation that fallback schema exists
-                    db.execute(text("SET search_path TO public"))
-                    exists = db.execute(
-                        text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :schema"),
-                        {"schema": schema_name}
-                    ).scalar()
-                    if not exists:
-                        resolved_tenant = None
-                        user_email = payload.get("email") or payload.get("sub")
-                        try:
-                            schemas_res = db.execute(text("SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'comp_%'")).fetchall()
-                            for row in schemas_res:
-                                sch = row[0]
-                                try:
-                                    if user_email and db.execute(text(f'SELECT 1 FROM "{sch}".users WHERE LOWER(email) = :e LIMIT 1'), {"e": user_email.strip().lower()}).scalar():
-                                        resolved_tenant = sch
-                                        break
-                                    if user_id and db.execute(text(f'SELECT 1 FROM "{sch}".users WHERE id = :uid LIMIT 1'), {"uid": user_id}).scalar():
-                                        resolved_tenant = sch
-                                        break
-                                except Exception:
-                                    db.rollback()
-                        except Exception:
-                            db.rollback()
-                        schema_name = resolved_tenant or "public"
-                            
                     if schema_name:
+                        _USER_SCHEMA_CACHE[cache_key] = schema_name
                         db.active_schema = schema_name
-                        db.execute(text(f"SET search_path TO {schema_name}, public"))
+                        db.execute(text(f'SET search_path TO "{schema_name}", public'))
                     else:
                         db.active_schema = "public"
                         db.execute(text("SET search_path TO public"))
@@ -290,6 +299,8 @@ def get_db(request: Request = None):
                         db.execute(text("SET search_path TO public"))
                     except:
                         pass
+        else:
+            db.execute(text("SET search_path TO public"))
         yield db
         
     except Exception:

@@ -165,9 +165,12 @@ export const formatCurrency = (amount, curr, currencyMasterList = []) => {
   return `${symbol} ${num.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
 };
 
+let _lastCurrencyFetchTime = 0;
+let _cachedCompanyCurrency = (typeof window !== 'undefined' ? localStorage.getItem("company_currency") : '') || '';
+
 export const useCompanyCurrency = () => {
   const [companyCurrency, setCompanyCurrency] = useState(() => {
-    return localStorage.getItem("company_currency") || '';
+    return _cachedCompanyCurrency || (typeof window !== 'undefined' ? localStorage.getItem("company_currency") : '') || '';
   });
 
   useEffect(() => {
@@ -175,6 +178,7 @@ export const useCompanyCurrency = () => {
     const handleCurrencyChange = (e) => {
       const newCurr = e?.detail?.currency || localStorage.getItem("company_currency");
       if (newCurr) {
+        _cachedCompanyCurrency = newCurr;
         setCompanyCurrency(newCurr);
       }
     };
@@ -183,6 +187,14 @@ export const useCompanyCurrency = () => {
     window.addEventListener('storage', handleCurrencyChange);
 
     const fetchCurrency = async () => {
+      // If we already have a cached currency and fetched within the last 5 minutes, skip redundant network call
+      const now = Date.now();
+      const existing = _cachedCompanyCurrency || localStorage.getItem("company_currency");
+      if (existing && (now - _lastCurrencyFetchTime < 300000)) {
+        if (!companyCurrency) setCompanyCurrency(existing);
+        return;
+      }
+
       try {
         const token = localStorage.getItem("access_token") || localStorage.getItem("token");
         let userCompanyId = null;
@@ -207,6 +219,8 @@ export const useCompanyCurrency = () => {
           headers: token ? { "Authorization": `Bearer ${token}` } : {}
         });
         
+        _lastCurrencyFetchTime = Date.now();
+
         if (res.ok) {
           const data = await res.json();
           const companies = Array.isArray(data) ? data : (data.data || []);
@@ -219,6 +233,7 @@ export const useCompanyCurrency = () => {
           }
           const chosen = matched || (companies.length > 0 ? companies[0] : null);
           const curr = chosen?.default_currency || 'INR';
+          _cachedCompanyCurrency = curr;
           setCompanyCurrency(curr);
           localStorage.setItem("company_currency", curr);
         } else {

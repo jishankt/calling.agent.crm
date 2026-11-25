@@ -1367,10 +1367,10 @@ const UniversalNotificationToasts = ({ theme = "dark" }) => {
         loadPreferences();
         checkActivePopups();
 
-        // Fallback periodic check every 15s to handle offline return and clock changes
+        // Fallback periodic check every 60s because real-time SSE stream handles live events
         const fallbackTimer = setInterval(() => {
             checkActivePopups();
-        }, 15000);
+        }, 60000);
 
         const token = getAuthToken();
         if (!token) {
