@@ -777,12 +777,14 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
 
     if not user or not verify_password(form_data.password, user.hashed_password):
         # Fallback: Authenticate against Octopus Hub API (https://app.octopussuites.com)
+        # Avoid recursive deadlocks by passing header X-Hub-Fallback: crm
         try:
             import httpx
-            with httpx.Client(timeout=4.0) as client:
+            with httpx.Client(timeout=2.0) as client:
                 hub_res = client.post(
                     "http://127.0.0.1:8099/api/auth/login",
-                    json={"email": username_clean.lower(), "password": form_data.password}
+                    json={"email": username_clean.lower(), "password": form_data.password},
+                    headers={"X-Hub-Fallback": "crm"}
                 )
                 if hub_res.status_code == 200:
                     hub_data = hub_res.json()

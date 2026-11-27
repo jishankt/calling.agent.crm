@@ -3,12 +3,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from typing import List
 from app import models, schemas
-from app.database import engine, get_db, create_all_tables_in_all_schemas
+from app.database import engine, get_db
 from app.auth import get_current_user
 from app.permissions import check_doc_permission, filter_query_by_owner
 from app.api.naming_series import make_autoname
-
-create_all_tables_in_all_schemas()
 
 router = APIRouter(prefix="/api/payment-entries", tags=["Payment Entries"])
 

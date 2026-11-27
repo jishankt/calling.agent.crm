@@ -163,24 +163,27 @@ def create_all_tables_in_all_schemas():
                     print(f"[Database Schema Migration Warning] {query}: {ex}")
 
             # Auto-sync any model columns that are missing from PostgreSQL tables in this schema
-            for table_name, table in models.Base.metadata.tables.items():
-                try:
-                    table_exists = conn.execute(text(
-                        f"SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_schema = '{schema}' AND table_name = '{table_name}')"
-                    )).scalar()
-                    if not table_exists:
+            try:
+                schema_cols_rows = conn.execute(text(
+                    f"SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = '{schema}'"
+                )).fetchall()
+                existing_table_cols = {}
+                for r_tbl, r_col in schema_cols_rows:
+                    if r_tbl not in existing_table_cols:
+                        existing_table_cols[r_tbl] = set()
+                    existing_table_cols[r_tbl].add(r_col)
+
+                for table_name, table in models.Base.metadata.tables.items():
+                    if table_name not in existing_table_cols:
                         continue
-                    existing_cols_rows = conn.execute(text(
-                        f"SELECT column_name FROM information_schema.columns WHERE table_schema = '{schema}' AND table_name = '{table_name}'"
-                    )).fetchall()
-                    existing_cols = {row[0] for row in existing_cols_rows}
+                    existing_cols = existing_table_cols[table_name]
                     for col in table.columns:
                         if col.name not in existing_cols:
                             compiled_type = col.type.compile(engine.dialect)
                             conn.execute(text(f'ALTER TABLE "{schema}"."{table_name}" ADD COLUMN IF NOT EXISTS "{col.name}" {compiled_type} NULL'))
                             existing_cols.add(col.name)
-                except Exception as table_err:
-                    pass
+            except Exception as table_err:
+                pass
             
 def get_db(request: Request = None):
     db = SessionLocal()

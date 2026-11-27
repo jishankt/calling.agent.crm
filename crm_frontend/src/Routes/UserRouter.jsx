@@ -812,12 +812,35 @@ function ItemAttributeRouteWrapper() {
   };
   return <ItemAttributeModal isOpen={true} onClose={handleClose} onSuccess={handleSuccess} />;
 }
+function isTokenValid(token) {
+  if (!token) return false;
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+    const payload = JSON.parse(atob(parts[1]));
+    if (payload.exp && payload.exp * 1000 < Date.now()) {
+      return false;
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 function UserRouter() {
   const location = useLocation();
   const navigate = useNavigate();
-  // You no longer need useLocation() or the manual authRoutes array here!
 
-  const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+  const rawToken = localStorage.getItem('token') || localStorage.getItem('access_token');
+  const validToken = isTokenValid(rawToken);
+
+  // If token exists in storage but is invalid or expired, clean it up
+  if (rawToken && !validToken) {
+    localStorage.removeItem('token');
+    localStorage.removeItem('access_token');
+  }
+
+  const token = validToken ? rawToken : null;
 
   return (
     <Routes>
