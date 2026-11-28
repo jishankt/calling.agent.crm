@@ -808,8 +808,10 @@ def generate_print_format_pdf(
     from jinja2 import Template
     try:
         body_html = Template(template.custom_html or "").render(doc=data_map, **data_map)
-        header_html = Template(template.header_html or "").render(doc=data_map, **data_map)
-        footer_html = Template(template.footer_html or "").render(doc=data_map, **data_map)
+        # Visual Designer formats already embed header/footer inside custom_html;
+        # only use template.header_html/footer_html in Playwright margins for raw HTML formats.
+        header_html = "" if template.design_json else Template(template.header_html or "").render(doc=data_map, **data_map)
+        footer_html = "" if template.design_json else Template(template.footer_html or "").render(doc=data_map, **data_map)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Template render error: {str(e)}")
 

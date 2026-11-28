@@ -605,7 +605,7 @@ export default function PrintFormatEdit() {
               </div>
 
               {/* Footer Zone */}
-              <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => handleDropIntoZone(e, 'footer')} style={{ border: '1px dashed #cbd5e1', borderRadius: '6px', padding: '8px', marginTop: '14px', minHeight: '42px' }}>
+              <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => handleDropIntoZone(e, 'footer')} style={{ border: '1px dashed #cbd5e1', borderRadius: '6px', padding: '8px', marginTop: '14px', minHeight: '42px', resize: 'both', overflow: 'auto', maxWidth: '100%' }}>
                 <div style={{ fontSize: '10px', color: '#94a3b8', marginBottom: '4px' }}>FOOTER</div>
                 {design.footer.elements.map((el) => renderElementPreview(el, 'footer', null, null))}
               </div>
