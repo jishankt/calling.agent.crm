@@ -194,9 +194,11 @@ const DetailSalesTaxesTemplate = () => {
     .tab { padding: 16px 24px; font-size: 14px; font-weight: 600; color: var(--text-muted); cursor: pointer; background: none; border: none; border-bottom: 3px solid transparent; transition: all 0.2s; }
     .tab.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
     .form-content { padding: 32px; display: flex; flex-direction: column; gap: 24px; }
-    .form-section-card { background: white; border: 1px solid var(--border-color); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-sm); }
-    .section-header-row { padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; background: #fcfcfd; border-bottom: 1px solid var(--border-color); }
-    .section-title { font-size: 16px; font-weight: 700; color: var(--text-main); }
+    .form-section-card { background: white; border: 1px solid #e2e8f0; border-radius: 12px; overflow: visible; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
+    .section-header-row { padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; background: #fcfdff; border-bottom: 1px solid #f1f5f9; border-radius: 12px 12px 0 0; }
+    .section-header-left { display: flex; align-items: center; gap: 12px; }
+    .clp-section-number-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: #eff6ff; color: #2563eb; font-size: 12px; font-weight: 700; flex-shrink: 0; border: 1px solid #dbeafe; }
+    .section-title { font-size: 14.5px; font-weight: 700; color: #0f172a; }
     .section-body { padding: 24px; }
     .two-column-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 32px; }
     .form-group { display: flex; flex-direction: column; gap: 8px; }
@@ -305,7 +307,10 @@ const DetailSalesTaxesTemplate = () => {
                 {/* Main Information Section */}
                 <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('main')}>
-                    <span className="section-title">Template Information</span>
+                    <div className="section-header-left">
+                      <span className="clp-section-number-badge">01</span>
+                      <span className="section-title">Template Information</span>
+                    </div>
                     <span>{collapsed.main ? <ChevronRight size={18} /> : <ChevronDown size={18} />}</span>
                   </div>
                   {!collapsed.main && (
@@ -336,7 +341,10 @@ const DetailSalesTaxesTemplate = () => {
                 {/* Taxes Table Section */}
                 <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('taxes')}>
-                    <span className="section-title">Sales Taxes and Charges</span>
+                    <div className="section-header-left">
+                      <span className="clp-section-number-badge">02</span>
+                      <span className="section-title">Sales Taxes and Charges</span>
+                    </div>
                     <span>{collapsed.taxes ? <ChevronRight size={18} /> : <ChevronDown size={18} />}</span>
                   </div>
                   {!collapsed.taxes && (

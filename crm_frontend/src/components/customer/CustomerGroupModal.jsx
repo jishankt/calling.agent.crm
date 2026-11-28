@@ -474,12 +474,17 @@ const css = `
   .pl-body::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
 
   .pl-form-container {
-    background: var(--pl-card-bg);
-    border: 1px solid var(--pl-card-border);
-    border-radius: 12px;
-    padding: 24px 28px;
-    box-shadow: var(--pl-card-shadow);
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
   }
+  .clp-section-stack { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+  .clp-section-card { background: var(--pl-card-bg); border: 1px solid var(--pl-card-border); border-radius: 12px; box-shadow: var(--pl-card-shadow); overflow: visible; }
+  .clp-section-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--pl-card-border); }
+  .clp-section-header-left { display: flex; align-items: center; gap: 10px; }
+  .clp-section-body { padding: 18px 24px; }
 
   .pl-section-divider {
     border-top: 1px solid var(--pl-card-border);
@@ -1890,14 +1895,16 @@ export default function CustomerGroupModal({
 
             {/* Form Body */}
             <div className="pl-body">
-                <div className="pl-form-container">
+                <div className="clp-section-stack">
                     {/* Section 1: Customer Group Details */}
-                    <div className="card-header">
-                        <div className="card-header-left">
-                            <div className="clp-section-number-badge">01</div>
-                            <h3 className="pl-section-title">Basic Information</h3>
+                    <div className="clp-section-card">
+                        <div className="clp-section-header">
+                            <div className="clp-section-header-left">
+                                <div className="clp-section-number-badge">01</div>
+                                <h3 className="pl-section-title">Basic Information</h3>
+                            </div>
                         </div>
-                    </div>
+                        <div className="clp-section-body">
                     <div style={{ fontSize: "12px", color: "var(--pl-text-muted)", marginBottom: "16px" }}>
                         Configure group identity, hierarchical structure, and default pricing/terms.
                     </div>
@@ -2030,13 +2037,16 @@ export default function CustomerGroupModal({
                     </div>
 
                     {/* Section 2: Credit Limits */}
-                    <div className="pl-section-divider" />
-                    <div className="card-header">
-                        <div className="card-header-left">
-                            <div className="clp-section-number-badge">02</div>
-                            <h3 className="pl-section-title">Credit Limits</h3>
                         </div>
                     </div>
+                    <div className="clp-section-card">
+                        <div className="clp-section-header">
+                            <div className="clp-section-header-left">
+                                <div className="clp-section-number-badge">02</div>
+                                <h3 className="pl-section-title">Credit Limits</h3>
+                            </div>
+                        </div>
+                        <div className="clp-section-body">
                     <div style={{ fontSize: "12px", color: "var(--pl-text-muted)", marginBottom: "14px" }}>
                         Define company-wise credit limits and bypass rules for customers categorized under this group.
                     </div>
@@ -2127,8 +2137,8 @@ export default function CustomerGroupModal({
                         <Plus size={13} />
                         Add Row
                     </button>
-
-
+                        </div>
+                    </div>
                 </div>
             </div>
 

@@ -209,7 +209,22 @@ const CreateReport = () => {
     
     .so-card {
       background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px;
-      padding: 28px 32px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px;
+      padding: 20px 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 16px;
+      overflow: visible;
+    }
+    .so-section-header {
+      display: flex; align-items: center; gap: 10px;
+      padding-bottom: 14px; margin-bottom: 18px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .so-section-badge {
+      width: 24px; height: 24px; border-radius: 6px;
+      background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe;
+      font-size: 11px; font-weight: 700; display: inline-flex;
+      align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .so-section-title {
+      font-size: 14px; font-weight: 700; color: #0f172a; margin: 0;
     }
     
     .so-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; }
@@ -295,8 +310,12 @@ const CreateReport = () => {
                             </div>
                         )}
 
-                        {/* SINGLE FORM CARD (Matches User Image Layout Exactly) */}
+                        {/* SECTION 01: REPORT DETAILS */}
                         <div className="so-card">
+                            <div className="so-section-header">
+                                <span className="so-section-badge">01</span>
+                                <h3 className="so-section-title">Report Details</h3>
+                            </div>
                             {/* TOP TWO COLUMNS */}
                             <div className="so-two-col">
                                 {/* LEFT COLUMN */}
@@ -452,15 +471,17 @@ const CreateReport = () => {
                                     )}
                                 </div>
                             </div>
+                        </div>
 
-                            {/* DIVIDER */}
-                            <div style={{ height: "1px", background: "#f1f5f9", margin: "28px 0 20px 0" }} />
+                        {/* SECTION 02: ROLES */}
+                        <div className="so-card">
+                            <div className="so-section-header">
+                                <span className="so-section-badge">02</span>
+                                <h3 className="so-section-title">Roles</h3>
+                            </div>
 
                             {/* ROLES TABLE SECTION */}
                             <div className="so-fg">
-                                <label className="so-label" style={{ fontSize: "13px", color: "#0f172a", textTransform: "none", letterSpacing: "normal" }}>
-                                    Roles
-                                </label>
 
                                 <div className="so-table-wrap">
                                     <table className="so-table">

@@ -283,9 +283,14 @@ const DashboardChartDetail = () => {
       {/* Main Content Card */}
       <div className="dc-main-card">
         {/* Top Grid Section */}
-        <div className="dc-grid-2-col dc-section">
-          {/* Left Column */}
-          <div className="dc-col">
+        <div className="dc-section">
+          <div className="dc-section-header">
+            <span className="dc-section-badge">01</span>
+            <h3 className="dc-section-title">Chart Details</h3>
+          </div>
+          <div className="dc-grid-2-col">
+            {/* Left Column */}
+            <div className="dc-col">
             <div className="dc-checkbox-group">
               <label className="dc-checkbox-label">
                 <input
@@ -454,10 +459,14 @@ const DashboardChartDetail = () => {
             </div>
           </div>
         </div>
+        </div>
 
         {/* Filters Section */}
         <div className="dc-section dc-border-top">
-          <h3 className="dc-section-title">Filters</h3>
+          <div className="dc-section-header">
+            <span className="dc-section-badge">02</span>
+            <h3 className="dc-section-title">Filters</h3>
+          </div>
           <div className="dc-table-container">
             <table className="dc-table">
               <thead>
@@ -490,7 +499,10 @@ const DashboardChartDetail = () => {
 
         {/* Chart Options Section */}
         <div className="dc-section dc-border-top">
-          <h3 className="dc-section-title">Chart Options</h3>
+          <div className="dc-section-header">
+            <span className="dc-section-badge">03</span>
+            <h3 className="dc-section-title">Chart Options</h3>
+          </div>
           <div className="dc-grid-2-col">
             <div className="dc-col">
               <div className="dc-form-group">
@@ -594,7 +606,10 @@ const DashboardChartDetail = () => {
 
         {/* Roles Section */}
         <div className="dc-section dc-border-top">
-          <h3 className="dc-section-title">Roles</h3>
+          <div className="dc-section-header">
+            <span className="dc-section-badge">04</span>
+            <h3 className="dc-section-title">Roles</h3>
+          </div>
           <p className="dc-help-text-inline dc-mb-sm">If set, only user with these roles can access this chart. If not set, DocType or Report permissions will be used.</p>
           <div className="dc-table-container">
             <table className="dc-table">

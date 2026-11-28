@@ -184,11 +184,12 @@ const pageCss = `
 
   .cc-form-section-card {
     background: #ffffff;
-    border: 1px solid #e9ecf2;
-    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
     padding: 24px;
-    box-shadow: 0 10px 25px rgba(15, 14, 30, 0.02);
-    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    margin-bottom: 16px;
+    overflow: visible;
   }
 
   .cc-section-title-wrapper {
@@ -201,19 +202,19 @@ const pageCss = `
   }
 
   .cc-section-icon {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: #099268;
-    color: #ffffff;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #dbeafe;
     font-family: 'Inter', sans-serif;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 2px 6px rgba(9, 146, 104, 0.2);
   }
 
   .cc-section-title {
@@ -623,7 +624,7 @@ export default function CostCenterDetail() {
                   {/* Section 1: {getDoctypeAlias('Cost Center')} Details */}
                   <div className="cc-form-section-card">
                     <div className="cc-section-title-wrapper">
-                      <div className="cc-section-icon">1</div>
+                      <div className="cc-section-icon">01</div>
                       <div className="cc-section-title"> {getDoctypeAlias('Cost Center')} Details </div>
                     </div>
                     <div className="cc-grid-2col">
@@ -720,7 +721,7 @@ export default function CostCenterDetail() {
                   {/* Section 2: Relationships - Read Only */}
                   <div className="cc-form-section-card">
                     <div className="cc-section-title-wrapper">
-                      <div className="cc-section-icon">2</div>
+                      <div className="cc-section-icon">02</div>
                       <div className="cc-section-title">Hierarchy &amp; Company</div>
                     </div>
                     <div className="cc-grid-2col">
@@ -742,7 +743,7 @@ export default function CostCenterDetail() {
               ) : activeTab === "Connections" ? (
                 <div className="cc-form-section-card">
                   <div className="cc-section-title-wrapper">
-                    <div className="cc-section-icon">1</div>
+                    <div className="cc-section-icon">01</div>
                     <div className="cc-section-title">Connections</div>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>

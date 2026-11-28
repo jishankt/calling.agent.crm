@@ -465,6 +465,85 @@ const css = `
     box-shadow: var(--pl-card-shadow);
   }
 
+  .clp-section-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+  }
+
+  .clp-section-card {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    box-shadow: var(--pl-card-shadow);
+    overflow: visible;
+  }
+
+  .clp-section-header {
+    padding: 12px 22px;
+    border-bottom: 1px solid var(--pl-card-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--pl-card-bg);
+    border-radius: 11px 11px 0 0;
+  }
+
+  .clp-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(37, 99, 235, 0.25);
+    flex-shrink: 0;
+  }
+
+  html[data-theme="dark"] .clp-section-number-badge,
+  [data-theme="dark"] .clp-section-number-badge {
+    background: rgba(0, 168, 120, 0.15);
+    color: #34d399;
+    border-color: rgba(0, 168, 120, 0.3);
+  }
+
+  .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .clp-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    margin: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .clp-section-body {
+    padding: 20px 24px;
+  }
+
+  @media (max-width: 768px) {
+    .clp-section-header { padding: 10px 14px; }
+    .clp-section-body { padding: 14px; }
+  }
+
   .pl-section-divider {
     border-top: 1px solid var(--pl-card-border);
     margin: 22px 0;
@@ -2152,209 +2231,247 @@ export default function CreateShippingRule() {
 
                 {/* Form Body */}
                 <div className="pl-body">
-                    {/* Single Unified Form Container (Matching CreatePickList) */}
-                    <div className="pl-form-container">
+                    <div className="clp-section-stack">
                         {/* SECTION 1: BASIC INFORMATION */}
-                        <div className="pl-grid-2">
-                            {/* Left Column */}
-                            <div className="pl-col">
-                                <div className="pl-field-group">
-                                    <label className="pl-field-label">
-                                        Shipping Rule Label <span className="req">*</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        className="pl-input"
-                                        placeholder="e.g. Standard Ground Shipping"
-                                        value={formData.shipping_rule_label}
-                                        onChange={(e) => handleFieldChange("shipping_rule_label", e.target.value)}
-                                        required
-                                    />
-                                </div>
-
-                                <div className="pl-field-group">
-                                    <label className="pl-field-label">
-                                        Shipping Rule Type
-                                    </label>
-                                    <select
-                                        className="pl-select"
-                                        value={formData.shipping_rule_type}
-                                        onChange={(e) => handleFieldChange("shipping_rule_type", e.target.value)}
-                                    >
-                                        <option value="Selling">Selling</option>
-                                        <option value="Buying">Buying</option>
-                                    </select>
+                        <div className="clp-section-card">
+                            <div className="clp-section-header">
+                                <div className="clp-section-header-left">
+                                    <div className="clp-section-number-badge">01</div>
+                                    <div className="clp-section-title-wrap">
+                                        <h3 className="clp-section-title">Basic Information</h3>
+                                    </div>
                                 </div>
                             </div>
+                            <div className="clp-section-body">
+                                <div className="pl-grid-2">
+                                    {/* Left Column */}
+                                    <div className="pl-col">
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">
+                                                Shipping Rule Label <span className="req">*</span>
+                                            </label>
+                                            <input
+                                                type="text"
+                                                className="pl-input"
+                                                placeholder="e.g. Standard Ground Shipping"
+                                                value={formData.shipping_rule_label}
+                                                onChange={(e) => handleFieldChange("shipping_rule_label", e.target.value)}
+                                                required
+                                            />
+                                        </div>
 
-                            {/* Right Column */}
-                            <div className="pl-col">
-                                <div className="pl-checkbox-group">
-                                    <label className="pl-checkbox-label">
-                                        <input
-                                            type="checkbox"
-                                            className="pl-checkbox"
-                                            checked={formData.disabled}
-                                            onChange={(e) => handleFieldChange("disabled", e.target.checked)}
-                                        />
-                                        <span>Disabled</span>
-                                    </label>
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">
+                                                Shipping Rule Type
+                                            </label>
+                                            <select
+                                                className="pl-select"
+                                                value={formData.shipping_rule_type}
+                                                onChange={(e) => handleFieldChange("shipping_rule_type", e.target.value)}
+                                            >
+                                                <option value="Selling">Selling</option>
+                                                <option value="Buying">Buying</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    {/* Right Column */}
+                                    <div className="pl-col">
+                                        <div className="pl-checkbox-group">
+                                            <label className="pl-checkbox-label">
+                                                <input
+                                                    type="checkbox"
+                                                    className="pl-checkbox"
+                                                    checked={formData.disabled}
+                                                    onChange={(e) => handleFieldChange("disabled", e.target.checked)}
+                                                />
+                                                <span>Disabled</span>
+                                            </label>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-
-                        {/* Divider 1 */}
-                        <div className="pl-section-divider" />
 
                         {/* SECTION 2: ACCOUNTING (Hidden if disabled is true) */}
                         {!formData.disabled && (
-                            <>
-                                <div className="pl-section-title">Accounting</div>
-                                <div className="pl-grid-2">
-                                    <div className="pl-col">
-                                        <StatusStyleDropdown
-                                            label="Company"
-                                            required={true}
-                                            value={formData.company_id}
-                                            placeholder="Select Company..."
-                                            options={companiesList.map(c => ({
-                                                value: c.id,
-                                                label: c.company_name || c.id,
-                                                sublabel: c.abbr ? `Abbr: ${c.abbr}` : null,
-                                            }))}
-                                            onChange={(val) => handleFieldChange("company_id", val)}
-                                            onCreateNew={() => navigate('/companies/new', { state: { returnUrl: location.pathname } })}
-                                            createNewText="Create a new Company"
-                                        />
-                                    </div>
-
-                                    <div className="pl-col">
-                                        <StatusStyleDropdown
-                                            label="Shipping Account"
-                                            required={true}
-                                            value={formData.shipping_account_id}
-                                            placeholder="Select Account..."
-                                            options={displayedAccounts.map(a => {
-                                                const cleanLabel = getCleanAccountName(a);
-                                                const subParts = [];
-                                                if (a.account_number) {
-                                                    subParts.push(`No: ${a.account_number}`);
-                                                }
-                                                if (a.root_type) {
-                                                    subParts.push(a.root_type);
-                                                } else if (a.account_type) {
-                                                    subParts.push(a.account_type);
-                                                }
-                                                if (formData.company_id) {
-                                                    const comp = companiesList.find(c => c.id === a.company || c.company_name === a.company);
-                                                    if (comp?.company_name) {
-                                                        subParts.push(comp.company_name);
-                                                    }
-                                                }
-                                                return {
-                                                    value: a.id,
-                                                    label: cleanLabel || a.account_name || a.id,
-                                                    sublabel: subParts.length > 0 ? subParts.join(" • ") : null,
-                                                };
-                                            })}
-                                            onChange={handleAccountChange}
-                                            onCreateNew={() => navigate('/accounts/new', { state: { returnUrl: location.pathname } })}
-                                            createNewText="Create a new Account"
-                                        />
+                            <div className="clp-section-card">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-number-badge">02</div>
+                                        <div className="clp-section-title-wrap">
+                                            <h3 className="clp-section-title">Accounting</h3>
+                                        </div>
                                     </div>
                                 </div>
+                                <div className="clp-section-body">
+                                    <div className="pl-grid-2">
+                                        <div className="pl-col">
+                                            <StatusStyleDropdown
+                                                label="Company"
+                                                required={true}
+                                                value={formData.company_id}
+                                                placeholder="Select Company..."
+                                                options={companiesList.map(c => ({
+                                                    value: c.id,
+                                                    label: c.company_name || c.id,
+                                                    sublabel: c.abbr ? `Abbr: ${c.abbr}` : null,
+                                                }))}
+                                                onChange={(val) => handleFieldChange("company_id", val)}
+                                                onCreateNew={() => navigate('/companies/new', { state: { returnUrl: location.pathname } })}
+                                                createNewText="Create a new Company"
+                                            />
+                                        </div>
 
-                                {/* Divider 2 */}
-                                <div className="pl-section-divider" />
-                            </>
+                                        <div className="pl-col">
+                                            <StatusStyleDropdown
+                                                label="Shipping Account"
+                                                required={true}
+                                                value={formData.shipping_account_id}
+                                                placeholder="Select Account..."
+                                                options={displayedAccounts.map(a => {
+                                                    const cleanLabel = getCleanAccountName(a);
+                                                    const subParts = [];
+                                                    if (a.account_number) {
+                                                        subParts.push(`No: ${a.account_number}`);
+                                                    }
+                                                    if (a.root_type) {
+                                                        subParts.push(a.root_type);
+                                                    } else if (a.account_type) {
+                                                        subParts.push(a.account_type);
+                                                    }
+                                                    if (formData.company_id) {
+                                                        const comp = companiesList.find(c => c.id === a.company || c.company_name === a.company);
+                                                        if (comp?.company_name) {
+                                                            subParts.push(comp.company_name);
+                                                        }
+                                                    }
+                                                    return {
+                                                        value: a.id,
+                                                        label: cleanLabel || a.account_name || a.id,
+                                                        sublabel: subParts.length > 0 ? subParts.join(" • ") : null,
+                                                    };
+                                                })}
+                                                onChange={handleAccountChange}
+                                                onCreateNew={() => navigate('/accounts/new', { state: { returnUrl: location.pathname } })}
+                                                createNewText="Create a new Account"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         )}
 
                         {/* SECTION 3: ACCOUNTING DIMENSIONS */}
-                        <div className="pl-section-title">Accounting Dimensions</div>
-                        <div className="pl-grid-2">
-                            <div className="pl-col">
-                                <StatusStyleDropdown
-                                    label="Cost Center"
-                                    required={true}
-                                    value={formData.cost_center_id}
-                                    placeholder="Select Cost Center..."
-                                    options={costCentersList.map(cc => ({
-                                        value: String(cc.id),
-                                        label: cc.cost_center_name || `Cost Center #${cc.id}`,
-                                        sublabel: cc.cost_center_number ? `No: ${cc.cost_center_number}` : null,
-                                    }))}
-                                    onChange={(val) => handleFieldChange("cost_center_id", val)}
-                                    onCreateNew={() => navigate('/cost-centers/new', { state: { returnUrl: location.pathname } })}
-                                    createNewText="Create a new Cost Center"
-                                />
+                        <div className="clp-section-card">
+                            <div className="clp-section-header">
+                                <div className="clp-section-header-left">
+                                    <div className="clp-section-number-badge">{formData.disabled ? "02" : "03"}</div>
+                                    <div className="clp-section-title-wrap">
+                                        <h3 className="clp-section-title">Accounting Dimensions</h3>
+                                    </div>
+                                </div>
                             </div>
+                            <div className="clp-section-body">
+                                <div className="pl-grid-2">
+                                    <div className="pl-col">
+                                        <StatusStyleDropdown
+                                            label="Cost Center"
+                                            required={true}
+                                            value={formData.cost_center_id}
+                                            placeholder="Select Cost Center..."
+                                            options={costCentersList.map(cc => ({
+                                                value: String(cc.id),
+                                                label: cc.cost_center_name || `Cost Center #${cc.id}`,
+                                                sublabel: cc.cost_center_number ? `No: ${cc.cost_center_number}` : null,
+                                            }))}
+                                            onChange={(val) => handleFieldChange("cost_center_id", val)}
+                                            onCreateNew={() => navigate('/cost-centers/new', { state: { returnUrl: location.pathname } })}
+                                            createNewText="Create a new Cost Center"
+                                        />
+                                    </div>
 
-                            <div className="pl-col">
-                                <StatusStyleDropdown
-                                    label="Project"
-                                    required={false}
-                                    value={formData.project_id}
-                                    placeholder="Select Project (Optional)..."
-                                    options={projectsList.map(p => ({
-                                        value: String(p.id),
-                                        label: p.projectName || p.project_name || `Project #${p.id}`,
-                                        sublabel: p.status ? `Status: ${p.status}` : null,
-                                    }))}
-                                    onChange={(val) => handleFieldChange("project_id", val)}
-                                    onCreateNew={() => navigate('/create-project', { state: { returnUrl: location.pathname } })}
-                                    createNewText="Create a new Project"
-                                />
+                                    <div className="pl-col">
+                                        <StatusStyleDropdown
+                                            label="Project"
+                                            required={false}
+                                            value={formData.project_id}
+                                            placeholder="Select Project (Optional)..."
+                                            options={projectsList.map(p => ({
+                                                value: String(p.id),
+                                                label: p.projectName || p.project_name || `Project #${p.id}`,
+                                                sublabel: p.status ? `Status: ${p.status}` : null,
+                                            }))}
+                                            onChange={(val) => handleFieldChange("project_id", val)}
+                                            onCreateNew={() => navigate('/create-project', { state: { returnUrl: location.pathname } })}
+                                            createNewText="Create a new Project"
+                                        />
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        {/* Divider 3 */}
-                        <div className="pl-section-divider" />
-
                         {/* SECTION 4: SHIPPING CALCULATION */}
-                        <div className="pl-section-title">Shipping Calculation</div>
-                        <div className="pl-grid-2">
-                            <div className="pl-col">
-                                <div className="pl-field-group">
-                                    <label className="pl-field-label">Calculate Based On</label>
-                                    <select
-                                        className="pl-select"
-                                        value={formData.calculate_based_on}
-                                        onChange={(e) => handleFieldChange("calculate_based_on", e.target.value)}
-                                    >
-                                        <option value="Fixed">Fixed</option>
-                                        <option value="Net Total">Net Total</option>
-                                        <option value="Net Weight">Net Weight</option>
-                                    </select>
+                        <div className="clp-section-card">
+                            <div className="clp-section-header">
+                                <div className="clp-section-header-left">
+                                    <div className="clp-section-number-badge">{formData.disabled ? "03" : "04"}</div>
+                                    <div className="clp-section-title-wrap">
+                                        <h3 className="clp-section-title">Shipping Calculation</h3>
+                                    </div>
                                 </div>
                             </div>
+                            <div className="clp-section-body">
+                                <div className="pl-grid-2">
+                                    <div className="pl-col">
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">Calculate Based On</label>
+                                            <select
+                                                className="pl-select"
+                                                value={formData.calculate_based_on}
+                                                onChange={(e) => handleFieldChange("calculate_based_on", e.target.value)}
+                                            >
+                                                <option value="Fixed">Fixed</option>
+                                                <option value="Net Total">Net Total</option>
+                                                <option value="Net Weight">Net Weight</option>
+                                            </select>
+                                        </div>
+                                    </div>
 
-                            <div className="pl-col">
-                                <div className="pl-field-group">
-                                    <label className="pl-field-label">
-                                        Shipping Amount <span className="req">*</span>
-                                    </label>
-                                    <input
-                                        type="number"
-                                        step="0.01"
-                                        min="0"
-                                        className="pl-input"
-                                        placeholder="0.00"
-                                        value={formData.shipping_amount}
-                                        onChange={(e) => handleFieldChange("shipping_amount", e.target.value)}
-                                        required
-                                    />
+                                    <div className="pl-col">
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">
+                                                Shipping Amount <span className="req">*</span>
+                                            </label>
+                                            <input
+                                                type="number"
+                                                step="0.01"
+                                                min="0"
+                                                className="pl-input"
+                                                placeholder="0.00"
+                                                value={formData.shipping_amount}
+                                                onChange={(e) => handleFieldChange("shipping_amount", e.target.value)}
+                                                required
+                                            />
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
                         {/* SECTION 5: SHIPPING RULE CONDITIONS TABLE (Visible only for Net Total or Net Weight) */}
                         {formData.calculate_based_on !== "Fixed" && (
-                            <>
-                                {/* Divider 4 */}
-                                <div className="pl-section-divider" />
-
-                                <div className="pl-section-title">Shipping Rule Conditions</div>
-                                <div className="pl-table-wrapper">
+                            <div className="clp-section-card">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-number-badge">{formData.disabled ? "04" : "05"}</div>
+                                        <div className="clp-section-title-wrap">
+                                            <h3 className="clp-section-title">Shipping Rule Conditions</h3>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="clp-section-body">
+                                    <div className="pl-table-wrapper">
                                     <table className="pl-table">
                                         <thead>
                                             <tr>
@@ -2484,15 +2601,24 @@ export default function CreateShippingRule() {
                                         </button>
                                     )}
                                 </div>
-                            </>
+                                </div>
+                            </div>
                         )}
 
-                        {/* Divider 5 */}
-                        <div className="pl-section-divider" />
-
                         {/* SECTION 6: RESTRICT TO COUNTRIES TABLE */}
-                        <div className="pl-section-title">Restrict to Countries (Valid for Countries)</div>
-                        <div className="pl-table-wrapper">
+                        <div className="clp-section-card">
+                            <div className="clp-section-header">
+                                <div className="clp-section-header-left">
+                                    <div className="clp-section-number-badge">
+                                        {String((formData.disabled ? 4 : 5) + (formData.calculate_based_on !== "Fixed" ? 1 : 0)).padStart(2, "0")}
+                                    </div>
+                                    <div className="clp-section-title-wrap">
+                                        <h3 className="clp-section-title">Restrict to Countries (Valid for Countries)</h3>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="clp-section-body">
+                                <div className="pl-table-wrapper">
                             <table className="pl-table">
                                 <thead>
                                     <tr>
@@ -2598,6 +2724,8 @@ export default function CreateShippingRule() {
                                     Delete Selected ({selectedCountryIndices.size})
                                 </button>
                             )}
+                        </div>
+                            </div>
                         </div>
                     </div>
                 </div>

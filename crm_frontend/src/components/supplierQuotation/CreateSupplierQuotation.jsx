@@ -1430,9 +1430,9 @@ const CreateSupplierQuotation = () => {
     .so-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
     .so-main::-webkit-scrollbar { width: 6px; }
     .so-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-    .so-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
-    .so-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
-    .so-section-badge { background: #099268; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .so-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(15,23,42,0.04); margin-bottom: 16px; overflow: visible; }
+    .so-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
+    .so-section-badge { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; width: 28px; height: 28px; border-radius: 8px; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .so-card-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
     .so-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
     .so-span2 { grid-column: span 2; }
@@ -1608,7 +1608,7 @@ const CreateSupplierQuotation = () => {
                                         <div className="so-card" data-section="basic_information" data-section-key="basic_information" data-section-label="Basic Information">
                                             <div id="slot-section-basic_information" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-card-header">
-                                                <div className="so-section-badge">1</div>
+                                                <div className="so-section-badge">01</div>
                                                 <span className="so-card-title">Basic Information</span>
                                             </div>
                                             <div className="so-card-content">
@@ -1676,7 +1676,7 @@ const CreateSupplierQuotation = () => {
                                         <div className="so-card" data-section="accounting_dimensions" data-section-key="accounting_dimensions" data-section-label="Accounting Dimensions">
                                             <div id="slot-section-accounting_dimensions" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-card-header">
-                                                <div className="so-section-badge">2</div>
+                                                <div className="so-section-badge">02</div>
                                                 <span className="so-card-title">Accounting Dimensions</span>
                                             </div>
                                             <div className="so-card-content">
@@ -1719,7 +1719,7 @@ const CreateSupplierQuotation = () => {
                                         <div className="so-card" data-section="currency_and_price_list" data-section-key="currency_and_price_list" data-section-label="Currency and Price List">
                                             <div id="slot-section-currency_and_price_list" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-card-header">
-                                                <div className="so-section-badge">3</div>
+                                                <div className="so-section-badge">03</div>
                                                 <span className="so-card-title">Currency and Price List</span>
                                             </div>
                                             <div className="so-card-content">
@@ -1810,6 +1810,10 @@ const CreateSupplierQuotation = () => {
                                         {/* 4. Items */}
                                         <div className="so-card" data-section="items" data-section-key="items" data-section-label="Items">
                                             <div id="slot-section-items" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                            <div className="so-card-header">
+                                                <div className="so-section-badge">04</div>
+                                                <span className="so-card-title">Items</span>
+                                            </div>
                                             <div className="so-card-content">
                                                 <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} sectionNumber={4} currency={currentCurrency} />
                                                 {renderCustomFieldsForSection("items")}
@@ -1820,7 +1824,7 @@ const CreateSupplierQuotation = () => {
                                         <div className="so-card" data-section="taxes_and_charges" data-section-key="taxes_and_charges" data-section-label="Taxes and Charges">
                                             <div id="slot-section-taxes_and_charges" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-card-header">
-                                                <div className="so-section-badge">5</div>
+                                                <div className="so-section-badge">05</div>
                                                 <span className="so-card-title">Taxes and Charges</span>
                                             </div>
                                             <div className="so-card-content">
@@ -1903,7 +1907,7 @@ const CreateSupplierQuotation = () => {
                                         <div className="so-card" data-section="additional_discount" data-section-key="additional_discount" data-section-label="Additional Discount">
                                             <div id="slot-section-additional_discount" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-card-header">
-                                                <div className="so-section-badge">6</div>
+                                                <div className="so-section-badge">06</div>
                                                 <span className="so-card-title">Additional Discount</span>
                                             </div>
                                             <div className="so-card-content">
@@ -1934,7 +1938,7 @@ const CreateSupplierQuotation = () => {
                                         <div className="so-card" data-section="totals" data-section-key="totals" data-section-label="Totals">
                                             <div id="slot-section-totals" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-card-header">
-                                                <div className="so-section-badge">7</div>
+                                                <div className="so-section-badge">07</div>
                                                 <span className="so-card-title">Totals</span>
                                             </div>
                                             <div className="so-card-content">
@@ -1979,7 +1983,7 @@ const CreateSupplierQuotation = () => {
                                 <div style={{ display: activeSection === "Address & Contact" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
                                     <div className="so-card" data-section="address_and_contact" data-section-key="address_and_contact" data-section-label="Address & Contact"><div id="slot-section-address_and_contact" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header">
-                                            <div className="so-section-badge">7</div>
+                                            <div className="so-section-badge">01</div>
                                             <span className="so-card-title">Address</span>
                                         </div>
                                         <div className="section-title-wrapper">
@@ -1996,7 +2000,7 @@ const CreateSupplierQuotation = () => {
                                 <div style={{ display: activeSection === "terms" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
                                     <div className="so-card" data-section="terms" data-section-key="terms" data-section-label="Terms & Conditions"><div id="slot-section-terms" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                         <div className="so-card-header">
-                                            <div className="so-section-badge">8</div>
+                                            <div className="so-section-badge">01</div>
                                             <span className="so-card-title">Terms</span>
                                         </div>
 
@@ -2022,7 +2026,7 @@ const CreateSupplierQuotation = () => {
                                         {/* Printing Settings */}
                                         <div className="so-card" data-section="printing_settings" data-section-key="printing_settings" data-section-label="Printing Settings"><div id="slot-section-printing_settings" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-card-header">
-                                                <div className="so-section-badge">9</div>
+                                                <div className="so-section-badge">01</div>
                                                 <span className="so-card-title">Printing Settings</span>
                                             </div>
 
@@ -2075,7 +2079,7 @@ const CreateSupplierQuotation = () => {
                                         {/* Additional Info */}
                                         <div className="so-card" data-section="additional_info" data-section-key="additional_info" data-section-label="Additional Info"><div id="slot-section-additional_info" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-card-header">
-                                                <div className="so-section-badge">10</div>
+                                                <div className="so-section-badge">02</div>
                                                 <span className="so-card-title">Additional Info</span>
                                             </div>
 

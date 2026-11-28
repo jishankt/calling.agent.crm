@@ -47,6 +47,8 @@ const css = `\n
     --se-bg: #F4F7F9;
     --se-header-bg: #FFFFFF;
     --se-card-bg: #FFFFFF;
+    --se-card-header-bg: #FFFFFF;
+    --se-card-subtle: #F8FAFC;
     --se-border: #E2E8F0;
     --se-input-bg: #FFFFFF;
     --se-input-border: #E2E8F0;
@@ -77,9 +79,12 @@ const css = `\n
     --se-bg: #0B1118;
     --se-header-bg: #111A24;
     --se-card-bg: #111A24;
+    --se-card-header-bg: #111A24;
+    --se-card-subtle: #151F2B;
     --se-border: #263445;
     --se-input-bg: #182330;
     --se-input-border: #263445;
+    --se-input-hover: #334155;
     --se-text-primary: #F1F5F9;
     --se-text-secondary: #94A3B8;
     --se-text-muted: #64748B;
@@ -282,6 +287,120 @@ const css = `\n
     cursor: pointer;
     border: none;
   }
+
+  /* ── TERRITORY-STYLE SECTION CARDS ── */
+  .se-page .se-container {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .se-page .se-tabs-bar {
+    display: flex;
+    gap: 24px;
+    padding: 12px 20px 0;
+    background: var(--se-card-bg);
+    border: 1px solid var(--se-border);
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+
+  .se-page .clp-section-card {
+    background: var(--se-card-bg);
+    border: 1px solid var(--se-border);
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    overflow: visible;
+  }
+
+  .se-page .clp-section-card:hover {
+    border-color: var(--se-input-hover);
+  }
+
+  .se-page .clp-section-header {
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: default;
+    user-select: none;
+    border-bottom: 1px solid var(--se-border);
+    background: var(--se-card-header-bg);
+    border-radius: 9px 9px 0 0;
+  }
+
+  .se-page .clp-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .se-page .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--se-primary-tint);
+    color: var(--se-primary);
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(15, 98, 254, 0.25);
+    flex-shrink: 0;
+  }
+
+  html[data-theme="dark"] .se-page .clp-section-number-badge,
+  [data-theme="dark"] .se-page .clp-section-number-badge {
+    background: var(--se-primary-tint);
+    color: #60A5FA;
+    border-color: rgba(15, 98, 254, 0.35);
+  }
+
+  .se-page .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .se-page .clp-section-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--se-text-primary);
+    letter-spacing: -0.01em;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    word-break: break-word;
+  }
+
+  .se-page .clp-section-desc {
+    font-size: 11.5px;
+    color: var(--se-text-muted);
+    margin: 0;
+    word-break: break-word;
+  }
+
+  .se-page .clp-section-body {
+    padding: 20px 24px;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  @media (max-width: 767px) {
+    .se-page .clp-section-header {
+      padding: 12px 16px;
+    }
+    .se-page .clp-section-body {
+      padding: 16px;
+    }
+  }
 `;
 
 
@@ -388,19 +507,30 @@ export default function CreateStockEntry() {
         }));
     };
 
-    const renderCustomSection = (sec) => {
+    const renderCustomSection = (sec, getNextBadge) => {
         if (!sec || sec.hidden) return null;
         const customFields = (sec.fields || []).filter(f => f.is_custom || f.isCustom);
         if (customFields.length === 0) return null;
+        const badgeNum = typeof getNextBadge === "function" ? getNextBadge() : "01";
 
         return (
-            <div key={sec.key || sec._uid} style={{ borderTop: '1px solid var(--se-border)' }}>
-                <details open style={{ borderBottom: 'none' }}>
-                    <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        {sec.label || 'Custom Section'}
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--se-text-muted)' }}><polyline points="18 15 12 9 6 15"></polyline></svg>
-                    </summary>
-                    <div style={{ padding: '0 24px 24px 24px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px' }}>
+            <div
+                key={sec.key || sec._uid}
+                className="clp-section-card"
+                data-section={sec.key || sec.name || sec._uid}
+                data-custom-section="true"
+            >
+                <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">{badgeNum}</div>
+                        <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">{sec.label || 'Custom Section'}</h3>
+                            {sec.description && <p className="clp-section-desc">{sec.description}</p>}
+                        </div>
+                    </div>
+                </div>
+                <div className="clp-section-body">
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px' }}>
                         {customFields.map((cf) => (
                             <div key={cf.fieldname} className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                                 <DynamicCustomField
@@ -414,7 +544,7 @@ export default function CreateStockEntry() {
                             </div>
                         ))}
                     </div>
-                </details>
+                </div>
             </div>
         );
     };
@@ -724,6 +854,9 @@ export default function CreateStockEntry() {
     const showTargetWarehouse = ["Material Receipt", "Material Transfer", "Material Transfer for Manufacture", "Manufacture", "Stock Repacking", "Send to Subcontractor", "Disassemble", "Stock Bundling", "Stock Unbuilding"].includes(currentPurpose);
     const showBomInfo = ["Material Transfer for Manufacture", "Material Consumption for Manufacture", "Manufacture", "Stock Repacking", "Stock Bundling", "Stock Unbuilding"].includes(currentPurpose);
 
+    let sectionCounter = 0;
+    const nextSectionBadge = () => String(++sectionCounter).padStart(2, "0");
+
     return (
         <>
             <StockEntryTypeModal
@@ -865,10 +998,10 @@ export default function CreateStockEntry() {
                 </header>
 
                 <main className="se-workspace">
-                    <div className="se-container" style={{ background: 'var(--se-card-bg)', border: '1px solid var(--se-border)', borderRadius: '8px', padding: '0', overflow: 'visible', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+                    <div className="se-container clp-form-column">
 
                         {/* TABS */}
-                        <div style={{ display: 'flex', gap: '24px', padding: '16px 24px 0', borderBottom: '1px solid var(--se-border)', background: 'var(--se-card-header-bg)' }}>
+                        <div className="se-tabs-bar">
                             <div onClick={() => setActiveTab("Details")} style={{ paddingBottom: '12px', borderBottom: activeTab === "Details" ? '2px solid var(--se-primary)' : '2px solid transparent', color: activeTab === "Details" ? 'var(--se-text-primary)' : 'var(--se-text-secondary)', fontWeight: activeTab === "Details" ? 600 : 500, fontSize: '13.5px', cursor: 'pointer' }}>Details</div>
                             <div onClick={() => setActiveTab("Accounting Dimensions")} style={{ paddingBottom: '12px', borderBottom: activeTab === "Accounting Dimensions" ? '2px solid var(--se-primary)' : '2px solid transparent', color: activeTab === "Accounting Dimensions" ? 'var(--se-text-primary)' : 'var(--se-text-secondary)', fontWeight: activeTab === "Accounting Dimensions" ? 600 : 500, fontSize: '13.5px', cursor: 'pointer' }}>Accounting Dimensions</div>
                             <div onClick={() => setActiveTab("Other Info")} style={{ paddingBottom: '12px', borderBottom: activeTab === "Other Info" ? '2px solid var(--se-primary)' : '2px solid transparent', color: activeTab === "Other Info" ? 'var(--se-text-primary)' : 'var(--se-text-secondary)', fontWeight: activeTab === "Other Info" ? 600 : 500, fontSize: '13.5px', cursor: 'pointer' }}>Other Info</div>
@@ -877,7 +1010,21 @@ export default function CreateStockEntry() {
                             <>
                                 {/* MAIN FORM */}
                                 {stockEntryCustom?.isSectionVisible?.("details") !== false && (
-                                <div style={{ padding: '24px' }}>
+                                <div className="clp-section-card" data-section="details">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">{nextSectionBadge()}</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">
+                                                    {stockEntryCustom?.getSectionLabel?.("details", "Entry Details") || "Entry Details"}
+                                                </h3>
+                                                <p className="clp-section-desc">
+                                                    Naming series, stock entry type, posting schedule, and inspection settings
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="clp-section-body">
                                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '48px' }}>
 
                                         {/* Column 1 */}
@@ -980,17 +1127,23 @@ export default function CreateStockEntry() {
                                         ))}
 
                                     </div>
+                                    </div>
                                 </div>
                                 )}
 
                                 {showBomInfo && stockEntryCustom?.isFieldVisible?.("from_bom") !== false && (
-                                <div style={{ borderTop: '1px solid var(--se-border)' }}>
-                                    <details open style={{ borderBottom: 'none' }}>
-                                        <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                            BOM Info
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--se-text-muted)' }}><polyline points="18 15 12 9 6 15"></polyline></svg>
-                                        </summary>
-                                        <div style={{ padding: '0 24px 24px 24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                                <div className="clp-section-card" data-section="bom_info">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">{nextSectionBadge()}</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">BOM Info</h3>
+                                                <p className="clp-section-desc">Bill of Materials reference for manufacturing or repacking</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="clp-section-body">
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                                             <div className="se-field" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px' }}>
                                                 <input type="checkbox" name="from_bom" checked={formData.from_bom} onChange={handleInputChange} id="from_bom" disabled={stockEntryCustom?.isFieldReadOnly?.("from_bom")} style={{ width: '16px', height: '16px', accentColor: 'var(--se-primary)', cursor: 'pointer', borderRadius: '4px' }} />
                                                 <label htmlFor="from_bom" className="se-label" style={{ margin: 0, fontSize: '13px', fontWeight: '500', color: 'var(--se-text-primary)', cursor: 'pointer' }}>
@@ -998,18 +1151,27 @@ export default function CreateStockEntry() {
                                                 </label>
                                             </div>
                                         </div>
-                                    </details>
+                                    </div>
                                 </div>
                                 )}
 
                                 {stockEntryCustom?.isSectionVisible?.("default_warehouse") !== false && (
-                                <div style={{ borderTop: '1px solid var(--se-border)' }}>
-                                    <details open style={{ borderBottom: 'none' }}>
-                                        <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                            {stockEntryCustom?.getSectionLabel?.("default_warehouse", "Default Warehouse") || "Default Warehouse"}
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--se-text-muted)' }}><polyline points="18 15 12 9 6 15"></polyline></svg>
-                                        </summary>
-                                        <div style={{ padding: '0 24px 24px 24px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+                                <div className="clp-section-card" data-section="default_warehouse">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">{nextSectionBadge()}</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">
+                                                    {stockEntryCustom?.getSectionLabel?.("default_warehouse", "Default Warehouse") || "Default Warehouse"}
+                                                </h3>
+                                                <p className="clp-section-desc">
+                                                    Default source and target warehouses applied across item rows
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="clp-section-body">
+                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
                                             {showSourceWarehouse && stockEntryCustom?.isFieldVisible?.("default_source_warehouse") !== false && (
                                                 <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                                                     <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
@@ -1063,17 +1225,24 @@ export default function CreateStockEntry() {
                                                 </div>
                                             ))}
                                         </div>
-                                    </details>
+                                    </div>
                                 </div>
                                 )}
 
-                                {/* Items Divider */}
-                                <div style={{ padding: '16px 24px', borderTop: '1px solid var(--se-border)', borderBottom: '1px solid var(--se-border)', background: 'var(--se-card-header-bg)' }}>
-                                    <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)' }}>Items</h3>
-                                </div>
+                                {/* Items Section Card */}
+                                <div className="clp-section-card" data-section="items">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">{nextSectionBadge()}</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">Items</h3>
+                                                <p className="clp-section-desc">Stock items, source and target warehouses, quantities, and valuation rates</p>
+                                            </div>
+                                        </div>
+                                    </div>
 
-                                {/* Items Table Container */}
-                                <div style={{ padding: '24px' }}>
+                                    {/* Items Table Container */}
+                                    <div className="clp-section-body" data-fieldname="items" data-fieldtype="Table" data-original-label="Items">
                                     <div style={{ overflow: 'visible', width: '100%', border: '1px solid var(--se-border)', borderRadius: '8px' }}>
                                         <table className="items-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                                             <thead>
@@ -1235,19 +1404,29 @@ export default function CreateStockEntry() {
                                             Add Row
                                         </button>
                                     </div>
+                                    </div>
                                 </div>
                             </>
                         )}
 
                         {activeTab === "Accounting Dimensions" && (
-                            <div style={{ padding: '0' }}>
-                                {stockEntryCustom?.isSectionVisible?.("accounting_dimensions") !== false && (
-                                <details open style={{ borderBottom: 'none' }}>
-                                    <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        {stockEntryCustom?.getSectionLabel?.("accounting_dimensions", "Accounting Dimensions") || "Accounting Dimensions"}
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--se-text-muted)' }}><polyline points="18 15 12 9 6 15"></polyline></svg>
-                                    </summary>
-                                    <div style={{ padding: '0 24px 24px 24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                            stockEntryCustom?.isSectionVisible?.("accounting_dimensions") !== false && (
+                            <div className="clp-section-card" data-section="accounting_dimensions">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-number-badge">{nextSectionBadge()}</div>
+                                        <div className="clp-section-title-wrap">
+                                            <h3 className="clp-section-title">
+                                                {stockEntryCustom?.getSectionLabel?.("accounting_dimensions", "Accounting Dimensions") || "Accounting Dimensions"}
+                                            </h3>
+                                            <p className="clp-section-desc">
+                                                Project tracking and accounting allocation dimensions
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="clp-section-body">
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                                         {stockEntryCustom?.isFieldVisible?.("project") !== false && (
                                         <div style={{ width: '50%' }}>
                                             <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -1292,20 +1471,29 @@ export default function CreateStockEntry() {
                                             </div>
                                         ))}
                                     </div>
-                                </details>
-                                )}
+                                </div>
                             </div>
+                            )
                         )}
 
                         {activeTab === "Other Info" && (
-                            <div style={{ padding: '0' }}>
-                                {stockEntryCustom?.isSectionVisible?.("other_info") !== false && (
-                                <details open style={{ borderBottom: 'none' }}>
-                                    <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        {stockEntryCustom?.getSectionLabel?.("other_info", "More Information") || "More Information"}
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--se-text-muted)' }}><polyline points="18 15 12 9 6 15"></polyline></svg>
-                                    </summary>
-                                    <div style={{ padding: '0 24px 24px 24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                            stockEntryCustom?.isSectionVisible?.("other_info") !== false && (
+                            <div className="clp-section-card" data-section="other_info">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-number-badge">{nextSectionBadge()}</div>
+                                        <div className="clp-section-title-wrap">
+                                            <h3 className="clp-section-title">
+                                                {stockEntryCustom?.getSectionLabel?.("other_info", "More Information") || "More Information"}
+                                            </h3>
+                                            <p className="clp-section-desc">
+                                                Opening stock flag, remarks, and additional notes
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="clp-section-body">
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
                                         {stockEntryCustom?.isFieldVisible?.("is_opening") !== false && (
                                         <div style={{ width: '50%' }}>
@@ -1354,13 +1542,13 @@ export default function CreateStockEntry() {
                                         ))}
 
                                     </div>
-                                </details>
-                                )}
+                                </div>
                             </div>
+                            )
                         )}
 
                         {/* Custom Sections */}
-                        {stockEntryCustom?.getCustomSections?.()?.map(renderCustomSection)}
+                        {stockEntryCustom?.getCustomSections?.()?.map((sec) => renderCustomSection(sec, nextSectionBadge))}
                     </div>
                 </main>
 

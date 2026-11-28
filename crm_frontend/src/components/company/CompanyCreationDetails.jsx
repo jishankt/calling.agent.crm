@@ -907,9 +907,30 @@ const css = `
   }
 
   /* Supplier Section Header and Number Badge */
+  #company-detail-form.pl-form-container {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .pl-section-item {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    box-shadow: var(--pl-card-shadow);
+    overflow: visible;
+  }
+
   .card-header,
   .pl-section-header {
-    margin-bottom: 16px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--pl-card-border);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2889,7 +2910,6 @@ export default function CompanyCreationDetails() {
                     <div
                       key={sec.key || sec.id || idx}
                       className="pl-section-item"
-                      style={idx > 0 ? { borderTop: '1px solid var(--pl-card-border)', marginTop: '22px', paddingTop: '22px' } : undefined}
                     >
                       {sec.custom ? renderCustomSection(sec, badgeNum) : sec.render(badgeNum)}
                     </div>

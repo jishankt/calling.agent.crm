@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
     Building2,
-    AlertCircle,
     CheckCircle2,
     Eye,
     ChevronDown,
@@ -341,8 +340,6 @@ export default function AccountModal({
     const [loadingCurrencies, setLoadingCurrencies] = useState(false);
 
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState("");
-    const [success, setSuccess] = useState("");
 
     const [showCreateCompanyModal, setShowCreateCompanyModal] = useState(false);
     const [showCreateCurrencyModal, setShowCreateCurrencyModal] = useState(false);
@@ -713,8 +710,6 @@ export default function AccountModal({
         fetchCompanies();
         fetchParentAccounts();
         fetchCurrencies();
-        setError("");
-        setSuccess("");
     }, [isOpen]);
 
     useEffect(() => {
@@ -735,27 +730,23 @@ export default function AccountModal({
     // -- Form Submit --
     const handleSubmit = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
-        setSaving(true);
-        setError("");
-        setSuccess("");
 
         if (!formData.account_name.trim()) {
-            setError("Account Name is required");
-            setSaving(false);
+            alert("Account Name is required");
             return;
         }
         if (!formData.company) {
-            setError("Company is required");
-            setSaving(false);
+            alert("Company is required");
             return;
         }
 
         const customValErr = accountCustom?.validateRequiredFields?.();
         if (customValErr) {
-            setError(customValErr);
-            setSaving(false);
+            alert(customValErr);
             return;
         }
+
+        setSaving(true);
 
         const isUUID = (v) =>
             typeof v === "string" &&
@@ -774,7 +765,7 @@ export default function AccountModal({
         }
 
         if (!companyId) {
-            setError("Could not resolve company. Please re-select the company.");
+            alert("Could not resolve company. Please re-select the company.");
             setSaving(false);
             return;
         }
@@ -840,38 +831,35 @@ export default function AccountModal({
                 if (accName) {
                     sessionStorage.setItem("newlyCreatedAccount", accName);
                 }
-                setSuccess(
+                alert(
                     isEditing
                         ? "Account updated successfully!"
                         : "Account created successfully!"
                 );
-                setTimeout(() => {
-                    if (!isMounted.current) return;
-                    if (onSubmit) onSubmit(newAccount);
-                    if (onSuccess) onSuccess(newAccount);
-                    const targetReturn = location.state?.returnUrl ||
-                        location.state?.returnTo ||
-                        location.state?.itemReturnUrl ||
-                        sessionStorage.getItem("itemModalReturnPath") ||
-                        sessionStorage.getItem("itemReturnUrl") ||
-                        (sessionStorage.getItem("navigatingFromItemModal") === "true" ? "/items" : null);
+                if (onSubmit) onSubmit(newAccount);
+                if (onSuccess) onSuccess(newAccount);
+                const targetReturn = location.state?.returnUrl ||
+                    location.state?.returnTo ||
+                    location.state?.itemReturnUrl ||
+                    sessionStorage.getItem("itemModalReturnPath") ||
+                    sessionStorage.getItem("itemReturnUrl") ||
+                    (sessionStorage.getItem("navigatingFromItemModal") === "true" ? "/items" : null);
 
-                    if (targetReturn) {
-                        navigate(targetReturn, {
-                            state: {
-                                ...location.state,
-                                returnTo: targetReturn,
-                                returnUrl: targetReturn,
-                                newAccount: accName,
-                            },
-                            replace: true,
-                        });
-                    } else if (onClose) {
-                        handleModalClose();
-                    } else {
-                        navigate("/accounts");
-                    }
-                }, 1200);
+                if (targetReturn) {
+                    navigate(targetReturn, {
+                        state: {
+                            ...location.state,
+                            returnTo: targetReturn,
+                            returnUrl: targetReturn,
+                            newAccount: accName,
+                        },
+                        replace: true,
+                    });
+                } else if (onClose) {
+                    handleModalClose();
+                } else {
+                    navigate("/accounts");
+                }
             } else {
                 let errorMessage = "Failed to save account";
                 try {
@@ -880,11 +868,11 @@ export default function AccountModal({
                 } catch (_) {
                     errorMessage = `Server error: ${res.status} ${res.statusText}`;
                 }
-                setError(errorMessage);
+                alert(errorMessage);
             }
         } catch (e) {
             console.error(e);
-            setError("Error connecting to server. Please check your network connection.");
+            alert("Error connecting to server. Please check your network connection.");
         } finally {
             setSaving(false);
         }
@@ -1019,15 +1007,6 @@ export default function AccountModal({
 
                         <button
                             type="button"
-                            className="clp-btn clp-btn-ghost"
-                            onClick={handleModalClose}
-                            disabled={saving}
-                        >
-                            Cancel
-                        </button>
-
-                        <button
-                            type="button"
                             className="primary-btn-3d clp-save-btn-compact"
                             onClick={handleSubmit}
                             disabled={saving}
@@ -1080,59 +1059,6 @@ export default function AccountModal({
                     <div className="clp-container">
                         <div className="clp-main-content-layout">
                             <div className="clp-form-column">
-                                {error && (
-                                    <div
-                                        style={{
-                                            padding: "10px 14px",
-                                            borderRadius: "8px",
-                                            display: "flex",
-                                            alignItems: "center",
-                                            gap: "10px",
-                                            fontSize: "13px",
-                                            marginBottom: "16px",
-                                            background: "#fef2f2",
-                                            border: "1px solid #fecaca",
-                                            color: "#991b1b",
-                                        }}
-                                    >
-                                        <AlertCircle size={16} />
-                                        <span style={{ flex: 1 }}>{error}</span>
-                                        <button
-                                            type="button"
-                                            onClick={() => setError("")}
-                                            style={{
-                                                background: "none",
-                                                border: "none",
-                                                cursor: "pointer",
-                                                color: "inherit",
-                                                fontSize: "14px",
-                                            }}
-                                        >
-                                            ✕
-                                        </button>
-                                    </div>
-                                )}
-
-                                {success && (
-                                    <div
-                                        style={{
-                                            padding: "10px 14px",
-                                            borderRadius: "8px",
-                                            display: "flex",
-                                            alignItems: "center",
-                                            gap: "10px",
-                                            fontSize: "13px",
-                                            marginBottom: "16px",
-                                            background: "#f0fdf4",
-                                            border: "1px solid #bbf7d0",
-                                            color: "#166534",
-                                        }}
-                                    >
-                                        <CheckCircle2 size={16} />
-                                        <span>{success}</span>
-                                    </div>
-                                )}
-
                                 <form
                                     className="clp-form-cards-wrapper"
                                     onSubmit={handleSubmit}

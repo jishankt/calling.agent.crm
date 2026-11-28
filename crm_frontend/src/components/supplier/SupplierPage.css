@@ -751,13 +751,19 @@ html[data-theme="dark"] .supplier-page-shell .clp-step-item.active .clp-step-tit
   padding: 22px 24px;
   box-shadow: var(--pl-card-shadow);
   margin-bottom: 16px;
+  overflow: visible;
 }
 
 .supplier-page-shell .pl-section-title {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--pl-card-title-color);
-  margin: 0 0 16px 0;
+  margin: 0 0 18px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--pl-card-border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-family: 'DM Sans', sans-serif;
   letter-spacing: -0.01em;
 }

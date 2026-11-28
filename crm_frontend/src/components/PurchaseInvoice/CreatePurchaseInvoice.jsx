@@ -159,22 +159,29 @@ const CreatePurchaseInvoice = () => {
     const renderCustomSection = (sec, idx) => {
         if (!sec || sec.hidden || isSectionHidden(sec.key)) return null;
         const secOrder = getSectionOrder(sec.key, sec.layoutOrder || (idx + 10));
+        const badgeNum = String(idx + 9).padStart(2, '0');
 
         return (
             <div
                 key={sec.key}
-                className="so-card"
+                className="clp-section-card"
                 data-section={sec.key}
                 data-section-label={sec.label || 'Custom Section'}
                 data-custom-section="true"
                 style={{ order: secOrder }}
             >
-                <div className="so-card-header">
-                    <span className="so-card-title">
-                        {sec.label || 'Custom Section'}
-                        {sec.mandatory && <span className="so-star">*</span>}
-                    </span>
+                <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                        <span className="clp-section-number-badge">{badgeNum}</span>
+                        <div className="clp-section-title-wrap">
+                            <span className="clp-section-title">
+                                {sec.label || 'Custom Section'}
+                                {sec.mandatory && <span className="so-star">*</span>}
+                            </span>
+                        </div>
+                    </div>
                 </div>
+                <div className="clp-section-body">
                 <div className="grid-2">
                     <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                     <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
@@ -210,6 +217,7 @@ const CreatePurchaseInvoice = () => {
                             </div>
                         )}
                     {renderCustomFieldsForSection(sec.key)}
+                </div>
                 </div>
             </div>
         );
@@ -975,6 +983,17 @@ const CreatePurchaseInvoice = () => {
     .checkbox-group label { font-size: 13px; color: #475569; cursor: pointer; }
     
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .clp-section-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); overflow: visible; }
+    .clp-section-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid #f1f5f9; background: #fcfdff; border-radius: 12px 12px 0 0; }
+    .clp-section-header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .clp-section-number-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: #eff6ff; color: #2563eb; font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 700; flex-shrink: 0; border: 1px solid #dbeafe; }
+    .clp-section-title-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .clp-section-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
+    .clp-section-body { padding: 20px 24px; }
+    [data-theme="dark"] .clp-section-card { background: #1e293b; border-color: #334155; }
+    [data-theme="dark"] .clp-section-header { background: #1a2436; border-bottom-color: #334155; }
+    [data-theme="dark"] .clp-section-title { color: #f8fafc; }
+    [data-theme="dark"] .clp-section-number-badge { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border-color: rgba(59, 130, 246, 0.3); }
     `;
 
     renderedCustomSectionsSet.current.clear();
@@ -1059,15 +1078,19 @@ const CreatePurchaseInvoice = () => {
 
                                 {/* 1. General Details */}
                                 {!isSectionHidden('primary_details') && (
-                                    <div className="so-card" data-section="primary_details" data-section-key="primary_details" data-section-label="Details" style={{ padding: '24px', order: getSectionOrder('primary_details', 1) }}>
-                                        <div className="so-card-header" style={{ marginBottom: "16px" }}>
-                                            <div className="so-card-header-left">
-                                                <span className="so-card-title">
-                                                    {getSectionProperty('primary_details', { label: 'Details' }).label}
-                                                    {getSectionProperty('primary_details', {}).mandatory && <span className="so-star">*</span>}
-                                                </span>
+                                    <div className="clp-section-card" data-section="primary_details" data-section-key="primary_details" data-section-label="Details" style={{ order: getSectionOrder('primary_details', 1) }}>
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <span className="clp-section-number-badge">01</span>
+                                                <div className="clp-section-title-wrap">
+                                                    <span className="clp-section-title">
+                                                        {getSectionProperty('primary_details', { label: 'Details' }).label}
+                                                        {getSectionProperty('primary_details', {}).mandatory && <span className="so-star">*</span>}
+                                                    </span>
+                                                </div>
                                             </div>
                                         </div>
+                                        <div className="clp-section-body">
                                         <div className="grid-2">
                                             <div id="slot-section-primary_details" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div>
@@ -1210,23 +1233,28 @@ const CreatePurchaseInvoice = () => {
                                             </CustomFormField>
                                             {renderCustomFieldsForSection("primary_details")}
                                         </div>
+                                        </div>
                                     </div>
                                 )}
                                 {getCustomSectionsAfter('primary_details').map(renderCustomSectionTracked)}
 
                                 {/* 2. Supplier Invoice */}
                                 {!isSectionHidden('supplier_invoice') && (
-                                    <div className="so-card" data-section="supplier_invoice" data-section-key="supplier_invoice" data-section-label="Supplier Invoice" style={{ marginTop: '24px', order: getSectionOrder('supplier_invoice', 2) }}>
-                                        <div className="so-card-header" onClick={() => setIsSupplierInvoiceOpen(!isSupplierInvoiceOpen)} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                            <div className="so-card-header-left">
-                                                <span className="so-card-title">
-                                                    {getSectionProperty('supplier_invoice', { label: 'Supplier Invoice' }).label}
-                                                    {getSectionProperty('supplier_invoice', {}).mandatory && <span className="so-star">*</span>}
-                                                </span>
+                                    <div className="clp-section-card" data-section="supplier_invoice" data-section-key="supplier_invoice" data-section-label="Supplier Invoice" style={{ order: getSectionOrder('supplier_invoice', 2) }}>
+                                        <div className="clp-section-header" onClick={() => setIsSupplierInvoiceOpen(!isSupplierInvoiceOpen)} style={{ cursor: 'pointer' }}>
+                                            <div className="clp-section-header-left">
+                                                <span className="clp-section-number-badge">02</span>
+                                                <div className="clp-section-title-wrap">
+                                                    <span className="clp-section-title">
+                                                        {getSectionProperty('supplier_invoice', { label: 'Supplier Invoice' }).label}
+                                                        {getSectionProperty('supplier_invoice', {}).mandatory && <span className="so-star">*</span>}
+                                                    </span>
+                                                </div>
                                             </div>
                                             {isSupplierInvoiceOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                         </div>
                                         {isSupplierInvoiceOpen && (
+                                            <div className="clp-section-body">
                                             <div className="grid-2">
                                                 <div id="slot-section-supplier_invoice" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <CustomFormField fieldname="supplier_invoice_no" label="Supplier Invoice No" section="supplier_invoice" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
@@ -1253,6 +1281,7 @@ const CreatePurchaseInvoice = () => {
                                                 </CustomFormField>
                                                 {renderCustomFieldsForSection("supplier_invoice")}
                                             </div>
+                                            </div>
                                         )}
                                     </div>
                                 )}
@@ -1260,17 +1289,21 @@ const CreatePurchaseInvoice = () => {
 
                                 {/* 3. Accounting Dimensions */}
                                 {!isSectionHidden('accounting_dimensions') && (
-                                    <div className="so-card" data-section="accounting_dimensions" data-section-key="accounting_dimensions" data-section-label="Accounting Dimensions" style={{ order: getSectionOrder('accounting_dimensions', 3) }}>
-                                        <div className="so-card-header" onClick={() => setIsAccountingOpen(!isAccountingOpen)} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                            <div className="so-card-header-left">
-                                                <span className="so-card-title">
-                                                    {getSectionProperty('accounting_dimensions', { label: 'Accounting Dimensions' }).label}
-                                                    {getSectionProperty('accounting_dimensions', {}).mandatory && <span className="so-star">*</span>}
-                                                </span>
+                                    <div className="clp-section-card" data-section="accounting_dimensions" data-section-key="accounting_dimensions" data-section-label="Accounting Dimensions" style={{ order: getSectionOrder('accounting_dimensions', 3) }}>
+                                        <div className="clp-section-header" onClick={() => setIsAccountingOpen(!isAccountingOpen)} style={{ cursor: 'pointer' }}>
+                                            <div className="clp-section-header-left">
+                                                <span className="clp-section-number-badge">03</span>
+                                                <div className="clp-section-title-wrap">
+                                                    <span className="clp-section-title">
+                                                        {getSectionProperty('accounting_dimensions', { label: 'Accounting Dimensions' }).label}
+                                                        {getSectionProperty('accounting_dimensions', {}).mandatory && <span className="so-star">*</span>}
+                                                    </span>
+                                                </div>
                                             </div>
                                             {isAccountingOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                         </div>
                                         {isAccountingOpen && (
+                                            <div className="clp-section-body">
                                             <div className="grid-2">
                                                 <div id="slot-section-accounting_dimensions" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <CustomFormField fieldname="cost_center" label="Cost Center" section="accounting_dimensions" customization={purchaseInvoiceCustom} required={true} defaultOrder={1} showLabel={false}>
@@ -1313,6 +1346,7 @@ const CreatePurchaseInvoice = () => {
                                                 </CustomFormField>
                                                 {renderCustomFieldsForSection("accounting_dimensions")}
                                             </div>
+                                            </div>
                                         )}
                                     </div>
                                 )}
@@ -1320,18 +1354,22 @@ const CreatePurchaseInvoice = () => {
 
                                 {/* 4. Currency and Price List */}
                                 {!isSectionHidden('currency_and_price_list') && (
-                                    <div className="so-card" data-section="currency_and_price_list" data-section-key="currency_and_price_list" data-section-label="Currency and Price List" style={{ order: getSectionOrder('currency_and_price_list', 4) }}>
-                                        <div className="so-card-header" onClick={() => setIsCurrencyOpen(!isCurrencyOpen)} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                            <div className="so-card-header-left">
-                                                <span className="so-card-title">
-                                                    {getSectionProperty('currency_and_price_list', { label: 'Currency and Price List' }).label}
-                                                    {getSectionProperty('currency_and_price_list', {}).mandatory && <span className="so-star">*</span>}
-                                                </span>
+                                    <div className="clp-section-card" data-section="currency_and_price_list" data-section-key="currency_and_price_list" data-section-label="Currency and Price List" style={{ order: getSectionOrder('currency_and_price_list', 4) }}>
+                                        <div className="clp-section-header" onClick={() => setIsCurrencyOpen(!isCurrencyOpen)} style={{ cursor: 'pointer' }}>
+                                            <div className="clp-section-header-left">
+                                                <span className="clp-section-number-badge">04</span>
+                                                <div className="clp-section-title-wrap">
+                                                    <span className="clp-section-title">
+                                                        {getSectionProperty('currency_and_price_list', { label: 'Currency and Price List' }).label}
+                                                        {getSectionProperty('currency_and_price_list', {}).mandatory && <span className="so-star">*</span>}
+                                                    </span>
+                                                </div>
                                             </div>
                                             {isCurrencyOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                         </div>
                                         {isCurrencyOpen && (
-                                            <div className="so-two-col" style={{ marginTop: '16px' }}>
+                                            <div className="clp-section-body">
+                                            <div className="so-two-col">
                                                 <div id="slot-section-currency_and_price_list" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <CustomFormField fieldname="currency" label="Currency" section="currency_and_price_list" customization={purchaseInvoiceCustom} required={true} defaultOrder={1} showLabel={false}>
                                                     {!isFieldHidden('currency') && (
@@ -1428,6 +1466,7 @@ const CreatePurchaseInvoice = () => {
                                                 )}
                                                 {renderCustomFieldsForSection("currency_and_price_list")}
                                             </div>
+                                            </div>
                                         )}
                                     </div>
                                 )}
@@ -1435,18 +1474,21 @@ const CreatePurchaseInvoice = () => {
 
                                 {/* 5. Items */}
                                 {!isSectionHidden('items') && (
-                                    <div className="so-card" data-section="items" data-section-key="items" data-section-label="Items" style={{ order: getSectionOrder('items', 5) }}>
-                                        <div className="so-card-header" onClick={() => setIsItemsOpen(!isItemsOpen)} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                            <div className="so-card-header-left">
-                                                <span className="so-card-title">
-                                                    {getSectionProperty('items', { label: 'Items' }).label}
-                                                    {getSectionProperty('items', {}).mandatory && <span className="so-star">*</span>}
-                                                </span>
+                                    <div className="clp-section-card" data-section="items" data-section-key="items" data-section-label="Items" style={{ order: getSectionOrder('items', 5) }}>
+                                        <div className="clp-section-header" onClick={() => setIsItemsOpen(!isItemsOpen)} style={{ cursor: 'pointer' }}>
+                                            <div className="clp-section-header-left">
+                                                <span className="clp-section-number-badge">05</span>
+                                                <div className="clp-section-title-wrap">
+                                                    <span className="clp-section-title">
+                                                        {getSectionProperty('items', { label: 'Items' }).label}
+                                                        {getSectionProperty('items', {}).mandatory && <span className="so-star">*</span>}
+                                                    </span>
+                                                </div>
                                             </div>
                                             {isItemsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                         </div>
                                         {isItemsOpen && (
-                                            <div>
+                                            <div className="clp-section-body">
                                                 <div id="slot-section-items" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <div className="grid-2" style={{ marginBottom: "16px" }}>
                                                     <CustomFormField fieldname="scan_barcode" label="Scan Barcode" section="items" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
@@ -1521,18 +1563,21 @@ const CreatePurchaseInvoice = () => {
 
                                 {/* 6. Taxes and Charges */}
                                 {!isSectionHidden('taxes_and_charges') && (
-                                    <div className="so-card" data-section="taxes_and_charges" data-section-key="taxes_and_charges" data-section-label="Taxes and Charges" style={{ order: getSectionOrder('taxes_and_charges', 6) }}>
-                                        <div className="so-card-header" onClick={() => setIsTaxesOpen(!isTaxesOpen)} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                            <div className="so-card-header-left">
-                                                <span className="so-card-title">
-                                                    {getSectionProperty('taxes_and_charges', { label: 'Taxes and Charges' }).label}
-                                                    {getSectionProperty('taxes_and_charges', {}).mandatory && <span className="so-star">*</span>}
-                                                </span>
+                                    <div className="clp-section-card" data-section="taxes_and_charges" data-section-key="taxes_and_charges" data-section-label="Taxes and Charges" style={{ order: getSectionOrder('taxes_and_charges', 6) }}>
+                                        <div className="clp-section-header" onClick={() => setIsTaxesOpen(!isTaxesOpen)} style={{ cursor: 'pointer' }}>
+                                            <div className="clp-section-header-left">
+                                                <span className="clp-section-number-badge">06</span>
+                                                <div className="clp-section-title-wrap">
+                                                    <span className="clp-section-title">
+                                                        {getSectionProperty('taxes_and_charges', { label: 'Taxes and Charges' }).label}
+                                                        {getSectionProperty('taxes_and_charges', {}).mandatory && <span className="so-star">*</span>}
+                                                    </span>
+                                                </div>
                                             </div>
                                             {isTaxesOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                         </div>
                                         {isTaxesOpen && (
-                                            <div>
+                                            <div className="clp-section-body">
                                                 <div id="slot-section-taxes_and_charges" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <div className="grid-2" style={{ gridTemplateColumns: "1fr 1fr 1fr", marginBottom: "16px" }}>
                                                     <CustomFormField fieldname="tax_category" label="Tax Category" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
@@ -1642,16 +1687,20 @@ const CreatePurchaseInvoice = () => {
 
                                 {/* 7. Totals */}
                                 {!isSectionHidden('totals') && (
-                                    <div className="so-card" data-section="totals" data-section-key="totals" data-section-label="Totals" style={{ order: getSectionOrder('totals', 7) }}>
-                                        <div className="so-card-header" onClick={() => setIsTotalsOpen(!isTotalsOpen)} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                            <div className="so-card-header-left">
-                                                <span className="so-card-title">
-                                                    {getSectionProperty('totals', { label: 'Totals' }).label}
-                                                    {getSectionProperty('totals', {}).mandatory && <span className="so-star">*</span>}
-                                                </span>
+                                    <div className="clp-section-card" data-section="totals" data-section-key="totals" data-section-label="Totals" style={{ order: getSectionOrder('totals', 7) }}>
+                                        <div className="clp-section-header" onClick={() => setIsTotalsOpen(!isTotalsOpen)} style={{ cursor: 'pointer' }}>
+                                            <div className="clp-section-header-left">
+                                                <span className="clp-section-number-badge">07</span>
+                                                <div className="clp-section-title-wrap">
+                                                    <span className="clp-section-title">
+                                                        {getSectionProperty('totals', { label: 'Totals' }).label}
+                                                        {getSectionProperty('totals', {}).mandatory && <span className="so-star">*</span>}
+                                                    </span>
+                                                </div>
                                             </div>
                                             {isTotalsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                         </div>
+                                        <div className="clp-section-body">
                                         {isTotalsOpen && (
                                             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                                                 <div id="slot-section-totals" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
@@ -1687,23 +1736,28 @@ const CreatePurchaseInvoice = () => {
                                             </div>
                                         )}
                                         {renderCustomFieldsForSection("totals")}
+                                        </div>
                                     </div>
                                 )}
                                 {getCustomSectionsAfter('totals').map(renderCustomSectionTracked)}
 
                                 {/* 8. Additional Discount */}
                                 {!isSectionHidden('additional_discount') && (
-                                    <div className="so-card" data-section="additional_discount" data-section-key="additional_discount" data-section-label="Additional Discount" style={{ order: getSectionOrder('additional_discount', 8) }}>
-                                        <div className="so-card-header" onClick={() => setIsAdditionalDiscountOpen(!isAdditionalDiscountOpen)} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                            <div className="so-card-header-left">
-                                                <span className="so-card-title">
-                                                    {getSectionProperty('additional_discount', { label: 'Additional Discount' }).label}
-                                                    {getSectionProperty('additional_discount', {}).mandatory && <span className="so-star">*</span>}
-                                                </span>
+                                    <div className="clp-section-card" data-section="additional_discount" data-section-key="additional_discount" data-section-label="Additional Discount" style={{ order: getSectionOrder('additional_discount', 8) }}>
+                                        <div className="clp-section-header" onClick={() => setIsAdditionalDiscountOpen(!isAdditionalDiscountOpen)} style={{ cursor: 'pointer' }}>
+                                            <div className="clp-section-header-left">
+                                                <span className="clp-section-number-badge">08</span>
+                                                <div className="clp-section-title-wrap">
+                                                    <span className="clp-section-title">
+                                                        {getSectionProperty('additional_discount', { label: 'Additional Discount' }).label}
+                                                        {getSectionProperty('additional_discount', {}).mandatory && <span className="so-star">*</span>}
+                                                    </span>
+                                                </div>
                                             </div>
                                             {isAdditionalDiscountOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                         </div>
                                         {isAdditionalDiscountOpen && (
+                                            <div className="clp-section-body">
                                             <div className="grid-2">
                                                 <div id="slot-section-additional_discount" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <CustomFormField fieldname="apply_additional_discount_on" label="Apply Additional Discount On" section="additional_discount" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
@@ -1746,6 +1800,7 @@ const CreatePurchaseInvoice = () => {
                                                 </div>
                                                 {renderCustomFieldsForSection("additional_discount")}
                                             </div>
+                                            </div>
                                         )}
                                     </div>
                                 )}
@@ -1758,17 +1813,20 @@ const CreatePurchaseInvoice = () => {
                             </>
                         </div>
 
-                        <div style={{ display: activeTab === "Payments" ? "block" : "none" }}>
+                        <div style={{ display: activeTab === "Payments" ? "flex" : "none", flexDirection: "column", gap: "16px" }}>
                             <>
-                                <div className="so-card" data-section-key="advance_payments" data-section-label="Advance Payments">
-                                    <div className="so-card-header" onClick={() => setIsAdvancePaymentsOpen(!isAdvancePaymentsOpen)}>
-                                        <div className="so-card-header-left">
-                                            <span className="so-card-title">Advance Payments</span>
-                                            {isAdvancePaymentsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                <div className="clp-section-card" data-section-key="advance_payments" data-section-label="Advance Payments">
+                                    <div className="clp-section-header" onClick={() => setIsAdvancePaymentsOpen(!isAdvancePaymentsOpen)} style={{ cursor: 'pointer' }}>
+                                        <div className="clp-section-header-left">
+                                            <span className="clp-section-number-badge">01</span>
+                                            <div className="clp-section-title-wrap">
+                                                <span className="clp-section-title">Advance Payments</span>
+                                            </div>
                                         </div>
+                                        {isAdvancePaymentsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                     </div>
                                     {isAdvancePaymentsOpen && (
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                                        <div className="clp-section-body" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                                             <div id="slot-section-advance_payments" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="checkbox-group">
                                                 <input
@@ -1795,15 +1853,18 @@ const CreatePurchaseInvoice = () => {
                                     )}
                                 </div>
 
-                                <div className="so-card" data-section-key="write_off" data-section-label="Write Off">
-                                    <div className="so-card-header" onClick={() => setIsWriteOffOpen(!isWriteOffOpen)}>
-                                        <div className="so-card-header-left">
-                                            <span className="so-card-title">Write Off</span>
-                                            {isWriteOffOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                <div className="clp-section-card" data-section-key="write_off" data-section-label="Write Off">
+                                    <div className="clp-section-header" onClick={() => setIsWriteOffOpen(!isWriteOffOpen)} style={{ cursor: 'pointer' }}>
+                                        <div className="clp-section-header-left">
+                                            <span className="clp-section-number-badge">02</span>
+                                            <div className="clp-section-title-wrap">
+                                                <span className="clp-section-title">Write Off</span>
+                                            </div>
                                         </div>
+                                        {isWriteOffOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                     </div>
                                     {isWriteOffOpen && (
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                        <div className="clp-section-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                                             <div id="slot-section-write_off" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                             <div className="so-fg" style={{ width: '50%' }}>
                                                 <label className="so-label">Write Off Amount (AED)</label>
@@ -1821,23 +1882,36 @@ const CreatePurchaseInvoice = () => {
                         </div>
 
                         <div style={{ display: activeTab === "Address & Contact" ? "block" : "none" }}>
-                            <div className="so-card" data-section-key="address_and_contact" data-section-label="Address & Contact">
-                                <div className="so-card-header">
-                                    <span className="so-card-title">Address</span>
+                            <div className="clp-section-card" data-section-key="address_and_contact" data-section-label="Address & Contact">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <span className="clp-section-number-badge">01</span>
+                                        <div className="clp-section-title-wrap">
+                                            <span className="clp-section-title">Address</span>
+                                        </div>
+                                    </div>
                                 </div>
+                                <div className="clp-section-body">
                                 <div id="slot-section-address_and_contact" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                 <div className="section-title-wrapper">
                                     <h3 className="section-title" style={{ fontSize: '13px', marginBottom: '16px', color: '#475569' }}>Dynamic Mapped Office Locations</h3>
                                 </div>
                                 <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                                </div>
                             </div>
                         </div>
 
                         <div style={{ display: activeTab === "Terms" ? "block" : "none" }}>
-                            <div className="so-card" data-section-key="terms" data-section-label="Terms and Conditions">
-                                <div className="so-card-header">
-                                    <span className="so-card-title">Terms</span>
+                            <div className="clp-section-card" data-section-key="terms" data-section-label="Terms and Conditions">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <span className="clp-section-number-badge">01</span>
+                                        <div className="clp-section-title-wrap">
+                                            <span className="clp-section-title">Terms</span>
+                                        </div>
+                                    </div>
                                 </div>
+                                <div className="clp-section-body">
                                 <div id="slot-section-terms" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
 
                                 <div style={{ marginBottom: 28 }}>
@@ -1883,14 +1957,21 @@ const CreatePurchaseInvoice = () => {
                                     termsList={termsList}
                                     isReadOnly={false}
                                 />
+                                </div>
                             </div>
                         </div>
 
                         <div style={{ display: activeTab === "More Info" ? "block" : "none" }}>
-                            <div className="so-card" data-section-key="more_info" data-section-label="More Info">
-                                <div className="so-card-header">
-                                    <span className="so-card-title">More Info</span>
+                            <div className="clp-section-card" data-section-key="more_info" data-section-label="More Info">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <span className="clp-section-number-badge">01</span>
+                                        <div className="clp-section-title-wrap">
+                                            <span className="clp-section-title">More Info</span>
+                                        </div>
+                                    </div>
                                 </div>
+                                <div className="clp-section-body">
                                 <div id="slot-section-more_info" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                 <div style={{ marginBottom: '24px' }}>
                                     <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsStatusOpen(!isStatusOpen)}>
@@ -2113,6 +2194,7 @@ const CreatePurchaseInvoice = () => {
                             </div>
                         
 {renderCustomFieldsForSection("more_info")}
+</div>
 </div>
                     
                         <CustomizeFormModal

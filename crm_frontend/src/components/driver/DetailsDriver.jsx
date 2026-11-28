@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
@@ -317,6 +317,13 @@ const DetailsDriver = () => {
     .del-btn:hover { color: #ef4444; background: #fef2f2; }
     .so-btn-ghost { background: #ffffff; border: 1px solid #cbd5e1; color: #475569; padding: 6px 14px; border-radius: 4px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
     .so-btn-ghost:hover { background: #f1f5f9; }
+    .clp-section-stack { display: flex; flex-direction: column; gap: 16px; }
+    .clp-section-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); overflow: visible; }
+    .clp-section-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid #f1f5f9; }
+    .clp-section-header-left { display: flex; align-items: center; gap: 10px; }
+    .clp-section-number-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: #eff6ff; color: #2563eb; font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 700; flex-shrink: 0; border: 1px solid #dbeafe; }
+    .clp-section-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
+    .clp-section-body { padding: 20px 24px; }
   `;
 
     return (
@@ -340,7 +347,15 @@ const DetailsDriver = () => {
 
                 <div className="so-body">
                     <main className="so-main">
-                        <div className="so-card">
+                        <div className="clp-section-stack">
+                        <div className="clp-section-card">
+                            <div className="clp-section-header">
+                                <div className="clp-section-header-left">
+                                    <span className="clp-section-number-badge">01</span>
+                                    <span className="clp-section-title">Driver Details</span>
+                                </div>
+                            </div>
+                            <div className="clp-section-body">
                             <div className="so-two-col" style={{ marginBottom: '16px' }}>
                                 <div className="so-fg">
                                     <label className="so-label">Series</label>
@@ -437,15 +452,18 @@ const DetailsDriver = () => {
                                     />
                                 </div>
                             </div>
-                            <div className="so-help-text" style={{ marginTop: '4px' }}>Applicable for external driver</div>
-
-                            {/* Divider */}
-                            <hr style={{ border: 'none', borderTop: '1px solid #f1f5f9', margin: '24px -24px' }} />
-
-                            <div className="so-card-header" style={{ paddingBottom: '0', borderBottom: 'none', marginBottom: '12px' }}>
-                                <span className="so-card-title" style={{ fontSize: '15px' }}> {getDoctypeAlias('License')} Details </span>
+                            <div className="so-help-text" style={{ marginTop: '4px', marginBottom: 0 }}>Applicable for external driver</div>
                             </div>
+                        </div>
 
+                        <div className="clp-section-card">
+                            <div className="clp-section-header">
+                                <div className="clp-section-header-left">
+                                    <span className="clp-section-number-badge">02</span>
+                                    <span className="clp-section-title">{getDoctypeAlias('License')} Details</span>
+                                </div>
+                            </div>
+                            <div className="clp-section-body">
                             <div className="so-two-col" style={{ gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' }}>
                                 <div className="so-fg">
                                     <label className="so-label">License Number</label>
@@ -460,13 +478,23 @@ const DetailsDriver = () => {
                                     <input className="so-input" type="date" name="expiry_date" value={formData.expiry_date} onChange={handleChange} />
                                 </div>
                             </div>
+                            </div>
+                        </div>
 
-                            <hr style={{ border: 'none', borderTop: '1px solid #f1f5f9', margin: '24px -24px' }} />
-
+                        <div className="clp-section-card">
+                            <div className="clp-section-header">
+                                <div className="clp-section-header-left">
+                                    <span className="clp-section-number-badge">03</span>
+                                    <span className="clp-section-title">License Categories</span>
+                                </div>
+                            </div>
+                            <div className="clp-section-body">
                             <DriverLicenseCategoriesTable
                                 categories={categories}
                                 setCategories={setCategories}
                             />
+                            </div>
+                        </div>
                         </div>
                     </main>
                 </div>

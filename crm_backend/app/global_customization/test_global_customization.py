@@ -97,13 +97,20 @@ class TestGlobalMetadataEngine(unittest.TestCase):
         self.assertEqual(layout["source"], "form_layouts_table")
         self.assertEqual(layout["sections"][0]["key"], "sec_custom")
 
-    def test_07_layout_tier_2_canonical(self):
-        layout = extract_doctype_layout("Sales Order", [])
+    def test_07_layout_tier_2_dynamic(self):
+        fields = [
+            {"fieldname": "customer", "label": "Customer", "fieldtype": "Link"},
+            {"fieldname": "order_date", "label": "Order Date", "fieldtype": "Date"},
+            {"fieldname": "currency", "label": "Currency", "fieldtype": "Link"},
+            {"fieldname": "total_amount", "label": "Total Amount", "fieldtype": "Currency"},
+            {"fieldname": "created_at", "label": "Created At"}
+        ]
+        layout = extract_doctype_layout("Sales Order", fields)
         self.assertEqual(layout["tier"], 2)
-        self.assertEqual(layout["source"], "canonical_standard_layout")
+        self.assertEqual(layout["source"], "dynamic_schema_layout")
         keys = [s["key"] for s in layout["sections"]]
-        self.assertIn("general_details", keys)
-        self.assertIn("accounting_links", keys)
+        self.assertIn("primary_details", keys)
+        self.assertIn("financial_details", keys)
 
     def test_08_layout_tier_3_auto(self):
         fields = [
@@ -113,8 +120,8 @@ class TestGlobalMetadataEngine(unittest.TestCase):
             {"fieldname": "created_at", "label": "Created At"}
         ]
         layout = extract_doctype_layout("NonCanonicalDocType", fields)
-        self.assertEqual(layout["tier"], 3)
-        self.assertEqual(layout["source"], "intelligent_auto_generated")
+        self.assertEqual(layout["tier"], 2)
+        self.assertEqual(layout["source"], "dynamic_schema_layout")
         self.assertTrue(len(layout["sections"]) >= 1)
 
     def test_09_custom_field_validation(self):
@@ -181,6 +188,17 @@ class TestGlobalMetadataEngine(unittest.TestCase):
             self.assertTrue(len(meta["fields"]) > 0, f"DocType '{dt}' has 0 extracted fields")
             layout = extract_doctype_layout(dt, meta["fields"])
             self.assertTrue(len(layout["sections"]) > 0, f"DocType '{dt}' has 0 sections in layout")
+
+    def test_14_company_context_isolation(self):
+        from app.global_customization.company_context import resolve_validated_company_context
+        mock_db = MagicMock()
+        mock_db.active_schema = "public"
+
+        ctx_a = resolve_validated_company_context(mock_db, {"role": "Administrator", "company_id": "comp-uuid-a"})
+        ctx_b = resolve_validated_company_context(mock_db, {"role": "Administrator", "company_id": "comp-uuid-b"})
+        self.assertEqual(ctx_a["company_id"], "comp-uuid-a")
+        self.assertEqual(ctx_b["company_id"], "comp-uuid-b")
+        self.assertNotEqual(ctx_a["tenant_key"], ctx_b["tenant_key"])
 
 
 if __name__ == "__main__":

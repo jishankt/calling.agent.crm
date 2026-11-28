@@ -211,9 +211,9 @@ const DetailTerms = () => {
     .dt-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
     .dt-main::-webkit-scrollbar { width: 6px; }
     .dt-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-    .dt-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
-    .dt-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
-    .dt-section-badge { background: #099268; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .dt-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(15,23,42,0.04); margin-bottom: 16px; overflow: visible; }
+    .dt-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
+    .dt-section-badge { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; width: 28px; height: 28px; border-radius: 8px; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .dt-card-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
     .dt-fg { display: flex; flex-direction: column; gap: 6px; }
     .dt-label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -388,7 +388,7 @@ const DetailTerms = () => {
               {/* 1. General Details */}
               <div className="dt-card">
                 <div className="dt-card-header">
-                  <div className="dt-section-badge">1</div>
+                  <div className="dt-section-badge">01</div>
                   <span className="dt-card-title"> {getDoctypeAlias('General')} Details </span>
                   <span style={{ marginLeft: "auto", fontSize: 11, color: "#94a3b8" }}>
                     Term #{term.id}
@@ -411,7 +411,7 @@ const DetailTerms = () => {
               {/* 2. Terms Content */}
               <div className="dt-card">
                 <div className="dt-card-header">
-                  <div className="dt-section-badge">2</div>
+                  <div className="dt-section-badge">02</div>
                   <span className="dt-card-title">Terms Content</span>
                   <span style={{ marginLeft: "auto", fontSize: 11, color: "#94a3b8" }}>
                     {isEditing ? "Edit mode" : "View mode"}

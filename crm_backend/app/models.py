@@ -457,7 +457,7 @@ class CustomField(Base):
     fieldtype = Column(String, nullable=False) # Data, Select, Date, Checkbox
     options = Column(Text, nullable=True) # For Dropdowns (Select)
     idx = Column(Integer, default=0) # For ordering
-    company_id = Column(Integer, nullable=True, index=True)
+    company_id = Column(String(100), nullable=True, index=True)
 
 class PropertySetter(Base):
     __tablename__ = "property_setters"
@@ -466,7 +466,7 @@ class PropertySetter(Base):
     fieldname = Column(String, index=True) # e.g., "website"
     property = Column(String, nullable=False) # "hidden", "mandatory", "read_only", "label"
     value = Column(String, nullable=False) # "1", "0", "Custom Label"
-    company_id = Column(Integer, nullable=True, index=True)
+    company_id = Column(String(100), nullable=True, index=True)
 
     @builtins.property
     def property_name(self):
@@ -481,7 +481,7 @@ class FormLayout(Base):
     id = Column(Integer, primary_key=True, index=True)
     doctype = Column(String, index=True) # e.g., "Opportunity"
     layout_json = Column(JSON, nullable=False) # Complete JSON of sections, columns, ordering
-    company_id = Column(Integer, nullable=True, index=True)
+    company_id = Column(String(100), nullable=True, index=True)
 
 class ClientScript(Base):
     __tablename__ = "client_scripts"

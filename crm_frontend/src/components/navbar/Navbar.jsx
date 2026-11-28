@@ -5,6 +5,8 @@ import { API_BASE_URL } from "../../config";
 import { getDoctypeAlias as getRawAlias, pluralize } from "../../utils/doctypeAliases";
 import UniversalNotificationCenter from "../notifications/UniversalNotificationCenter";
 import UniversalNotificationToasts from "../notifications/UniversalNotificationToasts";
+import OctopusEyeTracker from "../common/OctopusEyeTracker";
+import octopusWordmark from "../../assets/octopus_suites_wordmark.png";
 
 const getDoctypeAlias = (name) => {
   const alias = getRawAlias(name) || name;
@@ -73,6 +75,18 @@ const navbarCss = `
     font-weight: 700;
     color: #ffffff;
     letter-spacing: -0.01em;
+  }
+
+  .navbar-wordmark-img {
+    height: 23px;
+    width: auto;
+    max-width: 145px;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
+    filter: brightness(0) invert(1);
+    user-select: none;
+    pointer-events: none;
   }
 
   .page-path {
@@ -2842,8 +2856,8 @@ export default function Navbar() {
             )}
 
             <Link to="/dashboard" className="navbar-logo">
-              <img src="/kylecrm.svg" alt="KyleCRM" className="navbar-brand-logo-img" />
-              <span className="logo-text">KyleCRM</span>
+              <OctopusEyeTracker variant="icon-only" size="sm" maxWidth="36px" />
+              <img src={octopusWordmark} alt="Octopus Suites" className="navbar-wordmark-img" />
             </Link>
 
             {showPath && (

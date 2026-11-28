@@ -535,11 +535,55 @@ const css = `
     background: var(--pl-card-bg);
     border: 1px solid var(--pl-card-border);
     border-radius: 12px;
-    padding: 24px 28px;
+    padding: 0;
     box-shadow: var(--pl-card-shadow);
     box-sizing: border-box;
     width: 100%;
     max-width: 100%;
+    overflow: visible;
+  }
+
+  .clp-section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--pl-card-border);
+  }
+
+  .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  html[data-theme="dark"] .clp-section-number-badge,
+  [data-theme="dark"] .clp-section-number-badge {
+    background: rgba(0, 168, 120, 0.14);
+    color: #34d399;
+    border-color: rgba(0, 168, 120, 0.35);
+  }
+
+  .clp-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    margin: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .clp-section-body {
+    padding: 20px 24px 22px;
   }
 
   .pl-section-title {
@@ -1230,7 +1274,11 @@ export default function StateCreatePage({
         <div className="pl-body">
           {/* Form Container */}
           <div className="pl-form-container">
-            <div className="pl-section-title">Administrative Details</div>
+            <div className="clp-section-header">
+              <span className="clp-section-number-badge">01</span>
+              <h3 className="clp-section-title">Administrative Details</h3>
+            </div>
+            <div className="clp-section-body">
             <div className="pl-grid-2">
               {/* Left Column: Sovereign Country */}
               <div className="pl-col">
@@ -1275,6 +1323,7 @@ export default function StateCreatePage({
                   </span>
                 </div>
               </div>
+            </div>
             </div>
           </div>
         </div>

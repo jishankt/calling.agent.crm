@@ -22,6 +22,7 @@ from app.auth import get_current_user, create_access_token, get_password_hash, v
 from app.utils import ADMIN_ROLES, get_utc_now, convert_to_utc, sync_user_to_master, UPLOAD_DIR, LEADS_UPLOAD_DIR
 from app.global_customization.cache_manager import metadata_cache
 from app.global_customization.metadata_registry import normalize_doctype_name
+from app.global_customization.company_context import resolve_validated_company_context, apply_company_filter
 
 router = APIRouter()
 
@@ -874,13 +875,23 @@ def _doctype_match_filter(column, doctype: str):
 
 @router.get("/api/custom-fields/{doctype}")
 def get_custom_fields(doctype: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    fields = db.query(CustomField).filter(_doctype_match_filter(CustomField.doctype, doctype)).order_by(CustomField.idx.asc(), CustomField.id.asc()).all()
+    company_ctx = resolve_validated_company_context(db, current_user)
+    query = apply_company_filter(
+        db.query(CustomField).filter(_doctype_match_filter(CustomField.doctype, doctype)),
+        CustomField,
+        company_ctx["company_id"]
+    )
+    fields = query.order_by(CustomField.idx.asc(), CustomField.id.asc()).all()
     return fields
 
 
 
 @router.post("/api/custom-fields")
 def create_custom_field(field: CustomFieldCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    company_ctx = resolve_validated_company_context(db, current_user)
+    company_id = company_ctx["company_id"]
+    tenant_key = company_ctx["tenant_key"]
+
     # 1. If this is a form layout record, validate JSON structure
     if field.doctype.endswith("_form_layout") or field.fieldname.endswith("_form_layout"):
         if field.options:
@@ -897,15 +908,21 @@ def create_custom_field(field: CustomFieldCreate, db: Session = Depends(get_db),
             except Exception as e:
                 raise HTTPException(400, f"Malformed layout JSON in options: {str(e)}")
     else:
-        # 2. Prevent duplicate fieldname within the same DocType for the active tenant
-        existing = db.query(CustomField).filter(
-            CustomField.doctype == field.doctype,
-            CustomField.fieldname == field.fieldname
+        # 2. Prevent duplicate fieldname within the same DocType for the active company
+        existing = apply_company_filter(
+            db.query(CustomField).filter(
+                CustomField.doctype == field.doctype,
+                CustomField.fieldname == field.fieldname
+            ),
+            CustomField,
+            company_id
         ).first()
         if existing:
             raise HTTPException(400, f"Custom field '{field.fieldname}' already exists for DocType '{field.doctype}'.")
 
-    new_field = CustomField(**field.model_dump(exclude={'company_id'}))
+    field_payload = field.model_dump(exclude={'company_id'})
+    field_payload['company_id'] = company_id
+    new_field = CustomField(**field_payload)
     db.add(new_field)
     
     # Log this activity
@@ -919,9 +936,8 @@ def create_custom_field(field: CustomFieldCreate, db: Session = Depends(get_db),
     db.refresh(new_field)
     
     try:
-        active_schema = getattr(db, "active_schema", "public")
         clean_dt = normalize_doctype_name(field.doctype)
-        metadata_cache.invalidate_tenant(active_schema, clean_dt)
+        metadata_cache.invalidate_tenant(tenant_key, clean_dt)
     except Exception:
         pass
     
@@ -940,7 +956,15 @@ def create_custom_field(field: CustomFieldCreate, db: Session = Depends(get_db),
 
 @router.put("/api/custom-fields/{field_id}")
 def update_custom_field(field_id: int, field_data: CustomFieldUpdate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    existing_field = db.query(CustomField).filter(CustomField.id == field_id).first()
+    company_ctx = resolve_validated_company_context(db, current_user)
+    company_id = company_ctx["company_id"]
+    tenant_key = company_ctx["tenant_key"]
+
+    existing_field = apply_company_filter(
+        db.query(CustomField).filter(CustomField.id == field_id),
+        CustomField,
+        company_id
+    ).first()
     if not existing_field:
         raise HTTPException(status_code=404, detail="Custom field not found")
 
@@ -963,17 +987,21 @@ def update_custom_field(field_id: int, field_data: CustomFieldUpdate, db: Sessio
             except Exception as e:
                 raise HTTPException(400, f"Malformed layout JSON in options: {str(e)}")
     else:
-        # Check if changing fieldname to an already existing fieldname
+        # Check if changing fieldname to an already existing fieldname in the same company
         if field_data.fieldname and field_data.fieldname != existing_field.fieldname:
-            dup = db.query(CustomField).filter(
-                CustomField.doctype == target_doctype,
-                CustomField.fieldname == field_data.fieldname,
-                CustomField.id != field_id
+            dup = apply_company_filter(
+                db.query(CustomField).filter(
+                    CustomField.doctype == target_doctype,
+                    CustomField.fieldname == field_data.fieldname,
+                    CustomField.id != field_id
+                ),
+                CustomField,
+                company_id
             ).first()
             if dup:
                 raise HTTPException(400, f"Custom field '{field_data.fieldname}' already exists for DocType '{target_doctype}'.")
     
-    for key, value in field_data.model_dump(exclude_unset=True).items():
+    for key, value in field_data.model_dump(exclude_unset=True, exclude={'company_id'}).items():
         if hasattr(existing_field, key) and value is not None:
             setattr(existing_field, key, value)
         
@@ -981,9 +1009,8 @@ def update_custom_field(field_id: int, field_data: CustomFieldUpdate, db: Sessio
     db.refresh(existing_field)
     
     try:
-        active_schema = getattr(db, "active_schema", "public")
         clean_dt = normalize_doctype_name(target_doctype)
-        metadata_cache.invalidate_tenant(active_schema, clean_dt)
+        metadata_cache.invalidate_tenant(tenant_key, clean_dt)
     except Exception:
         pass
     
@@ -1002,16 +1029,23 @@ def update_custom_field(field_id: int, field_data: CustomFieldUpdate, db: Sessio
 
 @router.delete("/api/custom-fields/{field_id}")
 def delete_custom_field(field_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    field = db.query(CustomField).filter(CustomField.id == field_id).first()
+    company_ctx = resolve_validated_company_context(db, current_user)
+    company_id = company_ctx["company_id"]
+    tenant_key = company_ctx["tenant_key"]
+
+    field = apply_company_filter(
+        db.query(CustomField).filter(CustomField.id == field_id),
+        CustomField,
+        company_id
+    ).first()
     if not field:
         raise HTTPException(status_code=404, detail="Custom field not found")
     field_doctype = field.doctype
     db.delete(field)
     db.commit()
     try:
-        active_schema = getattr(db, "active_schema", "public")
         clean_dt = normalize_doctype_name(field_doctype)
-        metadata_cache.invalidate_tenant(active_schema, clean_dt)
+        metadata_cache.invalidate_tenant(tenant_key, clean_dt)
     except Exception:
         pass
     return {"status": "success", "detail": f"Custom field '{field.fieldname}' deleted successfully."}
@@ -1023,11 +1057,20 @@ def delete_custom_field(field_id: int, db: Session = Depends(get_db), current_us
 # ── ERPNext / Frappe Style Form Layout APIs ──────────────────────────────────
 @router.get("/api/form-layouts/{doctype}")
 def get_form_layout(doctype: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    fl = db.query(FormLayout).filter(FormLayout.doctype == doctype).first()
+    company_ctx = resolve_validated_company_context(db, current_user)
+    fl = apply_company_filter(
+        db.query(FormLayout).filter(_doctype_match_filter(FormLayout.doctype, doctype)),
+        FormLayout,
+        company_ctx["company_id"]
+    ).first()
     return fl.layout_json if fl else None
 
 @router.post("/api/form-layouts")
 def save_form_layout(data: FormLayoutCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    company_ctx = resolve_validated_company_context(db, current_user)
+    company_id = company_ctx["company_id"]
+    tenant_key = company_ctx["tenant_key"]
+
     fl_json = data.layout_json
     if isinstance(fl_json, str):
         try:
@@ -1035,17 +1078,22 @@ def save_form_layout(data: FormLayoutCreate, db: Session = Depends(get_db), curr
         except Exception:
             pass
 
-    matching_fls = db.query(FormLayout).filter(_doctype_match_filter(FormLayout.doctype, data.doctype)).all()
+    matching_fls = apply_company_filter(
+        db.query(FormLayout).filter(_doctype_match_filter(FormLayout.doctype, data.doctype)),
+        FormLayout,
+        company_id
+    ).all()
     if matching_fls:
         fl = matching_fls[0]
         fl.doctype = data.doctype
+        fl.company_id = company_id
         fl.layout_json = fl_json
         for extra in matching_fls[1:]:
             db.delete(extra)
         db.commit()
         db.refresh(fl)
     else:
-        new_fl = FormLayout(doctype=data.doctype, layout_json=fl_json)
+        new_fl = FormLayout(doctype=data.doctype, layout_json=fl_json, company_id=company_id)
         db.add(new_fl)
         db.commit()
         db.refresh(new_fl)
@@ -1054,7 +1102,7 @@ def save_form_layout(data: FormLayoutCreate, db: Session = Depends(get_db), curr
     try:
         clean_target = data.doctype.strip().lower().replace(" ", "").replace("_", "")
         legacy_cfs = [
-            cf for cf in db.query(CustomField).all()
+            cf for cf in apply_company_filter(db.query(CustomField), CustomField, company_id).all()
             if (cf.doctype or "").strip().lower().replace(" ", "").replace("_", "") == f"{clean_target}formlayout"
             or (cf.doctype or "").strip().lower().startswith(f"{clean_target}_form_layout")
         ]
@@ -1066,9 +1114,8 @@ def save_form_layout(data: FormLayoutCreate, db: Session = Depends(get_db), curr
         pass
 
     try:
-        active_schema = getattr(db, "active_schema", "public")
         clean_dt = normalize_doctype_name(data.doctype)
-        metadata_cache.invalidate_tenant(active_schema, clean_dt)
+        metadata_cache.invalidate_tenant(tenant_key, clean_dt)
     except Exception:
         pass
 
@@ -1076,7 +1123,15 @@ def save_form_layout(data: FormLayoutCreate, db: Session = Depends(get_db), curr
 
 @router.delete("/api/form-layouts/{doctype}")
 def reset_form_layout(doctype: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    records = db.query(FormLayout).filter(_doctype_match_filter(FormLayout.doctype, doctype)).all()
+    company_ctx = resolve_validated_company_context(db, current_user)
+    company_id = company_ctx["company_id"]
+    tenant_key = company_ctx["tenant_key"]
+
+    records = apply_company_filter(
+        db.query(FormLayout).filter(_doctype_match_filter(FormLayout.doctype, doctype)),
+        FormLayout,
+        company_id
+    ).all()
     if records:
         for fl in records:
             db.delete(fl)
@@ -1084,7 +1139,7 @@ def reset_form_layout(doctype: str, db: Session = Depends(get_db), current_user:
     try:
         clean_target = doctype.strip().lower().replace(" ", "").replace("_", "")
         legacy_cfs = [
-            cf for cf in db.query(CustomField).all()
+            cf for cf in apply_company_filter(db.query(CustomField), CustomField, company_id).all()
             if (cf.doctype or "").strip().lower().replace(" ", "").replace("_", "") == f"{clean_target}formlayout"
             or (cf.doctype or "").strip().lower().startswith(f"{clean_target}_form_layout")
         ]
@@ -1095,9 +1150,8 @@ def reset_form_layout(doctype: str, db: Session = Depends(get_db), current_user:
     except Exception:
         pass
     try:
-        active_schema = getattr(db, "active_schema", "public")
         clean_dt = normalize_doctype_name(doctype)
-        metadata_cache.invalidate_tenant(active_schema, clean_dt)
+        metadata_cache.invalidate_tenant(tenant_key, clean_dt)
     except Exception:
         pass
     return {"status": "success"}
@@ -2231,27 +2285,42 @@ def validate_portion(
 
 @router.get("/api/property-setters/{doctype}")
 def get_property_setters(doctype: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    return db.query(PropertySetter).filter(_doctype_match_filter(PropertySetter.doctype, doctype)).all()
+    company_ctx = resolve_validated_company_context(db, current_user)
+    return apply_company_filter(
+        db.query(PropertySetter).filter(_doctype_match_filter(PropertySetter.doctype, doctype)),
+        PropertySetter,
+        company_ctx["company_id"]
+    ).all()
 
 @router.post("/api/property-setters")
 def create_property_setter(setter: PropertySetterCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    # Upsert: check if property setter already exists for this doctype, fieldname, and property
-    existing = db.query(PropertySetter).filter(
-        PropertySetter.doctype == setter.doctype,
-        PropertySetter.fieldname == setter.fieldname,
-        PropertySetter.property == setter.property
+    company_ctx = resolve_validated_company_context(db, current_user)
+    company_id = company_ctx["company_id"]
+    tenant_key = company_ctx["tenant_key"]
+
+    # Upsert strictly within the current company's context
+    existing = apply_company_filter(
+        db.query(PropertySetter).filter(
+            PropertySetter.doctype == setter.doctype,
+            PropertySetter.fieldname == setter.fieldname,
+            PropertySetter.property == setter.property
+        ),
+        PropertySetter,
+        company_id
     ).first()
 
     safe_value = setter.value if setter.value is not None else ""
     target_setter = None
     if existing:
         existing.value = safe_value
+        existing.company_id = company_id
         db.commit()
         db.refresh(existing)
         target_setter = existing
     else:
         payload = setter.model_dump(exclude={'company_id'})
         payload["value"] = safe_value
+        payload["company_id"] = company_id
         new_setter = PropertySetter(**payload)
         db.add(new_setter)
         db.commit()
@@ -2259,9 +2328,8 @@ def create_property_setter(setter: PropertySetterCreate, db: Session = Depends(g
         target_setter = new_setter
 
     try:
-        active_schema = getattr(db, "active_schema", "public")
         clean_dt = normalize_doctype_name(setter.doctype)
-        metadata_cache.invalidate_tenant(active_schema, clean_dt)
+        metadata_cache.invalidate_tenant(tenant_key, clean_dt)
     except Exception:
         pass
 
@@ -2269,16 +2337,23 @@ def create_property_setter(setter: PropertySetterCreate, db: Session = Depends(g
 
 @router.delete("/api/property-setters/{setter_id}")
 def delete_property_setter(setter_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    setter = db.query(PropertySetter).filter(PropertySetter.id == setter_id).first()
+    company_ctx = resolve_validated_company_context(db, current_user)
+    company_id = company_ctx["company_id"]
+    tenant_key = company_ctx["tenant_key"]
+
+    setter = apply_company_filter(
+        db.query(PropertySetter).filter(PropertySetter.id == setter_id),
+        PropertySetter,
+        company_id
+    ).first()
     if not setter:
         raise HTTPException(status_code=404, detail="Property setter not found")
     setter_doctype = setter.doctype
     db.delete(setter)
     db.commit()
     try:
-        active_schema = getattr(db, "active_schema", "public")
         clean_dt = normalize_doctype_name(setter_doctype)
-        metadata_cache.invalidate_tenant(active_schema, clean_dt)
+        metadata_cache.invalidate_tenant(tenant_key, clean_dt)
     except Exception:
         pass
     return {"success": True, "detail": "Property setter deleted successfully"}

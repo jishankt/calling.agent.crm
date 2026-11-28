@@ -677,11 +677,56 @@ const DetailEmailPage = () => {
 }
 
 .email-form-card {
-  background-color: #ffffff;
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  padding: 32px;
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.email-section-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  overflow: visible;
+}
+
+.email-section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.email-section-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.email-section-header h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.email-section-body {
+  padding: 20px 24px 24px;
 }
 
 .status-badge {
@@ -915,11 +960,16 @@ const DetailEmailPage = () => {
       </div>
 
       <div className="email-form-card">
-        <h2 className="form-title">{formData.email_account_name || 'Edit Email Account'}</h2>
+        <h2 className="form-title" style={{ marginBottom: 4 }}>{formData.email_account_name || 'Edit Email Account'}</h2>
 
         {/* ACCOUNT SECTION */}
-        <div className="form-section">
-          <h3>Account</h3>
+        <div className="email-section-card">
+          <div className="email-section-header">
+            <span className="email-section-badge">01</span>
+            <h3>Account</h3>
+          </div>
+          <div className="email-section-body">
+            <div className="form-section" style={{ marginBottom: 0 }}>
           <div className="form-row">
             <div className="form-group">
               <label>Email Address <span className="required">*</span></label>
@@ -989,13 +1039,18 @@ const DetailEmailPage = () => {
               <span className="help-text">e.g. "Support", "Sales", "Jerry Yang"</span>
             </div>
           </div>
+            </div>
+          </div>
         </div>
 
-        <hr className="divider" />
-
         {/* AUTHENTICATION SECTION */}
-        <div className="form-section">
-          <h3>Authentication</h3>
+        <div className="email-section-card">
+          <div className="email-section-header">
+            <span className="email-section-badge">02</span>
+            <h3>Authentication</h3>
+          </div>
+          <div className="email-section-body">
+            <div className="form-section" style={{ marginBottom: 0 }}>
           <div className="form-row">
             <div className="form-group">
               <label>Method</label>
@@ -1080,13 +1135,18 @@ const DetailEmailPage = () => {
               Use ASCII encoding for password
             </label>
           </div>
+            </div>
+          </div>
         </div>
 
-        <hr className="divider" />
-
         {/* INCOMING SETTINGS */}
-        <div className="form-section">
-          <h3>Incoming (POP/IMAP) Settings</h3>
+        <div className="email-section-card">
+          <div className="email-section-header">
+            <span className="email-section-badge">03</span>
+            <h3>Incoming (POP/IMAP) Settings</h3>
+          </div>
+          <div className="email-section-body">
+            <div className="form-section" style={{ marginBottom: 0 }}>
           <div className="form-row flex-start">
             <div className="form-group" style={{ flex: 1, paddingRight: '20px' }}>
               <label className="checkbox-label">
@@ -1232,13 +1292,18 @@ const DetailEmailPage = () => {
               </button>
             </div>
           )}
+            </div>
+          </div>
         </div>
 
-        <hr className="divider" />
-
         {/* DOCUMENT LINKING */}
-        <div className="form-section">
-          <h3>Document Linking</h3>
+        <div className="email-section-card">
+          <div className="email-section-header">
+            <span className="email-section-badge">04</span>
+            <h3>Document Linking</h3>
+          </div>
+          <div className="email-section-body">
+            <div className="form-section" style={{ marginBottom: 0 }}>
           <div className="form-row">
             <div className="form-group checkbox-align">
               <label className="checkbox-label">
@@ -1275,13 +1340,18 @@ const DetailEmailPage = () => {
             </label>
             <span className="help-text">For more information, click here.</span>
           </div>
+            </div>
+          </div>
         </div>
 
-        <hr className="divider" />
-
         {/* OUTGOING SETTINGS */}
-        <div className="form-section">
-          <h3>Outgoing (SMTP) Settings</h3>
+        <div className="email-section-card">
+          <div className="email-section-header">
+            <span className="email-section-badge">05</span>
+            <h3>Outgoing (SMTP) Settings</h3>
+          </div>
+          <div className="email-section-body">
+            <div className="form-section" style={{ marginBottom: 0 }}>
           <div className="form-row flex-start">
             <div className="form-group" style={{ flex: 1, paddingRight: '20px' }}>
               <label className="checkbox-label">
@@ -1390,12 +1460,18 @@ const DetailEmailPage = () => {
               </div>
             </div>
           </div>
+            </div>
+          </div>
         </div>
 
-        <hr className="divider" />
-
         {/* COLLAPSIBLE SECTIONS */}
-        <div className="collapsible-group">
+        <div className="email-section-card">
+          <div className="email-section-header">
+            <span className="email-section-badge">06</span>
+            <h3>Signature, Auto Reply &amp; Footer</h3>
+          </div>
+          <div className="email-section-body">
+            <div className="collapsible-group">
           <div className="collapsible-section">
             <div className="collapsible-header" onClick={() => toggleSection('signature')}>
               <span className="collapsible-title">Signature</span>
@@ -1490,6 +1566,8 @@ const DetailEmailPage = () => {
                 </div>
               </div>
             )}
+          </div>
+        </div>
           </div>
         </div>
       </div>

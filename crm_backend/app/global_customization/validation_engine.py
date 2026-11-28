@@ -36,11 +36,12 @@ def validate_doctype_metadata(doctype: str) -> Dict[str, Any]:
 
 def validate_custom_field_payload(
     doctype: str,
-    field_payload: Dict[str, Any]
+    field_payload: Dict[str, Any],
+    db: Optional[Any] = None
 ) -> Dict[str, Any]:
     """
     Validates a proposed custom field:
-    - Checks collision with standard model columns.
+    - Checks collision with standard model columns or dynamic DocField columns.
     - Checks fieldtype validity.
     - Ensures valid fieldname format.
     """
@@ -56,15 +57,29 @@ def validate_custom_field_payload(
     if ft not in _SUPPORTED_FIELD_TYPES:
         return {"valid": False, "error": f"Fieldtype '{ft}' is not supported."}
 
-    # Collision check
+    # Collision check against SQLAlchemy model columns
     entry = get_doctype_entry(doctype)
-    if entry and entry.model_class:
-        col_names = {c.name.lower() for c in entry.model_class.__table__.columns}
+    model_cls = entry.model_class if entry else find_model_for_doctype(doctype)
+    if model_cls:
+        col_names = {c.name.lower() for c in model_cls.__table__.columns}
         if fn_clean in col_names:
+            tbl = entry.table_name if entry else getattr(model_cls, "__tablename__", doctype)
             return {
                 "valid": False,
-                "error": f"Fieldname '{fn}' collides with native database column in table '{entry.table_name}'."
+                "error": f"Fieldname '{fn}' collides with native database column in table '{tbl}'."
             }
+    elif db is not None:
+        # Collision check against dynamic DB DocField records
+        try:
+            meta = extract_doctype_metadata(doctype, db=db)
+            col_names = {f["fieldname"].lower() for f in meta.get("fields", []) if f.get("fieldname")}
+            if fn_clean in col_names:
+                return {
+                    "valid": False,
+                    "error": f"Fieldname '{fn}' collides with standard field in DocType '{doctype}'."
+                }
+        except Exception:
+            pass
 
     return {"valid": True}
 

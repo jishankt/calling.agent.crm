@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../../config';
 import { useDocTypePermissions } from '../../hooks/usePermissions';
+import DynamicTableField from '../common/DynamicTableField';
+
+const SYSTEM_AUDIT_FIELDS = new Set([
+    'id', 'created_at', 'updated_at', 'created_by', 'updated_by', 'company_id'
+]);
 
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -245,7 +250,7 @@ const GenericForm = ({ doctype, docId, initialData = {}, onSubmit, onCancel }) =
                 const initial = { ...initialData, ...docData };
                 data.forEach(field => {
                     if (initial[field.fieldname] === undefined) {
-                        initial[field.fieldname] = field.default_value || '';
+                        initial[field.fieldname] = field.fieldtype === 'Table' ? [] : (field.default_value || '');
                     }
                 });
                 setFormData(initial);
@@ -313,7 +318,19 @@ const GenericForm = ({ doctype, docId, initialData = {}, onSubmit, onCancel }) =
                                 </div>
                                 <div className="four-col-grid">
                                     {fields.map(field => {
-                                        if (field.hidden) return null;
+                                        if (field.hidden || SYSTEM_AUDIT_FIELDS.has(String(field.fieldname || '').toLowerCase())) return null;
+
+                                        if (field.fieldtype === 'Table') {
+                                            return (
+                                                <DynamicTableField
+                                                    key={field.id || field.fieldname}
+                                                    field={field}
+                                                    value={formData[field.fieldname] || []}
+                                                    onChange={(nextRows) => setFormData(prev => ({ ...prev, [field.fieldname]: nextRows }))}
+                                                    disabled={field.read_only || isWriteDenied}
+                                                />
+                                            );
+                                        }
                                         
                                         return (
                                             <div key={field.id} className="form-group">

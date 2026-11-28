@@ -556,13 +556,18 @@ const css = `
   .pl-form-container {
     width: 100%;
     max-width: 100%;
-    background: var(--pl-card-bg);
-    border: 1px solid var(--pl-card-border);
-    border-radius: 12px;
-    padding: 20px 24px;
-    box-shadow: var(--pl-card-shadow);
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
     box-sizing: border-box;
   }
+  .clp-section-stack { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+  .clp-section-card { background: var(--pl-card-bg); border: 1px solid var(--pl-card-border); border-radius: 12px; box-shadow: var(--pl-card-shadow); overflow: visible; }
+  .clp-section-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--pl-card-border); }
+  .clp-section-header-left { display: flex; align-items: center; gap: 10px; }
+  .clp-section-body { padding: 18px 24px; }
 
   @media (max-width: 1080px) {
     .pl-layout {
@@ -2269,14 +2274,16 @@ export default function CustomerGroupDetail() {
                 <div className="pl-layout">
                     {/* Main Form Column */}
                     <div className="pl-main-column">
-                        <div className="pl-form-container">
+                        <div className="clp-section-stack">
                             {/* SECTION 1: IDENTITY & STRUCTURE */}
-                            <div className="card-header">
-                                <div className="card-header-left">
-                                    <div className="clp-section-number-badge">01</div>
-                                    <h3 className="pl-section-title">Customer Group Details</h3>
+                            <div className="clp-section-card">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-number-badge">01</div>
+                                        <h3 className="pl-section-title">Customer Group Details</h3>
+                                    </div>
                                 </div>
-                            </div>
+                                <div className="clp-section-body">
 
                             <div className="pl-grid-2">
                                 {/* Left Column: Group Name, Parent Group & Is Group */}
@@ -2424,13 +2431,16 @@ export default function CustomerGroupDetail() {
                             </div>
 
                             {/* SECTION 2: CREDIT LIMITS */}
-                            <div className="pl-section-divider" />
-                            <div className="card-header">
-                                <div className="card-header-left">
-                                    <div className="clp-section-number-badge">02</div>
-                                    <h3 className="pl-section-title">Credit Limits</h3>
                                 </div>
                             </div>
+                            <div className="clp-section-card">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-number-badge">02</div>
+                                        <h3 className="pl-section-title">Credit Limits</h3>
+                                    </div>
+                                </div>
+                                <div className="clp-section-body">
 
                             <div className="pl-table-wrapper">
                                 <table className="pl-table">
@@ -2512,6 +2522,8 @@ export default function CustomerGroupDetail() {
                                 <Plus size={13} />
                                 Add Row
                             </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
 

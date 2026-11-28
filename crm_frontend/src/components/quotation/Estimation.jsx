@@ -28,10 +28,10 @@ const css = `
   .so-body { flex: 1; display: flex; overflow: hidden; }
   .so-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
   
-  .so-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
-  .so-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; justify-content: space-between; }
+  .so-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(15,23,42,0.04); margin-bottom: 16px; overflow: visible; }
+  .so-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; justify-content: space-between; }
   .so-card-header-left { display: flex; align-items: center; gap: 12px; }
-  .so-section-badge { background: #099268; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .so-section-badge { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; width: 28px; height: 28px; border-radius: 8px; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .so-card-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
   
   .so-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
@@ -354,7 +354,7 @@ const Estimation = () => {
                         <div className="so-card">
                             <div className="so-card-header">
                                 <div className="so-card-header-left">
-                                    <div className="so-section-badge">1</div>
+                                    <div className="so-section-badge">01</div>
                                     <span className="so-card-title"> {getDoctypeAlias('Estimation')} Details </span>
                                 </div>
                             </div>
@@ -432,7 +432,7 @@ const Estimation = () => {
                         <div className="so-card">
                             <div className="so-card-header">
                                 <div className="so-card-header-left">
-                                    <div className="so-section-badge">2</div>
+                                    <div className="so-section-badge">02</div>
                                     <span className="so-card-title"> {getDoctypeAlias('Quotation')} Details </span>
                                 </div>
                                 <button type="button" className="so-btn so-btn-secondary" onClick={addDetailRow}>Add Row</button>

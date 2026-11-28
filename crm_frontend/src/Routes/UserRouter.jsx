@@ -319,6 +319,7 @@ import BOMList from '../components/BOM/BOMList'
 import CreateBOM from '../components/BOM/CreateBOM'
 import BOMDetail from '../components/BOM/BOMDetail'
 import UniversalCustomizeColumns from '../components/common/UniversalCustomizeColumns'
+import GlobalCreateCustomizeForm from '../components/common/GlobalCreateCustomizeForm'
 import { UniversalNotificationsPage } from '../components/notifications/UniversalNotificationCenter'
 import ShippingRuleList from '../components/ShippingRule/ShippingRuleList'
 import CreateShippingRule from '../components/ShippingRule/CreateShippingRule'
@@ -562,6 +563,7 @@ function CrmLayout() {
           <RoutePermissionGuard>
             <Outlet />
           </RoutePermissionGuard>
+          <GlobalCreateCustomizeForm routeRules={ROUTE_DOCTYPE_RULES} />
         </div>
       </div>
     </TrialBlocker>
@@ -959,6 +961,7 @@ function UserRouter() {
         <Route path="/address" element={<AddressList />} />
         <Route path="/address/:id" element={<AddressDetail />} />
         <Route path="/accounts" element={<AccountList />} />
+        <Route path="/accounts/new" element={<AccountModalPageWrapper />} />
         <Route path="/accounts/:id" element={<AccountDetail />} />
         <Route path="/email-accounts" element={<ListEmail />} />
         <Route path="/email-accounts/new" element={<CreateEmail />} />

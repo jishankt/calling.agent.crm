@@ -311,9 +311,14 @@ const NumberCard = () => {
       {/* Main Content Card */}
       <form id="cardForm" onSubmit={handleSave} className="dc-main-card">
         {/* Top Grid Section */}
-        <div className="dc-grid-2-col dc-section">
-          {/* Left Column */}
-          <div className="dc-col">
+        <div className="dc-section">
+          <div className="dc-section-header">
+            <span className="dc-section-badge">01</span>
+            <h3 className="dc-section-title">Card Details</h3>
+          </div>
+          <div className="dc-grid-2-col">
+            {/* Left Column */}
+            <div className="dc-col">
             <div className="dc-checkbox-group">
               <label className="dc-checkbox-label">
                 <input
@@ -467,13 +472,17 @@ const NumberCard = () => {
               </label>
               <p className="dc-help-text-inline">Check to display the full numeric value (e.g., 1,234,567 instead of 1.2M).</p>
             </div>
+            </div>
           </div>
         </div>
 
         {/* Stats Section */}
         {formData.type !== 'Report' && (
           <div className="dc-section dc-border-top">
-            <h3 className="dc-section-title">Stats</h3>
+            <div className="dc-section-header">
+              <span className="dc-section-badge">02</span>
+              <h3 className="dc-section-title">Stats</h3>
+            </div>
 
             <div className="dc-checkbox-group">
               <label className="dc-checkbox-label">
@@ -509,6 +518,10 @@ const NumberCard = () => {
 
         {/* Colors Section */}
         <div className="dc-section dc-border-top">
+          <div className="dc-section-header">
+            <span className="dc-section-badge">{formData.type !== 'Report' ? '03' : '02'}</span>
+            <h3 className="dc-section-title">Colors</h3>
+          </div>
           <div className="dc-grid-2-col">
             <div className="dc-col">
               <div className="dc-form-group">

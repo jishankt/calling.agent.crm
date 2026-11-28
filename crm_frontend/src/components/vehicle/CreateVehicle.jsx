@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -192,9 +192,14 @@ const CreateVehicle = () => {
 
                 <div className="so-body">
                     <main className="so-main">
-                        <div className="so-card">
-                            {/* General Section */}
-                            <div className="so-two-col" style={{ marginBottom: '16px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                        {/* General Section */}
+                        <div className="so-card" style={{ marginBottom: 0, borderRadius: '12px' }}>
+                            <div className="so-card-header" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>01</span>
+                                <span className="so-card-title">General Information</span>
+                            </div>
+                            <div className="so-two-col">
                                 <div className="so-fg">
                                     <label className="so-label">License Plate <span className="so-star">*</span></label>
                                     <input className="so-input so-input-req" type="text" name="license_plate" value={formData.license_plate} onChange={handleChange} required />
@@ -212,12 +217,15 @@ const CreateVehicle = () => {
                                     <input className="so-input so-input-req" type="email" name="owner_email" value={formData.owner_email} onChange={handleChange} required />
                                 </div>
                             </div>
+                        </div>
 
                             {/* Details Section */}
-                            <div className="so-card-header" style={{ marginTop: '24px' }}>
+                        <div className="so-card" style={{ marginBottom: 0, borderRadius: '12px' }}>
+                            <div className="so-card-header" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>02</span>
                                 <span className="so-card-title">Details</span>
                             </div>
-                            <div className="so-two-col" style={{ marginBottom: '16px' }}>
+                            <div className="so-two-col">
                                 <div className="so-fg">
                                     <label className="so-label">Odometer Value (Last) <span className="so-star">*</span></label>
                                     <input className="so-input so-input-req" type="text" name="odometer_value" value={formData.odometer_value} onChange={handleChange} required />
@@ -250,12 +258,15 @@ const CreateVehicle = () => {
                                     />
                                 </div>
                             </div>
+                        </div>
 
                             {/* Insurance Details */}
-                            <div className="so-card-header" style={{ marginTop: '24px' }}>
+                        <div className="so-card" style={{ marginBottom: 0, borderRadius: '12px' }}>
+                            <div className="so-card-header" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>03</span>
                                 <span className="so-card-title"> {getDoctypeAlias('Insurance')} Details </span>
                             </div>
-                            <div className="so-two-col" style={{ marginBottom: '16px' }}>
+                            <div className="so-two-col">
                                 <div className="so-fg">
                                     <label className="so-label">Insurance Company</label>
                                     <input className="so-input" type="text" name="insurance_company" value={formData.insurance_company} onChange={handleChange} />
@@ -273,12 +284,15 @@ const CreateVehicle = () => {
                                     <input className="so-input" type="date" name="insurance_end_date" value={formData.insurance_end_date} onChange={handleChange} />
                                 </div>
                             </div>
+                        </div>
 
                             {/* Registration */}
-                            <div className="so-card-header" style={{ marginTop: '24px' }}>
+                        <div className="so-card" style={{ marginBottom: 0, borderRadius: '12px' }}>
+                            <div className="so-card-header" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>04</span>
                                 <span className="so-card-title">Registration</span>
                             </div>
-                            <div className="so-two-col" style={{ marginBottom: '16px' }}>
+                            <div className="so-two-col">
                                 <div className="so-fg">
                                     <label className="so-label">Registration Number</label>
                                     <input className="so-input" type="text" name="registration_number" value={formData.registration_number} onChange={handleChange} />
@@ -296,12 +310,15 @@ const CreateVehicle = () => {
                                     <input className="so-input" type="text" name="authority" value={formData.authority} onChange={handleChange} />
                                 </div>
                             </div>
+                        </div>
 
                             {/* Loan Details */}
-                            <div className="so-card-header" style={{ marginTop: '24px' }}>
+                        <div className="so-card" style={{ marginBottom: 0, borderRadius: '12px' }}>
+                            <div className="so-card-header" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>05</span>
                                 <span className="so-card-title"> {getDoctypeAlias('Loan')} Details </span>
                             </div>
-                            <div className="so-two-col" style={{ marginBottom: '16px' }}>
+                            <div className="so-two-col">
                                 <div className="so-fg">
                                     <label className="so-label">Bank</label>
                                     <input className="so-input" type="text" name="bank" value={formData.bank} onChange={handleChange} />
@@ -319,9 +336,12 @@ const CreateVehicle = () => {
                                     <input className="so-input" type="date" name="loan_end_date" value={formData.loan_end_date} onChange={handleChange} />
                                 </div>
                             </div>
+                        </div>
 
                             {/* Additional Details */}
-                            <div className="so-card-header" style={{ marginTop: '24px' }}>
+                        <div className="so-card" style={{ marginBottom: 0, borderRadius: '12px' }}>
+                            <div className="so-card-header" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>06</span>
                                 <span className="so-card-title"> {getDoctypeAlias('Additional')} Details </span>
                             </div>
                             <div className="so-two-col">
@@ -361,6 +381,7 @@ const CreateVehicle = () => {
                                     <input className="so-input" type="text" name="doors" value={formData.doors} onChange={handleChange} />
                                 </div>
                             </div>
+                        </div>
                         </div>
                     </main>
                 </div>

@@ -550,6 +550,111 @@ const css = `
     box-shadow: var(--pl-card-shadow);
   }
 
+  .pl-form-shell .clp-section-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .pl-form-shell .clp-section-card {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    box-shadow: var(--pl-card-shadow);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    overflow: visible;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .pl-form-shell .clp-section-card.is-collapsed {
+    overflow: hidden;
+  }
+
+  .pl-form-shell .clp-section-header {
+    padding: 13px 22px;
+    background: var(--pl-card-bg);
+    border-bottom: 1px solid var(--pl-card-border);
+    border-radius: 12px 12px 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    user-select: none;
+  }
+
+  .pl-form-shell .clp-section-card.is-collapsed .clp-section-header {
+    border-bottom: none;
+    border-radius: 12px;
+  }
+
+  .pl-form-shell .clp-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+
+  .pl-form-shell .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid rgba(37, 99, 235, 0.25);
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  html[data-theme="dark"] .pl-form-shell .clp-section-number-badge,
+  [data-theme="dark"] .pl-form-shell .clp-section-number-badge {
+    background: rgba(0, 168, 120, 0.15);
+    color: #34d399;
+    border-color: rgba(0, 168, 120, 0.32);
+  }
+
+  .pl-form-shell .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .pl-form-shell .clp-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    font-family: 'DM Sans', sans-serif;
+    letter-spacing: -0.01em;
+    margin: 0;
+    line-height: 1.3;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pl-form-shell .clp-section-desc {
+    font-size: 11.5px;
+    color: var(--pl-text-muted);
+    margin: 0;
+    line-height: 1.35;
+  }
+
+  .pl-form-shell .clp-section-body {
+    padding: 18px 22px;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
   .pl-section-divider {
     border-top: 1px solid var(--pl-card-border);
     margin: 22px 0;
@@ -1323,6 +1428,28 @@ const css = `
       padding: 16px 14px !important;
       border-radius: 10px !important;
     }
+    .pl-form-shell .clp-section-stack {
+      gap: 12px !important;
+    }
+    .pl-form-shell .clp-section-card {
+      border-radius: 10px !important;
+    }
+    .pl-form-shell .clp-section-header {
+      padding: 11px 14px !important;
+      border-radius: 10px 10px 0 0 !important;
+    }
+    .pl-form-shell .clp-section-card.is-collapsed .clp-section-header {
+      border-radius: 10px !important;
+    }
+    .pl-form-shell .clp-section-body {
+      padding: 14px 12px !important;
+    }
+    .pl-form-shell .clp-section-title {
+      font-size: 12.5px !important;
+    }
+    .pl-form-shell .clp-section-desc {
+      font-size: 11px !important;
+    }
     .pl-grid-2 {
       grid-template-columns: 1fr !important;
       column-gap: 0 !important;
@@ -1442,6 +1569,22 @@ const css = `
     .pl-form-container {
       padding: 14px 10px !important;
       border-radius: 8px !important;
+    }
+    .pl-form-shell .clp-section-stack {
+      gap: 10px !important;
+    }
+    .pl-form-shell .clp-section-card {
+      border-radius: 8px !important;
+    }
+    .pl-form-shell .clp-section-header {
+      padding: 10px 12px !important;
+      border-radius: 8px 8px 0 0 !important;
+    }
+    .pl-form-shell .clp-section-card.is-collapsed .clp-section-header {
+      border-radius: 8px !important;
+    }
+    .pl-form-shell .clp-section-body {
+      padding: 12px 10px !important;
     }
     .clp-stepper-bar {
       display: flex !important;
@@ -2156,9 +2299,20 @@ export default function PickListDetail() {
                             </div>
 
                             {activeTab === 'details' && (
-                                <div className="pl-form-container">
-                                    {/* Section 1: Main Document and Warehouse Section */}
-                                <div className="pl-grid-2">
+                                <div className="clp-section-stack">
+                                    {/* Section 01: Pick List Details */}
+                                    <div className="clp-section-card">
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">01</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Pick List Details</h3>
+                                                    <p className="clp-section-desc">Series, company, purpose, reference document, and warehouse configuration</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="clp-section-body">
+                                            <div className="pl-grid-2">
                                     {/* Left Column */}
                                     <div className="pl-col">
                                         <div className="pl-field-group">
@@ -2309,12 +2463,22 @@ export default function PickListDetail() {
                                         </div>
                                     </div>
                                 </div>
+                                        </div>
+                                    </div>
 
-                                {/* Divider 1 */}
-                                <div className="pl-section-divider" />
-
-                                {/* Section 2: Barcode & Print Settings */}
-                                <div className="pl-grid-2">
+                                    {/* Section 02: Barcode & Print Settings */}
+                                    <div className="clp-section-card">
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">02</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Barcode &amp; Print Settings</h3>
+                                                    <p className="clp-section-desc">Barcode scanning options and item grouping preferences</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="clp-section-body">
+                                            <div className="pl-grid-2">
                                     {/* Left Column: Barcode */}
                                     <div className="pl-col">
                                         <div className="pl-field-group">
@@ -2368,13 +2532,22 @@ export default function PickListDetail() {
                                         </div>
                                     </div>
                                 </div>
+                                        </div>
+                                    </div>
 
-                                {/* Divider 2 */}
-                                <div className="pl-section-divider" />
-
-                                {/* Section 3: Item Locations Table */}
-                                <div className="pl-section-title">Item Locations</div>
-                                <div className="pl-table-wrapper">
+                                    {/* Section 03: Item Locations */}
+                                    <div className="clp-section-card">
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">03</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Item Locations</h3>
+                                                    <p className="clp-section-desc">Items, warehouses, requested quantities, and picked quantities</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="clp-section-body">
+                                            <div className="pl-table-wrapper">
                                     <table className="pl-table">
                                         <thead>
                                             <tr>
@@ -2412,7 +2585,9 @@ export default function PickListDetail() {
                                         </tbody>
                                     </table>
                                 </div>
-                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             )}
 
                             {activeTab === 'connections' && (

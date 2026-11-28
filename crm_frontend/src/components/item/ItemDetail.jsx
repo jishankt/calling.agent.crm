@@ -715,42 +715,38 @@ const modalCss = `
   }
 
   .pl-form-container {
-    background: var(--pl-card-bg);
-    border: 1px solid var(--pl-card-border);
-    border-radius: 12px;
-    padding: 24px 28px;
-    box-shadow: var(--pl-card-shadow);
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
     box-sizing: border-box;
     width: 100%;
     max-width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 0;
+    gap: 16px;
   }
 
-  /* Form Section Cards - Unified inside single pl-form-container */
+  /* Form Section Cards - Separate Territory-style cards */
   .form-section-card {
-    background: transparent !important;
-    border: none !important;
-    border-radius: 0 !important;
-    padding: 0 !important;
-    box-shadow: none !important;
+    background: var(--pl-card-bg) !important;
+    border: 1px solid var(--pl-card-border) !important;
+    border-radius: 12px !important;
+    padding: 20px 24px !important;
+    box-shadow: var(--pl-card-shadow) !important;
     margin-bottom: 0 !important;
-  }
-  .form-section-card + .form-section-card {
-    margin-top: 22px !important;
-    padding-top: 22px !important;
-    border-top: 1px solid var(--pl-card-border) !important;
+    overflow: visible;
   }
 
   .section-title-wrapper {
-    margin-bottom: 14px;
+    margin-bottom: 18px;
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 8px;
-    padding-bottom: 0;
-    border-bottom: none;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--pl-card-border);
   }
 
   .section-number,
@@ -836,8 +832,8 @@ const modalCss = `
       column-gap: 0 !important;
     }
     .pl-body { padding: 12px !important; }
-    .pl-form-container { padding: 16px 12px !important; border-radius: 10px !important; }
-    .form-section-card { padding: 0 !important; }
+    .pl-form-container { padding: 0 !important; border-radius: 0 !important; }
+    .form-section-card { padding: 16px 12px !important; border-radius: 10px !important; }
     .clp-header, .pl-header { padding: 0 14px !important; }
   }
 

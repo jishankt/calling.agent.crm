@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
@@ -182,6 +182,13 @@ const detailCss = `
     color: #a3aed0;
     font-weight: 500;
   }
+  .clp-section-stack { display: flex; flex-direction: column; gap: 16px; }
+  .clp-section-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); overflow: visible; }
+  .clp-section-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid #f1f5f9; }
+  .clp-section-header-left { display: flex; align-items: center; gap: 12px; }
+  .clp-section-number-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: #eff6ff; color: #2563eb; font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 700; flex-shrink: 0; border: 1px solid #dbeafe; }
+  .clp-section-title { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; margin: 0; }
+  .clp-section-body { padding: 20px 24px; }
 `;
 
 const EstimationDetail = () => {
@@ -232,11 +239,16 @@ const EstimationDetail = () => {
                     </button>
                 </div>
 
-                <div className="main-card">
-                    <h2 className="card-title">
-                        <FileText size={32} color="#1b2559" /> {getDoctypeAlias('Estimation')} Details </h2>
-
-                    <div className="info-grid">
+                <div className="clp-section-stack">
+                    <div className="clp-section-card">
+                        <div className="clp-section-header">
+                            <div className="clp-section-header-left">
+                                <span className="clp-section-number-badge">01</span>
+                                <h2 className="clp-section-title">{getDoctypeAlias('Estimation')} Details</h2>
+                            </div>
+                        </div>
+                        <div className="clp-section-body">
+                            <div className="info-grid" style={{ marginBottom: 0 }}>
                         <div className="info-box">
                             <span className="info-label"><Hash size={14} /> ID</span>
                             <span className="info-value">{estimation.estimation_id}</span>
@@ -261,10 +273,18 @@ const EstimationDetail = () => {
                                 {estimation.status}
                             </span>
                         </div>
+                            </div>
+                        </div>
                     </div>
 
-                    <div className="items-section">
-                        <h3 className="section-title">Estimation Items</h3>
+                    <div className="clp-section-card">
+                        <div className="clp-section-header">
+                            <div className="clp-section-header-left">
+                                <span className="clp-section-number-badge">02</span>
+                                <h3 className="clp-section-title">Estimation Items</h3>
+                            </div>
+                        </div>
+                        <div className="clp-section-body">
                         <table className="items-table">
                             <thead>
                                 <tr>
@@ -291,6 +311,7 @@ const EstimationDetail = () => {
                                 )}
                             </tbody>
                         </table>
+                        </div>
                     </div>
                 </div>
             </div>

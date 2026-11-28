@@ -3,6 +3,8 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { useGoogleLogin } from "@react-oauth/google";
 import { API_BASE_URL } from "../../config";
+import OctopusEyeTracker from "../common/OctopusEyeTracker";
+import octopusWordmark from "../../assets/octopus_suites_wordmark.png";
 
 const styles = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=DM+Sans:wght@300;400;500&display=swap');
@@ -90,6 +92,17 @@ const styles = `
     font-weight: 600;
     color: #fff;
     letter-spacing: -0.5px;
+  }
+
+  .brand-wordmark-img {
+    height: 36px;
+    width: auto;
+    max-width: 220px;
+    object-fit: contain;
+    display: block;
+    filter: brightness(0) invert(1);
+    user-select: none;
+    pointer-events: none;
   }
 
   .brand-tagline {
@@ -529,8 +542,8 @@ export default function Login() {
         <div className="login-left">
           <div className="brand-area">
             <div className="brand-logo">
-              <img src="/kylecrm.svg" alt="KyleCRM" style={{ height: '72px' }} />
-              <span className="brand-name">KyleCRM</span>
+              <OctopusEyeTracker variant="icon-only" size="lg" maxWidth="72px" />
+              <img src={octopusWordmark} alt="Octopus Suites" className="brand-wordmark-img" />
             </div>
             <div className="brand-tagline">Customer Relationship Platform</div>
           </div>
@@ -581,7 +594,7 @@ export default function Login() {
         <div className="login-right">
           <div className="form-header">
             <h2>Welcome back</h2>
-            <p>Sign in to your KyleCRM account</p>
+            <p>Sign in to your Octopus Suites account</p>
           </div>
 
           {success && (

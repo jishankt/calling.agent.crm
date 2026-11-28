@@ -1,18 +1,79 @@
-import React, { useState } from 'react';
-import { Folder, FileText, ChevronRight, ChevronDown, MoreVertical } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+    Folder, 
+    FileText, 
+    ChevronRight, 
+    ChevronDown, 
+    MoreVertical, 
+    Plus, 
+    Edit2, 
+    Edit3, 
+    Trash2 
+} from 'lucide-react';
 
-const AccountNode = ({ node, onAddChild, onEdit, onDelete, onRename, level }) => {
-    const [isExpanded, setIsExpanded] = useState(level === 0);
+const AccountNode = ({ 
+    node, 
+    onAddChild, 
+    onEdit, 
+    onDelete, 
+    onRename, 
+    level = 0,
+    searchTerm = "",
+    expandAll = null
+}) => {
+    const isRoot = !node.parent_account;
+    const hasChildren = Boolean(node.children && node.children.length > 0);
+    
+    // Check if this node or any child matches search term
+    const matchesSearch = Boolean(
+        searchTerm && 
+        node.account_name && 
+        node.account_name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    const hasMatchingDescendant = (n, term) => {
+        if (!term || !n) return false;
+        if (n.account_name && n.account_name.toLowerCase().includes(term.toLowerCase())) return true;
+        if (n.children && n.children.length > 0) {
+            return n.children.some(child => hasMatchingDescendant(child, term));
+        }
+        return false;
+    };
+
+    const hasChildMatch = Boolean(searchTerm && hasMatchingDescendant(node, searchTerm));
+
+    const [isExpanded, setIsExpanded] = useState(level === 0 || hasChildMatch);
     const [isHovered, setIsHovered] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
-    
     const [isRenaming, setIsRenaming] = useState(false);
     const [newName, setNewName] = useState(node.account_name || "");
+    const menuRef = useRef(null);
 
-    const hasChildren = node.children && node.children.length > 0;
-    
-    // Check if it's the root node by checking if it has no parent
-    const isRoot = !node.parent_account;
+    // Sync with external expandAll trigger
+    useEffect(() => {
+        if (expandAll !== null) {
+            setIsExpanded(expandAll);
+        }
+    }, [expandAll]);
+
+    // Auto-expand if search term matches children
+    useEffect(() => {
+        if (searchTerm && hasChildMatch) {
+            setIsExpanded(true);
+        }
+    }, [searchTerm, hasChildMatch]);
+
+    // Close menu on click outside
+    useEffect(() => {
+        if (!menuOpen) return;
+        const handleClickOutside = (e) => {
+            if (menuRef.current && !menuRef.current.contains(e.target)) {
+                setMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [menuOpen]);
 
     const toggleExpand = (e) => {
         if (isRenaming) return;
@@ -31,158 +92,181 @@ const AccountNode = ({ node, onAddChild, onEdit, onDelete, onRename, level }) =>
     
     const submitRename = () => {
         if (newName.trim() !== "" && newName !== node.account_name) {
-            onRename(node, newName);
+            onRename(node, newName.trim());
         }
         setIsRenaming(false);
     };
 
+    // Highlight search match
+    const renderAccountName = () => {
+        if (isRenaming) {
+            return (
+                <input 
+                    type="text" 
+                    value={newName} 
+                    onChange={(e) => setNewName(e.target.value)} 
+                    onKeyDown={handleRenameSubmit}
+                    onBlur={submitRename}
+                    autoFocus
+                    className="coa-node-input"
+                    onClick={(e) => e.stopPropagation()}
+                />
+            );
+        }
+
+        if (!searchTerm || !matchesSearch) {
+            return node.account_name;
+        }
+
+        const term = searchTerm.toLowerCase();
+        const name = node.account_name || "";
+        const idx = name.toLowerCase().indexOf(term);
+        if (idx === -1) return name;
+
+        return (
+            <span>
+                {name.substring(0, idx)}
+                <mark style={{ backgroundColor: 'rgba(217, 70, 239, 0.35)', color: 'inherit', padding: '1px 3px', borderRadius: '3px' }}>
+                    {name.substring(idx, idx + term.length)}
+                </mark>
+                {name.substring(idx + term.length)}
+            </span>
+        );
+    };
+
     return (
-        <div style={{ marginLeft: level > 0 ? '24px' : '0px' }}>
+        <div className={`coa-node-wrapper ${level > 0 ? 'coa-node-level-nested' : ''}`}>
             <div 
-                style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    padding: '8px 12px',
-                    borderRadius: '6px',
-                    backgroundColor: isHovered ? '#f8fafc' : 'transparent',
-                    cursor: 'pointer',
-                    position: 'relative'
-                }}
+                className={`coa-node-row ${isRoot ? 'active-root' : ''}`}
                 onMouseEnter={() => setIsHovered(true)}
-                onMouseLeave={() => { setIsHovered(false); setMenuOpen(false); }}
+                onMouseLeave={() => { setIsHovered(false); if (!menuOpen) setMenuOpen(false); }}
                 onClick={toggleExpand}
             >
-                {/* Expand/Collapse Icon */}
-                <div style={{ width: '20px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                    {hasChildren ? (
-                        isExpanded ? <ChevronDown size={16} color="#64748b" /> : <ChevronRight size={16} color="#64748b" />
-                    ) : node.is_group ? (
-                         isExpanded ? <ChevronDown size={16} color="#64748b" /> : <ChevronRight size={16} color="#64748b" />
-                    ) : null}
+                {/* Left side: Chevron, Icon, Account Name */}
+                <div className="coa-node-left">
+                    {/* Expand/Collapse Chevron */}
+                    <div className="coa-node-chevron">
+                        {hasChildren || node.is_group ? (
+                            isExpanded ? (
+                                <ChevronDown size={15} style={{ color: '#94a3b8' }} />
+                            ) : (
+                                <ChevronRight size={15} style={{ color: '#94a3b8' }} />
+                            )
+                        ) : null}
+                    </div>
+
+                    {/* Folder / File Icon */}
+                    <div className="coa-node-icon">
+                        {node.is_group ? (
+                            <Folder 
+                                size={17} 
+                                color={isRoot ? '#38bdf8' : '#f59e0b'} 
+                                fill={isRoot ? 'rgba(56, 189, 248, 0.2)' : 'rgba(245, 158, 11, 0.2)'}
+                                strokeWidth={isRoot ? 2.2 : 2} 
+                            />
+                        ) : (
+                            <FileText 
+                                size={15} 
+                                color="#94a3b8" 
+                                strokeWidth={1.8} 
+                            />
+                        )}
+                    </div>
+
+                    {/* Account Title */}
+                    <div className={`coa-node-title ${isRoot ? 'is-root' : node.is_group ? 'is-group' : 'is-ledger'} ${node.disabled ? 'is-disabled' : ''}`}>
+                        {renderAccountName()}
+                    </div>
                 </div>
 
-                {/* Folder/File Icon */}
-                <div style={{ marginRight: '8px', display: 'flex', alignItems: 'center' }}>
-                    {node.is_group ? (
-                        <Folder size={18} color="#475569" strokeWidth={isRoot ? 2.5 : 2} />
-                    ) : (
-                        <FileText size={16} color="#94a3b8" />
-                    )}
-                </div>
-
-                {/* Account Name */}
-                <div style={{ 
-                    fontSize: '14px', 
-                    fontWeight: isRoot ? '600' : (node.is_group ? '500' : '400'),
-                    color: node.disabled ? '#94a3b8' : '#334155',
-                    textDecoration: node.disabled ? 'line-through' : 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px'
-                }}>
-                    {isRenaming ? (
-                        <input 
-                            type="text" 
-                            value={newName} 
-                            onChange={(e) => setNewName(e.target.value)} 
-                            onKeyDown={handleRenameSubmit}
-                            onBlur={submitRename}
-                            autoFocus
-                            style={{ padding: '2px 6px', border: '1px solid #cbd5e1', borderRadius: '4px', fontSize: '14px' }}
-                            onClick={(e) => e.stopPropagation()}
-                        />
-                    ) : (
-                        node.account_name
-                    )}
+                {/* Right side: Currency, Group Badges, Actions */}
+                <div className="coa-node-right" onClick={(e) => e.stopPropagation()}>
+                    {/* Currency Badge */}
                     {!node.is_group && node.account_currency && !isRenaming && (
-                        <span style={{ fontSize: '11px', background: '#e2e8f0', padding: '2px 6px', borderRadius: '4px', color: '#475569' }}>
+                        <span className="coa-currency-badge">
                             {node.account_currency}
                         </span>
                     )}
-                </div>
 
-                {/* Hover Actions */}
-                {(isHovered || menuOpen) && (
-                    <div style={{ marginLeft: 'auto', display: 'flex', gap: '8px', position: 'relative' }} onClick={e => e.stopPropagation()}>
-                        <button 
-                            onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }}
-                            style={{ 
-                                padding: '4px', 
-                                background: menuOpen ? '#e2e8f0' : 'transparent', 
-                                border: 'none', 
-                                borderRadius: '4px',
-                                color: '#475569',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center'
-                            }}
-                        >
-                            <MoreVertical size={16} />
-                        </button>
+                    {/* Group vs Ledger indicator */}
+                    {node.is_group && !isRoot && (
+                        <span className="coa-type-badge">
+                            Group
+                        </span>
+                    )}
 
-                        {menuOpen && (
-                            <div 
-                                style={{
-                                    position: 'absolute',
-                                    top: '100%',
-                                    right: 0,
-                                    marginTop: '4px',
-                                    background: '#fff',
-                                    border: '1px solid #e2e8f0',
-                                    borderRadius: '6px',
-                                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-                                    zIndex: 50,
-                                    minWidth: '120px',
-                                    padding: '4px 0'
+                    {/* Three-dots Action Menu */}
+                    {(isHovered || menuOpen) && (
+                        <div style={{ position: 'relative' }} ref={menuRef}>
+                            <button 
+                                type="button"
+                                className="coa-menu-btn"
+                                onClick={(e) => { 
+                                    e.stopPropagation(); 
+                                    setMenuOpen(!menuOpen); 
                                 }}
-                                onMouseLeave={() => setMenuOpen(false)}
+                                title="Actions"
                             >
-                                {node.is_group && (
+                                <MoreVertical size={14} />
+                            </button>
+
+                            {menuOpen && (
+                                <div className="coa-dropdown-menu" style={{ minWidth: '150px' }}>
+                                    {node.is_group && (
+                                        <div 
+                                            className="coa-dropdown-item"
+                                            onClick={() => { 
+                                                setMenuOpen(false); 
+                                                onAddChild(node); 
+                                            }}
+                                        >
+                                            <Plus size={14} style={{ color: '#38bdf8' }} />
+                                            <span>Add Child</span>
+                                        </div>
+                                    )}
                                     <div 
-                                        onClick={() => { setMenuOpen(false); onAddChild(node); }}
-                                        style={{ padding: '8px 16px', fontSize: '13px', cursor: 'pointer', color: '#334155' }}
-                                        onMouseEnter={e => e.target.style.background = '#f1f5f9'}
-                                        onMouseLeave={e => e.target.style.background = 'transparent'}
+                                        className="coa-dropdown-item"
+                                        onClick={() => { 
+                                            setMenuOpen(false); 
+                                            onEdit(node); 
+                                        }}
                                     >
-                                        Add Child
+                                        <Edit2 size={13} style={{ color: '#94a3b8' }} />
+                                        <span>{node.is_group ? 'Edit Group' : 'Edit Ledger'}</span>
                                     </div>
-                                )}
-                                <div 
-                                    onClick={() => { setMenuOpen(false); onEdit(node); }}
-                                    style={{ padding: '8px 16px', fontSize: '13px', cursor: 'pointer', color: '#334155' }}
-                                    onMouseEnter={e => e.target.style.background = '#f1f5f9'}
-                                    onMouseLeave={e => e.target.style.background = 'transparent'}
-                                >
-                                    {node.is_group ? 'Edit Group' : 'Edit Ledger'}
+                                    {!isRoot && (
+                                        <div 
+                                            className="coa-dropdown-item"
+                                            onClick={() => { 
+                                                setMenuOpen(false); 
+                                                setIsRenaming(true); 
+                                            }}
+                                        >
+                                            <Edit3 size={13} style={{ color: '#94a3b8' }} />
+                                            <span>Rename</span>
+                                        </div>
+                                    )}
+                                    {!isRoot && (
+                                        <div 
+                                            className="coa-dropdown-item"
+                                            style={{ color: '#ef4444' }}
+                                            onClick={() => { 
+                                                setMenuOpen(false); 
+                                                onDelete(node); 
+                                            }}
+                                        >
+                                            <Trash2 size={13} style={{ color: '#ef4444' }} />
+                                            <span>Remove</span>
+                                        </div>
+                                    )}
                                 </div>
-                                {!isRoot && (
-                                    <div 
-                                        onClick={() => { setMenuOpen(false); setIsRenaming(true); }}
-                                        style={{ padding: '8px 16px', fontSize: '13px', cursor: 'pointer', color: '#334155' }}
-                                        onMouseEnter={e => e.target.style.background = '#f1f5f9'}
-                                        onMouseLeave={e => e.target.style.background = 'transparent'}
-                                    >
-                                        Rename
-                                    </div>
-                                )}
-                                {!isRoot && (
-                                    <div 
-                                        onClick={() => { setMenuOpen(false); onDelete(node); }}
-                                        style={{ padding: '8px 16px', fontSize: '13px', cursor: 'pointer', color: '#ef4444' }}
-                                        onMouseEnter={e => e.target.style.background = '#fef2f2'}
-                                        onMouseLeave={e => e.target.style.background = 'transparent'}
-                                    >
-                                        Remove
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                )}
+                            )}
+                        </div>
+                    )}
+                </div>
             </div>
 
-            {/* Children */}
+            {/* Nested Child Nodes */}
             {isExpanded && hasChildren && (
                 <div>
                     {node.children.map(child => (
@@ -194,6 +278,8 @@ const AccountNode = ({ node, onAddChild, onEdit, onDelete, onRename, level }) =>
                             onDelete={onDelete}
                             onRename={onRename}
                             level={level + 1} 
+                            searchTerm={searchTerm}
+                            expandAll={expandAll}
                         />
                     ))}
                 </div>

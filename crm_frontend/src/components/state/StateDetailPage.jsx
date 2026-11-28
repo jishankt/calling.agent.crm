@@ -699,11 +699,55 @@ const css = `
     background: var(--pl-card-bg);
     border: 1px solid var(--pl-card-border);
     border-radius: 12px;
-    padding: 24px 28px;
+    padding: 0;
     box-shadow: var(--pl-card-shadow);
     box-sizing: border-box;
     width: 100%;
     max-width: 100%;
+    overflow: visible;
+  }
+
+  .clp-section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--pl-card-border);
+  }
+
+  .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  html[data-theme="dark"] .clp-section-number-badge,
+  [data-theme="dark"] .clp-section-number-badge {
+    background: rgba(0, 168, 120, 0.14);
+    color: #34d399;
+    border-color: rgba(0, 168, 120, 0.35);
+  }
+
+  .clp-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    margin: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .clp-section-body {
+    padding: 20px 24px 22px;
   }
 
   .pl-section-title {
@@ -1608,12 +1652,16 @@ export default function StateDetailsPage() {
               {/* TAB 1: DETAILS */}
               {(activeTab === "Details" || activeTab === "Jurisdiction Details") && (
                 <div className="pl-form-container">
+                  <div className="clp-section-header">
+                    <span className="clp-section-number-badge">01</span>
+                    <h3 className="clp-section-title">Jurisdiction Identity</h3>
+                  </div>
+                  <div className="clp-section-body">
                   {error && (
                     <div className="pl-banner-error" style={{ marginBottom: "16px" }}>
                       <span>{error}</span>
                     </div>
                   )}
-                  <div className="pl-section-title">Jurisdiction Identity</div>
 
                   {/* Row 1: Official Jurisdiction Name */}
                   <div className="pl-field-group" style={{ marginBottom: "16px" }}>
@@ -1658,13 +1706,18 @@ export default function StateDetailsPage() {
                       </div>
                     </div>
                   </div>
+                  </div>
                 </div>
               )}
 
               {/* TAB 2: CONNECTIONS */}
               {(activeTab === "Connections" || activeTab === "Administrative Log") && (
                 <div className="pl-form-container">
-                  <div className="pl-section-title">Administrative &amp; Connections Log</div>
+                  <div className="clp-section-header">
+                    <span className="clp-section-number-badge">01</span>
+                    <h3 className="clp-section-title">Administrative &amp; Connections Log</h3>
+                  </div>
+                  <div className="clp-section-body">
                   <div className="pl-audit-box">
                     <div
                       style={{
@@ -1697,6 +1750,7 @@ export default function StateDetailsPage() {
                       Jurisdiction verified in regional directory. Sovereign parent binding is active
                       and identity mapping synchronized.
                     </p>
+                  </div>
                   </div>
                 </div>
               )}

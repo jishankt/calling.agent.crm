@@ -89,9 +89,15 @@ def create_all_tables_in_all_schemas():
                 f'ALTER TABLE "{schema}".mode_of_payment ADD COLUMN IF NOT EXISTS custom_fields JSON DEFAULT \'{{}}\'',
                 f'ALTER TABLE "{schema}".campaigns ADD COLUMN IF NOT EXISTS custom_fields JSON DEFAULT \'{{}}\'',
                 f'ALTER TABLE "{schema}".territories ADD COLUMN IF NOT EXISTS custom_fields JSON DEFAULT \'{{}}\'',
-                f'ALTER TABLE "{schema}".custom_fields ADD COLUMN IF NOT EXISTS company_id INTEGER',
-                f'ALTER TABLE "{schema}".property_setters ADD COLUMN IF NOT EXISTS company_id INTEGER',
-                f'ALTER TABLE "{schema}".form_layouts ADD COLUMN IF NOT EXISTS company_id INTEGER',
+                f'ALTER TABLE "{schema}".custom_fields ADD COLUMN IF NOT EXISTS company_id VARCHAR(100)',
+                f'ALTER TABLE "{schema}".property_setters ADD COLUMN IF NOT EXISTS company_id VARCHAR(100)',
+                f'ALTER TABLE "{schema}".form_layouts ADD COLUMN IF NOT EXISTS company_id VARCHAR(100)',
+                f'ALTER TABLE "{schema}".custom_fields ALTER COLUMN company_id TYPE VARCHAR(100) USING company_id::text',
+                f'ALTER TABLE "{schema}".property_setters ALTER COLUMN company_id TYPE VARCHAR(100) USING company_id::text',
+                f'ALTER TABLE "{schema}".form_layouts ALTER COLUMN company_id TYPE VARCHAR(100) USING company_id::text',
+                f'CREATE INDEX IF NOT EXISTS idx_custom_fields_company_id ON "{schema}".custom_fields (company_id)',
+                f'CREATE INDEX IF NOT EXISTS idx_property_setters_company_id ON "{schema}".property_setters (company_id)',
+                f'CREATE INDEX IF NOT EXISTS idx_form_layouts_company_id ON "{schema}".form_layouts (company_id)',
                 "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub VARCHAR",
                 "ALTER TABLE users ADD COLUMN IF NOT EXISTS gcal_email VARCHAR",
                 "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_refresh_token TEXT",
@@ -162,6 +168,25 @@ def create_all_tables_in_all_schemas():
                 except Exception as ex:
                     print(f"[Database Schema Migration Warning] {query}: {ex}")
 
+            # Backfill legacy NULL company_id customization rows strictly within dedicated comp_<owner_id> schemas
+            if schema.startswith("comp_"):
+                owner_part = schema[5:]
+                if owner_part.isdigit():
+                    try:
+                        co_rows = conn.execute(
+                            text("SELECT id FROM public.companies WHERE owner_id = :oid"),
+                            {"oid": int(owner_part)}
+                        ).fetchall()
+                        if len(co_rows) == 1 and co_rows[0][0]:
+                            owner_cid = str(co_rows[0][0])
+                            for tbl in ("custom_fields", "property_setters", "form_layouts"):
+                                conn.execute(
+                                    text(f'UPDATE "{schema}"."{tbl}" SET company_id = :cid WHERE company_id IS NULL'),
+                                    {"cid": owner_cid}
+                                )
+                    except Exception as bf_err:
+                        print(f"[Database Legacy Backfill Warning] {schema}: {bf_err}")
+
             # Auto-sync any model columns that are missing from PostgreSQL tables in this schema
             try:
                 schema_cols_rows = conn.execute(text(
@@ -216,8 +241,9 @@ def get_db(request: Request = None):
                     
                     schema_name = None
 
-                    # Direct lookup if JWT company_id or query param company_id maps to an existing tenant schema
-                    effective_cid = request.query_params.get("company_id") or jwt_company_id
+                    # Never allow non-super_admin users to override company_id or schema via query params
+                    is_super_admin_role = str(role or "").strip().lower() in ("super_admin", "superadmin")
+                    effective_cid = (request.query_params.get("company_id") if is_super_admin_role else None) or jwt_company_id
                     if effective_cid:
                         cid_cand = f"comp_{effective_cid}"
                         if cid_cand in known_schemas:

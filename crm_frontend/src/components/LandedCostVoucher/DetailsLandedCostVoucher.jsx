@@ -17,9 +17,9 @@ const DetailsLandedCostVoucher = () => {
   // States for accordions matching SalesOrder pattern
   const [openMainAccordions, setOpenMainAccordions] = useState({
     'BasicDetails': true,
-    'PurchaseReceipts': false,
-    'Taxes': false,
-    'Items': false
+    'PurchaseReceipts': true,
+    'Taxes': true,
+    'Items': true
   });
   const [openSection, setOpenSection] = useState('overview');
 
@@ -715,8 +715,21 @@ const DetailsLandedCostVoucher = () => {
     .so-main-column { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; }
     .so-summary-column { flex: 0 0 352px; min-width: 332px; position: sticky; top: 0; height: calc(100vh - 120px); display: flex; flex-direction: column; gap: 16px; padding: 28px 24px 40px 28px; }
     
-    .so-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; scrollbar-width: none !important; -ms-overflow-style: none !important; min-width: 0; }
+    .so-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; scrollbar-width: none !important; -ms-overflow-style: none !important; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
     .so-main::-webkit-scrollbar { display: none !important; width: 0 !important; background: transparent !important; }
+    
+    .clp-section-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); overflow: visible; }
+    .clp-section-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 22px; border-bottom: 1px solid #f1f5f9; cursor: pointer; user-select: none; background: #ffffff; border-radius: 11px 11px 0 0; }
+    .clp-section-header.is-collapsed { border-bottom: none; border-radius: 11px; }
+    .clp-section-header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .clp-section-number-badge { width: 24px; height: 24px; border-radius: 6px; background: #eff6ff; color: #2563eb; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(37, 99, 235, 0.25); flex-shrink: 0; font-family: 'DM Sans', sans-serif; }
+    .clp-section-title-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+    .clp-section-title { font-family: 'DM Sans', sans-serif; font-size: 13.5px; font-weight: 700; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px; word-break: break-word; }
+    .clp-section-body { padding: 20px 24px; }
+    html[data-theme="dark"] .clp-section-card { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+    html[data-theme="dark"] .clp-section-header { background: #111A24; border-color: #1E293B; }
+    html[data-theme="dark"] .clp-section-number-badge { background: rgba(16, 185, 129, 0.15); color: #34D399; border-color: rgba(16, 185, 129, 0.25); }
+    html[data-theme="dark"] .clp-section-title { color: #F1F5F9; }
     
     .so-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
     .so-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; padding-bottom: 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; user-select: none; }
@@ -954,22 +967,24 @@ const DetailsLandedCostVoucher = () => {
             <main className="so-main">
               {error && <div style={{ color: "#ef4444", marginBottom: "16px", fontWeight: "600" }}>{error}</div>}
 
-              {/* Accordion 1: Basic Details */}
-              <div className="so-card">
-                <div 
-                  className="so-card-header" 
+              {/* Section 01: Basic Details */}
+              <div className="clp-section-card">
+                <div
+                  className={`clp-section-header ${!openMainAccordions['BasicDetails'] ? 'is-collapsed' : ''}`}
                   onClick={() => toggleMainAccordion('BasicDetails')}
-                  style={{ marginBottom: openMainAccordions['BasicDetails'] ? '22px' : '0', borderBottom: openMainAccordions['BasicDetails'] ? '1px solid #f1f5f9' : 'none' }}
                 >
-                  <div className="so-section-badge">1</div>
-                  <div className="so-card-title-wrap">
-                    <h3 className="so-card-title">Basic Details</h3>
+                  <div className="clp-section-header-left">
+                    <div className="clp-section-number-badge">01</div>
+                    <div className="clp-section-title-wrap">
+                      <h3 className="clp-section-title">Basic Details</h3>
+                    </div>
                   </div>
                   <div style={{ marginLeft: 'auto', transform: openMainAccordions['BasicDetails'] ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
                   </div>
                 </div>
                 {openMainAccordions['BasicDetails'] && (
+                  <div className="clp-section-body">
                   <div className="so-two-col">
                     <div className="so-fg">
                       <label className="so-label">Series <span style={{ color: "#ef4444" }}>*</span></label>
@@ -1026,26 +1041,28 @@ const DetailsLandedCostVoucher = () => {
                       )}
                     </div>
                   </div>
+                  </div>
                 )}
                 </div>
 
-              {/* Accordion 2: Purchase Receipts */}
-              <div className="so-card">
-                <div 
-                  className="so-card-header" 
+              {/* Section 02: Purchase Receipts */}
+              <div className="clp-section-card">
+                <div
+                  className={`clp-section-header ${!openMainAccordions['PurchaseReceipts'] ? 'is-collapsed' : ''}`}
                   onClick={() => toggleMainAccordion('PurchaseReceipts')}
-                  style={{ marginBottom: openMainAccordions['PurchaseReceipts'] ? '22px' : '0', borderBottom: openMainAccordions['PurchaseReceipts'] ? '1px solid #f1f5f9' : 'none' }}
                 >
-                  <div className="so-section-badge">2</div>
-                  <div className="so-card-title-wrap">
-                    <h3 className="so-card-title">Purchase Receipts</h3>
+                  <div className="clp-section-header-left">
+                    <div className="clp-section-number-badge">02</div>
+                    <div className="clp-section-title-wrap">
+                      <h3 className="clp-section-title">Purchase Receipts</h3>
+                    </div>
                   </div>
                   <div style={{ marginLeft: 'auto', transform: openMainAccordions['PurchaseReceipts'] ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
                   </div>
                 </div>
                 {openMainAccordions['PurchaseReceipts'] && (
-                  <>
+                  <div className="clp-section-body">
                     <div style={{ overflowX: "auto", width: "100%" }}>
                     <div className="frappe-table-container" style={{ minWidth: "680px" }}>
                       <table className="frappe-table">
@@ -1163,10 +1180,29 @@ const DetailsLandedCostVoucher = () => {
                         </button>
                       )}
                     </div>
-                    <div style={{ marginTop: "32px", marginBottom: "16px", display: "flex", flexDirection: "column", gap: "12px" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <h4 style={{ fontSize: "13px", fontWeight: "700", color: "#475569", margin: 0 }}>Purchase Receipt Items</h4>
-                      </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Section 03: Purchase Receipt Items */}
+              <div className="clp-section-card">
+                <div
+                  className={`clp-section-header ${!openMainAccordions['Items'] ? 'is-collapsed' : ''}`}
+                  onClick={() => toggleMainAccordion('Items')}
+                >
+                  <div className="clp-section-header-left">
+                    <div className="clp-section-number-badge">03</div>
+                    <div className="clp-section-title-wrap">
+                      <h3 className="clp-section-title">Purchase Receipt Items</h3>
+                    </div>
+                  </div>
+                  <div style={{ marginLeft: 'auto', transform: openMainAccordions['Items'] ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
+                  </div>
+                </div>
+                {openMainAccordions['Items'] && (
+                  <div className="clp-section-body">
+                    <div style={{ marginBottom: "16px", display: "flex", flexDirection: "column", gap: "12px" }}>
                       <div style={{ display: "flex", gap: "10px" }}>
                         <button 
                           type="button" 
@@ -1292,27 +1328,28 @@ const DetailsLandedCostVoucher = () => {
                         </button>
                       )}
                     </div>
-                  </>
+                  </div>
                 )}
               </div>
 
-              {/* Accordion 3: Taxes & Charges */}
-              <div className="so-card">
-                <div 
-                  className="so-card-header" 
+              {/* Section 04: Taxes & Charges */}
+              <div className="clp-section-card">
+                <div
+                  className={`clp-section-header ${!openMainAccordions['Taxes'] ? 'is-collapsed' : ''}`}
                   onClick={() => toggleMainAccordion('Taxes')}
-                  style={{ marginBottom: openMainAccordions['Taxes'] ? '22px' : '0', borderBottom: openMainAccordions['Taxes'] ? '1px solid #f1f5f9' : 'none' }}
                 >
-                  <div className="so-section-badge">3</div>
-                  <div className="so-card-title-wrap">
-                    <h3 className="so-card-title">Taxes & Charges</h3>
+                  <div className="clp-section-header-left">
+                    <div className="clp-section-number-badge">04</div>
+                    <div className="clp-section-title-wrap">
+                      <h3 className="clp-section-title">Taxes & Charges</h3>
+                    </div>
                   </div>
                   <div style={{ marginLeft: 'auto', transform: openMainAccordions['Taxes'] ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
                   </div>
                 </div>
                 {openMainAccordions['Taxes'] && (
-                  <>
+                  <div className="clp-section-body">
                     <div className="so-two-col" style={{ marginBottom: "16px" }}>
                       <div className="so-fg">
                         <label className="so-label">Distribute Charges Based On</label>
@@ -1414,7 +1451,7 @@ const DetailsLandedCostVoucher = () => {
                         Total: <span style={{ marginLeft: "8px" }}>{formData.total_taxes_and_charges.toFixed(2)}</span>
                       </div>
                     </div>
-                  </>
+                  </div>
                 )}
               </div>
 

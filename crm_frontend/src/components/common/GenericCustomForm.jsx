@@ -1,4 +1,34 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+
+const GENERIC_GRID_STYLE_ID = "generic-custom-form-containment-styles";
+let genericFormMountCount = 0;
+
+const getEffectiveCols = (numCols, viewportWidth) => {
+  const safeCols = Math.max(1, parseInt(numCols, 10) || 2);
+  if (viewportWidth <= 768) return 1;
+  if (viewportWidth < 1024) return Math.min(safeCols, 2);
+  return safeCols;
+};
+
+const adaptColumnBuckets = (columnBuckets, effectiveCols) => {
+  if (!Array.isArray(columnBuckets) || effectiveCols >= columnBuckets.length || effectiveCols < 1) {
+    return columnBuckets;
+  }
+  const maxRows = columnBuckets.reduce((maxLen, col) => Math.max(maxLen, col.length), 0);
+  const ordered = [];
+  for (let r = 0; r < maxRows; r++) {
+    for (let c = 0; c < columnBuckets.length; c++) {
+      if (columnBuckets[c][r]) {
+        ordered.push(columnBuckets[c][r]);
+      }
+    }
+  }
+  const adapted = Array.from({ length: effectiveCols }, () => []);
+  ordered.forEach((item, idx) => {
+    adapted[idx % effectiveCols].push(item);
+  });
+  return adapted;
+};
 import DynamicCustomField from "./DynamicCustomField";
 import { Check } from "lucide-react";
 
@@ -39,6 +69,82 @@ export default function GenericCustomForm({
   onStepChange,
   isSectionComplete
 }) {
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1280
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const handleResize = () => setViewportWidth(window.innerWidth);
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    genericFormMountCount += 1;
+    let styleEl = document.getElementById(GENERIC_GRID_STYLE_ID);
+    if (!styleEl) {
+      styleEl = document.createElement("style");
+      styleEl.id = GENERIC_GRID_STYLE_ID;
+      styleEl.textContent = `
+        [data-generic-custom-form-grid="true"] > * {
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
+          box-sizing: border-box;
+        }
+        [data-generic-custom-form-grid="true"] [data-fieldname],
+        [data-generic-custom-form-grid="true"] .clp-form-group,
+        [data-generic-custom-form-grid="true"] .clp-form-group > * {
+          max-width: 100%;
+          min-width: 0;
+          box-sizing: border-box;
+        }
+        [data-generic-custom-form-grid="true"] .clp-form-group {
+          width: 100%;
+        }
+        [data-generic-custom-form-grid="true"] .clp-label,
+        [data-generic-custom-form-grid="true"] label,
+        [data-generic-custom-form-grid="true"] label > span,
+        [data-generic-custom-form-grid="true"] .terr-hint-subtle,
+        [data-generic-custom-form-grid="true"] small,
+        [data-generic-custom-form-grid="true"] p {
+          max-width: 100%;
+          min-width: 0;
+          white-space: normal;
+          overflow-wrap: break-word;
+          word-break: break-word;
+          line-height: 1.35;
+        }
+        [data-generic-custom-form-grid="true"] .clp-label {
+          flex-wrap: wrap;
+        }
+        [data-generic-custom-form-grid="true"] input:not([type="checkbox"]):not([type="radio"]),
+        [data-generic-custom-form-grid="true"] select,
+        [data-generic-custom-form-grid="true"] textarea,
+        [data-generic-custom-form-grid="true"] .clp-input,
+        [data-generic-custom-form-grid="true"] .clp-select,
+        [data-generic-custom-form-grid="true"] .clp-textarea,
+        [data-generic-custom-form-grid="true"] .searchable-input,
+        [data-generic-custom-form-grid="true"] .so-select {
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
+          box-sizing: border-box;
+        }
+      `;
+      (document.head || document.documentElement).appendChild(styleEl);
+    }
+    return () => {
+      genericFormMountCount = Math.max(0, genericFormMountCount - 1);
+      if (genericFormMountCount === 0) {
+        document.getElementById(GENERIC_GRID_STYLE_ID)?.remove();
+      }
+    };
+  }, []);
+
   const visibleSections = (layout || []).filter(s => s && !s.hidden);
   const [internalActiveStep, setInternalActiveStep] = useState(
     visibleSections[0]?.key || ""
@@ -143,7 +249,7 @@ export default function GenericCustomForm({
                     cIdx = parseInt(field.custom_column.replace("col_", ""), 10);
                   }
                   if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
-                    cIdx = flatIdx % Math.min(2, numCols);
+                    cIdx = flatIdx % numCols;
                   }
                   columnBuckets[cIdx].push(field);
                 });
@@ -151,27 +257,36 @@ export default function GenericCustomForm({
                 return (
                   <div
                     className="clp-multi-column-grid"
+                    data-generic-custom-form-grid="true"
+                    data-custom-columns={getEffectiveCols(numCols, viewportWidth)}
                     style={{
                       display: "grid",
-                      gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
-                      gap: "16px",
+                      gridTemplateColumns: `repeat(${getEffectiveCols(numCols, viewportWidth)}, minmax(0, 1fr))`,
+                      columnGap: getEffectiveCols(numCols, viewportWidth) >= 5 ? "12px" : "16px",
+                      rowGap: "14px",
                       alignItems: "start",
-                      width: "100%"
+                      width: "100%",
+                      maxWidth: "100%",
+                      minWidth: 0,
+                      boxSizing: "border-box"
                     }}
                   >
-                    {columnBuckets.map((colFields, cIdx) => (
+                    {adaptColumnBuckets(columnBuckets, getEffectiveCols(numCols, viewportWidth)).map((colFields, cIdx) => (
                       <div
                         key={`col-${cIdx}`}
                         style={{
                           display: "flex",
                           flexDirection: "column",
-                          gap: "16px",
-                          minWidth: 0
+                          gap: "14px",
+                          minWidth: 0,
+                          maxWidth: "100%",
+                          width: "100%",
+                          boxSizing: "border-box"
                         }}
                       >
                         {colFields.map(field => {
                           const fn = field.fieldname;
-                          const isCustom = field.is_custom || customFieldValues.hasOwnProperty(fn);
+                          const isCustom = field.is_custom || Object.prototype.hasOwnProperty.call(customFieldValues, fn);
                           const val = isCustom ? customFieldValues[fn] : formData[fn];
                           const onChange = (newVal) => {
                             if (isCustom) onCustomFieldChange(fn, newVal);

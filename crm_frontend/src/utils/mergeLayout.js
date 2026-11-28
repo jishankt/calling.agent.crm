@@ -73,8 +73,12 @@ export function mergeLayout(base, saved, customFields) {
           label: cf.label || fn,
           fieldtype: cf.fieldtype || 'Data',
           options: cf.options || '',
+          placeholder: cf.placeholder || '',
+          default_value: cf.default_value ?? '',
           required: Boolean(cf.required),
           read_only: Boolean(cf.read_only),
+          custom_column: cf.custom_column || null,
+          section: cf.section || null,
           is_custom: true
         });
       }
@@ -113,13 +117,24 @@ export function mergeLayout(base, saved, customFields) {
         const knownDef = knownFieldsMap.get(normFn);
         // Canonical in-code fieldname takes precedence so form state handlers (e.g. firstName) match
         const canonicalFieldname = knownDef?.fieldname || fn;
-        filteredFields.push({ ...f, fieldname: canonicalFieldname });
+        filteredFields.push({
+          ...f,
+          fieldname: canonicalFieldname,
+          custom_column: f.custom_column || knownDef?.custom_column || null
+        });
       }
     });
+
+    const resolvedOrder = savedSec?.section_order ?? savedSec?.order ?? (matchingBaseSec?.section_order ?? matchingBaseSec?.order);
 
     outputSections.push({
       ...matchingBaseSec,
       ...savedSec,
+      tab: savedSec.tab || matchingBaseSec.tab || null,
+      tab_key: savedSec.tab_key || matchingBaseSec.tab_key || null,
+      section_order: resolvedOrder,
+      order: resolvedOrder,
+      columns: Math.max(1, parseInt(savedSec.columns, 10) || parseInt(matchingBaseSec.columns, 10) || 2),
       parent_key: savedSec.parent_key || matchingBaseSec.parent_key || null,
       is_sub_section: Boolean(savedSec.is_sub_section || savedSec.parent_key || matchingBaseSec.is_sub_section || matchingBaseSec.parent_key),
       fields: filteredFields
@@ -186,14 +201,21 @@ export function mergeLayout(base, saved, customFields) {
       label: cf.label || fn,
       fieldtype: cf.fieldtype || 'Data',
       options: cf.options || '',
+      placeholder: cf.placeholder || '',
+      default_value: cf.default_value ?? '',
       required: Boolean(cf.required),
       read_only: Boolean(cf.read_only),
+      custom_column: cf.custom_column || null,
       is_custom: true
     });
   });
 
-  // Rule 7: Return the output sections.
-  return outputSections;
+  // Rule 7: Return the output sections with normalized sequential order.
+  return outputSections.map((sec, idx) => ({
+    ...sec,
+    section_order: sec.section_order ?? (idx + 1),
+    order: sec.order ?? sec.section_order ?? (idx + 1)
+  }));
 }
 
 export default mergeLayout;

@@ -119,28 +119,58 @@ const DetailEmailDomain = () => {
           background-color: #dc2626;
         }
 
-        .form-card {
-          background-color: #ffffff;
-          border-radius: 8px;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-          padding: 32px;
+        .form-stack {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
           max-width: 900px;
           margin: 0 auto;
         }
 
-        .form-section {
-          margin-bottom: 32px;
+        .form-card {
+          background-color: #ffffff;
+          border-radius: 12px;
+          border: 1px solid #e2e8f0;
+          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+          overflow: visible;
         }
 
-        .form-section:last-child {
+        .section-card-header {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 14px 20px;
+          border-bottom: 1px solid #f1f5f9;
+        }
+
+        .section-number-badge {
+          width: 24px;
+          height: 24px;
+          border-radius: 6px;
+          background: #eff6ff;
+          color: #2563eb;
+          border: 1px solid #bfdbfe;
+          font-size: 11px;
+          font-weight: 700;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .section-card-body {
+          padding: 20px 24px 24px;
+        }
+
+        .form-section {
           margin-bottom: 0;
         }
 
         .section-title {
-          font-size: 16px;
-          font-weight: 600;
-          color: #374151;
-          margin: 0 0 24px 0;
+          font-size: 14px;
+          font-weight: 700;
+          color: #0f172a;
+          margin: 0;
         }
 
         .form-row {
@@ -240,24 +270,35 @@ const DetailEmailDomain = () => {
         <button className="save-btn" onClick={handleSave}>Save Changes</button>
       </div>
 
-      <div className="form-card">
-        <div className="form-section">
-          <div className="form-group full-width">
-            <label>Domain Name <span className="required">*</span></label>
-            <input
-              type="text"
-              name="domain_name"
-              className="domain-input"
-              value={formData.domain_name}
-              onChange={handleChange}
-            />
+      <div className="form-stack">
+        <div className="form-card">
+          <div className="section-card-header">
+            <span className="section-number-badge">01</span>
+            <h3 className="section-title">Domain Information</h3>
+          </div>
+          <div className="section-card-body">
+            <div className="form-section">
+              <div className="form-group full-width">
+                <label>Domain Name <span className="required">*</span></label>
+                <input
+                  type="text"
+                  name="domain_name"
+                  className="domain-input"
+                  value={formData.domain_name}
+                  onChange={handleChange}
+                />
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="divider"></div>
-
-        <div className="form-section">
-          <h3 className="section-title">Incoming Settings</h3>
+        <div className="form-card">
+          <div className="section-card-header">
+            <span className="section-number-badge">02</span>
+            <h3 className="section-title">Incoming Settings</h3>
+          </div>
+          <div className="section-card-body">
+            <div className="form-section">
           <div className="form-row">
             <div className="form-group left-col">
               <label>Incoming Server <span className="required">*</span></label>
@@ -326,13 +367,18 @@ const DetailEmailDomain = () => {
               />
               <span className="help-text">Ignore attachments over this size</span>
             </div>
+            </div>
+            </div>
           </div>
         </div>
 
-        <div className="divider"></div>
-
-        <div className="form-section">
-          <h3 className="section-title">Outgoing Settings</h3>
+        <div className="form-card">
+          <div className="section-card-header">
+            <span className="section-number-badge">03</span>
+            <h3 className="section-title">Outgoing Settings</h3>
+          </div>
+          <div className="section-card-body">
+            <div className="form-section">
           <div className="form-row">
             <div className="form-group left-col">
               <label>Outgoing Server <span className="required">*</span></label>
@@ -391,8 +437,10 @@ const DetailEmailDomain = () => {
                 </label>
               )}
             </div>
+            </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

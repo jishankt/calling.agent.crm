@@ -626,7 +626,7 @@ export default function PriceListDetail() {
           {priceListCustom?.isSectionVisible("details") !== false && (
           <div className="info-card" data-section="details">
             <div className="card-header">
-              <Building2 size={18} color="#0e8a66" />
+              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>01</span>
               {priceListCustom?.getSectionLabel("details", "Basic Information")}
             </div>
             <div className="card-body">
@@ -665,7 +665,7 @@ export default function PriceListDetail() {
           {priceListCustom?.isSectionVisible("settings") !== false && (
           <div className="info-card" data-section="settings">
             <div className="card-header">
-              <ShieldCheck size={18} color="#0e8a66" />
+              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>02</span>
               {priceListCustom?.getSectionLabel("settings", "Settings")}
             </div>
             <div className="card-body">
@@ -722,7 +722,7 @@ export default function PriceListDetail() {
           {priceListCustom?.isSectionVisible("applicable_countries") !== false && (
           <div className="info-card" data-section="applicable_countries">
             <div className="card-header">
-              <Globe size={18} color="#0e8a66" />
+              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>03</span>
               {priceListCustom?.getSectionLabel("applicable_countries", "Applicable for Countries")}
             </div>
             <div className="card-body">
@@ -763,7 +763,7 @@ export default function PriceListDetail() {
           {priceListCustom?.isSectionVisible("items") !== false && (
           <div className="info-card" data-section="items">
             <div className="card-header">
-              <Tag size={18} color="#0e8a66" />
+              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>04</span>
               {priceListCustom?.getSectionLabel("items", "Price List Items")}
             </div>
             <div className="card-body" style={{ padding: '24px', overflowX: 'auto' }}>

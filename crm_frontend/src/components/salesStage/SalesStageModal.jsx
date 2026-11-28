@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Zap, CheckCircle2 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
@@ -461,12 +461,20 @@ const css = `
   .pl-body::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
 
   .pl-form-container {
-    background: var(--pl-card-bg);
-    border: 1px solid var(--pl-card-border);
-    border-radius: 12px;
-    padding: 24px 28px;
-    box-shadow: var(--pl-card-shadow);
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
   }
+  .clp-section-stack { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+  .clp-section-card { background: var(--pl-card-bg); border: 1px solid var(--pl-card-border); border-radius: 12px; box-shadow: var(--pl-card-shadow); overflow: visible; }
+  .clp-section-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--pl-card-border); }
+  .clp-section-header-left { display: flex; align-items: center; gap: 10px; }
+  .clp-section-number-badge { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 7px; background: #eff6ff; color: #2563eb; font-size: 11.5px; font-weight: 700; flex-shrink: 0; border: 1px solid #dbeafe; }
+  html[data-theme="dark"] .clp-section-number-badge, [data-theme="dark"] .clp-section-number-badge { background: rgba(0, 168, 120, 0.15); color: #00A878; border-color: rgba(0, 168, 120, 0.25); }
+  .clp-section-title { font-size: 14px; font-weight: 700; color: var(--pl-card-title-color, #0f172a); }
+  .clp-section-body { padding: 18px 24px; }
 
   .pl-section-divider {
     border-top: 1px solid var(--pl-card-border);
@@ -982,8 +990,15 @@ export default function SalesStageModal({
         {/* Form Body */}
         <div className="pl-body">
           {/* Form Container (Matching CreateShippingRule) */}
-          <div className="pl-form-container">
-            <div className="pl-section-title">Stage Specifications</div>
+          <div className="clp-section-stack">
+            <div className="clp-section-card">
+              <div className="clp-section-header">
+                <div className="clp-section-header-left">
+                  <span className="clp-section-number-badge">01</span>
+                  <span className="clp-section-title">Stage Specifications</span>
+                </div>
+              </div>
+              <div className="clp-section-body">
 
             <div className="pl-grid-2">
               {/* Left Column: Stage Name */}
@@ -1022,11 +1037,17 @@ export default function SalesStageModal({
               </div>
             </div>
 
-            {/* Divider */}
-            <div className="pl-section-divider" />
-
             {/* Description Section */}
-            <div className="pl-section-title">Details &amp; Notes</div>
+              </div>
+            </div>
+            <div className="clp-section-card">
+              <div className="clp-section-header">
+                <div className="clp-section-header-left">
+                  <span className="clp-section-number-badge">02</span>
+                  <span className="clp-section-title">Details &amp; Notes</span>
+                </div>
+              </div>
+              <div className="clp-section-body">
             <div className="pl-field-group">
               <label className="pl-field-label">Description</label>
               <textarea
@@ -1035,6 +1056,8 @@ export default function SalesStageModal({
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Describe this stage's objectives, exit criteria, or progression requirements..."
               />
+            </div>
+              </div>
             </div>
 
             {/* Divider */}

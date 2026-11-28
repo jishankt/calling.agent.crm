@@ -79,30 +79,44 @@ export default function CreateStockReconciliation() {
         }));
     };
 
-    const renderCustomSection = (sec) => {
+    const renderCustomSection = (sec, getNextBadge) => {
         if (!sec || sec.hidden) return null;
         const customFields = (sec.fields || []).filter(f => f.is_custom || f.isCustom);
         if (customFields.length === 0) return null;
+        const badgeNum = typeof getNextBadge === "function" ? getNextBadge() : "01";
 
         return (
-            <div key={sec.key || sec._uid} className="so-card" style={{ padding: '30px', marginTop: '20px' }}>
-                <h4 style={{ marginBottom: '16px', fontSize: '15px', fontWeight: 'bold', color: '#0f172a' }} className="so-card-title">
-                    {sec.label || 'Custom Section'}
-                </h4>
-                <div className="so-two-col">
-                    {customFields.map((cf) => (
-                        <div key={cf.fieldname} className="so-fg">
-                            <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
-                                {cf.label || cf.fieldname} {cf.required && <span className="so-star">*</span>}
-                            </label>
-                            <DynamicCustomField
-                                field={cf}
-                                value={formData?.custom_fields?.[cf.fieldname]}
-                                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                                readOnly={Boolean(cf.read_only)}
-                            />
+            <div
+                key={sec.key || sec._uid}
+                className="clp-section-card"
+                data-section={sec.key || sec.name || sec._uid}
+                data-custom-section="true"
+            >
+                <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">{badgeNum}</div>
+                        <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">{sec.label || 'Custom Section'}</h3>
+                            {sec.description && <p className="clp-section-desc">{sec.description}</p>}
                         </div>
-                    ))}
+                    </div>
+                </div>
+                <div className="clp-section-body">
+                    <div className="so-two-col">
+                        {customFields.map((cf) => (
+                            <div key={cf.fieldname} className="so-fg">
+                                <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>
+                                    {cf.label || cf.fieldname} {cf.required && <span className="so-star">*</span>}
+                                </label>
+                                <DynamicCustomField
+                                    field={cf}
+                                    value={formData?.custom_fields?.[cf.fieldname]}
+                                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                    readOnly={Boolean(cf.read_only)}
+                                />
+                            </div>
+                        ))}
+                    </div>
                 </div>
             </div>
         );
@@ -679,7 +693,38 @@ export default function CreateStockReconciliation() {
     /* Native Select Responsiveness for Mobile */
     .so-select { max-width: 100%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
     .so-select option { max-width: 100%; text-overflow: ellipsis; overflow: hidden; }
+
+    /* Territory-style Section Cards */
+    .so-shell .clp-form-column { display: flex; flex-direction: column; gap: 14px; width: 100%; min-width: 0; }
+    .so-shell .clp-section-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; box-shadow: 0 2px 8px rgba(15, 14, 30, 0.03); overflow: visible; transition: border-color 0.2s ease, box-shadow 0.2s ease; max-width: 100%; box-sizing: border-box; }
+    .so-shell .clp-section-card:hover { border-color: #cbd5e1; }
+    .so-shell .clp-section-header { padding: 14px 20px; background: #ffffff; border-bottom: 1px solid #f1f5f9; border-radius: 11px 11px 0 0; display: flex; align-items: center; justify-content: space-between; user-select: none; }
+    .so-shell .clp-section-header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .so-shell .clp-section-number-badge { width: 24px; height: 24px; border-radius: 6px; background: #eff6ff; color: #2563eb; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(37, 99, 235, 0.25); flex-shrink: 0; font-family: 'DM Sans', sans-serif; }
+    .so-shell .clp-section-title-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .so-shell .clp-section-title { font-family: 'Sora', 'DM Sans', sans-serif; font-size: 14px; font-weight: 700; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px; word-break: break-word; }
+    .so-shell .clp-section-desc { font-family: 'DM Sans', sans-serif; font-size: 11.5px; color: #64748b; margin: 0; word-break: break-word; }
+    .so-shell .clp-section-body { padding: 20px 24px; box-sizing: border-box; width: 100%; }
+
+    @media (max-width: 767px) {
+      .so-shell .clp-section-header { padding: 12px 16px; }
+      .so-shell .clp-section-body { padding: 16px; }
+    }
+    @media (max-width: 429px) {
+      .so-shell .clp-section-header { padding: 11px 14px; }
+      .so-shell .clp-section-body { padding: 14px; }
+    }
+
+    html[data-theme="dark"] .so-shell .clp-section-card, [data-theme="dark"] .so-shell .clp-section-card { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); }
+    html[data-theme="dark"] .so-shell .clp-section-card:hover, [data-theme="dark"] .so-shell .clp-section-card:hover { border-color: #334155; }
+    html[data-theme="dark"] .so-shell .clp-section-header, [data-theme="dark"] .so-shell .clp-section-header { background: #111A24; border-bottom-color: #1E293B; }
+    html[data-theme="dark"] .so-shell .clp-section-number-badge, [data-theme="dark"] .so-shell .clp-section-number-badge { background: rgba(0, 168, 120, 0.14); color: #00A878; border-color: rgba(0, 168, 120, 0.25); }
+    html[data-theme="dark"] .so-shell .clp-section-title, [data-theme="dark"] .so-shell .clp-section-title { color: #F1F5F9; }
+    html[data-theme="dark"] .so-shell .clp-section-desc, [data-theme="dark"] .so-shell .clp-section-desc { color: #94A3B8; }
     `;
+
+    let sectionCounter = 0;
+    const nextSectionBadge = () => String(++sectionCounter).padStart(2, "0");
 
     return (
         <>
@@ -780,9 +825,23 @@ export default function CreateStockReconciliation() {
 
                 <div className="so-body">
                     <div className="so-main">
-                        <div className="so-card" style={{ padding: '30px' }}>
+                        <div className="clp-form-column">
                             {stockReconCustom.isSectionVisible("details") && (
-                                <>
+                                <div className="clp-section-card" data-section="details">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">{nextSectionBadge()}</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">
+                                                    {stockReconCustom.getSectionLabel("details", "Reconciliation Details")}
+                                                </h3>
+                                                <p className="clp-section-desc">
+                                                    Series, company, purpose, and posting date and time
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="clp-section-body">
                                     <div className="so-two-col">
                                         {stockReconCustom.isFieldVisible("series") && (
                                             <div className="so-fg">
@@ -896,12 +955,26 @@ export default function CreateStockReconciliation() {
                                             </div>
                                         ))}
                                     </div>
-                                    <hr className="so-divider" style={{ margin: '30px 0', borderColor: '#e9ecf2' }} />
-                                </>
+                                    </div>
+                                </div>
                             )}
 
                             {stockReconCustom.isSectionVisible("default_warehouse") && (
-                                <>
+                                <div className="clp-section-card" data-section="default_warehouse">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">{nextSectionBadge()}</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">
+                                                    {stockReconCustom.getSectionLabel("default_warehouse", "Default Warehouse")}
+                                                </h3>
+                                                <p className="clp-section-desc">
+                                                    Default warehouse pre-filled for newly added reconciliation rows
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="clp-section-body">
                                     <div className="so-two-col">
                                         {stockReconCustom.isFieldVisible("default_warehouse") && (
                                             <div className="so-fg">
@@ -933,29 +1006,54 @@ export default function CreateStockReconciliation() {
                                             </div>
                                         ))}
                                     </div>
-                                    <hr className="so-divider" style={{ margin: '30px 0', borderColor: '#e9ecf2' }} />
-                                </>
+                                    </div>
+                                </div>
                             )}
 
-                            <div className="so-two-col">
-                                <div className="so-fg">
-                                    <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Scan Barcode</label>
-                                    <input type="text" name="scan_barcode" className="so-input" placeholder="" />
-                                </div>
-                                <div className="so-fg" style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '22px' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <input type="checkbox" name="scan_mode" id="scan_mode" style={{ cursor: 'pointer', width: '16px', height: '16px', margin: 0, accentColor: '#2563eb' }} />
-                                        <label className="so-label" htmlFor="scan_mode" style={{ cursor: 'pointer', margin: 0, padding: 0, textTransform: 'none', fontWeight: '500', color: '#0f172a', fontSize: '13px' }}>Scan Mode</label>
+                            <div className="clp-section-card" data-section="barcode_scan">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-number-badge">{nextSectionBadge()}</div>
+                                        <div className="clp-section-title-wrap">
+                                            <h3 className="clp-section-title">Barcode Scanning</h3>
+                                            <p className="clp-section-desc">
+                                                Quick item barcode lookup and scan mode controls
+                                            </p>
+                                        </div>
                                     </div>
-                                    <span style={{ fontSize: '12.5px', color: '#64748b', marginLeft: '24px' }}>Disables auto-fetching of existing quantity</span>
+                                </div>
+                                <div className="clp-section-body">
+                                    <div className="so-two-col">
+                                        <div className="so-fg">
+                                            <label className="so-label" style={{ textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Scan Barcode</label>
+                                            <input type="text" name="scan_barcode" className="so-input" placeholder="" />
+                                        </div>
+                                        <div className="so-fg" style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '22px' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                <input type="checkbox" name="scan_mode" id="scan_mode" style={{ cursor: 'pointer', width: '16px', height: '16px', margin: 0, accentColor: '#2563eb' }} />
+                                                <label className="so-label" htmlFor="scan_mode" style={{ cursor: 'pointer', margin: 0, padding: 0, textTransform: 'none', fontWeight: '500', color: '#0f172a', fontSize: '13px' }}>Scan Mode</label>
+                                            </div>
+                                            <span style={{ fontSize: '12.5px', color: '#64748b', marginLeft: '24px' }}>Disables auto-fetching of existing quantity</span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
-                            <hr className="so-divider" style={{ margin: '30px 0', borderColor: '#e9ecf2' }} />
-
-                            <div className="so-fg">
-                                <label className="so-label" style={{ marginBottom: '10px', textTransform: 'none', fontWeight: 'normal', color: '#475569', fontSize: '13px' }}>Items</label>
-                                <div className="so-table-wrap">
+                            <div className="clp-section-card" data-section="items">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-number-badge">{nextSectionBadge()}</div>
+                                        <div className="clp-section-title-wrap">
+                                            <h3 className="clp-section-title">Items</h3>
+                                            <p className="clp-section-desc">
+                                                Items, warehouses, physical counted quantities, and valuation rates
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="clp-section-body" data-fieldname="items" data-fieldtype="Table" data-original-label="Items">
+                                    <div className="so-fg">
+                                        <div className="so-table-wrap">
                                     <table className="so-table">
                                         <thead>
                                             <tr>
@@ -1047,25 +1145,36 @@ export default function CreateStockReconciliation() {
                                         </tbody>
                                     </table>
                                 </div>
-                                <div className="so-table-actions">
-                                    <div style={{ display: 'flex', gap: '8px' }}>
-                                        <button type="button" className="so-btn-ghost" onClick={addRow}>+ Add row</button>
-                                        <button type="button" className="so-btn-ghost" onClick={addMultipleRows}>+ Add multiple</button>
+                                    <div className="so-table-actions">
+                                        <div style={{ display: 'flex', gap: '8px' }}>
+                                            <button type="button" className="so-btn-ghost" onClick={addRow}>+ Add row</button>
+                                            <button type="button" className="so-btn-ghost" onClick={addMultipleRows}>+ Add multiple</button>
+                                        </div>
+                                        <div style={{ display: 'flex', gap: '8px' }}>
+                                            <button type="button" className="so-btn-ghost solid">Download</button>
+                                            <button type="button" className="so-btn-ghost solid">Upload</button>
+                                        </div>
                                     </div>
-                                    <div style={{ display: 'flex', gap: '8px' }}>
-                                        <button type="button" className="so-btn-ghost solid">Download</button>
-                                        <button type="button" className="so-btn-ghost solid">Upload</button>
-                                    </div>
+                                </div>
                                 </div>
                             </div>
 
                             {stockReconCustom.isSectionVisible("accounting_dimensions") && (
-                                <>
-                                    <hr className="so-divider" style={{ margin: '30px 0', borderColor: '#e9ecf2' }} />
-
-                                    <h4 style={{ marginBottom: '16px', fontSize: '15px', fontWeight: 'bold', color: '#0f172a' }} className="so-card-title">
-                                        {stockReconCustom.getSectionLabel("accounting_dimensions", "Accounting Dimensions")}
-                                    </h4>
+                                <div className="clp-section-card" data-section="accounting_dimensions">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">{nextSectionBadge()}</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">
+                                                    {stockReconCustom.getSectionLabel("accounting_dimensions", "Accounting Dimensions")}
+                                                </h3>
+                                                <p className="clp-section-desc">
+                                                    Difference account, cost center, and project allocation
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="clp-section-body">
                                     <div className="so-two-col">
                                         {stockReconCustom.isFieldVisible("difference_account") && (
                                             <div className="so-fg">
@@ -1129,13 +1238,13 @@ export default function CreateStockReconciliation() {
                                             </div>
                                         ))}
                                     </div>
-                                </>
+                                    </div>
+                                </div>
                             )}
 
+                            {/* Render any additional Custom Sections */}
+                            {stockReconCustom?.getCustomSections?.()?.map((sec) => renderCustomSection(sec, nextSectionBadge))}
                         </div>
-
-                        {/* Render any additional Custom Sections */}
-                        {stockReconCustom?.getCustomSections?.()?.map(renderCustomSection)}
                     </div>
                 </div>
             </div>

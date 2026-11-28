@@ -515,8 +515,17 @@ const css = `
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
-    overflow: hidden;
+    overflow: visible;
   }
+
+  .clp-section-stack { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+  .clp-section-card { background: var(--pl-card-bg, #ffffff); border: 1px solid var(--pl-card-border, #e2e8f0); border-radius: 12px; box-shadow: var(--pl-card-shadow, 0 1px 3px rgba(15, 23, 42, 0.04)); overflow: visible; }
+  .clp-section-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--pl-card-border, #f1f5f9); }
+  .clp-section-header-left { display: flex; align-items: center; gap: 10px; }
+  .clp-section-number-badge { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 7px; background: #eff6ff; color: #2563eb; font-size: 11.5px; font-weight: 700; flex-shrink: 0; border: 1px solid #dbeafe; }
+  html[data-theme="dark"] .clp-section-number-badge, [data-theme="dark"] .clp-section-number-badge { background: rgba(0, 168, 120, 0.15); color: #00A878; border-color: rgba(0, 168, 120, 0.25); }
+  .clp-section-title { font-size: 14px; font-weight: 700; color: var(--pl-card-title-color, #0f172a); }
+  .clp-section-body { padding: 18px 20px; }
 
   .pl-section-divider {
     border-top: 1px solid var(--pl-card-border);
@@ -2123,9 +2132,16 @@ export default function PaymentTermsTemplateDetail({
   }
 
   const renderFormContainer = () => (
-    <div className="pl-form-container">
+    <div className="clp-section-stack">
       {/* SECTION 1: BASIC INFORMATION */}
-      <div className="pl-section-title">Basic Information</div>
+      <div className="clp-section-card">
+        <div className="clp-section-header">
+          <div className="clp-section-header-left">
+            <span className="clp-section-number-badge">01</span>
+            <span className="clp-section-title">Basic Information</span>
+          </div>
+        </div>
+        <div className="clp-section-body">
       <div className="pl-grid-2">
         {/* Left Column */}
         <div className="pl-col">
@@ -2183,12 +2199,18 @@ export default function PaymentTermsTemplateDetail({
           </div>
         </div>
       </div>
-
-      {/* Section Divider */}
-      <div className="pl-section-divider" />
+        </div>
+      </div>
 
       {/* SECTION 2: PAYMENT TERMS SCHEDULE */}
-      <div className="pl-section-title">Payment Terms Schedule</div>
+      <div className="clp-section-card">
+        <div className="clp-section-header">
+          <div className="clp-section-header-left">
+            <span className="clp-section-number-badge">02</span>
+            <span className="clp-section-title">Payment Terms Schedule</span>
+          </div>
+        </div>
+        <div className="clp-section-body">
       <div className="pl-table-wrapper">
         <table className="pl-table">
           <thead>
@@ -2285,6 +2307,8 @@ export default function PaymentTermsTemplateDetail({
           }}>
             {totalPortion}% {totalPortion === 100 ? "✓" : "(Must equal 100%)"}
           </span>
+        </div>
+      </div>
         </div>
       </div>
     </div>

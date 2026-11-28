@@ -471,7 +471,8 @@ export default function AddressDetail() {
             <>
               <div className="info-card">
                 <div className="card-header">
-                  <Home size={18} color="#0e8a66" /> {addressCustom?.getSectionLabel("basic_information", `${getDoctypeAlias('Address')} Details`)}
+                  <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>01</span>
+                  {addressCustom?.getSectionLabel("basic_information", `${getDoctypeAlias('Address')} Details`)}
                 </div>
                 <div className="card-body">
                   <div className="data-grid">
@@ -548,7 +549,7 @@ export default function AddressDetail() {
               {/* Contact Information */}
               <div className="info-card">
                 <div className="card-header">
-                  <Phone size={18} color="#0e8a66" />
+                  <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>02</span>
                   Contact Information
                 </div>
                 <div className="card-body">
@@ -587,7 +588,7 @@ export default function AddressDetail() {
           {!addressCustom?.isSectionHidden("flags_status") && (
             <div className="info-card">
               <div className="card-header">
-                <Building2 size={18} color="#0e8a66" />
+                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>03</span>
                 {addressCustom?.getSectionLabel("flags_status", "Flags & Status")}
               </div>
               <div className="card-body">
@@ -641,7 +642,7 @@ export default function AddressDetail() {
           {!addressCustom?.isSectionHidden("links") && (
             <div className="info-card">
               <div className="card-header">
-                <LinkIcon size={18} color="#0e8a66" />
+                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>04</span>
                 {addressCustom?.getSectionLabel("links", "Linked Entities")}
               </div>
               <div className="card-body">

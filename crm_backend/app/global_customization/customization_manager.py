@@ -23,26 +23,34 @@ from app.services.customisation_service import (
 from .metadata_registry import normalize_doctype_name
 
 
-def fetch_custom_fields_for_doctype(doctype: str, db: Session) -> List[Dict[str, Any]]:
+def fetch_custom_fields_for_doctype(doctype: str, db: Session, company_id: Optional[str] = None) -> List[Dict[str, Any]]:
     """
-    Retrieves tenant custom fields using existing service logic,
+    Retrieves company-isolated custom fields using existing service logic,
     safely handling DocType name variations.
     """
-    return _svc_fetch_custom_fields(doctype, db)
+    return _svc_fetch_custom_fields(doctype, db, company_id=company_id)
 
 
-def fetch_property_setters_for_doctype(doctype: str, db: Session) -> Dict[str, Dict[str, Any]]:
+def fetch_property_setters_for_doctype(doctype: str, db: Session, company_id: Optional[str] = None) -> Dict[str, Dict[str, Any]]:
     """
-    Retrieves tenant PropertySetter overrides for a DocType.
+    Retrieves company-isolated PropertySetter overrides for a DocType.
     """
-    return _svc_fetch_property_setters(doctype, db)
+    return _svc_fetch_property_setters(doctype, db, company_id=company_id)
 
 
-def fetch_saved_layout_for_doctype(doctype: str, db: Session) -> Optional[List[Dict[str, Any]]]:
+def fetch_saved_layout_for_doctype(doctype: str, db: Session, company_id: Optional[str] = None) -> Optional[List[Dict[str, Any]]]:
     """
-    Retrieves saved form layout from form_layouts table.
+    Retrieves company-isolated saved form layout from form_layouts table.
     """
-    return _svc_fetch_saved_layout(doctype, db)
+    return _svc_fetch_saved_layout(doctype, db, company_id=company_id)
+
+
+def fetch_saved_tabs_for_doctype(doctype: str, db: Session, company_id: Optional[str] = None) -> Optional[List[Dict[str, Any]]]:
+    """
+    Retrieves company-isolated saved form tabs from form_layouts table.
+    """
+    from app.services.customisation_service import fetch_saved_tabs as _svc_fetch_saved_tabs
+    return _svc_fetch_saved_tabs(doctype, db, company_id=company_id)
 
 
 def fetch_role_field_permissions(

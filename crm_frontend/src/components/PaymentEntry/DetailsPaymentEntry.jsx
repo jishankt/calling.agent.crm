@@ -811,14 +811,15 @@ const DetailsPaymentEntry = () => {
 
     .so-card {
         background: var(--clp-card-bg, #ffffff);
-        border: 1px solid var(--clp-card-border, #e9ecef);
+        border: 1px solid var(--clp-card-border, #e2e8f0);
         border-radius: 12px;
-        box-shadow: var(--clp-card-shadow, 0 1px 3px rgba(0, 0, 0, 0.05));
+        box-shadow: var(--clp-card-shadow, 0 1px 3px rgba(15, 23, 42, 0.04));
         margin-bottom: 16px;
         padding: 20px 24px;
         transition: border-color 0.2s, box-shadow 0.2s;
         width: 100%;
         box-sizing: border-box;
+        overflow: visible;
     }
 
     .so-card-header {
@@ -831,12 +832,13 @@ const DetailsPaymentEntry = () => {
     }
 
     .so-section-badge {
-        background: var(--clp-primary, #2563eb);
-        color: #ffffff;
-        width: 24px;
-        height: 24px;
-        border-radius: 6px;
-        font-size: 11.5px;
+        background: #eff6ff;
+        color: #2563eb;
+        border: 1px solid #dbeafe;
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        font-size: 12px;
         font-weight: 700;
         display: flex;
         align-items: center;
@@ -1184,7 +1186,7 @@ const DetailsPaymentEntry = () => {
                             {!paymentEntryCustom?.isSectionHidden('type_of_payment') && (
                                 <div className="so-card" data-section="type_of_payment" style={{ order: paymentEntryCustom?.getSectionOrder('type_of_payment', 1) }}>
                                     <div className="so-card-header">
-                                        <div className="so-section-badge">1</div>
+                                        <div className="so-section-badge">01</div>
                                         <span className="so-card-title">
                                             {paymentEntryCustom?.getSectionProperty('type_of_payment', { label: 'Type of Payment' })?.label || 'Type of Payment'}
                                         </span>
@@ -1250,7 +1252,7 @@ const DetailsPaymentEntry = () => {
                             {formData.payment_type !== "Internal Transfer" && !paymentEntryCustom?.isSectionHidden('payment_from_to') && (
                                 <div className="so-card" data-section="payment_from_to" style={{ order: paymentEntryCustom?.getSectionOrder('payment_from_to', 2) }}>
                                     <div className="so-card-header">
-                                        <div className="so-section-badge">2</div>
+                                        <div className="so-section-badge">02</div>
                                         <span className="so-card-title">
                                             {(() => {
                                                 const customLabel = paymentEntryCustom?.getSectionProperty('payment_from_to')?.label;
@@ -1402,7 +1404,7 @@ const DetailsPaymentEntry = () => {
                             {!paymentEntryCustom?.isSectionHidden('accounts') && (
                                 <div className="so-card" data-section="accounts" style={{ order: paymentEntryCustom?.getSectionOrder('accounts', 3) }}>
                                     <div className="so-card-header">
-                                        <div className="so-section-badge">3</div>
+                                        <div className="so-section-badge">03</div>
                                         <span className="so-card-title">
                                             {paymentEntryCustom?.getSectionProperty('accounts', { label: 'Accounts' })?.label || 'Accounts'}
                                         </span>
@@ -1519,7 +1521,7 @@ const DetailsPaymentEntry = () => {
                             {formData.payment_type !== "Internal Transfer" && !paymentEntryCustom?.isSectionHidden('taxes_and_charges') && (
                                 <div className="so-card" data-section="taxes_and_charges" style={{ order: paymentEntryCustom?.getSectionOrder('taxes_and_charges', 4) }}>
                                     <div className="so-card-header">
-                                        <div className="so-section-badge">4</div>
+                                        <div className="so-section-badge">04</div>
                                         <span className="so-card-title">
                                             {paymentEntryCustom?.getSectionProperty('taxes_and_charges', { label: 'Taxes and Charges' })?.label || 'Taxes and Charges'}
                                         </span>
@@ -1644,7 +1646,7 @@ const DetailsPaymentEntry = () => {
                             {!paymentEntryCustom?.isSectionHidden('accounting_dimensions') && (
                                 <div className="so-card" data-section="accounting_dimensions" style={{ order: paymentEntryCustom?.getSectionOrder('accounting_dimensions', 5) }}>
                                     <div className="so-card-header">
-                                        <div className="so-section-badge">5</div>
+                                        <div className="so-section-badge">05</div>
                                         <span className="so-card-title">
                                             {paymentEntryCustom?.getSectionProperty('accounting_dimensions', { label: 'Accounting Dimensions' })?.label || 'Accounting Dimensions'}
                                         </span>
@@ -1702,7 +1704,7 @@ const DetailsPaymentEntry = () => {
                                 return (
                                     <div key={sec.key} className="so-card" data-section={sec.key} style={{ order: paymentEntryCustom.getSectionOrder(sec.key, 10 + sIdx) }}>
                                         <div className="so-card-header">
-                                            <div className="so-section-badge">{String(6 + sIdx)}</div>
+                                            <div className="so-section-badge">{String(6 + sIdx).padStart(2, '0')}</div>
                                             <span className="so-card-title">{sec.label}</span>
                                         </div>
                                         <div className="so-two-col">

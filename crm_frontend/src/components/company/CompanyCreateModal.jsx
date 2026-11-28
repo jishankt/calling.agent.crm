@@ -444,16 +444,30 @@ const css = `
   .pl-body::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
 
   .pl-form-container {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  #company-form > div[data-section] {
     background: var(--pl-card-bg);
     border: 1px solid var(--pl-card-border);
     border-radius: 12px;
-    padding: 24px 28px;
+    padding: 20px 24px;
     box-shadow: var(--pl-card-shadow);
+    overflow: visible;
   }
 
   .card-header,
   .pl-section-header {
-    margin-bottom: 16px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--pl-card-border);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -503,8 +517,7 @@ const css = `
   }
 
   .pl-section-divider {
-    border-top: 1px solid var(--pl-card-border);
-    margin: 22px 0;
+    display: none;
   }
 
   .pl-grid-2 {

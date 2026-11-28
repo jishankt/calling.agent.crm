@@ -5,6 +5,8 @@ import { ChevronRight, ChevronLeft, ChevronDown } from "lucide-react";
 import { IconMap } from "../utils/IconMap";
 import { getDoctypeAlias } from "../utils/doctypeAliases";
 import { usePermissions } from "../hooks/usePermissions";
+import OctopusEyeTracker from "./common/OctopusEyeTracker";
+import octopusWordmark from "../assets/octopus_suites_wordmark.png";
 
 import { PAGES } from "./navbar/Navbar";
 
@@ -81,6 +83,17 @@ const sidebarStyles = `
     font-weight: 700;
     color: #ffffff;
     margin: 0;
+    white-space: nowrap;
+  }
+  .brand-wordmark-img {
+    height: 24px;
+    width: auto;
+    max-width: 145px;
+    object-fit: contain;
+    display: block;
+    filter: brightness(0) invert(1);
+    user-select: none;
+    pointer-events: none;
   }
   .brand-expanded-text span {
     font-size: 11px;
@@ -617,7 +630,12 @@ const sidebarStyles = `
 
   html[data-theme="light"] .brand-expanded-text h1,
   [data-theme="light"] .brand-expanded-text h1 {
-    color: #0f172a !important;
+    color: #08296e !important;
+  }
+
+  html[data-theme="light"] .brand-wordmark-img,
+  [data-theme="light"] .brand-wordmark-img {
+    filter: none !important;
   }
 
   html[data-theme="light"] .brand-expanded-text span,
@@ -1071,12 +1089,11 @@ const Sidebar = ({ currentModule }) => {
 
         <div className="sidebar-header">
           <Link to="/dashboard" className="brand-logo-container">
-            <img src="/kylecrm.svg" alt="KyleCRM" style={{ height: '32px', width: '32px', objectFit: 'contain' }} />
+            <OctopusEyeTracker variant="icon-only" size="sm" maxWidth="38px" />
           </Link>
           {isExpanded && (
             <div className="brand-expanded-text">
-              <h1>KyleCRM</h1>
-              <span>Enterprise</span>
+              <img src={octopusWordmark} alt="Octopus Suites" className="brand-wordmark-img" />
             </div>
           )}
         </div>

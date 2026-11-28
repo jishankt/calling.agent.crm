@@ -182,7 +182,7 @@ export default function CreateJournalEntry() {
     return (
       <div className="so-card" key={sec.key || sec._uid || sec.name} data-section={sec.name || sec.key} style={{ marginBottom: '20px' }}>
         <div className="so-card-header">
-          <div className="so-section-badge">★</div>
+          <div className="so-section-badge">04</div>
           <span className="so-card-title">{sec.label || 'Custom Section'}</span>
         </div>
         <div className="so-two-col">
@@ -842,11 +842,11 @@ export default function CreateJournalEntry() {
 
     
 
-    .so-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
+    .so-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(15,23,42,0.04); margin-bottom: 16px; overflow: visible; }
 
-    .so-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
+    .so-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
 
-    .so-section-badge { background: #099268; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .so-section-badge { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; width: 28px; height: 28px; border-radius: 8px; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
     .so-card-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
 
@@ -1018,7 +1018,7 @@ export default function CreateJournalEntry() {
             {journalEntryCustom?.isSectionVisible('details', true) && (
             <div className="so-card" data-section="details">
               <div className="so-card-header">
-                <div className="so-section-badge">1</div>
+                <div className="so-section-badge">01</div>
                 <span className="so-card-title">{journalEntryCustom?.getSectionLabel('details', `${getDoctypeAlias('Basic')} Details`)}</span>
               </div>
 
@@ -1222,7 +1222,7 @@ export default function CreateJournalEntry() {
                 onClick={() => toggleSection('reference')}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div className="so-section-badge">2</div>
+                  <div className="so-section-badge">02</div>
                   <span className="so-card-title">{journalEntryCustom?.getSectionLabel('reference', `${getDoctypeAlias('Reference')} Details`)}</span>
                 </div>
                 {sections.reference ? <ChevronUp size={20} color="#94a3b8" /> : <ChevronDown size={20} color="#94a3b8" />}
@@ -1306,7 +1306,7 @@ export default function CreateJournalEntry() {
                 onClick={() => toggleSection('moreInfo')}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div className="so-section-badge">3</div>
+                  <div className="so-section-badge">03</div>
                   <span className="so-card-title">{journalEntryCustom?.getSectionLabel('more_info', 'More Information')}</span>
                 </div>
                 {sections.moreInfo ? <ChevronUp size={20} color="#94a3b8" /> : <ChevronDown size={20} color="#94a3b8" />}

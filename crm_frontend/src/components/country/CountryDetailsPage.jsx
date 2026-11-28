@@ -508,11 +508,67 @@ const css = `
 
   /* Form Container */
   .pl-form-container {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .clp-section-card {
     background: var(--pl-card-bg);
     border: 1px solid var(--pl-card-border);
     border-radius: 12px;
-    padding: 24px 28px;
     box-shadow: var(--pl-card-shadow);
+    overflow: visible;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .clp-section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--pl-card-border);
+  }
+
+  .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  html[data-theme="dark"] .clp-section-number-badge,
+  [data-theme="dark"] .clp-section-number-badge {
+    background: rgba(0, 168, 120, 0.14);
+    color: #34d399;
+    border-color: rgba(0, 168, 120, 0.35);
+  }
+
+  .clp-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    margin: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .clp-section-body {
+    padding: 20px 24px 22px;
   }
 
   .pl-section-title {
@@ -1087,7 +1143,12 @@ export default function CountryDetailsPage() {
         <div className="pl-body">
           <div className="pl-form-container">
             {/* SECTION 1: COUNTRY IDENTITY */}
-            <div className="pl-section-title">Country Identity</div>
+            <div className="clp-section-card">
+              <div className="clp-section-header">
+                <span className="clp-section-number-badge">01</span>
+                <h3 className="clp-section-title">Country Identity</h3>
+              </div>
+              <div className="clp-section-body">
             <div className="pl-grid-2">
               {/* Left Column: Country Name * */}
               <div className="pl-col">
@@ -1159,14 +1220,16 @@ export default function CountryDetailsPage() {
                 </div>
               </div>
             </div>
-
-            {/* Section Divider */}
-            <div className="pl-section-divider" />
+              </div>
+            </div>
 
             {/* SECTION 2: REGIONAL & LOCALIZATION SETTINGS */}
-            <div className="pl-section-title">
-              Regional &amp; Localization Settings
-            </div>
+            <div className="clp-section-card">
+              <div className="clp-section-header">
+                <span className="clp-section-number-badge">02</span>
+                <h3 className="clp-section-title">Regional &amp; Localization Settings</h3>
+              </div>
+              <div className="clp-section-body">
             <div className="pl-grid-2">
               {/* Left Column: Date & Time Formats */}
               <div className="pl-col">
@@ -1250,6 +1313,8 @@ export default function CountryDetailsPage() {
                     Enter multiple time zones separated by new lines.
                   </span>
                 </div>
+              </div>
+            </div>
               </div>
             </div>
           </div>

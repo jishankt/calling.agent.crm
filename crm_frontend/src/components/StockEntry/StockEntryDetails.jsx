@@ -22,6 +22,8 @@ const css = `
     --se-bg: #F4F7F9;
     --se-header-bg: #FFFFFF;
     --se-card-bg: #FFFFFF;
+    --se-card-header-bg: #FFFFFF;
+    --se-card-subtle: #F8FAFC;
     --se-border: #E2E8F0;
     --se-input-bg: #FFFFFF;
     --se-input-border: #E2E8F0;
@@ -44,6 +46,25 @@ const css = `
     color: var(--se-text-primary);
     font-family: var(--se-font-family);
     overflow: hidden;
+  }
+
+  html[data-theme="dark"] .se-page,
+  [data-theme="dark"] .se-page {
+    --se-bg: #0B1118;
+    --se-header-bg: #111A24;
+    --se-card-bg: #111A24;
+    --se-card-header-bg: #111A24;
+    --se-card-subtle: #151F2B;
+    --se-border: #263445;
+    --se-input-bg: #182330;
+    --se-input-border: #263445;
+    --se-input-hover: #334155;
+    --se-text-primary: #F1F5F9;
+    --se-text-secondary: #94A3B8;
+    --se-text-muted: #64748B;
+    --se-primary: #0F62FE;
+    --se-primary-tint: rgba(15, 98, 254, 0.15);
+    --se-danger-tint: rgba(239, 68, 68, 0.15);
   }
 
   .se-header {
@@ -119,6 +140,120 @@ const css = `
     font-size: 13.5px;
     width: 100%;
   }
+
+  /* ── TERRITORY-STYLE SECTION CARDS ── */
+  .se-page .se-container {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .se-page .se-tabs-bar {
+    display: flex;
+    gap: 24px;
+    padding: 12px 20px 0;
+    background: var(--se-card-bg);
+    border: 1px solid var(--se-border);
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+
+  .se-page .clp-section-card {
+    background: var(--se-card-bg);
+    border: 1px solid var(--se-border);
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    overflow: visible;
+  }
+
+  .se-page .clp-section-card:hover {
+    border-color: var(--se-input-hover);
+  }
+
+  .se-page .clp-section-header {
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: default;
+    user-select: none;
+    border-bottom: 1px solid var(--se-border);
+    background: var(--se-card-header-bg);
+    border-radius: 9px 9px 0 0;
+  }
+
+  .se-page .clp-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .se-page .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--se-primary-tint);
+    color: var(--se-primary);
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(15, 98, 254, 0.25);
+    flex-shrink: 0;
+  }
+
+  html[data-theme="dark"] .se-page .clp-section-number-badge,
+  [data-theme="dark"] .se-page .clp-section-number-badge {
+    background: var(--se-primary-tint);
+    color: #60A5FA;
+    border-color: rgba(15, 98, 254, 0.35);
+  }
+
+  .se-page .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .se-page .clp-section-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--se-text-primary);
+    letter-spacing: -0.01em;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    word-break: break-word;
+  }
+
+  .se-page .clp-section-desc {
+    font-size: 11.5px;
+    color: var(--se-text-muted);
+    margin: 0;
+    word-break: break-word;
+  }
+
+  .se-page .clp-section-body {
+    padding: 20px 24px;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  @media (max-width: 767px) {
+    .se-page .clp-section-header {
+      padding: 12px 16px;
+    }
+    .se-page .clp-section-body {
+      padding: 16px;
+    }
+  }
 `;
 
 export default function StockEntryDetails() {
@@ -167,18 +302,30 @@ export default function StockEntryDetails() {
     setShowCustomizeModal(true);
   };
 
-  const renderCustomSection = (sec) => {
+  const renderCustomSection = (sec, getNextBadge) => {
     if (!sec || sec.hidden) return null;
     const customFields = (sec.fields || []).filter(f => f.is_custom || f.isCustom);
     if (customFields.length === 0) return null;
+    const badgeNum = typeof getNextBadge === "function" ? getNextBadge() : "01";
 
     return (
-      <div key={sec.key || sec._uid} style={{ borderTop: '1px solid var(--se-border)' }}>
-        <details open style={{ borderBottom: 'none' }}>
-          <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px', background: '#F8FAFC' }}>
-            {sec.label || 'Custom Section'}
-          </summary>
-          <div style={{ padding: '24px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+      <div
+        key={sec.key || sec._uid}
+        className="clp-section-card"
+        data-section={sec.key || sec.name || sec._uid}
+        data-custom-section="true"
+      >
+        <div className="clp-section-header">
+          <div className="clp-section-header-left">
+            <div className="clp-section-number-badge">{badgeNum}</div>
+            <div className="clp-section-title-wrap">
+              <h3 className="clp-section-title">{sec.label || 'Custom Section'}</h3>
+              {sec.description && <p className="clp-section-desc">{sec.description}</p>}
+            </div>
+          </div>
+        </div>
+        <div className="clp-section-body">
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
             {customFields.map((cf) => (
               <div key={cf.fieldname} className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
@@ -188,7 +335,7 @@ export default function StockEntryDetails() {
               </div>
             ))}
           </div>
-        </details>
+        </div>
       </div>
     );
   };
@@ -289,6 +436,9 @@ export default function StockEntryDetails() {
     }
   }
 
+  let sectionCounter = 0;
+  const nextSectionBadge = () => String(++sectionCounter).padStart(2, "0");
+
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: css }} />
@@ -335,10 +485,10 @@ export default function StockEntryDetails() {
         </header>
 
         <main className="se-workspace">
-          <div className="se-container" style={{ background: 'var(--se-card-bg)', border: '1px solid var(--se-border)', borderRadius: '8px', padding: '0', overflow: 'visible', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+          <div className="se-container clp-form-column">
 
             {/* TABS */}
-            <div style={{ display: 'flex', gap: '24px', padding: '16px 24px 0', borderBottom: '1px solid var(--se-border)', background: '#F8FAFC' }}>
+            <div className="se-tabs-bar">
               <div onClick={() => setActiveTab("Details")} style={{ paddingBottom: '12px', borderBottom: activeTab === "Details" ? '2px solid var(--se-primary)' : '2px solid transparent', color: activeTab === "Details" ? 'var(--se-text-primary)' : 'var(--se-text-secondary)', fontWeight: activeTab === "Details" ? 600 : 500, fontSize: '13.5px', cursor: 'pointer' }}>Details</div>
               <div onClick={() => setActiveTab("Accounting Dimensions")} style={{ paddingBottom: '12px', borderBottom: activeTab === "Accounting Dimensions" ? '2px solid var(--se-primary)' : '2px solid transparent', color: activeTab === "Accounting Dimensions" ? 'var(--se-text-primary)' : 'var(--se-text-secondary)', fontWeight: activeTab === "Accounting Dimensions" ? 600 : 500, fontSize: '13.5px', cursor: 'pointer' }}>Accounting Dimensions</div>
               <div onClick={() => setActiveTab("Other Info")} style={{ paddingBottom: '12px', borderBottom: activeTab === "Other Info" ? '2px solid var(--se-primary)' : '2px solid transparent', color: activeTab === "Other Info" ? 'var(--se-text-primary)' : 'var(--se-text-secondary)', fontWeight: activeTab === "Other Info" ? 600 : 500, fontSize: '13.5px', cursor: 'pointer' }}>Other Info</div>
@@ -347,65 +497,92 @@ export default function StockEntryDetails() {
             {activeTab === "Details" && (
               <>
                 {stockEntryCustom.isSectionVisible("details") && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', padding: '24px' }}>
-                    {/* Left Column */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                      {stockEntryCustom.isFieldVisible("series") && (
-                        <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                          <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
-                            {stockEntryCustom.getFieldLabel("series", "Naming Series")}
-                          </label>
-                          <div className="se-input-ro">{entry.id || "-"}</div>
+                  <div className="clp-section-card" data-section="details">
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">{nextSectionBadge()}</div>
+                        <div className="clp-section-title-wrap">
+                          <h3 className="clp-section-title">
+                            {stockEntryCustom.getSectionLabel("details", "Entry Details")}
+                          </h3>
+                          <p className="clp-section-desc">
+                            Naming series, stock entry type, and posting schedule
+                          </p>
                         </div>
-                      )}
-                      {stockEntryCustom.isFieldVisible("entry_type") && (
-                        <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                          <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
-                            {stockEntryCustom.getFieldLabel("entry_type", "Stock Entry Type")}
-                          </label>
-                          <div className="se-input-ro">{entry.entry_type || "-"}</div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Right Column */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                      {stockEntryCustom.isFieldVisible("posting_date") && (
-                        <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                          <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
-                            {stockEntryCustom.getFieldLabel("posting_date", "Posting Date")}
-                          </label>
-                          <div className="se-input-ro">{entry.posting_date || "-"}</div>
-                        </div>
-                      )}
-                      {stockEntryCustom.isFieldVisible("posting_time") && (
-                        <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                          <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
-                            {stockEntryCustom.getFieldLabel("posting_time", "Posting Time")}
-                          </label>
-                          <div className="se-input-ro">{entry.posting_time || "-"}</div>
-                        </div>
-                      )}
-                    </div>
-
-                    {stockEntryCustom?.getSectionCustomFields?.("details")?.map(cf => (
-                      <div key={cf.fieldname} className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
-                          {cf.label || cf.fieldname}
-                        </label>
-                        <div className="se-input-ro">{entry?.custom_fields?.[cf.fieldname] !== undefined && entry?.custom_fields?.[cf.fieldname] !== null ? String(entry.custom_fields[cf.fieldname]) : "-"}</div>
                       </div>
-                    ))}
+                    </div>
+                    <div className="clp-section-body">
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+                        {/* Left Column */}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                          {stockEntryCustom.isFieldVisible("series") && (
+                            <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
+                                {stockEntryCustom.getFieldLabel("series", "Naming Series")}
+                              </label>
+                              <div className="se-input-ro">{entry.id || "-"}</div>
+                            </div>
+                          )}
+                          {stockEntryCustom.isFieldVisible("entry_type") && (
+                            <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
+                                {stockEntryCustom.getFieldLabel("entry_type", "Stock Entry Type")}
+                              </label>
+                              <div className="se-input-ro">{entry.entry_type || "-"}</div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Right Column */}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                          {stockEntryCustom.isFieldVisible("posting_date") && (
+                            <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
+                                {stockEntryCustom.getFieldLabel("posting_date", "Posting Date")}
+                              </label>
+                              <div className="se-input-ro">{entry.posting_date || "-"}</div>
+                            </div>
+                          )}
+                          {stockEntryCustom.isFieldVisible("posting_time") && (
+                            <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
+                                {stockEntryCustom.getFieldLabel("posting_time", "Posting Time")}
+                              </label>
+                              <div className="se-input-ro">{entry.posting_time || "-"}</div>
+                            </div>
+                          )}
+                        </div>
+
+                        {stockEntryCustom?.getSectionCustomFields?.("details")?.map(cf => (
+                          <div key={cf.fieldname} className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
+                              {cf.label || cf.fieldname}
+                            </label>
+                            <div className="se-input-ro">{entry?.custom_fields?.[cf.fieldname] !== undefined && entry?.custom_fields?.[cf.fieldname] !== null ? String(entry.custom_fields[cf.fieldname]) : "-"}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 )}
 
                 {stockEntryCustom.isSectionVisible("default_warehouse") && (
-                  <div style={{ padding: '0' }}>
-                    <details open style={{ borderBottom: '1px solid var(--se-border)' }}>
-                      <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px', background: '#F8FAFC' }}>
-                        {stockEntryCustom.getSectionLabel("default_warehouse", "Default Warehouse")}
-                      </summary>
-                      <div style={{ padding: '24px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+                  <div className="clp-section-card" data-section="default_warehouse">
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">{nextSectionBadge()}</div>
+                        <div className="clp-section-title-wrap">
+                          <h3 className="clp-section-title">
+                            {stockEntryCustom.getSectionLabel("default_warehouse", "Default Warehouse")}
+                          </h3>
+                          <p className="clp-section-desc">
+                            Default source and target warehouses assigned to line items
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="clp-section-body">
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
                         {showSourceWarehouse && stockEntryCustom.isFieldVisible("default_source_warehouse") && (
                           <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                             <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>
@@ -431,19 +608,26 @@ export default function StockEntryDetails() {
                           </div>
                         ))}
                       </div>
-                    </details>
+                    </div>
                   </div>
                 )}
 
-                <div style={{ padding: '16px 24px', borderTop: '1px solid var(--se-border)', borderBottom: '1px solid var(--se-border)', background: '#F8FAFC' }}>
-                  <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)' }}>Items</h3>
-                </div>
+                <div className="clp-section-card" data-section="items">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">{nextSectionBadge()}</div>
+                      <div className="clp-section-title-wrap">
+                        <h3 className="clp-section-title">Items</h3>
+                        <p className="clp-section-desc">Stock items, source and target warehouses, quantities, and basic rates</p>
+                      </div>
+                    </div>
+                  </div>
 
-                <div style={{ padding: '24px' }}>
-                  <div style={{ overflow: 'visible', width: '100%', border: '1px solid var(--se-border)', borderRadius: '8px' }}>
-                    <table className="items-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-                      <thead>
-                        <tr style={{ background: '#F8FAFC', borderBottom: '1px solid var(--se-border)' }}>
+                  <div className="clp-section-body" data-fieldname="items" data-fieldtype="Table" data-original-label="Items">
+                    <div style={{ overflow: 'visible', width: '100%', border: '1px solid var(--se-border)', borderRadius: '8px' }}>
+                      <table className="items-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                        <thead>
+                          <tr style={{ background: 'var(--se-card-subtle)', borderBottom: '1px solid var(--se-border)' }}>
                           <th style={{ padding: '12px 16px', textAlign: 'center', width: '40px', borderRight: '1px solid var(--se-border)' }}>
                             <input type="checkbox" disabled style={{ width: '14px', height: '14px', borderRadius: '3px', cursor: 'not-allowed', opacity: 0.7 }} />
                           </th>
@@ -494,7 +678,8 @@ export default function StockEntryDetails() {
                           ))
                         )}
                       </tbody>
-                    </table>
+                      </table>
+                    </div>
                   </div>
                 </div>
               </>
@@ -502,12 +687,22 @@ export default function StockEntryDetails() {
 
             {activeTab === "Accounting Dimensions" && (
               stockEntryCustom.isSectionVisible("accounting_dimensions") && (
-                <div style={{ padding: '0' }}>
-                  <details open style={{ borderBottom: 'none' }}>
-                    <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px', background: '#F8FAFC' }}>
-                      {stockEntryCustom.getSectionLabel("accounting_dimensions", "Accounting Dimensions")}
-                    </summary>
-                    <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                <div className="clp-section-card" data-section="accounting_dimensions">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">{nextSectionBadge()}</div>
+                      <div className="clp-section-title-wrap">
+                        <h3 className="clp-section-title">
+                          {stockEntryCustom.getSectionLabel("accounting_dimensions", "Accounting Dimensions")}
+                        </h3>
+                        <p className="clp-section-desc">
+                          Project and cost center allocation dimensions
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="clp-section-body">
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                       {stockEntryCustom.isFieldVisible("project") && (
                         <div style={{ width: '50%' }}>
                           <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -539,19 +734,29 @@ export default function StockEntryDetails() {
                         </div>
                       ))}
                     </div>
-                  </details>
+                  </div>
                 </div>
               )
             )}
 
             {activeTab === "Other Info" && (
               stockEntryCustom.isSectionVisible("other_info") && (
-                <div style={{ padding: '0' }}>
-                  <details open style={{ borderBottom: 'none' }}>
-                    <summary style={{ padding: '16px 24px', fontSize: '14.5px', fontWeight: '600', color: 'var(--se-text-primary)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px', background: '#F8FAFC' }}>
-                      {stockEntryCustom.getSectionLabel("other_info", "More Information")}
-                    </summary>
-                    <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                <div className="clp-section-card" data-section="other_info">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">{nextSectionBadge()}</div>
+                      <div className="clp-section-title-wrap">
+                        <h3 className="clp-section-title">
+                          {stockEntryCustom.getSectionLabel("other_info", "More Information")}
+                        </h3>
+                        <p className="clp-section-desc">
+                          Opening stock flag, remarks, and additional metadata
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="clp-section-body">
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                       {stockEntryCustom.isFieldVisible("is_opening") && (
                         <div style={{ width: '50%' }}>
                           <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)', display: 'block', marginBottom: '6px' }}>
@@ -581,13 +786,13 @@ export default function StockEntryDetails() {
                         </div>
                       ))}
                     </div>
-                  </details>
+                  </div>
                 </div>
               )
             )}
 
             {/* Any dynamically added Custom Sections */}
-            {stockEntryCustom?.getCustomSections?.()?.map(renderCustomSection)}
+            {stockEntryCustom?.getCustomSections?.()?.map((sec) => renderCustomSection(sec, nextSectionBadge))}
 
           </div>
         </main>

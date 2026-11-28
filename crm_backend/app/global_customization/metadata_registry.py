@@ -34,25 +34,18 @@ def normalize_doctype_name(doctype: str) -> str:
     return str(doctype).strip().lower().replace(" ", "").replace("_", "").replace("-", "")
 
 
-# Child table identification patterns
+# Structural child table keywords and standalone master suffixes
 _CHILD_KEYWORDS = [
     "item", "tax", "schedule", "team", "detail", "stop", "charge",
-    "condition", "qualification", "experience", "approver", "reorder",
+    "qualification", "experience", "approver", "reorder", "condition",
     "barcode", "conversion", "target", "mapping", "balance", "operation", "scrap"
 ]
-_NON_CHILD_EXCEPTIONS = {
-    "item", "itemmaster", "itemattribute", "itemgroup", "taxcategory",
-    "salestaxestemplate", "purchasetaxestemplate", "taxtemplate"
-}
+_STRUCTURAL_STANDALONE_SUFFIXES = ("master", "category", "group", "template", "type", "conditions", "settings")
 
-_TRANSACTION_DOCTYPES = {
-    "quotation", "salesorder", "salesinvoice", "deliverynote",
-    "purchaseorder", "purchaseinvoice", "purchasereceipt", "stockentry",
-    "journalentry", "paymententry", "salesreturn", "materialrequest", "stockreconciliation"
-}
-
-_COMPLEX_MULTI_TAB = {
-    "customer", "supplier", "item", "itemmaster", "employee", "company", "lead", "opportunity", "project", "user"
+# Dynamic transaction column indicators
+_TRANSACTION_COLUMNS = {
+    "posting_date", "transaction_date", "order_date", "invoice_date",
+    "delivery_date", "receipt_date", "grand_total", "net_total", "total_amount"
 }
 
 
@@ -89,6 +82,10 @@ class MetadataRegistry:
                 # Map without 'db' suffix (e.g. SalesPersonDB -> salesperson)
                 if norm.endswith("db"):
                     available_models[norm[:-2]] = obj
+                tbl = getattr(obj, "__tablename__", "")
+                if tbl:
+                    available_models.setdefault(normalize_doctype_name(tbl), obj)
+        self._available_models: Dict[str, Type[Any]] = available_models
 
         # 2. Discover registered DocTypes from all_doctypes.json
         cur_dir = os.path.dirname(os.path.abspath(__file__))
@@ -129,19 +126,26 @@ class MetadataRegistry:
             tbl_name = getattr(model_cls, "__tablename__", "")
             has_custom_fields_col = hasattr(model_cls, "custom_fields")
 
-            # Determine child table status
-            is_child = any(k in norm_name for k in _CHILD_KEYWORDS) and (norm_name not in _NON_CHILD_EXCEPTIONS)
-            if is_child and norm_name in _TRANSACTION_DOCTYPES:
+            # Determine child table status dynamically without hardcoded DocTypes
+            col_names = {c.name.lower() for c in model_cls.__table__.columns}
+            is_transaction = any(tc in col_names for tc in _TRANSACTION_COLUMNS)
+            is_standalone_structural = (
+                norm_name in ("item", "tax") or
+                any(norm_name.endswith(s) for s in _STRUCTURAL_STANDALONE_SUFFIXES) or
+                (norm_name.endswith("attribute") and "variant" not in norm_name)
+            )
+            is_child = any(k in norm_name for k in _CHILD_KEYWORDS) and not is_standalone_structural
+            if is_child and is_transaction:
                 is_child = False
 
-            # Categorize
+            # Categorize dynamically based on structure
             if is_child:
                 cat = "child_table"
-            elif norm_name in _TRANSACTION_DOCTYPES:
+            elif is_transaction:
                 cat = "transaction"
-            elif norm_name in _COMPLEX_MULTI_TAB:
+            elif len(model_cls.__table__.columns) > 15:
                 cat = "complex_master"
-            elif len(model_cls.__table__.columns) <= 15:
+            elif len(model_cls.__table__.columns) <= 8:
                 cat = "standard_master"
             else:
                 cat = "general_master"
@@ -158,7 +162,7 @@ class MetadataRegistry:
                 category=cat,
                 is_child_table=is_child,
                 has_custom_fields_column=has_custom_fields_col,
-                has_dedicated_frontend_form=cat in ["transaction", "complex_master", "standard_master"],
+                has_dedicated_frontend_form=not is_child,
                 primary_key=pk,
                 aliases=[
                     dt_name,
@@ -177,7 +181,23 @@ class MetadataRegistry:
     def get_entry(self, doctype: str) -> Optional[DocTypeMetadataEntry]:
         if not doctype:
             return None
-        return self._lookup_map.get(normalize_doctype_name(doctype))
+        norm = normalize_doctype_name(doctype)
+        if norm in self._lookup_map:
+            return self._lookup_map[norm]
+        # Try common singular/plural/master variations without hardcoding specific doctypes
+        candidates = []
+        if norm.endswith("ies") and len(norm) > 3:
+            candidates.append(norm[:-3] + "y")
+        if norm.endswith("es") and len(norm) > 2:
+            candidates.append(norm[:-2])
+        if norm.endswith("s") and len(norm) > 1:
+            candidates.append(norm[:-1])
+        candidates.append(norm + "master")
+        candidates.append(norm + "s")
+        for cand in candidates:
+            if cand in self._lookup_map:
+                return self._lookup_map[cand]
+        return None
 
     def get_all_entries(self) -> List[DocTypeMetadataEntry]:
         return list(self._entries_by_canonical.values())
@@ -186,11 +206,26 @@ class MetadataRegistry:
         return list(self._entries_by_canonical.keys())
 
     def is_registered(self, doctype: str) -> bool:
-        return normalize_doctype_name(doctype) in self._lookup_map
+        return self.get_entry(doctype) is not None
 
     def find_model(self, doctype: str) -> Optional[Type[Any]]:
         entry = self.get_entry(doctype)
-        return entry.model_class if entry else None
+        if entry:
+            return entry.model_class
+        norm = normalize_doctype_name(doctype)
+        if not norm:
+            return None
+        if norm in self._available_models:
+            return self._available_models[norm]
+        for cand in (
+            norm[:-3] + "y" if norm.endswith("ies") and len(norm) > 3 else "",
+            norm[:-2] if norm.endswith("es") and len(norm) > 2 else "",
+            norm[:-1] if norm.endswith("s") and len(norm) > 1 else "",
+            norm + "master",
+        ):
+            if cand and cand in self._available_models:
+                return self._available_models[cand]
+        return None
 
 
 # Module-level convenience functions

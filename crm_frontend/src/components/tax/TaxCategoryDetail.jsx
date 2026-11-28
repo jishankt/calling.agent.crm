@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import RecordSidebar from "../common/RecordSidebar";
 import { API_BASE_URL } from "../../config";
@@ -1257,11 +1257,19 @@ const css = `
       gap: 12px !important;
     }
     .pl-form-container {
-      padding: 16px 12px !important;
-      border-radius: 10px !important;
+      padding: 0 !important;
+      border-radius: 0 !important;
       width: 100% !important;
       box-sizing: border-box !important;
     }
+    .clp-section-stack { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+    .clp-section-card { background: var(--pl-card-bg, #ffffff); border: 1px solid var(--pl-card-border, #e2e8f0); border-radius: 12px; box-shadow: var(--pl-card-shadow, 0 1px 3px rgba(15, 23, 42, 0.04)); overflow: visible; }
+    .clp-section-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--pl-card-border, #f1f5f9); }
+    .clp-section-header-left { display: flex; align-items: center; gap: 10px; }
+    .clp-section-number-badge { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 7px; background: #eff6ff; color: #2563eb; font-size: 11.5px; font-weight: 700; flex-shrink: 0; border: 1px solid #dbeafe; }
+    html[data-theme="dark"] .clp-section-number-badge, [data-theme="dark"] .clp-section-number-badge { background: rgba(0, 168, 120, 0.15); color: #00A878; border-color: rgba(0, 168, 120, 0.25); }
+    .clp-section-title { font-size: 14px; font-weight: 700; color: var(--pl-card-title-color, #0f172a); }
+    .clp-section-body { padding: 18px 20px; }
     .pl-grid-2 {
       grid-template-columns: 1fr !important;
       column-gap: 0 !important;
@@ -1396,530 +1404,535 @@ const css = `
 `;
 
 export default function TaxCategoryDetail() {
-    const { id } = useParams();
-    const navigate = useNavigate();
+  const { id } = useParams();
+  const navigate = useNavigate();
 
-    const [taxCategory, setTaxCategory] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
-    const [error, setError] = useState(null);
+  const [taxCategory, setTaxCategory] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
 
-    // Permissions
-    const [canWrite, setCanWrite] = useState(true);
-    const [canDelete, setCanDelete] = useState(true);
+  // Permissions
+  const [canWrite, setCanWrite] = useState(true);
+  const [canDelete, setCanDelete] = useState(true);
 
-    // Form data
-    const [formData, setFormData] = useState({
-        title: "",
-        description: "",
-        is_active: true,
-    });
+  // Form data
+  const [formData, setFormData] = useState({
+    title: "",
+    description: "",
+    is_active: true,
+  });
 
-    // Original snapshot for change detection
-    const originalDataRef = useRef(null);
+  // Original snapshot for change detection
+  const originalDataRef = useRef(null);
 
-    // Live summary accordions
-    const [openSections, setOpenSections] = useState({
-        general: true,
-        system: true,
-    });
-    const toggleSection = (key) => {
-        setOpenSections(prev => ({ ...prev, [key]: !prev[key] }));
-    };
+  // Live summary accordions
+  const [openSections, setOpenSections] = useState({
+    general: true,
+    system: true,
+  });
+  const toggleSection = (key) => {
+    setOpenSections(prev => ({ ...prev, [key]: !prev[key] }));
+  };
 
-    // Record sidebar states
-    const [assignedTo, setAssignedTo] = useState("");
-    const [tags, setTags] = useState([]);
-    const [ownerOptions, setOwnerOptions] = useState([]);
+  // Record sidebar states
+  const [assignedTo, setAssignedTo] = useState("");
+  const [tags, setTags] = useState([]);
+  const [ownerOptions, setOwnerOptions] = useState([]);
 
-    const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+  const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
-    // Fetch Tax Category
-    const fetchTaxCategory = useCallback(async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const res = await fetch(`${API_BASE_URL}/tax-categories/${id}`, {
-                headers: token ? { Authorization: `Bearer ${token}` } : {}
-            });
-            if (res.ok) {
-                const data = await res.json();
-                setTaxCategory(data);
-                const initialForm = {
-                    title: data.title || "",
-                    description: data.description || "",
-                    is_active: data.is_active !== false,
-                };
-                setFormData(initialForm);
-                originalDataRef.current = initialForm;
-            } else {
-                const errData = await res.json().catch(() => null);
-                setError(errData?.detail || "Tax Category not found");
-            }
-        } catch (err) {
-            console.error("Error fetching tax category:", err);
-            setError("Error connecting to server");
-        } finally {
-            setLoading(false);
-        }
-    }, [id, token]);
-
-    // Check Role Permissions
-    useEffect(() => {
-        const checkPermissions = async () => {
-            if (!token) return;
-            try {
-                const decoded = JSON.parse(atob(token.split('.')[1]));
-                const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    const perm = data.permissions?.find(p => p.doctype === "TaxCategory");
-                    if (perm) {
-                        setCanWrite(perm.can_write !== false);
-                        setCanDelete(perm.can_delete !== false);
-                    }
-                }
-            } catch (err) {
-                console.error("Permission check failed:", err);
-            }
+  // Fetch Tax Category
+  const fetchTaxCategory = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE_URL}/tax-categories/${id}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setTaxCategory(data);
+        const initialForm = {
+          title: data.title || "",
+          description: data.description || "",
+          is_active: data.is_active !== false,
         };
-        checkPermissions();
-    }, [token]);
+        setFormData(initialForm);
+        originalDataRef.current = initialForm;
+      } else {
+        const errData = await res.json().catch(() => null);
+        setError(errData?.detail || "Tax Category not found");
+      }
+    } catch (err) {
+      console.error("Error fetching tax category:", err);
+      setError("Error connecting to server");
+    } finally {
+      setLoading(false);
+    }
+  }, [id, token]);
 
-    // Fetch Users for Record Actions
-    useEffect(() => {
-        if (!token) return;
-        fetch(`${API_BASE_URL}/users`, {
-            headers: { Authorization: `Bearer ${token}` }
-        })
-            .then(res => res.json())
-            .then(data => {
-                if (Array.isArray(data)) setOwnerOptions(data);
-                else if (data && Array.isArray(data.data)) setOwnerOptions(data.data);
-            })
-            .catch(() => { });
-    }, [token]);
-
-    useEffect(() => {
-        fetchTaxCategory();
-    }, [fetchTaxCategory]);
-
-    // Field handler
-    const handleFieldChange = (field, value) => {
-        setFormData(prev => ({ ...prev, [field]: value }));
+  // Check Role Permissions
+  useEffect(() => {
+    const checkPermissions = async () => {
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const perm = data.permissions?.find(p => p.doctype === "TaxCategory");
+          if (perm) {
+            setCanWrite(perm.can_write !== false);
+            setCanDelete(perm.can_delete !== false);
+          }
+        }
+      } catch (err) {
+        console.error("Permission check failed:", err);
+      }
     };
+    checkPermissions();
+  }, [token]);
 
-    // Check if form has unsaved changes
-    const checkHasChanges = useCallback(() => {
-        if (!originalDataRef.current) return false;
-        const orig = originalDataRef.current;
-        if ((formData.title || "").trim() !== (orig.title || "").trim()) return true;
-        if ((formData.description || "").trim() !== (orig.description || "").trim()) return true;
-        if (Boolean(formData.is_active) !== Boolean(orig.is_active)) return true;
-        return false;
-    }, [formData]);
+  // Fetch Users for Record Actions
+  useEffect(() => {
+    if (!token) return;
+    fetch(`${API_BASE_URL}/users`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data)) setOwnerOptions(data);
+        else if (data && Array.isArray(data.data)) setOwnerOptions(data.data);
+      })
+      .catch(() => { });
+  }, [token]);
 
-    // Save handler
-    const handleSave = async () => {
-        if (!formData.title?.trim()) {
-            alert("Title is required.");
-            return;
-        }
+  useEffect(() => {
+    fetchTaxCategory();
+  }, [fetchTaxCategory]);
 
-        const hasChanges = checkHasChanges();
-        if (!hasChanges) {
-            alert("No changes to save");
-            return;
-        }
+  // Field handler
+  const handleFieldChange = (field, value) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
 
-        const confirmSave = window.confirm("Save changes?");
-        if (!confirmSave) {
-            return;
-        }
+  // Check if form has unsaved changes
+  const checkHasChanges = useCallback(() => {
+    if (!originalDataRef.current) return false;
+    const orig = originalDataRef.current;
+    if ((formData.title || "").trim() !== (orig.title || "").trim()) return true;
+    if ((formData.description || "").trim() !== (orig.description || "").trim()) return true;
+    if (Boolean(formData.is_active) !== Boolean(orig.is_active)) return true;
+    return false;
+  }, [formData]);
 
-        setSaving(true);
-        try {
-            const payload = {
-                title: formData.title.trim(),
-                description: formData.description || "",
-                is_active: formData.is_active !== false,
-            };
-
-            const res = await fetch(`${API_BASE_URL}/tax-categories/${id}`, {
-                method: "PUT",
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...(token && { Authorization: `Bearer ${token}` })
-                },
-                body: JSON.stringify(payload)
-            });
-
-            if (res.ok) {
-                const updated = await res.json();
-                setTaxCategory(updated);
-                const nextForm = {
-                    title: updated.title || "",
-                    description: updated.description || "",
-                    is_active: updated.is_active !== false,
-                };
-                setFormData(nextForm);
-                originalDataRef.current = nextForm;
-                alert("Tax Category saved successfully!");
-            } else {
-                const err = await res.json().catch(() => null);
-                alert(err?.detail || "Error saving tax category");
-            }
-        } catch (error) {
-            console.error(error);
-            alert("Error saving tax category");
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    // Delete handler
-    const handleDelete = async () => {
-        if (!window.confirm(`Are you sure you want to delete Tax Category "${formData.title || id}"?`)) return;
-        try {
-            const res = await fetch(`${API_BASE_URL}/tax-categories/${id}`, {
-                method: "DELETE",
-                headers: token ? { Authorization: `Bearer ${token}` } : {}
-            });
-            if (res.ok) {
-                navigate('/tax-categories');
-            } else {
-                const err = await res.json().catch(() => null);
-                alert(err?.detail || "Failed to delete tax category");
-            }
-        } catch (error) {
-            console.error(error);
-            alert("Error deleting tax category");
-        }
-    };
-
-    const formatDate = (isoString) => {
-        if (!isoString) return "—";
-        try {
-            const d = new Date(isoString);
-            return d.toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-                year: "numeric"
-            });
-        } catch {
-            return isoString;
-        }
-    };
-
-    if (loading) {
-        return (
-            <>
-                <style dangerouslySetInnerHTML={{ __html: css }} />
-                <div className="pl-form-shell" style={{ alignItems: 'center', justifyContent: 'center' }}>
-                    <div style={{ color: '#94a3b8' }}>Loading Tax Category...</div>
-                </div>
-            </>
-        );
+  // Save handler
+  const handleSave = async () => {
+    if (!formData.title?.trim()) {
+      alert("Title is required.");
+      return;
     }
 
-    if (error || !taxCategory) {
-        return (
-            <>
-                <style dangerouslySetInnerHTML={{ __html: css }} />
-                <div className="pl-form-shell">
-                    <div className="clp-header pl-header">
-                        <div className="clp-header-left pl-header-left">
-                            <button
-                                type="button"
-                                className="uiverse-back-btn"
-                                onClick={() => navigate("/tax-categories")}
-                            >
-                                <div className="green-box">
-                                    <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M19 12H5M12 19l-7-7 7-7" />
-                                    </svg>
-                                </div>
-                                <span className="btn-label">Go Back</span>
-                            </button>
-                            <h1 className="clp-title pl-title">Tax Category</h1>
-                        </div>
-                    </div>
-                    <div className="pl-body">
-                        <div className="pl-form-container" style={{ textAlign: "center", padding: "40px" }}>
-                            <div style={{ color: "#ef4444", fontSize: 14, fontWeight: 600, marginBottom: 16 }}>
-                                {error || "Tax Category not found."}
-                            </div>
-                            <button
-                                type="button"
-                                className="uiverse-back-btn"
-                                style={{ margin: "0 auto", width: "110px", paddingRight: "14px" }}
-                                onClick={() => navigate("/tax-categories")}
-                            >
-                                <div className="green-box">
-                                    <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M19 12H5M12 19l-7-7 7-7" />
-                                    </svg>
-                                </div>
-                                <span className="btn-label">Back to List</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </>
-        );
+    const hasChanges = checkHasChanges();
+    if (!hasChanges) {
+      alert("No changes to save");
+      return;
     }
 
+    const confirmSave = window.confirm("Save changes?");
+    if (!confirmSave) {
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload = {
+        title: formData.title.trim(),
+        description: formData.description || "",
+        is_active: formData.is_active !== false,
+      };
+
+      const res = await fetch(`${API_BASE_URL}/tax-categories/${id}`, {
+        method: "PUT",
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` })
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        const updated = await res.json();
+        setTaxCategory(updated);
+        const nextForm = {
+          title: updated.title || "",
+          description: updated.description || "",
+          is_active: updated.is_active !== false,
+        };
+        setFormData(nextForm);
+        originalDataRef.current = nextForm;
+        alert("Tax Category saved successfully!");
+      } else {
+        const err = await res.json().catch(() => null);
+        alert(err?.detail || "Error saving tax category");
+      }
+    } catch (error) {
+      console.error(error);
+      alert("Error saving tax category");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Delete handler
+  const handleDelete = async () => {
+    if (!window.confirm(`Are you sure you want to delete Tax Category "${formData.title || id}"?`)) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/tax-categories/${id}`, {
+        method: "DELETE",
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      if (res.ok) {
+        navigate('/tax-categories');
+      } else {
+        const err = await res.json().catch(() => null);
+        alert(err?.detail || "Failed to delete tax category");
+      }
+    } catch (error) {
+      console.error(error);
+      alert("Error deleting tax category");
+    }
+  };
+
+  const formatDate = (isoString) => {
+    if (!isoString) return "—";
+    try {
+      const d = new Date(isoString);
+      return d.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      });
+    } catch {
+      return isoString;
+    }
+  };
+
+  if (loading) {
     return (
-        <>
-            <style dangerouslySetInnerHTML={{ __html: css }} />
-            <div className="pl-form-shell">
-                {/* Header with Go Back, Title, Status Pill, and compact 3D Save Button */}
-                <div className="clp-header pl-header">
-                    <div className="clp-header-left pl-header-left">
-                        <div className="clp-title-row pl-title-row">
-                            <button
-                                type="button"
-                                className="uiverse-back-btn"
-                                onClick={() => navigate("/tax-categories")}
-                            >
-                                <div className="green-box">
-                                    <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M19 12H5M12 19l-7-7 7-7" />
-                                    </svg>
-                                </div>
-                                <span className="btn-label">Go Back</span>
-                            </button>
-
-                            <h1 className="clp-title pl-title">
-                                {formData.title || taxCategory.title || "Tax Category"}
-                            </h1>
-                            <div className="clp-status-pill pl-status-pill">
-                                <div className={`clp-status-dot ${!formData.is_active ? 'disabled' : ''}`} />
-                                {formData.is_active ? "Active" : "Inactive"}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="clp-header-actions pl-header-actions">
-                        {/* 3D Compact Save Button */}
-                        <button
-                            type="button"
-                            className="primary-btn-3d clp-save-btn-compact"
-                            onClick={handleSave}
-                            disabled={saving || !canWrite}
-                        >
-                            <div className="button-outer">
-                                <div className="button-inner">
-                                    <span>
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
-                                            <polyline points="20 6 9 17 4 12" />
-                                        </svg>
-                                        {saving ? "Saving..." : "Save"}
-                                    </span>
-                                </div>
-                            </div>
-                        </button>
-                    </div>
-                </div>
-
-                {/* Form Body */}
-                <div className="pl-body">
-                    {/* 2-Column Page Layout (Main Form + Live Summary Sidebar - matching ShippingRuleDetail) */}
-                    <div className="pl-layout">
-                        {/* Main Editable Form Column */}
-                        <div className="pl-main-column">
-                            <div className="pl-form-container">
-                                {/* SECTION 1: BASIC INFORMATION */}
-                                <div className="pl-grid-2">
-                                    {/* Left Column */}
-                                    <div className="pl-col">
-                                        <div className="pl-field-group">
-                                            <label className="pl-field-label">
-                                                Tax Category Title <span className="req">*</span>
-                                            </label>
-                                            <input
-                                                type="text"
-                                                className="pl-input"
-                                                placeholder="e.g. Standard VAT / GST"
-                                                value={formData.title}
-                                                onChange={(e) => handleFieldChange("title", e.target.value)}
-                                                required
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Right Column */}
-                                    <div className="pl-col">
-                                        <div className="pl-checkbox-group">
-                                            <label className="pl-checkbox-label">
-                                                <input
-                                                    type="checkbox"
-                                                    className="pl-checkbox"
-                                                    checked={formData.is_active}
-                                                    onChange={(e) => handleFieldChange("is_active", e.target.checked)}
-                                                />
-                                                <span>Active</span>
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Divider */}
-                                <div className="pl-section-divider" />
-
-                                {/* SECTION 2: DESCRIPTION */}
-                                <div className="pl-section-title">Description</div>
-                                <div className="pl-field-group">
-                                    <label className="pl-field-label">Notes &amp; Details</label>
-                                    <textarea
-                                        className="pl-input"
-                                        placeholder="Enter tax category details or classifications..."
-                                        value={formData.description}
-                                        onChange={(e) => handleFieldChange("description", e.target.value)}
-                                        style={{
-                                            height: 'auto',
-                                            minHeight: '84px',
-                                            padding: '8px 10px',
-                                            resize: 'vertical',
-                                            lineHeight: '1.5'
-                                        }}
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Right: Live Summary Sidebar (Matching ShippingRuleDetail Exactly) */}
-                        <aside className="pl-summary-column">
-                            <div className="ls-panel">
-                                <div className="ls-panel-head">
-                                    <div className="ls-panel-title-wrap">
-                                        <div className="ls-panel-icon" style={{ background: '#eff6ff' }}>
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
-                                                <rect x="3" y="3" width="18" height="18" rx="3" />
-                                                <path d="M9 9h6M9 12h6M9 15h4" />
-                                            </svg>
-                                        </div>
-                                        <span className="ls-panel-heading">Live Summary</span>
-                                    </div>
-                                    <span className="ls-panel-id" title={formData.title || taxCategory.title || taxCategory.id}>
-                                        {formData.title || taxCategory.title || taxCategory.id}
-                                    </span>
-                                </div>
-
-                                {/* Accordion 1: General Details */}
-                                <div className="ls-section">
-                                    <div className="ls-row" onClick={() => toggleSection('general')}>
-                                        <div className="ls-row-left">
-                                            <div className="ls-row-icon" style={{ background: '#eff6ff' }}>
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" style={{ width: 12, height: 12 }}>
-                                                    <circle cx="12" cy="12" r="10" />
-                                                    <polyline points="12 6 12 12 16 14" />
-                                                </svg>
-                                            </div>
-                                            <span className="ls-row-label">General Details</span>
-                                        </div>
-                                        <div className="ls-row-right">
-                                            <span className="ls-row-preview">{formData.is_active ? 'Active' : 'Inactive'}</span>
-                                            <svg className={`ls-chevron${openSections.general ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                                <polyline points="9 18 15 12 9 6" />
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <div className={`ls-body${openSections.general ? ' open' : ''}`}>
-                                        <div className="ls-body-inner">
-                                            <div className="ls-kv">
-                                                <span className="ls-k">Status</span>
-                                                <span className="ls-v" style={{ color: formData.is_active ? '#10b981' : '#ef4444' }}>
-                                                    {formData.is_active ? 'Active' : 'Inactive'}
-                                                </span>
-                                            </div>
-                                            <div className="ls-kv">
-                                                <span className="ls-k">Category Title</span>
-                                                <span className="ls-v">{formData.title || '—'}</span>
-                                            </div>
-                                            <div className="ls-kv">
-                                                <span className="ls-k">Category ID</span>
-                                                <span className="ls-v" style={{ fontFamily: 'monospace', fontSize: 11 }}>{taxCategory.id}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Accordion 2: System Information */}
-                                <div className="ls-section">
-                                    <div className="ls-row" onClick={() => toggleSection('system')}>
-                                        <div className="ls-row-left">
-                                            <div className="ls-row-icon" style={{ background: '#eff6ff' }}>
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" style={{ width: 12, height: 12 }}>
-                                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                                                    <polyline points="14 2 14 8 20 8" />
-                                                    <line x1="16" y1="13" x2="8" y2="13" />
-                                                    <line x1="16" y1="17" x2="8" y2="17" />
-                                                </svg>
-                                            </div>
-                                            <span className="ls-row-label">System Information</span>
-                                        </div>
-                                        <div className="ls-row-right">
-                                            <span className="ls-row-preview">{formatDate(taxCategory.created_at)}</span>
-                                            <svg className={`ls-chevron${openSections.system ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                                <polyline points="9 18 15 12 9 6" />
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <div className={`ls-body${openSections.system ? ' open' : ''}`}>
-                                        <div className="ls-body-inner">
-                                            <div className="ls-kv">
-                                                <span className="ls-k">Record ID</span>
-                                                <span className="ls-v" style={{ fontFamily: 'monospace', fontSize: 11 }}>{taxCategory.id}</span>
-                                            </div>
-                                            <div className="ls-kv">
-                                                <span className="ls-k">Created Date</span>
-                                                <span className="ls-v">{formatDate(taxCategory.created_at)}</span>
-                                            </div>
-                                            {taxCategory.updated_at && (
-                                                <div className="ls-kv">
-                                                    <span className="ls-k">Last Updated</span>
-                                                    <span className="ls-v">{formatDate(taxCategory.updated_at)}</span>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Record Actions (Matching ShippingRuleDetail Exactly) */}
-                                <div className="ls-record-wrap">
-                                    <div className="ls-record-head">
-                                        <div className="ls-panel-icon" style={{ background: '#eff6ff' }}>
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
-                                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                                                <circle cx="9" cy="7" r="4" />
-                                                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                                                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                                            </svg>
-                                        </div>
-                                        <span className="ls-record-heading">Record Actions</span>
-                                    </div>
-                                    <div className="ls-record-body">
-                                        <RecordSidebar
-                                            doctype="TaxCategory"
-                                            docId={id}
-                                            assignedTo={assignedTo || ""}
-                                            onAssignedTo={(email) => setAssignedTo(email)}
-                                            ownerOptions={ownerOptions}
-                                            tags={Array.isArray(tags) ? tags.join(", ") : (tags || "")}
-                                            onTagsChange={(newTags) => {
-                                                setTags(typeof newTags === 'string' ? newTags.split(",").map(t => t.trim()).filter(Boolean) : newTags);
-                                            }}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                        </aside>
-                    </div>
-                </div>
-            </div>
-        </>
+      <>
+        <style dangerouslySetInnerHTML={{ __html: css }} />
+        <div className="pl-form-shell" style={{ alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ color: '#94a3b8' }}>Loading Tax Category...</div>
+        </div>
+      </>
     );
+  }
+
+  if (error || !taxCategory) {
+    return (
+      <>
+        <style dangerouslySetInnerHTML={{ __html: css }} />
+        <div className="pl-form-shell">
+          <div className="clp-header pl-header">
+            <div className="clp-header-left pl-header-left">
+              <button
+                type="button"
+                className="uiverse-back-btn"
+                onClick={() => navigate("/tax-categories")}
+              >
+                <div className="green-box">
+                  <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                  </svg>
+                </div>
+                <span className="btn-label">Go Back</span>
+              </button>
+              <h1 className="clp-title pl-title">Tax Category</h1>
+            </div>
+          </div>
+          <div className="pl-body">
+            <div className="pl-form-container" style={{ textAlign: "center", padding: "40px" }}>
+              <div style={{ color: "#ef4444", fontSize: 14, fontWeight: 600, marginBottom: 16 }}>
+                {error || "Tax Category not found."}
+              </div>
+              <button
+                type="button"
+                className="uiverse-back-btn"
+                style={{ margin: "0 auto", width: "110px", paddingRight: "14px" }}
+                onClick={() => navigate("/tax-categories")}
+              >
+                <div className="green-box">
+                  <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                  </svg>
+                </div>
+                <span className="btn-label">Back to List</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+      <div className="pl-form-shell">
+        {/* Header with Go Back, Title, Status Pill, and compact 3D Save Button */}
+        <div className="clp-header pl-header">
+          <div className="clp-header-left pl-header-left">
+            <div className="clp-title-row pl-title-row">
+              <button
+                type="button"
+                className="uiverse-back-btn"
+                onClick={() => navigate("/tax-categories")}
+              >
+                <div className="green-box">
+                  <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                  </svg>
+                </div>
+                <span className="btn-label">Go Back</span>
+              </button>
+
+              <h1 className="clp-title pl-title">
+                {formData.title || taxCategory.title || "Tax Category"}
+              </h1>
+              <div className="clp-status-pill pl-status-pill">
+                <div className={`clp-status-dot ${!formData.is_active ? 'disabled' : ''}`} />
+                {formData.is_active ? "Active" : "Inactive"}
+              </div>
+            </div>
+          </div>
+
+          <div className="clp-header-actions pl-header-actions">
+            {/* 3D Compact Save Button */}
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSave}
+              disabled={saving || !canWrite}
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    {saving ? "Saving..." : "Save"}
+                  </span>
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        {/* Form Body */}
+        <div className="pl-body">
+          {/* 2-Column Page Layout (Main Form + Live Summary Sidebar - matching ShippingRuleDetail) */}
+          <div className="pl-layout">
+            {/* Main Editable Form Column */}
+            <div className="pl-main-column">
+              <div className="clp-section-stack">
+                {/* SECTION 1: BASIC INFORMATION */}
+                <div className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <span className="clp-section-number-badge">01</span>
+                      <span className="clp-section-title">Basic Information</span>
+                    </div>
+                  </div>
+                  <div className="clp-section-body">
+                    <div className="pl-grid-2">
+                      {/* Left Column */}
+                      <div className="pl-col">
+                        <div className="pl-field-group">
+                          <label className="pl-field-label">
+                            Tax Category Title <span className="req">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            className="pl-input"
+                            placeholder="e.g. Standard VAT / GST"
+                            value={formData.title}
+                            onChange={(e) => handleFieldChange("title", e.target.value)}
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      {/* Right Column */}
+                      <div className="pl-col">
+                        <div className="pl-checkbox-group">
+                          <label className="pl-checkbox-label">
+                            <input
+                              type="checkbox"
+                              className="pl-checkbox"
+                              checked={formData.is_active}
+                              onChange={(e) => handleFieldChange("is_active", e.target.checked)}
+                            />
+                            <span>Active</span>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pl-field-group" style={{ marginTop: '18px' }}>
+                      <label className="pl-field-label">Notes &amp; Details</label>
+                      <textarea
+                        className="pl-input"
+                        placeholder="Enter tax category details or classifications..."
+                        value={formData.description}
+                        onChange={(e) => handleFieldChange("description", e.target.value)}
+                        style={{
+                          height: 'auto',
+                          minHeight: '84px',
+                          padding: '8px 10px',
+                          resize: 'vertical',
+                          lineHeight: '1.5'
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Live Summary Sidebar (Matching ShippingRuleDetail Exactly) */}
+            <aside className="pl-summary-column">
+              <div className="ls-panel">
+                <div className="ls-panel-head">
+                  <div className="ls-panel-title-wrap">
+                    <div className="ls-panel-icon" style={{ background: '#eff6ff' }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
+                        <rect x="3" y="3" width="18" height="18" rx="3" />
+                        <path d="M9 9h6M9 12h6M9 15h4" />
+                      </svg>
+                    </div>
+                    <span className="ls-panel-heading">Live Summary</span>
+                  </div>
+                  <span className="ls-panel-id" title={formData.title || taxCategory.title || taxCategory.id}>
+                    {formData.title || taxCategory.title || taxCategory.id}
+                  </span>
+                </div>
+
+                {/* Accordion 1: General Details */}
+                <div className="ls-section">
+                  <div className="ls-row" onClick={() => toggleSection('general')}>
+                    <div className="ls-row-left">
+                      <div className="ls-row-icon" style={{ background: '#eff6ff' }}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" style={{ width: 12, height: 12 }}>
+                          <circle cx="12" cy="12" r="10" />
+                          <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                      </div>
+                      <span className="ls-row-label">General Details</span>
+                    </div>
+                    <div className="ls-row-right">
+                      <span className="ls-row-preview">{formData.is_active ? 'Active' : 'Inactive'}</span>
+                      <svg className={`ls-chevron${openSections.general ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                        <polyline points="9 18 15 12 9 6" />
+                      </svg>
+                    </div>
+                  </div>
+                  <div className={`ls-body${openSections.general ? ' open' : ''}`}>
+                    <div className="ls-body-inner">
+                      <div className="ls-kv">
+                        <span className="ls-k">Status</span>
+                        <span className="ls-v" style={{ color: formData.is_active ? '#10b981' : '#ef4444' }}>
+                          {formData.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Category Title</span>
+                        <span className="ls-v">{formData.title || '—'}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Category ID</span>
+                        <span className="ls-v" style={{ fontFamily: 'monospace', fontSize: 11 }}>{taxCategory.id}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Accordion 2: System Information */}
+                <div className="ls-section">
+                  <div className="ls-row" onClick={() => toggleSection('system')}>
+                    <div className="ls-row-left">
+                      <div className="ls-row-icon" style={{ background: '#eff6ff' }}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" style={{ width: 12, height: 12 }}>
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                          <polyline points="14 2 14 8 20 8" />
+                          <line x1="16" y1="13" x2="8" y2="13" />
+                          <line x1="16" y1="17" x2="8" y2="17" />
+                        </svg>
+                      </div>
+                      <span className="ls-row-label">System Information</span>
+                    </div>
+                    <div className="ls-row-right">
+                      <span className="ls-row-preview">{formatDate(taxCategory.created_at)}</span>
+                      <svg className={`ls-chevron${openSections.system ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                        <polyline points="9 18 15 12 9 6" />
+                      </svg>
+                    </div>
+                  </div>
+                  <div className={`ls-body${openSections.system ? ' open' : ''}`}>
+                    <div className="ls-body-inner">
+                      <div className="ls-kv">
+                        <span className="ls-k">Record ID</span>
+                        <span className="ls-v" style={{ fontFamily: 'monospace', fontSize: 11 }}>{taxCategory.id}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Created Date</span>
+                        <span className="ls-v">{formatDate(taxCategory.created_at)}</span>
+                      </div>
+                      {taxCategory.updated_at && (
+                        <div className="ls-kv">
+                          <span className="ls-k">Last Updated</span>
+                          <span className="ls-v">{formatDate(taxCategory.updated_at)}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Record Actions (Matching ShippingRuleDetail Exactly) */}
+                <div className="ls-record-wrap">
+                  <div className="ls-record-head">
+                    <div className="ls-panel-icon" style={{ background: '#eff6ff' }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                      </svg>
+                    </div>
+                    <span className="ls-record-heading">Record Actions</span>
+                  </div>
+                  <div className="ls-record-body">
+                    <RecordSidebar
+                      doctype="TaxCategory"
+                      docId={id}
+                      assignedTo={assignedTo || ""}
+                      onAssignedTo={(email) => setAssignedTo(email)}
+                      ownerOptions={ownerOptions}
+                      tags={Array.isArray(tags) ? tags.join(", ") : (tags || "")}
+                      onTagsChange={(newTags) => {
+                        setTags(typeof newTags === 'string' ? newTags.split(",").map(t => t.trim()).filter(Boolean) : newTags);
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </>
+  );
 }

@@ -1697,7 +1697,7 @@
   }
 
   /* ── RESPONSIVE 2-COLUMN & 3-COLUMN FIELD GRID ── */
-  .clp-grid-2 {
+  .clp-grid-2:not([data-custom-grid-override="true"]) {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       gap: 9px 16px;
@@ -1707,7 +1707,7 @@
   }
 
   @media (max-width: 420px) {
-      .clp-grid-2 {
+      .clp-grid-2:not([data-custom-grid-override="true"]) {
           grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
           gap: 8px 8px;
       }
@@ -1791,7 +1791,7 @@
       }
   }
 
-  .clp-grid-1 {
+  .clp-grid-1:not([data-custom-grid-override="true"]) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) !important;
       gap: 12px 16px;
@@ -1800,7 +1800,7 @@
       box-sizing: border-box;
   }
 
-  .clp-grid-2 {
+  .clp-grid-2:not([data-custom-grid-override="true"]) {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       gap: 12px 16px;
@@ -1809,7 +1809,7 @@
       box-sizing: border-box;
   }
 
-  .clp-grid-3 {
+  .clp-grid-3:not([data-custom-grid-override="true"]) {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       gap: 12px 16px;
@@ -1818,7 +1818,7 @@
       box-sizing: border-box;
   }
 
-  .clp-grid-4 {
+  .clp-grid-4:not([data-custom-grid-override="true"]) {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
       gap: 12px 16px;
@@ -1832,6 +1832,7 @@
           grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
           gap: 10px 14px;
       }
+
       .clp-grid-3:not([data-custom-grid-override="true"]) {
           grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
           gap: 10px 14px;
@@ -1839,6 +1840,7 @@
   }
 
   @media (max-width: 767px) {
+
       .clp-grid-4:not([data-custom-grid-override="true"]),
       .clp-grid-3:not([data-custom-grid-override="true"]),
       .clp-grid-2:not([data-custom-grid-override="true"]) {
@@ -2738,10 +2740,11 @@
           padding: 10px 10px !important;
       }
 
-      .clp-grid-2 {
+      .clp-grid-2:not([data-custom-grid-override="true"]) {
           grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
           gap: 8px 8px !important;
       }
+
       .clp-grid-3:not([data-custom-grid-override="true"]) {
           grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
           gap: 8px 8px !important;
@@ -2856,10 +2859,11 @@
           padding: 8px 8px !important;
       }
 
-      .clp-grid-2 {
+      .clp-grid-2:not([data-custom-grid-override="true"]) {
           grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
           gap: 7px 6px !important;
       }
+
       .clp-grid-3:not([data-custom-grid-override="true"]) {
           grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
           gap: 7px 6px !important;

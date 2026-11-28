@@ -93,9 +93,23 @@ const css = `
     .clp-step-item.active .clp-step-title { color: #1d4ed8; font-weight: 700; }
     /* HORIZONTAL TABS END */
     
-    .so-main { flex: 1; padding: 0; background: transparent; }
+    .so-main { flex: 1; padding: 0; background: transparent; display: flex; flex-direction: column; gap: 16px; }
     .so-main::-webkit-scrollbar { width: 6px; }
     .so-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    .clp-section-stack { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+    .clp-section-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); overflow: visible; }
+    .clp-section-header { padding: 12px 20px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #ffffff; border-radius: 11px 11px 0 0; }
+    .clp-section-header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .clp-section-number-badge { width: 24px; height: 24px; border-radius: 6px; background: #eff6ff; color: #2563eb; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(37, 99, 235, 0.25); flex-shrink: 0; font-family: 'DM Sans', sans-serif; }
+    .clp-section-title-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .clp-section-title { font-family: 'DM Sans', sans-serif; font-size: 13.5px; font-weight: 700; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px; word-break: break-word; }
+    .clp-section-desc { font-family: 'DM Sans', sans-serif; font-size: 11px; color: #64748b; margin: 0; word-break: break-word; }
+    .clp-section-body { padding: 18px 20px; }
+    html[data-theme="dark"] .clp-section-card, [data-theme="dark"] .clp-section-card { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+    html[data-theme="dark"] .clp-section-header, [data-theme="dark"] .clp-section-header { background: #111A24; border-color: #1E293B; }
+    html[data-theme="dark"] .clp-section-number-badge, [data-theme="dark"] .clp-section-number-badge { background: rgba(0, 168, 120, 0.14); color: #34D399; border-color: rgba(0, 168, 120, 0.25); }
+    html[data-theme="dark"] .clp-section-title, [data-theme="dark"] .clp-section-title { color: #F1F5F9; }
+    html[data-theme="dark"] .clp-section-desc, [data-theme="dark"] .clp-section-desc { color: #94A3B8; }
     .so-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 16px 18px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 16px; }
     .so-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #f1f5f9; }
     .so-section-badge { width: 24px; height: 24px; border-radius: 6px; background: #eff6ff; color: #2563eb; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(37, 99, 235, 0.25); flex-shrink: 0; font-family: 'DM Sans', sans-serif; }
@@ -1095,19 +1109,19 @@ const DetailsMaterialRequest = () => {
 
                             <div className="so-main" id="material-request-detail-form">
                                 {activeSection === 'details' && !materialRequestCustom?.isSectionHidden?.("details") && (
-                                    <>
-                                        <div className="so-card" data-section="details">
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
-                                                </div>
-                                                <div className="so-card-title-wrap">
-                                                    <h2 className="so-card-title">{materialRequestCustom?.getSectionLabel?.("details", "General Details") || "General Details"}</h2>
-                                                    <p className="so-card-desc">Basic information for this material request</p>
+                                    <div className="clp-section-stack">
+                                        <div className="clp-section-card" data-section="details">
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">01</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h2 className="clp-section-title">{materialRequestCustom?.getSectionLabel?.("details", "General Details") || "General Details"}</h2>
+                                                        <p className="clp-section-desc">Basic information for this material request</p>
+                                                    </div>
                                                 </div>
                                             </div>
-
-                                            <div className="so-two-col">
+                                            <div className="clp-section-body">
+                                                <div className="so-two-col">
                                                 {!materialRequestCustom?.isFieldHidden("series") && (formData.series || !isReadOnly) && (
                                                     <div className="so-fg" data-fieldname="series" data-fieldtype="Select" data-original-label="Series">
                                                         <label className="so-label">
@@ -1187,20 +1201,22 @@ const DetailsMaterialRequest = () => {
                                                     </div>
                                                 )}
                                                 {renderCustomFieldsForSection("details")}
+                                                </div>
                                             </div>
                                         </div>
 
                                         {!materialRequestCustom?.isFieldHidden("items") && (
-                                            <div className="so-card" data-fieldname="items" data-fieldtype="Table" data-original-label="Items">
-                                                <div className="so-card-header">
-                                                    <div className="so-section-badge">
-                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14"><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></svg>
-                                                    </div>
-                                                    <div className="so-card-title-wrap">
-                                                        <h2 className="so-card-title">{materialRequestCustom?.getFieldLabel("items", "Items")}</h2>
-                                                        <p className="so-card-desc">Requested items and quantities</p>
+                                            <div className="clp-section-card" data-fieldname="items" data-fieldtype="Table" data-original-label="Items">
+                                                <div className="clp-section-header">
+                                                    <div className="clp-section-header-left">
+                                                        <div className="clp-section-number-badge">02</div>
+                                                        <div className="clp-section-title-wrap">
+                                                            <h2 className="clp-section-title">{materialRequestCustom?.getFieldLabel("items", "Items")}</h2>
+                                                            <p className="clp-section-desc">Requested items and quantities</p>
+                                                        </div>
                                                     </div>
                                                 </div>
+                                                <div className="clp-section-body">
 
                                                 <div className="so-two-col" style={{ marginBottom: 20 }}>
                                                     {!isReadOnly && !materialRequestCustom?.isFieldHidden("scan_barcode") && (
@@ -1341,64 +1357,72 @@ const DetailsMaterialRequest = () => {
                                                         {selectedRows.size > 0 && <button className="so-btn-ghost" style={{ color: '#ef4444', borderColor: '#fca5a5' }} onClick={deleteSelectedRows}>Delete Selected</button>}
                                                     </div>
                                                 )}
+                                                </div>
                                             </div>
                                         )}
-                                    </>
+                                    </div>
                                 )}
 
                                 {activeSection === 'terms' && !materialRequestCustom?.isSectionHidden?.("terms") && (
-                                    <div className="so-card custom-terms-wrapper" data-section="terms">
-                                        <div className="so-card-header">
-                                            <div className="so-section-badge">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
-                                            </div>
-                                            <div className="so-card-title-wrap">
-                                                <h2 className="so-card-title">{materialRequestCustom?.getSectionLabel?.("terms", "Terms and Conditions") || "Terms and Conditions"}</h2>
-                                                <p className="so-card-desc">Specify the terms for this request</p>
+                                    <div className="clp-section-card custom-terms-wrapper" data-section="terms">
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">03</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h2 className="clp-section-title">{materialRequestCustom?.getSectionLabel?.("terms", "Terms and Conditions") || "Terms and Conditions"}</h2>
+                                                    <p className="clp-section-desc">Specify the terms for this request</p>
+                                                </div>
                                             </div>
                                         </div>
-                                        <div style={{ marginTop: 20 }} data-fieldname="terms" data-fieldtype="Link" data-original-label="Terms Template">
-                                            <TermsandCondition
-                                                tcName={formData.terms}
-                                                onTcNameChange={(val) => {
-                                                    setFormData({ ...formData, terms: val });
-                                                    setIsDirty(true);
-                                                }}
-                                                tcDetails={formData.terms_and_conditions_content}
-                                                onTcDetailsChange={(val) => {
-                                                    setFormData({ ...formData, terms_and_conditions_content: val });
-                                                    setIsDirty(true);
-                                                }}
-                                                termsList={availableTerms}
-                                                isReadOnly={isReadOnly || materialRequestCustom?.isFieldReadOnly("terms")}
-                                            />
-                                        </div>
-                                        <div style={{ marginTop: 16 }}>
-                                            {renderCustomFieldsForSection("terms")}
+                                        <div className="clp-section-body">
+                                            <div data-fieldname="terms" data-fieldtype="Link" data-original-label="Terms Template">
+                                                <TermsandCondition
+                                                    tcName={formData.terms}
+                                                    onTcNameChange={(val) => {
+                                                        setFormData({ ...formData, terms: val });
+                                                        setIsDirty(true);
+                                                    }}
+                                                    tcDetails={formData.terms_and_conditions_content}
+                                                    onTcDetailsChange={(val) => {
+                                                        setFormData({ ...formData, terms_and_conditions_content: val });
+                                                        setIsDirty(true);
+                                                    }}
+                                                    termsList={availableTerms}
+                                                    isReadOnly={isReadOnly || materialRequestCustom?.isFieldReadOnly("terms")}
+                                                />
+                                            </div>
+                                            <div style={{ marginTop: 16 }}>
+                                                {renderCustomFieldsForSection("terms")}
+                                            </div>
                                         </div>
                                     </div>
                                 )}
 
                                 {/* Dynamic Custom Sections */}
-                                {materialRequestCustom?.getCustomSections()?.map((sec) => (
-                                    <div key={sec.name} className="so-card fade-in" data-section={sec.name}>
-                                        <div className="so-card-header">
-                                            <div className="so-card-title-wrap">
-                                                <h2 className="so-card-title">{sec.label || sec.name}</h2>
-                                                {sec.description && <p className="so-card-desc">{sec.description}</p>}
+                                {materialRequestCustom?.getCustomSections()?.map((sec, idx) => (
+                                    <div key={sec.name} className="clp-section-card fade-in" data-section={sec.name}>
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">{String(4 + idx).padStart(2, '0')}</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h2 className="clp-section-title">{sec.label || sec.name}</h2>
+                                                    {sec.description && <p className="clp-section-desc">{sec.description}</p>}
+                                                </div>
                                             </div>
                                         </div>
-                                        <div className="so-two-col">
-                                            {(sec.fields || []).map((cf) => (
-                                                <div key={cf.fieldname} className="so-fg" data-fieldname={cf.fieldname}>
-                                                    <DynamicCustomField
-                                                        field={cf}
-                                                        value={formData.custom_fields?.[cf.fieldname]}
-                                                        onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                                                        disabled={isReadOnly || cf.read_only}
-                                                    />
-                                                </div>
-                                            ))}
+                                        <div className="clp-section-body">
+                                            <div className="so-two-col">
+                                                {(sec.fields || []).map((cf) => (
+                                                    <div key={cf.fieldname} className="so-fg" data-fieldname={cf.fieldname}>
+                                                        <DynamicCustomField
+                                                            field={cf}
+                                                            value={formData.custom_fields?.[cf.fieldname]}
+                                                            onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                            disabled={isReadOnly || cf.read_only}
+                                                        />
+                                                    </div>
+                                                ))}
+                                            </div>
                                         </div>
                                     </div>
                                 ))}

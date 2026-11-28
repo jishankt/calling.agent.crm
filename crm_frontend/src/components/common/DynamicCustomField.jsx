@@ -1,4 +1,5 @@
 import React from "react";
+import DynamicTableField from "./DynamicTableField";
 
 /**
  * Universal Custom Field Renderer for Any DocType
@@ -37,12 +38,44 @@ export default function DynamicCustomField({
   const readOnlyStyle = isReadOnly ? { backgroundColor: "#f1f5f9", cursor: "not-allowed" } : {};
 
   const orderStyle = field.order !== undefined && field.order !== null && field.order !== 0 ? { order: field.order } : {};
-  const wrapperStyle = { ...orderStyle, ...style };
+  const wrapperStyle = {
+    width: "100%",
+    maxWidth: "100%",
+    minWidth: 0,
+    boxSizing: "border-box",
+    ...orderStyle,
+    ...style
+  };
 
   const grpClass = `clp-form-group dynamic-custom-field ${className}`.trim();
   const lblClass = `clp-label ${labelClassName}`.trim();
   const inpClass = `clp-input ${inputClassName}`.trim();
   const selClass = `clp-select ${inputClassName}`.trim();
+
+  // 0. Table / Child Table Grid: reuse native Create Page table when present; fallback only for pure dynamic DocTypes
+  if (String(fieldtype).toLowerCase() === "table") {
+    if (typeof document !== "undefined") {
+      const hasNativeDomTable = Boolean(
+        document.querySelector(
+          `[data-fieldname="${fn}"][data-fieldtype="Table"], [data-relocated-table="${String(fn).toLowerCase().replace(/[^a-z0-9]/g, "")}"]`
+        )
+      );
+      if (hasNativeDomTable) {
+        return null;
+      }
+    }
+    return (
+      <DynamicTableField
+        field={field}
+        value={value}
+        onChange={onChange}
+        disabled={isReadOnly}
+        className={className}
+        style={wrapperStyle}
+        hideLabel={hideLabel}
+      />
+    );
+  }
 
   // 1. Select / Dropdown
   if (fieldtype === "Select") {
@@ -107,16 +140,16 @@ export default function DynamicCustomField({
         data-required={required ? "true" : "false"}
         data-readonly={isReadOnly ? "true" : "false"}
       >
-        <label style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: isReadOnly ? "not-allowed" : "pointer", fontSize: "13px" }}>
+        <label style={{ display: "inline-flex", alignItems: "flex-start", gap: "8px", fontWeight: 500, cursor: isReadOnly ? "not-allowed" : "pointer", fontSize: "13px", maxWidth: "100%", minWidth: 0 }}>
           <input
             type="checkbox"
             name={fn}
             checked={isChecked}
             onChange={(e) => onChange(e.target.checked)}
             disabled={isReadOnly}
-            style={{ width: 17, height: 17, accentColor: "#00A878", cursor: isReadOnly ? "not-allowed" : "pointer" }}
+            style={{ width: 17, height: 17, flexShrink: 0, marginTop: "2px", accentColor: "#00A878", cursor: isReadOnly ? "not-allowed" : "pointer" }}
           />
-          <span className={lblClass}>{label}{required && <span style={{ color: "#ef4444" }}> *</span>}</span>
+          <span className={lblClass} style={{ whiteSpace: "normal", overflowWrap: "break-word", wordBreak: "break-word", minWidth: 0 }}>{label}{required && <span style={{ color: "#ef4444" }}> *</span>}</span>
         </label>
       </div>
     );
@@ -197,7 +230,7 @@ export default function DynamicCustomField({
       <div
         className={grpClass}
         key={fn}
-        style={{ gridColumn: "span 2", ...wrapperStyle }}
+        style={{ ...(field.custom_column ? {} : { gridColumn: "span 2" }), ...wrapperStyle }}
         data-fieldname={fn}
         data-fieldtype={fieldtype}
         data-is-custom="true"
@@ -230,7 +263,7 @@ export default function DynamicCustomField({
       <div
         className={grpClass}
         key={fn}
-        style={{ gridColumn: "span 2", ...wrapperStyle }}
+        style={{ ...(field.custom_column ? {} : { gridColumn: "span 2" }), ...wrapperStyle }}
         data-fieldname={fn}
         data-fieldtype={fieldtype}
         data-is-custom="true"

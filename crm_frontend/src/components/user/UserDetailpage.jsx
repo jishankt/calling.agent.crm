@@ -730,19 +730,74 @@ const css = `
   }
 
   .pl-form-container {
-    background: var(--pl-card-bg);
-    border: 1px solid var(--pl-card-border);
-    border-radius: 12px;
-    padding: 24px 28px;
-    box-shadow: var(--pl-card-shadow);
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
     box-sizing: border-box;
     width: 100%;
     max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .clp-section-card {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    box-shadow: var(--pl-card-shadow);
+    overflow: visible;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .clp-section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--pl-card-border);
+  }
+
+  .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  html[data-theme="dark"] .clp-section-number-badge,
+  [data-theme="dark"] .clp-section-number-badge {
+    background: rgba(0, 168, 120, 0.14);
+    color: #34d399;
+    border-color: rgba(0, 168, 120, 0.35);
+  }
+
+  .clp-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    margin: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .clp-section-body {
+    padding: 20px 24px 22px;
   }
 
   .pl-section-divider {
-    border-top: 1px solid var(--pl-card-border);
-    margin: 22px 0;
+    display: none;
   }
   .pl-section-title {
     font-size: 13.5px;
@@ -2267,29 +2322,32 @@ export default function UserDetailPage({ currentModule }) {
                                 {/* TAB 1: USER DETAILS */}
                                 {activeTab === "User Details" && (
                                     <>
-                                        {/* Status Toggle */}
-                                        <div style={{ marginBottom: "16px" }}>
-                                            <label className="pl-checkbox-label">
-                                                <input
-                                                    type="checkbox"
-                                                    name="is_active"
-                                                    className="pl-checkbox"
-                                                    checked={formData.is_active}
-                                                    onChange={handleChange}
-                                                    disabled={!canEditRoles}
-                                                />
-                                                <span style={{ fontWeight: 600 }}>Enabled</span>
-                                            </label>
-                                            <div className="pl-field-help" style={{ marginLeft: "23px", marginTop: "2px" }}>
-                                                Enables or disables sign-in permissions for this user account
+                                        <div className="clp-section-card">
+                                            <div className="clp-section-header">
+                                                <span className="clp-section-number-badge">01</span>
+                                                <h3 className="clp-section-title">Basic Information</h3>
                                             </div>
-                                        </div>
+                                            <div className="clp-section-body">
+                                                {/* Status Toggle */}
+                                                <div style={{ marginBottom: "18px", paddingBottom: "14px", borderBottom: "1px solid var(--pl-card-border)" }}>
+                                                    <label className="pl-checkbox-label">
+                                                        <input
+                                                            type="checkbox"
+                                                            name="is_active"
+                                                            className="pl-checkbox"
+                                                            checked={formData.is_active}
+                                                            onChange={handleChange}
+                                                            disabled={!canEditRoles}
+                                                        />
+                                                        <span style={{ fontWeight: 600 }}>Enabled</span>
+                                                    </label>
+                                                    <div className="pl-field-help" style={{ marginLeft: "23px", marginTop: "2px" }}>
+                                                        Enables or disables sign-in permissions for this user account
+                                                    </div>
+                                                </div>
 
-                                        <div className="pl-section-divider" style={{ margin: "16px 0 20px" }} />
-
-                                        {/* Basic Information */}
-                                        <div className="pl-section-title">Basic Information</div>
-                                        <div className="pl-grid-2">
+                                                {/* Basic Information */}
+                                                <div className="pl-grid-2">
                                             <div className="pl-col">
                                                 <div className="pl-field-group">
                                                     <label className="pl-field-label">
@@ -2403,11 +2461,16 @@ export default function UserDetailPage({ currentModule }) {
                                                 </div>
                                             </div>
                                         </div>
-
-                                        <div className="pl-section-divider" style={{ margin: "24px 0 20px" }} />
+                                            </div>
+                                        </div>
 
                                         {/* Work Information */}
-                                        <div className="pl-section-title">Work &amp; Role Details</div>
+                                        <div className="clp-section-card">
+                                            <div className="clp-section-header">
+                                                <span className="clp-section-number-badge">02</span>
+                                                <h3 className="clp-section-title">Work &amp; Role Details</h3>
+                                            </div>
+                                            <div className="clp-section-body">
                                         <div className="pl-grid-2">
                                             <div className="pl-col">
                                                 <div className="pl-field-group">
@@ -2531,11 +2594,16 @@ export default function UserDetailPage({ currentModule }) {
                                                 </div>
                                             </div>
                                         </div>
-
-                                        <div className="pl-section-divider" style={{ margin: "24px 0 20px" }} />
+                                            </div>
+                                        </div>
 
                                         {/* Contact Information */}
-                                        <div className="pl-section-title">Contact Information</div>
+                                        <div className="clp-section-card">
+                                            <div className="clp-section-header">
+                                                <span className="clp-section-number-badge">03</span>
+                                                <h3 className="clp-section-title">Contact Information</h3>
+                                            </div>
+                                            <div className="clp-section-body">
                                         <div className="pl-grid-2">
                                             <div className="pl-col">
                                                 <div className="pl-field-group">
@@ -2566,21 +2634,24 @@ export default function UserDetailPage({ currentModule }) {
                                                 </div>
                                             </div>
                                         </div>
+                                            </div>
+                                        </div>
                                     </>
                                 )}
 
                                 {/* TAB 2: ROLES & PERMISSIONS */}
                                 {activeTab === "Roles & Permissions" && (
-                                    <>
-                                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
-                                            <div>
-                                                <div className="pl-section-title" style={{ margin: 0 }}>
-                                                    Assigned Roles &amp; Security Profiles
-                                                </div>
-                                                <div style={{ fontSize: "12px", color: "var(--pl-text-muted)", marginTop: "3px" }}>
-                                                    {canEditRoles
-                                                        ? "Select roles to assign to this user. Click 'View Permissions' to inspect individual module access."
-                                                        : "Role assignments are managed by System Administrators. Click 'View Permissions' to inspect."}
+                                    <div className="clp-section-card">
+                                        <div className="clp-section-header" style={{ justifyContent: "space-between" }}>
+                                            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                                                <span className="clp-section-number-badge">01</span>
+                                                <div>
+                                                    <h3 className="clp-section-title">Assigned Roles &amp; Security Profiles</h3>
+                                                    <div style={{ fontSize: "12px", color: "var(--pl-text-muted)", marginTop: "2px" }}>
+                                                        {canEditRoles
+                                                            ? "Select roles to assign to this user. Click 'View Permissions' to inspect individual module access."
+                                                            : "Role assignments are managed by System Administrators. Click 'View Permissions' to inspect."}
+                                                    </div>
                                                 </div>
                                             </div>
                                             {canEditRoles && (
@@ -2599,6 +2670,7 @@ export default function UserDetailPage({ currentModule }) {
                                                 </button>
                                             )}
                                         </div>
+                                        <div className="clp-section-body">
 
                                         {!canEditRoles && (
                                             <div className="warning-banner" style={{ marginTop: "12px" }}>
@@ -2682,13 +2754,19 @@ export default function UserDetailPage({ currentModule }) {
                                                 readOnly={!canEditRoles}
                                             />
                                         )}
-                                    </>
+                                        </div>
+                                    </div>
                                 )}
 
                                 {/* TAB 3: MORE INFORMATION */}
                                 {activeTab === "More Information" && (
                                     <>
-                                        <div className="pl-section-title">Additional Demographics</div>
+                                        <div className="clp-section-card">
+                                            <div className="clp-section-header">
+                                                <span className="clp-section-number-badge">01</span>
+                                                <h3 className="clp-section-title">Additional Demographics</h3>
+                                            </div>
+                                            <div className="clp-section-body">
                                         <div className="pl-grid-2">
                                             <div className="pl-col">
                                                 <div className="pl-field-group">
@@ -2748,10 +2826,15 @@ export default function UserDetailPage({ currentModule }) {
                                                 </div>
                                             </div>
                                         </div>
+                                            </div>
+                                        </div>
 
-                                        <div className="pl-section-divider" style={{ margin: "24px 0 20px" }} />
-
-                                        <div className="pl-section-title">Audit Metadata</div>
+                                        <div className="clp-section-card">
+                                            <div className="clp-section-header">
+                                                <span className="clp-section-number-badge">02</span>
+                                                <h3 className="clp-section-title">Audit Metadata</h3>
+                                            </div>
+                                            <div className="clp-section-body">
                                         <div className="pl-grid-2">
                                             <div className="pl-col">
                                                 <div className="pl-field-group">
@@ -2776,6 +2859,8 @@ export default function UserDetailPage({ currentModule }) {
                                                 </div>
                                             </div>
                                         </div>
+                                            </div>
+                                        </div>
                                     </>
                                 )}
 
@@ -2784,7 +2869,12 @@ export default function UserDetailPage({ currentModule }) {
                                     <>
                                         {canEdit ? (
                                             <>
-                                                <div className="pl-section-title">Security &amp; Credentials</div>
+                                                <div className="clp-section-card">
+                                                    <div className="clp-section-header">
+                                                        <span className="clp-section-number-badge">01</span>
+                                                        <h3 className="clp-section-title">Security &amp; Credentials</h3>
+                                                    </div>
+                                                    <div className="clp-section-body">
                                                 {!showChangePassword ? (
                                                     <div style={{ padding: "12px 0 20px" }}>
                                                         <button
@@ -2945,10 +3035,15 @@ export default function UserDetailPage({ currentModule }) {
                                                         </div>
                                                     </div>
                                                 )}
+                                                    </div>
+                                                </div>
 
-                                                <div className="pl-section-divider" style={{ margin: "24px 0 20px" }} />
-
-                                                <div className="pl-section-title">Session Management</div>
+                                                <div className="clp-section-card">
+                                                    <div className="clp-section-header">
+                                                        <span className="clp-section-number-badge">02</span>
+                                                        <h3 className="clp-section-title">Session Management</h3>
+                                                    </div>
+                                                    <div className="clp-section-body">
                                                 <div style={{ padding: "8px 0" }}>
                                                     <button
                                                         type="button"
@@ -2966,10 +3061,16 @@ export default function UserDetailPage({ currentModule }) {
                                                         Terminates all active user sessions across all devices
                                                     </div>
                                                 </div>
+                                                    </div>
+                                                </div>
                                             </>
                                         ) : (
-                                            <div className="warning-banner" style={{ textAlign: "center" }}>
-                                                <strong>Settings Unavailable</strong> — Settings are only accessible for your own account or by administrators.
+                                            <div className="clp-section-card">
+                                                <div className="clp-section-body">
+                                                    <div className="warning-banner" style={{ textAlign: "center" }}>
+                                                        <strong>Settings Unavailable</strong> — Settings are only accessible for your own account or by administrators.
+                                                    </div>
+                                                </div>
                                             </div>
                                         )}
                                     </>
@@ -2978,52 +3079,66 @@ export default function UserDetailPage({ currentModule }) {
                                 {/* TAB 5: ACTIVITY & COMMENTS */}
                                 {activeTab === "Activity" && (
                                     <>
-                                        <div className="pl-section-title">Record Activity &amp; Audit Trail</div>
-                                        <div style={{ display: "flex", flexDirection: "column", gap: "12px", padding: "8px 0 20px" }}>
-                                            {user?.created_at && (
-                                                <div className="activity-item">
-                                                    <div className="activity-dot" />
-                                                    <span>Account was created — {timeAgo(user.created_at)} ({new Date(user.created_at).toLocaleString()})</span>
+                                        <div className="clp-section-card">
+                                            <div className="clp-section-header">
+                                                <span className="clp-section-number-badge">01</span>
+                                                <h3 className="clp-section-title">Record Activity &amp; Audit Trail</h3>
+                                            </div>
+                                            <div className="clp-section-body">
+                                                <div style={{ display: "flex", flexDirection: "column", gap: "12px", padding: "4px 0" }}>
+                                                    {user?.created_at && (
+                                                        <div className="activity-item">
+                                                            <div className="activity-dot" />
+                                                            <span>Account was created — {timeAgo(user.created_at)} ({new Date(user.created_at).toLocaleString()})</span>
+                                                        </div>
+                                                    )}
+                                                    {user?.updated_at && user.updated_at !== user.created_at && (
+                                                        <div className="activity-item">
+                                                            <div className="activity-dot" />
+                                                            <span>Profile was last updated — {timeAgo(user.updated_at)} ({new Date(user.updated_at).toLocaleString()})</span>
+                                                        </div>
+                                                    )}
+                                                    <div className="activity-item">
+                                                        <div className="activity-dot" />
+                                                        <span>Authentication status: Verified &amp; Active</span>
+                                                    </div>
                                                 </div>
-                                            )}
-                                            {user?.updated_at && user.updated_at !== user.created_at && (
-                                                <div className="activity-item">
-                                                    <div className="activity-dot" />
-                                                    <span>Profile was last updated — {timeAgo(user.updated_at)} ({new Date(user.updated_at).toLocaleString()})</span>
-                                                </div>
-                                            )}
-                                            <div className="activity-item">
-                                                <div className="activity-dot" />
-                                                <span>Authentication status: Verified &amp; Active</span>
                                             </div>
                                         </div>
 
-                                        <div className="comments-section">
-                                            <div className="comments-title">Comments &amp; Internal Notes</div>
-                                            <div className="comment-input-row">
-                                                <div
-                                                    style={{
-                                                        width: "30px",
-                                                        height: "30px",
-                                                        borderRadius: "50%",
-                                                        background: "#2563eb",
-                                                        color: "white",
-                                                        display: "flex",
-                                                        alignItems: "center",
-                                                        justifyContent: "center",
-                                                        fontSize: "12px",
-                                                        fontWeight: 700,
-                                                        flexShrink: 0,
-                                                    }}
-                                                >
-                                                    {formData.first_name ? formData.first_name.charAt(0).toUpperCase() : "U"}
+                                        <div className="clp-section-card">
+                                            <div className="clp-section-header">
+                                                <span className="clp-section-number-badge">02</span>
+                                                <h3 className="clp-section-title">Comments &amp; Internal Notes</h3>
+                                            </div>
+                                            <div className="clp-section-body">
+                                                <div className="comments-section" style={{ borderTop: "none", marginTop: 0, paddingTop: 0 }}>
+                                                    <div className="comment-input-row">
+                                                        <div
+                                                            style={{
+                                                                width: "30px",
+                                                                height: "30px",
+                                                                borderRadius: "50%",
+                                                                background: "#2563eb",
+                                                                color: "white",
+                                                                display: "flex",
+                                                                alignItems: "center",
+                                                                justifyContent: "center",
+                                                                fontSize: "12px",
+                                                                fontWeight: 700,
+                                                                flexShrink: 0,
+                                                            }}
+                                                        >
+                                                            {formData.first_name ? formData.first_name.charAt(0).toUpperCase() : "U"}
+                                                        </div>
+                                                        <input
+                                                            className="comment-input"
+                                                            placeholder="Add an internal note or comment..."
+                                                            value={comment}
+                                                            onChange={(e) => setComment(e.target.value)}
+                                                        />
+                                                    </div>
                                                 </div>
-                                                <input
-                                                    className="comment-input"
-                                                    placeholder="Add an internal note or comment..."
-                                                    value={comment}
-                                                    onChange={(e) => setComment(e.target.value)}
-                                                />
                                             </div>
                                         </div>
                                     </>

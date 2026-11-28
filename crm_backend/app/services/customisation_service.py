@@ -968,29 +968,35 @@ def extract_standard_fields(model_class) -> List[Dict[str, Any]]:
     return standard_fields
 
 
-def fetch_custom_fields(doctype: str, db: Session) -> List[Dict[str, Any]]:
-    """Retrieve tenant custom fields for this DocType from custom_fields table."""
-    try:
-        raw_doctype = (doctype or "").strip()
-        raw_clean = raw_doctype.replace(" ", "").lower()
-        clean_target = normalize_doctype_name(doctype)
-        resolved_target = DOCTYPE_ALIASES.get(clean_target, clean_target)
-        target_set = {
-            raw_doctype,
-            raw_clean,
-            raw_clean.replace("_", ""),
-            clean_target,
-            resolved_target,
-            raw_doctype.replace("_", " "),
-            raw_doctype.replace(" ", "_"),
-            clean_target.replace("_", " "),
-            clean_target.replace(" ", "_")
-        }
-        target_set = {t.lower().replace(" ", "").replace("_", "") for t in target_set if t}
+def _build_doctype_target_set(doctype: str) -> set:
+    raw_doctype = (doctype or "").strip()
+    raw_clean = raw_doctype.replace(" ", "").lower()
+    clean_target = normalize_doctype_name(doctype)
+    resolved_target = DOCTYPE_ALIASES.get(clean_target, clean_target)
+    target_set = {
+        raw_doctype,
+        raw_clean,
+        raw_clean.replace("_", ""),
+        clean_target,
+        resolved_target,
+        raw_doctype.replace("_", " "),
+        raw_doctype.replace(" ", "_"),
+        clean_target.replace("_", " "),
+        clean_target.replace(" ", "_")
+    }
+    return {t.lower().replace(" ", "").replace("_", "").replace("-", "") for t in target_set if t}
 
-        records = db.query(models.CustomField).filter(
-            func.lower(func.replace(func.replace(models.CustomField.doctype, ' ', ''), '_', '')).in_(list(target_set))
-        ).order_by(models.CustomField.idx).all()
+
+def fetch_custom_fields(doctype: str, db: Session, company_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Retrieve company-isolated custom fields for this DocType from custom_fields table."""
+    from app.global_customization.company_context import apply_company_filter
+    try:
+        target_set = _build_doctype_target_set(doctype)
+        query = db.query(models.CustomField).filter(
+            func.lower(func.replace(func.replace(func.replace(models.CustomField.doctype, ' ', ''), '_', ''), '-', '')).in_(list(target_set))
+        )
+        query = apply_company_filter(query, models.CustomField, company_id)
+        records = query.order_by(models.CustomField.idx).all()
 
         results = []
         for cf in records:
@@ -1018,34 +1024,21 @@ def fetch_custom_fields(doctype: str, db: Session) -> List[Dict[str, Any]]:
         return []
 
 
-def fetch_property_setters(doctype: str, db: Session) -> Dict[str, Dict[str, Any]]:
+def fetch_property_setters(doctype: str, db: Session, company_id: Optional[str] = None) -> Dict[str, Dict[str, Any]]:
     """
-    Retrieve PropertySetter records for this DocType and build a structured overrides dict:
+    Retrieve company-isolated PropertySetter records for this DocType and build a structured overrides dict:
     { fieldname: { property: value } }
     Handles boolean normalization for 'hidden', 'required', 'read_only'.
     """
+    from app.global_customization.company_context import apply_company_filter
     overrides: Dict[str, Dict[str, Any]] = {}
     try:
-        raw_doctype = (doctype or "").strip()
-        raw_clean = raw_doctype.replace(" ", "").lower()
-        clean_target = normalize_doctype_name(doctype)
-        resolved_target = DOCTYPE_ALIASES.get(clean_target, clean_target)
-        target_set = {
-            raw_doctype,
-            raw_clean,
-            raw_clean.replace("_", ""),
-            clean_target,
-            resolved_target,
-            raw_doctype.replace("_", " "),
-            raw_doctype.replace(" ", "_"),
-            clean_target.replace("_", " "),
-            clean_target.replace(" ", "_")
-        }
-        target_set = {t.lower().replace(" ", "").replace("_", "") for t in target_set if t}
-
-        records = db.query(models.PropertySetter).filter(
-            func.lower(func.replace(func.replace(models.PropertySetter.doctype, ' ', ''), '_', '')).in_(list(target_set))
-        ).all()
+        target_set = _build_doctype_target_set(doctype)
+        query = db.query(models.PropertySetter).filter(
+            func.lower(func.replace(func.replace(func.replace(models.PropertySetter.doctype, ' ', ''), '_', ''), '-', '')).in_(list(target_set))
+        )
+        query = apply_company_filter(query, models.PropertySetter, company_id)
+        records = query.all()
 
         for ps in records:
             fn = (ps.fieldname or "").strip().lower()
@@ -1068,33 +1061,20 @@ def fetch_property_setters(doctype: str, db: Session) -> Dict[str, Dict[str, Any
     return overrides
 
 
-def fetch_saved_layout(doctype: str, db: Session) -> Optional[List[Dict[str, Any]]]:
+def fetch_saved_layout(doctype: str, db: Session, company_id: Optional[str] = None) -> Optional[List[Dict[str, Any]]]:
     """
-    Retrieve stored form layout from FormLayout table or legacy CustomField options.
+    Retrieve company-isolated stored form layout from FormLayout table or legacy CustomField options.
     Returns valid list of sections, or None.
     """
+    from app.global_customization.company_context import apply_company_filter
     # 1. Check FormLayout table if it exists
     try:
-        raw_doctype = (doctype or "").strip()
-        raw_clean = raw_doctype.replace(" ", "").lower()
-        clean_target = normalize_doctype_name(doctype)
-        resolved_target = DOCTYPE_ALIASES.get(clean_target, clean_target)
-        target_set = {
-            raw_doctype,
-            raw_clean,
-            raw_clean.replace("_", ""),
-            clean_target,
-            resolved_target,
-            raw_doctype.replace("_", " "),
-            raw_doctype.replace(" ", "_"),
-            clean_target.replace("_", " "),
-            clean_target.replace(" ", "_")
-        }
-        target_set = {t.lower().replace(" ", "").replace("_", "") for t in target_set if t}
-
-        fl_record = db.query(models.FormLayout).filter(
-            func.lower(func.replace(func.replace(models.FormLayout.doctype, ' ', ''), '_', '')).in_(list(target_set))
-        ).first()
+        target_set = _build_doctype_target_set(doctype)
+        fl_query = db.query(models.FormLayout).filter(
+            func.lower(func.replace(func.replace(func.replace(models.FormLayout.doctype, ' ', ''), '_', ''), '-', '')).in_(list(target_set))
+        )
+        fl_query = apply_company_filter(fl_query, models.FormLayout, company_id)
+        fl_record = fl_query.first()
 
         if fl_record and fl_record.layout_json:
             parsed = fl_record.layout_json
@@ -1116,14 +1096,23 @@ def fetch_saved_layout(doctype: str, db: Session) -> Optional[List[Dict[str, Any
         layout_name = f"{clean_name}_form_layout"
         dt_key = f"{doctype}_form_layout"
 
-        layout_record = db.query(models.CustomField).filter(
-            models.CustomField.doctype == dt_key,
-            models.CustomField.fieldname == layout_name
-        ).first()
+        legacy_q = apply_company_filter(
+            db.query(models.CustomField).filter(
+                models.CustomField.doctype == dt_key,
+                models.CustomField.fieldname == layout_name
+            ),
+            models.CustomField,
+            company_id
+        )
+        layout_record = legacy_q.first()
 
         if not layout_record:
-            layout_record = db.query(models.CustomField).filter(
-                models.CustomField.doctype == dt_key
+            layout_record = apply_company_filter(
+                db.query(models.CustomField).filter(
+                    models.CustomField.doctype == dt_key
+                ),
+                models.CustomField,
+                company_id
             ).first()
 
         if layout_record and layout_record.options:
@@ -1133,6 +1122,34 @@ def fetch_saved_layout(doctype: str, db: Session) -> Optional[List[Dict[str, Any
     except Exception:
         pass
 
+    return None
+
+
+def fetch_saved_tabs(doctype: str, db: Session, company_id: Optional[str] = None) -> Optional[List[Dict[str, Any]]]:
+    """
+    Retrieve company-isolated stored form tabs from FormLayout table if customized tabs were saved.
+    Returns valid list of tabs, or None.
+    """
+    from app.global_customization.company_context import apply_company_filter
+    try:
+        target_set = _build_doctype_target_set(doctype)
+        fl_query = db.query(models.FormLayout).filter(
+            func.lower(func.replace(func.replace(func.replace(models.FormLayout.doctype, ' ', ''), '_', ''), '-', '')).in_(list(target_set))
+        )
+        fl_query = apply_company_filter(fl_query, models.FormLayout, company_id)
+        fl_record = fl_query.first()
+
+        if fl_record and fl_record.layout_json:
+            parsed = fl_record.layout_json
+            if isinstance(parsed, str):
+                try:
+                    parsed = json.loads(parsed)
+                except Exception:
+                    parsed = None
+            if isinstance(parsed, dict) and "tabs" in parsed and isinstance(parsed["tabs"], list) and len(parsed["tabs"]) > 0:
+                return parsed["tabs"]
+    except Exception:
+        pass
     return None
 
 
@@ -3743,7 +3760,8 @@ def apply_precedence_and_resolve(
     standard_fields: List[Dict[str, Any]],
     custom_fields: List[Dict[str, Any]],
     property_overrides: Dict[str, Dict[str, Any]],
-    saved_layout: Optional[List[Dict[str, Any]]]
+    saved_layout: Optional[List[Dict[str, Any]]],
+    saved_tabs: Optional[List[Dict[str, Any]]] = None
 ) -> Dict[str, Any]:
     """
     Merges configuration sources according to strict precedence rules:
@@ -8233,12 +8251,26 @@ def apply_precedence_and_resolve(
     clean_dt = normalize_doctype_name(doctype)
     has_column = clean_dt in DOC_TYPES_WITH_CUSTOM_FIELDS_COLUMN
 
+    derived_tabs = []
+    seen_tab_keys = set()
+    for s in resolved_sections:
+        t_label = s.get("tab")
+        t_key = s.get("tab_key") or t_label
+        if t_label or t_key:
+            norm_tk = normalize_doctype_name(str(t_key or t_label))
+            if norm_tk and norm_tk not in seen_tab_keys:
+                seen_tab_keys.add(norm_tk)
+                derived_tabs.append({"key": str(t_key or t_label), "label": str(t_label or t_key)})
+
+    final_tabs = saved_tabs if (saved_tabs and isinstance(saved_tabs, list) and len(saved_tabs) > 0) else derived_tabs
+
     return {
         "doctype": doctype,
         "metadata_version": 1,
         "fields": all_resolved_fields,
         "custom_fields": custom_fields,
         "sections": resolved_sections,
+        "tabs": final_tabs,
         "property_overrides": property_overrides,
         "layout": saved_layout,
         "saved_layout": saved_layout,
@@ -8255,21 +8287,26 @@ def resolve_doctype_customisation(doctype: str, db: Session, current_user: Optio
     """
     Central Backend Customisation Resolver Entry Point:
     Resolves standard fields, custom fields, PropertySetters, and layouts for any DocType
-    under the active authenticated tenant schema.
+    under the active authenticated tenant schema and company context.
     """
+    from app.global_customization.company_context import resolve_validated_company_context
+    company_ctx = resolve_validated_company_context(db, current_user)
+    company_id = company_ctx["company_id"]
+
     model_class = find_sqlalchemy_model(doctype)
 
     # 1. Standard Fields from reflected model
     standard_fields = extract_standard_fields(model_class) if model_class else []
 
-    # 2. Custom Fields for active tenant
-    custom_fields = fetch_custom_fields(doctype, db)
+    # 2. Custom Fields for active company
+    custom_fields = fetch_custom_fields(doctype, db, company_id=company_id)
 
     # 3. PropertySetter overrides
-    property_overrides = fetch_property_setters(doctype, db)
+    property_overrides = fetch_property_setters(doctype, db, company_id=company_id)
 
-    # 4. Saved form layout
-    saved_layout = fetch_saved_layout(doctype, db)
+    # 4. Saved form layout and tabs
+    saved_layout = fetch_saved_layout(doctype, db, company_id=company_id)
+    saved_tabs = fetch_saved_tabs(doctype, db, company_id=company_id)
 
     # 5. Precedence resolution
     return apply_precedence_and_resolve(
@@ -8277,5 +8314,6 @@ def resolve_doctype_customisation(doctype: str, db: Session, current_user: Optio
         standard_fields=standard_fields,
         custom_fields=custom_fields,
         property_overrides=property_overrides,
-        saved_layout=saved_layout
+        saved_layout=saved_layout,
+        saved_tabs=saved_tabs
     )

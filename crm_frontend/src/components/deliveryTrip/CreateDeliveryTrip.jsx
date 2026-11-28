@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -455,6 +455,63 @@ const css = `
     border-radius: 12px;
     padding: 24px 28px;
     box-shadow: var(--pl-card-shadow);
+  }
+
+  .clp-section-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+  }
+
+  .clp-section-card {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    box-shadow: var(--pl-card-shadow);
+    overflow: visible;
+  }
+
+  .clp-section-header {
+    padding: 12px 22px;
+    border-bottom: 1px solid var(--pl-card-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--pl-card-bg);
+    border-radius: 11px 11px 0 0;
+  }
+
+  .clp-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .clp-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    margin: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .clp-section-body {
+    padding: 20px 24px;
+  }
+
+  @media (max-width: 768px) {
+    .clp-section-header { padding: 10px 14px; }
+    .clp-section-body { padding: 14px; }
   }
 
   /* Section Header & Number Badge (Matching Company Create Modal: 01, 02, 03) */
@@ -1192,183 +1249,192 @@ const CreateDeliveryTrip = () => {
           </div>
         </div>
 
-        {/* Form Body & Unified Container */}
+        {/* Form Body & Separated Section Cards */}
         <div className="pl-body">
-          <div className="pl-form-container">
-            <form onSubmit={handleSubmit} style={{ width: '100%' }}>
+          <form onSubmit={handleSubmit} className="clp-section-stack">
 
-              {/* SECTION 1: GENERAL DETAILS */}
-              <div className="card-header">
-                <div className="card-header-left">
+            {/* SECTION 1: GENERAL DETAILS */}
+            <div className="clp-section-card">
+              <div className="clp-section-header">
+                <div className="clp-section-header-left">
                   <div className="clp-section-number-badge">01</div>
-                  <h3 className="pl-section-title">
-                    {getDoctypeAlias('General')} Details
-                  </h3>
-                </div>
-              </div>
-
-              <div className="pl-grid-2">
-                <div className="pl-col">
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Series</label>
-                    <SearchableSelect
-                      value={formData.series}
-                      onChange={(val) => handleChange({ target: { name: "series", value: val } })}
-                      options={seriesOptions.map(s => ({ value: s, label: s }))}
-                      placeholder="Select Series..."
-                      onCreateNew={() => navigate("/naming-series")}
-                      createNewText="+ Create a new Series"
-                    />
-                  </div>
-                </div>
-
-                <div className="pl-col">
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">
-                      Company <span className="req">*</span>
-                    </label>
-                    <SearchableSelect
-                      value={formData.company}
-                      onChange={(val) => handleChange({ target: { name: "company", value: val } })}
-                      options={Array.isArray(companies) ? companies.map(c => ({ value: c.company_name || c.name || c.id, label: c.company_name || c.name })) : []}
-                      placeholder="Select Company..."
-                      onCreateNew={() => handleNavigateForCreation("/companies/new", "company", companies)}
-                      createNewText="+ Create a new Company"
-                    />
+                  <div className="clp-section-title-wrap">
+                    <h3 className="clp-section-title">
+                      {getDoctypeAlias('General')} Details
+                    </h3>
                   </div>
                 </div>
               </div>
-
-              <div className="pl-section-divider" />
-
-              {/* SECTION 2: DELIVERY DETAILS */}
-              <div className="card-header">
-                <div className="card-header-left">
-                  <div className="clp-section-number-badge">02</div>
-                  <h3 className="pl-section-title">
-                    {getDoctypeAlias('Delivery')} Details
-                  </h3>
-                </div>
-              </div>
-
-              <div className="pl-grid-2">
-                <div className="pl-col">
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Driver</label>
-                    <SearchableSelect
-                      value={formData.driver}
-                      onChange={(val) => {
-                        handleChange({ target: { name: "driver", value: val } });
-                        const selectedDriver = Array.isArray(drivers) ? drivers.find(d => (d.full_name || d.name || d.id) === val) : null;
-                        if (selectedDriver && selectedDriver.address) {
-                          handleChange({ target: { name: "driver_address", value: selectedDriver.address } });
-                        }
-                      }}
-                      options={Array.isArray(drivers) ? drivers.map(d => ({ value: d.full_name || d.name || d.id, label: d.full_name || d.name })) : []}
-                      placeholder="Select Driver..."
-                      onCreateNew={() => handleNavigateForCreation("/drivers/new", "driver", drivers)}
-                      createNewText="+ Create a new Driver"
-                    />
-                  </div>
-
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Driver Address</label>
-                    {formData.driver_address ? (
-                      <div className="pl-address-pill">
-                        <span
-                          className="pl-address-link"
-                          onClick={() => {
-                            const obj = Array.isArray(addresses) ? addresses.find(a => (a.address_title || a.name || a.id) === formData.driver_address) : null;
-                            if (obj) {
-                              sessionStorage.setItem("deliveryTripDraft", JSON.stringify(formData));
-                              sessionStorage.setItem("deliveryTripDraftStops", JSON.stringify(stops));
-                              navigate(`/addresses/${obj.id || obj.name}`);
-                            }
-                          }}
-                        >
-                          {formData.driver_address}
-                        </span>
-                        <div
-                          className="pl-clear-icon"
-                          onClick={() => handleChange({ target: { name: "driver_address", value: "" } })}
-                          title="Change Address"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                            <line x1="18" y1="6" x2="6" y2="18"></line>
-                            <line x1="6" y1="6" x2="18" y2="18"></line>
-                          </svg>
-                        </div>
-                      </div>
-                    ) : (
+              <div className="clp-section-body">
+                <div className="pl-grid-2">
+                  <div className="pl-col">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Series</label>
                       <SearchableSelect
-                        value={formData.driver_address}
-                        onChange={(val) => handleChange({ target: { name: "driver_address", value: val } })}
-                        options={Array.isArray(addresses) ? addresses.map(a => ({ value: a.address_title || a.name || a.id, label: a.address_title || a.name })) : []}
-                        placeholder="Select address..."
-                        onCreateNew={() => handleOpenAddressModal('driver')}
-                        createNewText="+ Create a new Address"
+                        value={formData.series}
+                        onChange={(val) => handleChange({ target: { name: "series", value: val } })}
+                        options={seriesOptions.map(s => ({ value: s, label: s }))}
+                        placeholder="Select Series..."
+                        onCreateNew={() => navigate("/naming-series")}
+                        createNewText="+ Create a new Series"
                       />
-                    )}
-                  </div>
-                </div>
-
-                <div className="pl-col">
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">
-                      Vehicle <span className="req">*</span>
-                    </label>
-                    <SearchableSelect
-                      value={formData.vehicle}
-                      onChange={(val) => handleChange({ target: { name: "vehicle", value: val } })}
-                      options={Array.isArray(vehicles) ? vehicles.map(v => ({ value: v.license_plate || v.name || v.id, label: v.license_plate || v.name })) : []}
-                      placeholder="Select Vehicle..."
-                      onCreateNew={() => handleNavigateForCreation("/vehicles/new", "vehicle", vehicles)}
-                      createNewText="+ Create a new Vehicle"
-                    />
+                    </div>
                   </div>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Departure Time</label>
-                    <input
-                      className="pl-input"
-                      type="datetime-local"
-                      name="departure_time"
-                      value={formData.departure_time}
-                      onChange={handleChange}
-                    />
-                    <span className="pl-field-help" style={{ marginLeft: 0, marginTop: '2px' }}>
-                      Time zone: Asia/Kolkata
-                    </span>
+                  <div className="pl-col">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">
+                        Company <span className="req">*</span>
+                      </label>
+                      <SearchableSelect
+                        value={formData.company}
+                        onChange={(val) => handleChange({ target: { name: "company", value: val } })}
+                        options={Array.isArray(companies) ? companies.map(c => ({ value: c.company_name || c.name || c.id, label: c.company_name || c.name })) : []}
+                        placeholder="Select Company..."
+                        onCreateNew={() => handleNavigateForCreation("/companies/new", "company", companies)}
+                        createNewText="+ Create a new Company"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
+            </div>
 
-              <div className="pl-section-divider" />
+            {/* SECTION 2: DELIVERY DETAILS */}
+            <div className="clp-section-card">
+              <div className="clp-section-header">
+                <div className="clp-section-header-left">
+                  <div className="clp-section-number-badge">02</div>
+                  <div className="clp-section-title-wrap">
+                    <h3 className="clp-section-title">
+                      {getDoctypeAlias('Delivery')} Details
+                    </h3>
+                  </div>
+                </div>
+              </div>
+              <div className="clp-section-body">
+                <div className="pl-grid-2">
+                  <div className="pl-col">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Driver</label>
+                      <SearchableSelect
+                        value={formData.driver}
+                        onChange={(val) => {
+                          handleChange({ target: { name: "driver", value: val } });
+                          const selectedDriver = Array.isArray(drivers) ? drivers.find(d => (d.full_name || d.name || d.id) === val) : null;
+                          if (selectedDriver && selectedDriver.address) {
+                            handleChange({ target: { name: "driver_address", value: selectedDriver.address } });
+                          }
+                        }}
+                        options={Array.isArray(drivers) ? drivers.map(d => ({ value: d.full_name || d.name || d.id, label: d.full_name || d.name })) : []}
+                        placeholder="Select Driver..."
+                        onCreateNew={() => handleNavigateForCreation("/drivers/new", "driver", drivers)}
+                        createNewText="+ Create a new Driver"
+                      />
+                    </div>
 
-              {/* SECTION 3: DELIVERY STOPS */}
-              <div className="card-header">
-                <div className="card-header-left">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Driver Address</label>
+                      {formData.driver_address ? (
+                        <div className="pl-address-pill">
+                          <span
+                            className="pl-address-link"
+                            onClick={() => {
+                              const obj = Array.isArray(addresses) ? addresses.find(a => (a.address_title || a.name || a.id) === formData.driver_address) : null;
+                              if (obj) {
+                                sessionStorage.setItem("deliveryTripDraft", JSON.stringify(formData));
+                                sessionStorage.setItem("deliveryTripDraftStops", JSON.stringify(stops));
+                                navigate(`/addresses/${obj.id || obj.name}`);
+                              }
+                            }}
+                          >
+                            {formData.driver_address}
+                          </span>
+                          <div
+                            className="pl-clear-icon"
+                            onClick={() => handleChange({ target: { name: "driver_address", value: "" } })}
+                            title="Change Address"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <line x1="18" y1="6" x2="6" y2="18"></line>
+                              <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                          </div>
+                        </div>
+                      ) : (
+                        <SearchableSelect
+                          value={formData.driver_address}
+                          onChange={(val) => handleChange({ target: { name: "driver_address", value: val } })}
+                          options={Array.isArray(addresses) ? addresses.map(a => ({ value: a.address_title || a.name || a.id, label: a.address_title || a.name })) : []}
+                          placeholder="Select address..."
+                          onCreateNew={() => handleOpenAddressModal('driver')}
+                          createNewText="+ Create a new Address"
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="pl-col">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">
+                        Vehicle <span className="req">*</span>
+                      </label>
+                      <SearchableSelect
+                        value={formData.vehicle}
+                        onChange={(val) => handleChange({ target: { name: "vehicle", value: val } })}
+                        options={Array.isArray(vehicles) ? vehicles.map(v => ({ value: v.license_plate || v.name || v.id, label: v.license_plate || v.name })) : []}
+                        placeholder="Select Vehicle..."
+                        onCreateNew={() => handleNavigateForCreation("/vehicles/new", "vehicle", vehicles)}
+                        createNewText="+ Create a new Vehicle"
+                      />
+                    </div>
+
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Departure Time</label>
+                      <input
+                        className="pl-input"
+                        type="datetime-local"
+                        name="departure_time"
+                        value={formData.departure_time}
+                        onChange={handleChange}
+                      />
+                      <span className="pl-field-help" style={{ marginLeft: 0, marginTop: '2px' }}>
+                        Time zone: Asia/Kolkata
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION 3: DELIVERY STOPS */}
+            <div className="clp-section-card">
+              <div className="clp-section-header">
+                <div className="clp-section-header-left">
                   <div className="clp-section-number-badge">03</div>
-                  <h3 className="pl-section-title">
-                    Delivery Stops
-                  </h3>
+                  <div className="clp-section-title-wrap">
+                    <h3 className="clp-section-title">
+                      Delivery Stops
+                    </h3>
+                  </div>
                 </div>
                 <span style={{ fontSize: '11px', color: 'var(--pl-text-muted, #64748b)', fontWeight: 500 }}>
                   {stops.length} {stops.length === 1 ? 'stop' : 'stops'} configured
                 </span>
               </div>
+              <div className="clp-section-body">
+                <DeliveryTripStopsTable
+                  stops={stops}
+                  setStops={setStops}
+                  customers={customers}
+                  addresses={addresses}
+                  onAddCustomer={(stopId) => handleOpenCustomerModal(stopId)}
+                  onAddAddress={(stopId) => handleOpenAddressModal(stopId)}
+                />
+              </div>
+            </div>
 
-              <DeliveryTripStopsTable
-                stops={stops}
-                setStops={setStops}
-                customers={customers}
-                addresses={addresses}
-                onAddCustomer={(stopId) => handleOpenCustomerModal(stopId)}
-                onAddAddress={(stopId) => handleOpenAddressModal(stopId)}
-              />
-
-            </form>
-          </div>
+          </form>
         </div>
       </div>
 

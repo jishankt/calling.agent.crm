@@ -2,14 +2,15 @@ import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
   isMatchingSection,
-  toCamel,
   toSnake,
-  matchesFieldname,
-  getChildDocTypesForParent
+  matchesFieldname
 } from "../utils/metaEngine";
 import { API_BASE_URL } from "../config";
-import { discoverFormLayoutFromDOM } from "../utils/globalLayoutDiscovery";
-import { mergeLayout } from "../utils/mergeLayout";
+import { discoverFormLayoutFromDOM, discoverFormTabsFromDOM, discoverAllTabsLayoutFromDOM } from "../utils/globalLayoutDiscovery";
+import {
+  invalidateDocTypeCustomizationCache,
+  primeDocTypeCustomizationCache
+} from "../hooks/useDocTypeCustomization";
 import {
   Layers,
   Layout,
@@ -28,21 +29,15 @@ import {
   EyeOff,
   Lock,
   Unlock,
-  AlertCircle,
-  RotateCcw,
   X,
-  ChevronRight,
   ChevronDown,
   Check,
   GripVertical,
-  Settings,
   Sliders,
-  Sparkles,
   Columns,
   Info,
   MapPin,
   User,
-  HelpCircle,
   ArrowLeft,
   ArrowUp,
   ArrowDown,
@@ -52,28 +47,138 @@ import {
   Loader2
 } from "lucide-react";
 
-// ─── Supported Field Types ───────────────────────────────────────────────────
+// ─── Supported Field Types & Generic Helpers ─────────────────────────────────
 
-const FIELD_TYPES = ["Data", "Select", "Date", "Check", "Int", "Float", "Text", "Link"];
+const FIELD_TYPES = [
+  "Data",
+  "Select",
+  "Date",
+  "Datetime",
+  "Check",
+  "Int",
+  "Float",
+  "Currency",
+  "Text",
+  "Email",
+  "Phone",
+  "Link",
+  "Table"
+];
+
+const normKey = (val) => String(val || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+const formatReadableName = (raw = "") => {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  return s
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+};
+
+const makeUid = (prefix = "sec") =>
+  `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+
+let globalAlertTimer = null;
+function showGlobalSaveAlert(message = "Changes saved successfully!") {
+  if (typeof document === "undefined") return;
+  try {
+    const existing = document.getElementById("cfm-global-save-alert");
+    if (existing) existing.remove();
+    if (globalAlertTimer) {
+      clearTimeout(globalAlertTimer);
+      globalAlertTimer = null;
+    }
+
+    const isLight = document.documentElement?.getAttribute("data-theme") === "light";
+    const el = document.createElement("div");
+    el.id = "cfm-global-save-alert";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    el.style.cssText = [
+      "position:fixed",
+      "bottom:28px",
+      "right:28px",
+      "z-index:2100000",
+      `background:${isLight ? "#ffffff" : "#151f2b"}`,
+      `color:${isLight ? "#0f172a" : "#f1f5f9"}`,
+      `border:1px solid ${isLight ? "#bbf7d0" : "rgba(0, 168, 120, 0.45)"}`,
+      "border-left:4px solid #00A878",
+      "padding:12px 18px",
+      "border-radius:10px",
+      "font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif",
+      "font-size:13.5px",
+      "font-weight:600",
+      "box-shadow:0 12px 30px rgba(0,0,0,0.18)",
+      "display:flex",
+      "align-items:center",
+      "gap:10px"
+    ].join(";");
+
+    const icon = document.createElement("span");
+    icon.textContent = "✓";
+    icon.style.cssText = [
+      "display:inline-flex",
+      "align-items:center",
+      "justify-content:center",
+      "width:20px",
+      "height:20px",
+      "border-radius:999px",
+      "background:#00A878",
+      "color:#ffffff",
+      "font-size:12px",
+      "font-weight:700",
+      "flex-shrink:0"
+    ].join(";");
+
+    const text = document.createElement("span");
+    text.textContent = message;
+
+    el.appendChild(icon);
+    el.appendChild(text);
+    document.body.appendChild(el);
+
+    globalAlertTimer = setTimeout(() => {
+      const node = document.getElementById("cfm-global-save-alert");
+      if (node) node.remove();
+      globalAlertTimer = null;
+    }, 3200);
+  } catch {
+    /* ignore DOM alert errors */
+  }
+}
 
 const getSectionIcon = (key, label) => {
   const k = (key || label || "").toLowerCase();
-  if (k.includes("detail") || k.includes("main") || k.includes("lead") || k.includes("opp")) return <FileText size={15} />;
-  if (k.includes("address") || k.includes("location")) return <MapPin size={15} />;
-  if (k.includes("contact") || k.includes("user") || k.includes("person")) return <User size={15} />;
-  if (k.includes("item") || k.includes("product")) return <Layers size={15} />;
-  if (k.includes("org") || k.includes("company")) return <Layers size={15} />;
+  if (k.includes("detail") || k.includes("main") || k.includes("info") || k.includes("general") || k.includes("overview")) {
+    return <FileText size={15} />;
+  }
+  if (k.includes("address") || k.includes("location") || k.includes("billing") || k.includes("shipping")) {
+    return <MapPin size={15} />;
+  }
+  if (k.includes("contact") || k.includes("user") || k.includes("person") || k.includes("owner")) {
+    return <User size={15} />;
+  }
+  if (k.includes("item") || k.includes("product") || k.includes("org") || k.includes("company") || k.includes("tax") || k.includes("total")) {
+    return <Layers size={15} />;
+  }
   return <Layout size={15} />;
 };
 
 const getFieldTypeIcon = (type) => {
   switch (type) {
     case "Select": return <List size={11} />;
-    case "Date": return <Calendar size={11} />;
+    case "Date":
+    case "Datetime": return <Calendar size={11} />;
     case "Check": return <CheckSquare size={11} />;
     case "Int":
-    case "Float": return <Hash size={11} />;
-    case "Text": return <Type size={11} />;
+    case "Float":
+    case "Currency":
+    case "Percent": return <Hash size={11} />;
+    case "Text":
+    case "Text Editor": return <Type size={11} />;
     case "Link": return <Link2 size={11} />;
     default: return <Type size={11} />;
   }
@@ -149,7 +254,7 @@ const css = `
     transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.2s ease, box-shadow 0.2s ease;
   }
 
-  /* Collapsed State (Image 2): Right-anchored Full-Height Sheet (~83vw) */
+  /* Collapsed State: Right-anchored Full-Height Sheet (~83vw) */
   .cfm-modal-container.cfm-default-modal {
     width: 83vw;
     min-width: 980px;
@@ -166,7 +271,7 @@ const css = `
     box-shadow: -15px 0 50px rgba(0, 0, 0, 0.35);
   }
 
-  /* Expanded State (Image 1): 100vw × 100vh Fullscreen */
+  /* Expanded State: 100vw x 100vh Fullscreen */
   .cfm-modal-container.cfm-fullscreen {
     position: fixed;
     inset: 0;
@@ -360,7 +465,7 @@ const css = `
     cursor: not-allowed;
   }
 
-  /* 3D Primary Button (Same as Add Lead button) */
+  /* 3D Primary Button */
   .primary-btn-3d {
     all: unset;
     cursor: pointer;
@@ -507,14 +612,14 @@ const css = `
 
   /* ── 3-Panel Main Workspace (Fixed 260px Left, Flexible Center, Fixed 320px Right) ── */
   .cfm-workspace {
-    flex: 1 1 auto;
-    height: calc(100vh - 70px) !important;
-    max-height: calc(100vh - 70px) !important;
+    flex: 1 1 0%;
+    min-height: 0;
+    height: auto !important;
+    max-height: none !important;
     display: grid;
     grid-template-columns: 260px minmax(0, 1fr) 320px;
     width: 100%;
     overflow: hidden;
-    min-height: 0;
     box-sizing: border-box;
     transition: grid-template-columns 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -528,10 +633,11 @@ const css = `
     width: 260px;
     min-width: 260px;
     max-width: 260px;
+    height: 100%;
+    min-height: 0;
     background: var(--cfm-surface);
     border-right: 1px solid var(--cfm-border);
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     padding: 16px 0;
@@ -565,12 +671,14 @@ const css = `
   }
 
   .cfm-sections-nav-list {
-    flex: 1;
+    flex: 1 1 0%;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 0 10px;
+    padding: 0 10px 8px;
     overflow-y: auto;
+    overflow-x: hidden;
   }
 
   .cfm-section-nav-card {
@@ -596,8 +704,8 @@ const css = `
   .cfm-section-nav-card.active {
     background: var(--cfm-primary-tint);
     color: var(--cfm-primary);
+    border-color: rgba(0, 168, 120, 0.35);
     border-left: 3px solid var(--cfm-primary);
-    border-color: rgba(0, 168, 120, 0.3);
     font-weight: 700;
   }
 
@@ -722,6 +830,7 @@ const css = `
     display: flex;
     flex-direction: column;
     gap: 4px;
+    flex-shrink: 0;
   }
   .cfm-tip-title {
     font-size: 10.5px;
@@ -750,7 +859,10 @@ const css = `
     gap: 18px;
     box-sizing: border-box;
     min-width: 0;
+    min-height: 0;
+    height: 100%;
     width: 100%;
+    position: relative;
   }
 
   .cfm-section-wrapper {
@@ -762,9 +874,42 @@ const css = `
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
   .cfm-section-wrapper.active-section-box {
-    border-color: var(--cfm-input-border);
+    border-color: var(--cfm-primary);
+    box-shadow: 0 0 0 1px var(--cfm-primary-tint), var(--cfm-card-shadow);
+  }
+  .cfm-section-wrapper.is-dragging {
+    opacity: 0.45;
+  }
+  .cfm-section-wrapper.is-drag-over {
+    border-color: var(--cfm-primary);
+    background: var(--cfm-drag-hover-bg);
+  }
+  .cfm-section-nav-card.is-dragging {
+    opacity: 0.45;
+  }
+  .cfm-section-nav-card.is-drag-over {
+    border-color: var(--cfm-primary);
+    background: var(--cfm-drag-hover-bg);
+  }
+  .cfm-section-nav-card.cfm-tab-drag-target {
+    border-color: var(--cfm-primary) !important;
+    background: var(--cfm-drag-hover-bg) !important;
+    box-shadow: 0 0 0 2px var(--cfm-primary-glow) !important;
+    transform: scale(1.02);
+    transition: all 0.15s ease;
+  }
+  .cfm-tab-nav-card.is-drag-over-tab {
+    border-color: var(--cfm-primary) !important;
+    background: var(--cfm-drag-hover-bg) !important;
+    box-shadow: 0 0 0 2px var(--cfm-primary-glow) !important;
+    transform: scale(1.02);
+    transition: all 0.15s ease;
+  }
+  .cfm-tab-nav-card.is-dragging {
+    opacity: 0.45;
   }
 
   .cfm-section-header-bar {
@@ -908,18 +1053,53 @@ const css = `
   }
 
   /* Responsive Fields Grid: Multi-column side-by-side builder tracks */
+  .cfm-builder-grid-scroll {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: visible;
+    box-sizing: border-box;
+    padding-bottom: 4px;
+  }
+
   .cfm-builder-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    column-gap: 16px;
+    row-gap: 14px;
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     box-sizing: border-box;
     align-items: start;
   }
 
   .cfm-builder-grid.cfm-grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    column-gap: 16px;
+    row-gap: 14px;
+  }
+
+  .cfm-inline-add-form.cfm-inline-add-form--in-col {
+    margin-top: 4px;
+    padding: 12px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .cfm-inline-add-form.cfm-inline-add-form--in-col .cfm-form-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .cfm-inline-add-form .cfm-prop-field,
+  .cfm-inline-add-form .cfm-text-input,
+  .cfm-inline-add-form .cfm-select-input,
+  .cfm-inline-add-form .cfm-textarea-input {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   /* Distinct Column Track for keeping existing columns undisturbed when adding new columns */
@@ -929,12 +1109,62 @@ const css = `
     gap: 12px;
     min-width: 0;
     width: 100%;
+    max-width: 100%;
     box-sizing: border-box;
-    background: rgba(248, 250, 252, 0.45);
-    border: 1px dashed #e2e8f0;
+    background: var(--cfm-input-bg);
+    border: 1px dashed var(--cfm-border);
     border-radius: 8px;
     padding: 10px;
     transition: all 0.15s ease;
+  }
+
+  .cfm-builder-grid.cfm-grid-compact .cfm-column-track {
+    padding: 6px;
+    gap: 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .cfm-builder-grid.cfm-grid-compact .cfm-column-header-pill {
+    font-size: 10px;
+    letter-spacing: 0.2px;
+    padding: 2px 2px 5px 2px;
+    word-break: break-word;
+  }
+
+  .cfm-builder-grid.cfm-grid-compact .cfm-field-builder-card {
+    padding: 6px;
+    width: 100%;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .cfm-builder-grid.cfm-grid-compact .cfm-card-top-row {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .cfm-builder-grid.cfm-grid-compact .cfm-card-type-pill {
+    padding: 1px 4px;
+    font-size: 9.5px;
+  }
+
+  .cfm-builder-grid.cfm-grid-compact .cfm-card-menu-btn {
+    width: 18px;
+    height: 18px;
+  }
+
+  .cfm-builder-grid.cfm-grid-compact .cfm-card-preview-input {
+    padding: 0 6px;
+    font-size: 11.5px;
+  }
+
+  .cfm-builder-grid.cfm-grid-compact .cfm-empty-column-box {
+    padding: 10px 6px;
+  }
+
+  .cfm-builder-grid.cfm-grid-compact .cfm-add-field-dropzone {
+    padding: 6px 4px;
+    font-size: 11px;
   }
 
   .cfm-column-track.is-col-drag-over {
@@ -946,17 +1176,24 @@ const css = `
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    box-sizing: border-box;
     font-size: 11px;
     font-weight: 700;
-    color: #64748b;
+    color: var(--cfm-text-secondary);
     text-transform: uppercase;
     letter-spacing: 0.5px;
     padding: 2px 4px 6px 4px;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--cfm-border-subtle);
   }
 
   .cfm-empty-column-box {
-    border: 1.5px dashed #cbd5e1;
+    border: 1.5px dashed var(--cfm-input-border);
     border-radius: 8px;
     padding: 16px 10px;
     display: flex;
@@ -964,26 +1201,32 @@ const css = `
     align-items: center;
     justify-content: center;
     gap: 6px;
-    background: #ffffff;
+    background: var(--cfm-card-bg);
     text-align: center;
     min-height: 90px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   .cfm-empty-column-title {
     font-size: 12px;
     font-weight: 600;
-    color: #475569;
+    color: var(--cfm-text-secondary);
+    word-break: break-word;
   }
 
   .cfm-empty-column-desc {
     font-size: 11px;
-    color: #94a3b8;
+    color: var(--cfm-text-muted);
+    word-break: break-word;
   }
 
-  /* Field Card (~88px min-height, feels like a real page form group with customization controls) */
+  /* Field Card */
   .cfm-field-builder-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
+    background: var(--cfm-card-bg);
+    border: 1px solid var(--cfm-border);
     border-radius: 8px;
     padding: 10px 14px;
     cursor: pointer;
@@ -997,19 +1240,21 @@ const css = `
     min-height: 84px;
     box-sizing: border-box;
     min-width: 0;
-    overflow: visible;
+    max-width: 100%;
+    overflow: hidden;
   }
   .cfm-field-builder-card:hover {
-    border-color: #cbd5e1;
+    border-color: var(--cfm-input-border);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
   }
   .cfm-field-builder-card.is-selected {
     border-color: var(--cfm-primary);
-    background: #ffffff;
+    background: var(--cfm-card-bg);
     box-shadow: 0 0 0 2px var(--cfm-primary-glow);
   }
   .cfm-field-builder-card.is-menu-open {
     z-index: 100;
+    overflow: visible;
     border-color: var(--cfm-primary);
   }
   .cfm-field-builder-card.is-dragging {
@@ -1040,7 +1285,7 @@ const css = `
   }
 
   .cfm-card-drag-handle {
-    color: #94a3b8;
+    color: var(--cfm-text-muted);
     cursor: grab;
     display: flex;
     align-items: center;
@@ -1053,7 +1298,7 @@ const css = `
   .cfm-card-label-text {
     font-size: 12.5px;
     font-weight: 600;
-    color: #1e293b;
+    color: var(--cfm-text-primary);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1071,9 +1316,9 @@ const css = `
   .cfm-card-type-pill {
     font-size: 10.5px;
     font-weight: 600;
-    color: #64748b;
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
+    color: var(--cfm-tag-text);
+    background: var(--cfm-tag-bg);
+    border: 1px solid var(--cfm-border);
     padding: 1px 6px;
     border-radius: 4px;
     display: flex;
@@ -1085,15 +1330,15 @@ const css = `
   /* Authentic Input Simulation matching the real form */
   .cfm-card-preview-input {
     height: 34px;
-    background: #ffffff;
-    border: 1px solid #d1d5db;
+    background: var(--cfm-input-bg);
+    border: 1px solid var(--cfm-input-border);
     border-radius: 6px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 10px;
     font-size: 12.5px;
-    color: #9ca3af;
+    color: var(--cfm-text-muted);
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
@@ -1109,8 +1354,8 @@ const css = `
 
   .cfm-card-preview-input.is-checkbox {
     height: 34px;
-    border: 1px dashed #e2e8f0;
-    background: #f8fafc;
+    border: 1px dashed var(--cfm-border);
+    background: var(--cfm-input-bg);
     justify-content: flex-start;
     gap: 8px;
     padding: 0 10px;
@@ -1122,7 +1367,7 @@ const css = `
     text-overflow: ellipsis;
     flex: 1;
     min-width: 0;
-    color: #94a3b8;
+    color: var(--cfm-text-muted);
     font-size: 12.5px;
   }
 
@@ -1132,7 +1377,7 @@ const css = `
     border-radius: 4px;
     background: transparent;
     border: 1px solid transparent;
-    color: #94a3b8;
+    color: var(--cfm-text-muted);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -1143,13 +1388,13 @@ const css = `
   }
   .cfm-field-builder-card:hover .cfm-card-menu-btn,
   .cfm-card-menu-btn.active-field-menu {
-    color: #475569;
+    color: var(--cfm-text-secondary);
   }
   .cfm-card-menu-btn:hover,
   .cfm-card-menu-btn.active-field-menu {
-    background: #f1f5f9;
-    border-color: #e2e8f0;
-    color: #0f172a;
+    background: var(--cfm-tag-bg);
+    border-color: var(--cfm-border);
+    color: var(--cfm-text-primary);
   }
 
   .cfm-field-action-popover {
@@ -1167,8 +1412,8 @@ const css = `
   }
 
   .cfm-add-field-dropzone {
-    background: #f8fafc;
-    border: 1.5px dashed #cbd5e1;
+    background: var(--cfm-input-bg);
+    border: 1.5px dashed var(--cfm-input-border);
     border-radius: 8px;
     padding: 8px;
     cursor: pointer;
@@ -1184,8 +1429,13 @@ const css = `
     font-weight: 600;
     font-family: inherit;
     width: 100%;
+    max-width: 100%;
+    overflow: hidden;
     box-sizing: border-box;
     min-width: 0;
+    text-align: center;
+    white-space: normal;
+    word-break: break-word;
   }
   .cfm-add-field-dropzone:hover {
     border-color: var(--cfm-primary);
@@ -1277,6 +1527,8 @@ const css = `
     width: 320px;
     min-width: 320px;
     max-width: 320px;
+    height: 100%;
+    min-height: 0;
     background: var(--cfm-surface);
     border-left: 1px solid var(--cfm-border);
     overflow-y: auto;
@@ -1362,6 +1614,12 @@ const css = `
     z-index: 30;
   }
 
+  .cfm-bottom-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
   .cfm-bottom-notice {
     font-size: 12.5px;
     color: var(--cfm-text-muted);
@@ -1438,11 +1696,6 @@ const css = `
       max-width: 260px !important;
     }
 
-    .cfm-builder-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-      gap: 10px;
-    }
-
     .cfm-main-builder {
       padding: 16px;
       gap: 14px;
@@ -1453,6 +1706,11 @@ const css = `
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .cfm-builder-grid.cfm-grid-multi {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 12px !important;
     }
   }
 
@@ -1556,7 +1814,7 @@ const css = `
       bottom: 50px !important;
       width: 280px !important;
       max-width: 82vw !important;
-      z-index: 1200 !important;
+      z-index: 2000006 !important;
       background: var(--cfm-surface) !important;
       border-right: 1px solid var(--cfm-border) !important;
       box-shadow: 10px 0 35px rgba(0, 0, 0, 0.6) !important;
@@ -1576,7 +1834,7 @@ const css = `
       bottom: 50px !important;
       width: 100% !important;
       max-width: 340px !important;
-      z-index: 1300 !important;
+      z-index: 2000007 !important;
       background: var(--cfm-surface) !important;
       border-left: 1px solid var(--cfm-border) !important;
       box-shadow: -10px 0 35px rgba(0, 0, 0, 0.6) !important;
@@ -1695,2609 +1953,130 @@ const css = `
   }
 `;
 
-const STANDARD_QUOTATION_FALLBACK_SECTIONS = [
-  {
-    key: "main",
-    label: "Main Information",
-    columns: 2,
-    fields: [
-      { fieldname: "series", label: "Naming Series", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "quotation_to", label: "Quotation To", fieldtype: "Select", required: true, read_only: false, options: "Customer\nLead" },
-      { fieldname: "customer", label: "Customer Name", fieldtype: "Link", required: true, read_only: false, options: "Customer" },
-      { fieldname: "date", label: "Date", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "order_type", label: "Order Type", fieldtype: "Select", required: true, read_only: false, options: "Sales\nMaintenance\nShopping Cart" },
-      { fieldname: "valid_till", label: "Valid Till", fieldtype: "Date", required: true, read_only: false }
-    ]
-  },
-  {
-    key: "currency_exchange",
-    label: "Currency & Exchange Rate",
-    columns: 2,
-    fields: [
-      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
-      { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "items_section",
-    label: "Item Details",
-    columns: 1,
-    fields: [
-      { fieldname: "items", label: "Item Details", fieldtype: "Table", required: true, read_only: false }
-    ]
-  },
-  {
-    key: "taxes",
-    label: "Taxes and Charges",
-    columns: 2,
-    fields: [
-      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", required: false, read_only: false, options: "Standard\nZero Rated\nExempt\nOut of Scope" },
-      { fieldname: "shipping_rule", label: "Shipping Rule", fieldtype: "Link", required: false, read_only: false, options: "Shipping Rule" },
-      { fieldname: "incoterm", label: "Incoterm", fieldtype: "Link", required: false, read_only: false, options: "Incoterm" },
-      { fieldname: "tax_template", label: "Sales Taxes Template", fieldtype: "Link", required: false, read_only: false, options: "Sales Taxes Template" },
-      { fieldname: "taxes", label: "Sales Taxes & Charges Table", fieldtype: "Table", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "totals",
-    label: "Totals & Margins",
-    columns: 2,
-    fields: [
-      { fieldname: "net_total", label: "Net Total", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "total_taxes", label: "Total Taxes", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "disable_rounded_total", label: "Rounding", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "in_words", label: "In Words", fieldtype: "Data", required: false, read_only: true }
-    ]
-  },
-  {
-    key: "additional_discount",
-    parent_key: "totals",
-    is_sub_section: true,
-    label: "Additional Discount Options",
-    columns: 2,
-    fields: [
-      { fieldname: "apply_discount_on", label: "Apply Discount On", fieldtype: "Select", required: false, read_only: false, options: "Grand Total\nNet Total" },
-      { fieldname: "apply_additional_discount_on", label: "Apply Discount On", fieldtype: "Select", required: false, read_only: false, options: "Grand Total\nNet Total" },
-      { fieldname: "coupon_code", label: "Coupon Code", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "additional_discount_percentage", label: "Additional Discount %", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "discount_amount", label: "Additional Discount Amount", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "additional_discount_amount", label: "Additional Discount Amount", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "referral_sales_partner", label: "Referral Sales Partner", fieldtype: "Link", required: false, read_only: false, options: "Sales Partner" }
-    ]
-  },
-  {
-    key: "address",
-    label: "Dynamic Mapped Office & Billing Locations",
-    columns: 1,
-    fields: [
-      { fieldname: "addresses", label: "Select Address (Billing/Shipping)", fieldtype: "Table", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "payment_terms_schedule",
-    label: "Payment Terms & Schedule",
-    columns: 1,
-    fields: [
-      { fieldname: "payment_terms_template", label: "Payment Terms Template", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
-      { fieldname: "payment_schedule", label: "Payment Schedule", fieldtype: "Table", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "terms_conditions_details",
-    label: "Terms & Conditions Details",
-    columns: 1,
-    fields: [
-      { fieldname: "terms", label: "Terms", fieldtype: "Link", required: false, read_only: false, options: "Terms and Conditions" },
-      { fieldname: "term_details", label: "Terms and Conditions Details", fieldtype: "Text Editor", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "lost_reasons_competitors",
-    label: "Lost Reasons & Competitors",
-    columns: 2,
-    fields: [
-      { fieldname: "lost_reasons", label: "Lost Reasons", fieldtype: "Text", required: false, read_only: false },
-      { fieldname: "competitors", label: "Competitors", fieldtype: "Text", required: false, read_only: false },
-      { fieldname: "status", label: "Status", fieldtype: "Select", required: false, read_only: false, options: "Draft\nOpen\nReplied\nOrdered\nLost\nCancelled" },
-      { fieldname: "opportunity", label: "Opportunity", fieldtype: "Link", required: false, read_only: false, options: "Opportunity" }
-    ]
-  },
-  {
-    key: "additional_info",
-    label: "Additional Info",
-    columns: 2,
-    fields: [
-      { fieldname: "territory", label: "Territory", fieldtype: "Link", required: false, read_only: false, options: "Territory" },
-      { fieldname: "supplier_quotation", label: "Supplier Quotation", fieldtype: "Link", required: false, read_only: false, options: "Supplier Quotation" }
-    ]
+// ─── Dynamic Layout Normalization Helpers ────────────────────────────────────
+
+function getColumnIndex(customColumn, fallbackIndex, numCols) {
+  if (customColumn && String(customColumn).startsWith("col_")) {
+    const parsed = parseInt(String(customColumn).replace("col_", ""), 10);
+    if (!Number.isNaN(parsed) && parsed >= 0 && parsed < numCols) {
+      return parsed;
+    }
   }
-];
-
-const STANDARD_QUOTATION_REQUIRED_FIELDS = new Set([
-  'series', 'quotation_to', 'customer', 'date', 'order_type', 'valid_till', 'currency', 'items'
-]);
-
-const STANDARD_SALES_INVOICE_FALLBACK_SECTIONS = [
-  {
-    key: "general_details",
-    label: "General Details",
-    columns: 2,
-    fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
-      { fieldname: "date", label: "Date", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "customer", label: "Customer", fieldtype: "Link", required: true, read_only: false, options: "Customer" },
-      { fieldname: "posting_time", label: "Posting Time", fieldtype: "Time", required: false, read_only: false },
-      { fieldname: "company_tax_id", label: "Company Tax ID", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "payment_due_date", label: "Payment Due Date", fieldtype: "Date", required: true, read_only: false }
-    ]
-  },
-  {
-    key: "accounting_dimensions",
-    label: "Accounting Dimensions",
-    columns: 2,
-    fields: [
-      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", required: true, read_only: false, options: "Cost Center" },
-      { fieldname: "project", label: "Project", fieldtype: "Link", required: false, read_only: false, options: "Project" }
-    ]
-  },
-  {
-    key: "currency_pricelist",
-    label: "Currency and Price List",
-    columns: 2,
-    fields: [
-      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
-      { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "base_currency", label: "Base Currency", fieldtype: "Data", required: false, read_only: true },
-      { fieldname: "base_amount", label: "Base Amount", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: false, read_only: false, options: "Price List" }
-    ]
-  },
-  {
-    key: "item_details",
-    label: "Item Details",
-    columns: 1,
-    fields: [
-      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "update_stock", label: "Update Stock", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "items", label: "Item Details", fieldtype: "Table", required: true, read_only: false }
-    ]
-  },
-  {
-    key: "taxes_charges",
-    label: "Taxes and Charges",
-    columns: 2,
-    fields: [
-      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "sales_taxes_template", label: "Sales Taxes and Charges Template", fieldtype: "Link", required: true, read_only: false, options: "Sales Taxes Template" },
-      { fieldname: "taxes", label: "Sales Taxes & Charges Table", fieldtype: "Table", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "totals",
-    label: "Totals",
-    columns: 2,
-    fields: [
-      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency", required: true, read_only: true },
-      { fieldname: "rounding_adjustment", label: "Rounding Adjustment", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "use_default_cost_center", label: "Use Company default Cost Center for Round off", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "rounded_total", label: "Rounded Total", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "total_advance", label: "Total Advance", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "outstanding_amount", label: "Outstanding Amount", fieldtype: "Currency", required: false, read_only: true }
-    ]
-  },
-  {
-    key: "additional_discount",
-    label: "Additional Discount",
-    columns: 2,
-    fields: [
-      { fieldname: "apply_additional_discount_on", label: "Apply Additional Discount On", fieldtype: "Select", required: false, read_only: false, options: "Grand Total\nNet Total" },
-      { fieldname: "additional_discount_percentage", label: "Additional Discount Percentage", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "coupon_code", label: "Coupon Code", fieldtype: "Link", required: false, read_only: false, options: "Coupon" },
-      { fieldname: "additional_discount_amount", label: "Additional Discount Amount", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "is_cash_or_non_trade", label: "Is Cash or Non Trade Discount", fieldtype: "Check", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "advance_payments",
-    label: "Advance Payments",
-    columns: 1,
-    fields: [
-      { fieldname: "allocate_advances_automatically", label: "Allocate Advances Automatically (FIFO)", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "advances", label: "Advances Table", fieldtype: "Table", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "loyalty_points",
-    label: "Loyalty Points Redemption",
-    columns: 2,
-    fields: [
-      { fieldname: "redeem_loyalty_points", label: "Redeem Loyalty Points", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "loyalty_points", label: "Loyalty Points", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "redemption_account", label: "Redemption Account", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "redemption_cost_center", label: "Redemption Cost Center", fieldtype: "Data", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "address",
-    label: "Address & Office Locations",
-    columns: 1,
-    fields: [
-      { fieldname: "addresses", label: "Select Address (Billing/Shipping)", fieldtype: "Table", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "terms",
-    label: "Payment Terms & Conditions",
-    columns: 1,
-    fields: [
-      { fieldname: "payment_terms", label: "Payment Terms Template", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
-      { fieldname: "payment_schedule", label: "Payment Schedule Table", fieldtype: "Table", required: false, read_only: false },
-      { fieldname: "tc_name", label: "Terms and Conditions Template", fieldtype: "Link", required: false, read_only: false, options: "Terms and Conditions" }
-    ]
-  },
-  {
-    key: "accounting_details",
-    label: "Accounting Details",
-    columns: 2,
-    fields: [
-      { fieldname: "debit_to", label: "Debit To", fieldtype: "Link", required: true, read_only: false, options: "Account" },
-      { fieldname: "is_opening_entry", label: "Is Opening Entry", fieldtype: "Select", required: false, read_only: false, options: "No\nYes" }
-    ]
-  },
-  {
-    key: "sales_team",
-    label: "Sales Team",
-    columns: 1,
-    fields: [
-      { fieldname: "sales_team", label: "Sales Team Table", fieldtype: "Table", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_SALES_INVOICE_REQUIRED_FIELDS = new Set([
-  'series', 'date', 'customer', 'payment_due_date', 'cost_center', 'sales_taxes_template', 'debit_to', 'items', 'currency', 'grand_total'
-]);
-
-const STANDARD_PURCHASE_ORDER_FALLBACK_SECTIONS = [
-  {
-    key: "general_details",
-    label: "General Details",
-    columns: 2,
-    fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
-      { fieldname: "date", label: "Date", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "required_by", label: "Required By", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "supplier", label: "Supplier", fieldtype: "Link", required: true, read_only: false, options: "Supplier" }
-    ]
-  },
-  {
-    key: "accounting_dimensions",
-    label: "Accounting Dimensions",
-    columns: 2,
-    fields: [
-      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", required: true, read_only: false, options: "Cost Center" },
-      { fieldname: "project", label: "Project", fieldtype: "Link", required: false, read_only: false, options: "Project" }
-    ]
-  },
-  {
-    key: "currency_pricelist",
-    label: "Currency and Price List",
-    columns: 2,
-    fields: [
-      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
-      { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "base_currency", label: "Base Currency", fieldtype: "Data", required: false, read_only: true },
-      { fieldname: "base_amount", label: "Base Amount", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: false, read_only: false, options: "Price List" }
-    ]
-  },
-  {
-    key: "items_section",
-    label: "Items",
-    columns: 1,
-    fields: [
-      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "set_target_warehouse", label: "Set Target Warehouse", fieldtype: "Link", required: false, read_only: false, options: "Warehouse" },
-      { fieldname: "items", label: "Item Details", fieldtype: "Table", required: true, read_only: false }
-    ]
-  },
-  {
-    key: "taxes_charges",
-    label: "Taxes and Charges",
-    columns: 2,
-    fields: [
-      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "shipping_rule", label: "Shipping Rule", fieldtype: "Link", required: false, read_only: false },
-      { fieldname: "purchase_taxes_and_charges_template", label: "Purchase Taxes and Charges Template", fieldtype: "Link", required: true, read_only: false, options: "Purchase Taxes and Charges Template" },
-      { fieldname: "incoterm", label: "Incoterm", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "taxes", label: "Purchase Taxes and Charges Table", fieldtype: "Table", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "totals",
-    label: "Totals",
-    columns: 2,
-    fields: [
-      { fieldname: "total_quantity", label: "Total Quantity", fieldtype: "Float", required: false, read_only: true },
-      { fieldname: "total", label: "Total", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "total_taxes_and_charges", label: "Total Taxes and Charges", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency", required: true, read_only: true },
-      { fieldname: "disable_rounded_total", label: "Disable Rounded Total", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "advance_paid", label: "Advance Paid", fieldtype: "Currency", required: false, read_only: true }
-    ]
-  },
-  {
-    key: "address",
-    label: "Address",
-    columns: 1,
-    fields: [
-      { fieldname: "addresses", label: "Select Address (Billing/Shipping)", fieldtype: "Table", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "terms",
-    label: "Terms",
-    columns: 1,
-    fields: [
-      { fieldname: "payment_terms", label: "Payment Terms Template", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
-      { fieldname: "payment_schedule", label: "Payment Schedule Table", fieldtype: "Table", required: false, read_only: false },
-      { fieldname: "tc_name", label: "Terms and Conditions Template", fieldtype: "Link", required: false, read_only: false, options: "Terms and Conditions" }
-    ]
-  },
-  {
-    key: "more_info",
-    label: "More Info",
-    columns: 2,
-    fields: [
-      { fieldname: "status", label: "Status", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "permit_number", label: "Permit Number", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "reverse_charge_applicable_vat1", label: "Reverse Charge Applicable (VAT)", fieldtype: "Select", required: false, read_only: false, options: "N\nY" },
-      { fieldname: "recoverable_standard_rated_expenses", label: "Recoverable Standard Rated Expenses", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "reverse_charge_applicable_vat2", label: "Reverse Charge Applicable", fieldtype: "Select", required: false, read_only: false, options: "N\nY" },
-      { fieldname: "print_heading", label: "Print Heading", fieldtype: "Link", required: false, read_only: false },
-      { fieldname: "print_language", label: "Print Language", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "from_date", label: "From Date", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "to_date", label: "To Date", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "is_internal_supplier", label: "Is Internal Supplier", fieldtype: "Check", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_PURCHASE_ORDER_REQUIRED_FIELDS = new Set([
-  'series', 'date', 'supplier', 'cost_center', 'currency', 'items', 'purchase_taxes_and_charges_template', 'grand_total', 'status'
-]);
-
-const STANDARD_PURCHASE_INVOICE_FALLBACK_SECTIONS = [
-  {
-    key: "primary_details",
-    label: "Details",
-    columns: 2,
-    fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
-      { fieldname: "supplier", label: "Supplier", fieldtype: "Link", required: true, read_only: false, options: "Supplier" },
-      { fieldname: "due_date", label: "Due Date", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "date", label: "Date", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "posting_time", label: "Posting Time", fieldtype: "Time", required: false, read_only: false },
-      { fieldname: "edit_posting_date_and_time", label: "Edit Posting Date and Time", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_paid", label: "Is Paid", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_return", label: "Is Return (Debit Note)", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "return_against", label: "Return Against (Purchase Invoice)", fieldtype: "Data", required: false, read_only: true },
-      { fieldname: "apply_tax_withholding_amount", label: "Apply Tax Withholding Amount", fieldtype: "Check", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "supplier_invoice",
-    label: "Supplier Invoice",
-    columns: 2,
-    fields: [
-      { fieldname: "supplier_invoice_no", label: "Supplier Invoice No", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "supplier_invoice_date", label: "Supplier Invoice Date", fieldtype: "Date", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "accounting_dimensions",
-    label: "Accounting Dimensions",
-    columns: 2,
-    fields: [
-      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", required: true, read_only: false, options: "Cost Center" },
-      { fieldname: "project", label: "Project", fieldtype: "Link", required: false, read_only: false, options: "Project" }
-    ]
-  },
-  {
-    key: "currency_and_price_list",
-    label: "Currency and Price List",
-    columns: 2,
-    fields: [
-      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
-      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: false, read_only: false, options: "Price List" },
-      { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "items",
-    label: "Items",
-    columns: 1,
-    fields: [
-      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "update_stock", label: "Update Stock", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_subcontracted", label: "Is Subcontracted", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "items", label: "Items Table", fieldtype: "Table", required: true, read_only: false }
-    ]
-  },
-  {
-    key: "taxes_and_charges",
-    label: "Taxes and Charges",
-    columns: 2,
-    fields: [
-      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "shipping_rule", label: "Shipping Rule", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "incoterm", label: "Incoterm", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "purchase_taxes_and_charges_template", label: "Purchase Taxes and Charges Template", fieldtype: "Link", required: false, read_only: false, options: "Purchase Taxes and Charges Template" },
-      { fieldname: "taxes", label: "Purchase Taxes and Charges Table", fieldtype: "Table", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "totals",
-    label: "Totals",
-    columns: 2,
-    fields: [
-      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency", required: true, read_only: true },
-      { fieldname: "use_company_default_round_off_cost_center", label: "Use Company Default Round Off Cost Center", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "total_advance", label: "Total Advance", fieldtype: "Currency", required: false, read_only: true }
-    ]
-  },
-  {
-    key: "additional_discount",
-    label: "Additional Discount",
-    columns: 2,
-    fields: [
-      { fieldname: "apply_additional_discount_on", label: "Apply Additional Discount On", fieldtype: "Select", required: false, read_only: false, options: "Grand Total\nNet Total" },
-      { fieldname: "additional_discount_percentage", label: "Additional Discount Percentage", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "additional_discount_amount", label: "Additional Discount Amount", fieldtype: "Currency", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "advance_payments",
-    label: "Advance Payments",
-    columns: 1,
-    fields: [
-      { fieldname: "set_advances_and_allocate_fifo", label: "Set Advances and Allocate (FIFO)", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "advances", label: "Advance Table", fieldtype: "Table", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "write_off",
-    label: "Write Off",
-    columns: 1,
-    fields: [
-      { fieldname: "write_off_amount", label: "Write Off Amount", fieldtype: "Currency", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "address_and_contact",
-    label: "Address & Contact",
-    columns: 1,
-    fields: [
-      { fieldname: "addresses", label: "Select Address (Billing/Shipping)", fieldtype: "Table", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "terms",
-    label: "Terms and Conditions",
-    columns: 1,
-    fields: [
-      { fieldname: "payment_terms", label: "Payment Terms Template", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
-      { fieldname: "payment_schedule", label: "Payment Schedule Table", fieldtype: "Table", required: false, read_only: false },
-      { fieldname: "tc_name", label: "Terms and Conditions Template", fieldtype: "Link", required: false, read_only: false, options: "Terms and Conditions" }
-    ]
-  },
-  {
-    key: "more_info",
-    label: "More Info",
-    columns: 2,
-    fields: [
-      { fieldname: "status", label: "Status", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "credit_to", label: "Credit To", fieldtype: "Link", required: true, read_only: false, options: "Account" },
-      { fieldname: "is_opening_entry", label: "Is Opening Entry", fieldtype: "Select", required: false, read_only: false, options: "No\nYes" },
-      { fieldname: "permit_number", label: "Permit Number", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "reverse_charge_applicable_vat1", label: "Reverse Charge Applicable (VAT)", fieldtype: "Select", required: false, read_only: false, options: "N\nY" },
-      { fieldname: "recoverable_standard_rated_expenses", label: "Recoverable Standard Rated Expenses", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "reverse_charge_applicable_vat2", label: "Reverse Charge Applicable", fieldtype: "Select", required: false, read_only: false, options: "N\nY" },
-      { fieldname: "print_heading", label: "Print Heading", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "print_language", label: "Print Language", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "gst_category", label: "GST Category", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "invoice_copy", label: "Invoice Copy", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "reverse_charge_applicable", label: "Reverse Charge Applicable (GST)", fieldtype: "Select", required: false, read_only: false, options: "N\nY" },
-      { fieldname: "invoice_type", label: "Invoice Type", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "ecommerce_gstin", label: "E-commerce GSTIN", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "eligibility_for_itc", label: "Eligibility For ITC", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "availed_itc_integrated_tax", label: "Availed ITC Integrated Tax", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "availed_itc_central_tax", label: "Availed ITC Central Tax", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "availed_itc_state_tax", label: "Availed ITC State/UT Tax", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "availed_itc_cess", label: "Availed ITC Cess", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "instructions", label: "Instructions", fieldtype: "Small Text", required: false, read_only: false },
-      { fieldname: "remarks", label: "Remarks", fieldtype: "Small Text", required: false, read_only: false },
-      { fieldname: "is_internal_supplier", label: "Is Internal Supplier", fieldtype: "Check", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_PURCHASE_INVOICE_REQUIRED_FIELDS = new Set([
-  'series', 'date', 'supplier', 'cost_center', 'currency', 'items', 'grand_total', 'credit_to', 'status'
-]);
-
-const STANDARD_COMPANY_FALLBACK_SECTIONS = [
-  {
-    key: "identity_and_location",
-    label: "Identity & Location",
-    columns: 2,
-    fields: [
-      { fieldname: "company_name", label: "Company Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "abbr", label: "Abbreviation", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "country", label: "Country", fieldtype: "Link", options: "Country", required: true, read_only: false },
-      { fieldname: "default_currency", label: "Default Currency", fieldtype: "Link", options: "Currency", required: true, read_only: false }
-    ]
-  },
-  {
-    key: "structure_and_tax",
-    label: "Structure & Tax",
-    columns: 2,
-    fields: [
-      { fieldname: "is_group", label: "Is Group Company", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "parent_company_id", label: "Parent Company", fieldtype: "Link", options: "Company", required: false, read_only: false },
-      { fieldname: "tax_id", label: "Tax ID / GSTIN", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "date_of_establishment", label: "Establishment Date", fieldtype: "Date", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "defaults_and_registration",
-    label: "Registration & Defaults",
-    columns: 2,
-    fields: [
-      { fieldname: "domain", label: "Domain", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "default_letter_head", label: "Default Letter Head", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "default_holiday_list", label: "Holiday List", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "registration_details", label: "Registration Details", fieldtype: "Small Text", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "settings",
-    label: "Settings",
-    columns: 2,
-    fields: [
-      { fieldname: "lead_distribution_type", label: "Lead Distribution Type", fieldtype: "Select", options: "Geographical\nRoles\nPerson\nProduct", required: false, read_only: false },
-      { fieldname: "allow_lead_distribution", label: "Allow lead distribution", fieldtype: "Check", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_COMPANY_REQUIRED_FIELDS = new Set([
-  'company_name', 'abbr', 'country', 'default_currency'
-]);
-
-const STANDARD_COST_CENTER_FALLBACK_SECTIONS = [
-  {
-    key: "cost_center_details",
-    label: "Cost Center Details",
-    columns: 2,
-    fields: [
-      { fieldname: "cost_center_name", label: "Cost Center Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "cost_center_number", label: "Cost Center Number", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "is_group", label: "Is Group", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "disabled", label: "Disabled", fieldtype: "Check", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "hierarchy_and_company",
-    label: "Hierarchy & Company",
-    columns: 2,
-    fields: [
-      { fieldname: "parent_cost_center_id", label: "Parent Cost Center", fieldtype: "Link", options: "Cost Center", required: false, read_only: false },
-      { fieldname: "company_id", label: "Company", fieldtype: "Link", options: "Company", required: true, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_COST_CENTER_REQUIRED_FIELDS = new Set([
-  'cost_center_name', 'company_id'
-]);
-
-const STANDARD_PAYMENT_ENTRY_FALLBACK_SECTIONS = [
-  {
-    key: "type_of_payment",
-    label: "Type of Payment",
-    columns: 2,
-    fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "posting_date", label: "Posting Date", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "payment_type", label: "Payment Type", fieldtype: "Select", options: "Receive\nPay\nInternal Transfer", required: true, read_only: false },
-      { fieldname: "mode_of_payment", label: "Mode of Payment", fieldtype: "Link", options: "Mode of Payment", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "payment_from_to",
-    label: "Payment From / To",
-    columns: 2,
-    fields: [
-      { fieldname: "party_type", label: "Party Type", fieldtype: "Select", options: "Customer\nSupplier\nEmployee", required: false, read_only: false },
-      { fieldname: "company_bank_account", label: "Company Bank Account", fieldtype: "Link", options: "Bank Account", required: false, read_only: false },
-      { fieldname: "party", label: "Party", fieldtype: "Dynamic Link", required: false, read_only: false },
-      { fieldname: "party_bank_account", label: "Party Bank Account", fieldtype: "Link", options: "Bank Account", required: false, read_only: false },
-      { fieldname: "party_name", label: "Party Name", fieldtype: "Data", required: false, read_only: true },
-      { fieldname: "contact", label: "Contact", fieldtype: "Link", options: "Contact", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "accounts",
-    label: "Accounts",
-    columns: 2,
-    fields: [
-      { fieldname: "party_balance", label: "Party Balance", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "account_paid_from", label: "Account Paid From", fieldtype: "Link", options: "Account", required: true, read_only: false },
-      { fieldname: "account_currency", label: "Account Currency", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "account_balance", label: "Account Balance", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "account_paid_to", label: "Account Paid To", fieldtype: "Link", options: "Account", required: true, read_only: false },
-    ]
-  },
-  {
-    key: "taxes_and_charges",
-    label: "Taxes and Charges",
-    columns: 2,
-    fields: [
-      { fieldname: "sales_taxes_template", label: "Sales Taxes and Charges Template", fieldtype: "Link", options: "Sales Taxes and Charges Template", required: false, read_only: false },
-      { fieldname: "purchase_taxes_template", label: "Purchase Taxes and Charges Template", fieldtype: "Link", options: "Purchase Taxes and Charges Template", required: false, read_only: false },
-      { fieldname: "apply_tax_withholding", label: "Apply Tax Withholding Amount", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "advance_taxes", label: "Advance Taxes and Charges", fieldtype: "Table", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "accounting_dimensions",
-    label: "Accounting Dimensions",
-    columns: 2,
-    fields: [
-      { fieldname: "project", label: "Project", fieldtype: "Link", options: "Project", required: false, read_only: false },
-      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", options: "Cost Center", required: false, read_only: false },
-    ]
-  }
-];
-
-const STANDARD_PAYMENT_ENTRY_REQUIRED_FIELDS = new Set([
-  'series', 'posting_date', 'payment_type', 'account_paid_from', 'account_paid_to'
-]);
-
-const STANDARD_SALES_PERSON_FALLBACK_SECTIONS = [
-  {
-    key: "sales_person_details",
-    label: "Sales Person Details",
-    columns: 2,
-    fields: [
-      { fieldname: "sales_person_name", label: "Sales Person Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "employee_id", label: "Employee", fieldtype: "Link", options: "Employee", required: false, read_only: false },
-      { fieldname: "parent_sales_person_name", label: "Parent Sales Person", fieldtype: "Link", options: "Sales Person", required: false, read_only: false },
-      { fieldname: "cost_centre", label: "Cost Centre", fieldtype: "Link", options: "Cost Center", required: false, read_only: false },
-      { fieldname: "commission_rate", label: "Commission Rate (%)", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "user_id", label: "User", fieldtype: "Link", options: "User", required: false, read_only: false },
-      { fieldname: "is_group", label: "Is Group", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "enabled", label: "Enabled", fieldtype: "Check", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "sales_person_targets",
-    label: "Sales Person Targets",
-    columns: 1,
-    fields: [
-      { fieldname: "targets", label: "Targets", fieldtype: "Table", options: "Sales Person Target", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_SALES_PERSON_REQUIRED_FIELDS = new Set([
-  'sales_person_name'
-]);
-
-const STANDARD_TERRITORY_FALLBACK_SECTIONS = [
-  {
-    key: "territory_details",
-    label: "Territory Details",
-    columns: 2,
-    fields: [
-      { fieldname: "territory_name", label: "Territory Identifier", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "country", label: "Country", fieldtype: "Link", options: "Country", required: true, read_only: false },
-      { fieldname: "territory_manager", label: "Territory Manager", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "parent_territory", label: "Parent Territory", fieldtype: "Link", options: "Territory", required: false, read_only: false },
-      { fieldname: "is_group", label: "Group Territory", fieldtype: "Check", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "territory_targets",
-    label: "Territory Targets",
-    columns: 1,
-    fields: [
-      { fieldname: "targets", label: "Targets", fieldtype: "Table", options: "Territory Target", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_TERRITORY_REQUIRED_FIELDS = new Set([
-  'territory_name', 'country'
-]);
-
-const STANDARD_MATERIAL_REQUEST_FALLBACK_SECTIONS = [
-  {
-    key: "details",
-    label: "Details",
-    columns: 2,
-    fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
-      { fieldname: "transaction_date", label: "Transaction Date", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "purpose", label: "Purpose", fieldtype: "Select", options: "Purchase\nMaterial Transfer\nMaterial Issue\nManufacture\nCustomer Provided", required: true, read_only: false },
-      { fieldname: "required_by", label: "Required By", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "customer", label: "Customer", fieldtype: "Link", options: "Customer", required: false, read_only: false },
-      { fieldname: "price_list", label: "Price List", fieldtype: "Link", options: "Price List", required: false, read_only: false },
-      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "set_target_warehouse", label: "Set Target Warehouse", fieldtype: "Link", options: "Warehouse", required: false, read_only: false },
-      { fieldname: "set_source_warehouse", label: "Set Source Warehouse", fieldtype: "Link", options: "Warehouse", required: false, read_only: false },
-      { fieldname: "items", label: "Items", fieldtype: "Table", options: "Material Request Item", required: true, read_only: false }
-    ]
-  },
-  {
-    key: "terms",
-    label: "Terms and Conditions",
-    columns: 1,
-    fields: [
-      { fieldname: "terms", label: "Terms Template", fieldtype: "Link", options: "Terms and Conditions", required: false, read_only: false },
-      { fieldname: "terms_and_conditions_content", label: "Terms and Conditions Content", fieldtype: "Text", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_MATERIAL_REQUEST_REQUIRED_FIELDS = new Set([
-  'series', 'transaction_date', 'purpose', 'items'
-]);
-
-const STANDARD_SUPPLIER_GROUP_FALLBACK_SECTIONS = [
-  {
-    key: "details",
-    label: "Supplier Group Details",
-    columns: 2,
-    fields: [
-      { fieldname: "supplier_group_name", label: "Supplier Group Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "parent_supplier_group", label: "Parent Supplier Group", fieldtype: "Link", options: "Supplier Group", required: false, read_only: false },
-      { fieldname: "default_payment_terms", label: "Default Payment Terms Template", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "is_group", label: "Is Group", fieldtype: "Check", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_SUPPLIER_GROUP_REQUIRED_FIELDS = new Set([
-  'supplier_group_name'
-]);
-
-const STANDARD_ITEM_GROUP_FALLBACK_SECTIONS = [
-  {
-    key: "general_settings",
-    label: "General Settings",
-    columns: 2,
-    fields: [
-      { fieldname: "name", label: "Item Group Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "parent_group_id", label: "Parent Item Group", fieldtype: "Link", options: "Item Group", required: false, read_only: false },
-      { fieldname: "is_group", label: "Group Node (Folder)", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_active", label: "Is Active", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "description", label: "Description", fieldtype: "Text", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "defaults",
-    label: "Defaults",
-    columns: 1,
-    fields: [
-      { fieldname: "defaults", label: "Defaults", fieldtype: "Table", options: "Item Group Default", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "taxes",
-    label: "Item Tax",
-    columns: 1,
-    fields: [
-      { fieldname: "taxes", label: "Item Tax", fieldtype: "Table", options: "Item Group Tax", required: false, read_only: false },
-    ]
-  }
-];
-
-const STANDARD_ITEM_GROUP_REQUIRED_FIELDS = new Set([
-  'name'
-]);
-
-const STANDARD_WAREHOUSE_FALLBACK_SECTIONS = [
-  {
-    key: "basic_info",
-    label: "Basic Information",
-    columns: 2,
-    fields: [
-      { fieldname: "warehouse_name", label: "Warehouse Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "company", label: "Company", fieldtype: "Link", options: "Company", required: true, read_only: false },
-      { fieldname: "is_group", label: "Is Group", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "disabled", label: "Disabled", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_rejected_warehouse", label: "Is Rejected Warehouse", fieldtype: "Check", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "classification",
-    label: "Classification",
-    columns: 2,
-    fields: [
-      { fieldname: "warehouse_type", label: "Warehouse Type", fieldtype: "Link", options: "Warehouse Type", required: false, read_only: false },
-      { fieldname: "parent_warehouse", label: "Parent Warehouse", fieldtype: "Link", options: "Warehouse", required: false, read_only: false },
-      { fieldname: "default_in_transit_warehouse", label: "Default In-Transit Warehouse", fieldtype: "Link", options: "Warehouse", required: false, read_only: false },
-      { fieldname: "account", label: "Account", fieldtype: "Link", options: "Account", required: false, read_only: false },
-      { fieldname: "customer", label: "Customer", fieldtype: "Link", options: "Customer", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "contact_info",
-    label: "Contact Details",
-    columns: 2,
-    fields: [
-      { fieldname: "email_id", label: "Email Address", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "phone_no", label: "Phone Number", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "mobile_no", label: "Mobile Number", fieldtype: "Data", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "address",
-    label: "Address & Location",
-    columns: 2,
-    fields: [
-      { fieldname: "address_line_1", label: "Address Line 1", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "address_line_2", label: "Address Line 2", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "city", label: "City", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "state", label: "State", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "pin", label: "PIN / Postal Code", fieldtype: "Data", required: false, read_only: false },
-    ]
-  }
-];
-
-const STANDARD_WAREHOUSE_REQUIRED_FIELDS = new Set([
-  'warehouse_name', 'company'
-]);
-
-const STANDARD_STOCK_ENTRY_FALLBACK_SECTIONS = [
-  {
-    key: "details",
-    label: "Stock Entry Details",
-    columns: 2,
-    fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
-      { fieldname: "entry_type", label: "Stock Entry Type", fieldtype: "Link", options: "Stock Entry Type", required: true, read_only: false },
-      { fieldname: "posting_date", label: "Posting Date", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "posting_time", label: "Posting Time", fieldtype: "Time", required: false, read_only: false },
-      { fieldname: "edit_posting_date_and_time", label: "Edit Posting Date and Time", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "inspection_required", label: "Inspection Required", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "from_bom", label: "From BOM", fieldtype: "Check", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "default_warehouse",
-    label: "Default Warehouse",
-    columns: 2,
-    fields: [
-      { fieldname: "default_source_warehouse", label: "Default Source Warehouse", fieldtype: "Link", options: "Warehouse", required: false, read_only: false },
-      { fieldname: "default_target_warehouse", label: "Default Target Warehouse", fieldtype: "Link", options: "Warehouse", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "accounting_dimensions",
-    label: "Accounting Dimensions",
-    columns: 2,
-    fields: [
-      { fieldname: "project", label: "Project", fieldtype: "Link", options: "Project", required: false, read_only: false },
-      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", options: "Cost Center", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "other_info",
-    label: "Other Info",
-    columns: 2,
-    fields: [
-      { fieldname: "is_opening", label: "Is Opening", fieldtype: "Select", options: "No\nYes", required: false, read_only: false },
-      { fieldname: "remarks", label: "Remarks", fieldtype: "Small Text", required: false, read_only: false },
-    ]
-  }
-];
-
-const STANDARD_STOCK_ENTRY_REQUIRED_FIELDS = new Set([
-  'series', 'entry_type'
-]);
-
-const STANDARD_STOCK_RECONCILIATION_FALLBACK_SECTIONS = [
-  {
-    key: "details",
-    label: "Stock Reconciliation Details",
-    columns: 2,
-    fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
-      { fieldname: "posting_date", label: "Posting Date", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "company", label: "Company", fieldtype: "Link", options: "Company", required: true, read_only: false },
-      { fieldname: "posting_time", label: "Posting Time", fieldtype: "Time", required: true, read_only: false },
-      { fieldname: "purpose", label: "Purpose", fieldtype: "Select", options: "Stock Reconciliation\nOpening Stock", required: true, read_only: false },
-      { fieldname: "edit_posting_date_and_time", label: "Edit Posting Date and Time", fieldtype: "Check", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "default_warehouse",
-    label: "Default Warehouse",
-    columns: 2,
-    fields: [
-      { fieldname: "default_warehouse", label: "Default Warehouse", fieldtype: "Link", options: "Warehouse", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "accounting_dimensions",
-    label: "Accounting Dimensions",
-    columns: 2,
-    fields: [
-      { fieldname: "difference_account", label: "Difference Account", fieldtype: "Link", options: "Account", required: false, read_only: false },
-      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", options: "Cost Center", required: false, read_only: false },
-      { fieldname: "project", label: "Project", fieldtype: "Link", options: "Project", required: false, read_only: false },
-    ]
-  }
-];
-
-const STANDARD_STOCK_RECONCILIATION_REQUIRED_FIELDS = new Set([
-  'series', 'company', 'posting_date', 'posting_time', 'purpose'
-]);
-
-const STANDARD_UOM_FALLBACK_SECTIONS = [
-  {
-    key: "basic_info",
-    label: "Basic Information",
-    columns: 2,
-    fields: [
-      { fieldname: "uom_name", label: "UOM Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "uom_short_name", label: "Short Name", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "uom_code", label: "UOM Code", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "uom_type", label: "UOM Type", fieldtype: "Select", options: "Count\nWeight\nVolume\nLength\nTime\nPackaging", required: false, read_only: false },
-      { fieldname: "description", label: "Description", fieldtype: "Small Text", required: false, read_only: false },
-      { fieldname: "is_active", label: "Active", fieldtype: "Check", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "roles",
-    label: "Roles & Classifications",
-    columns: 2,
-    fields: [
-      { fieldname: "is_inventory_uom", label: "Inventory UOM", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_packaging_uom", label: "Packaging UOM", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_weight_uom", label: "Weight UOM", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_volume_uom", label: "Volume UOM", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_sales_uom", label: "Sales UOM", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_purchase_uom", label: "Purchase UOM", fieldtype: "Check", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "decimal_control",
-    label: "Quantity & Hierarchy Control",
-    columns: 2,
-    fields: [
-      { fieldname: "allow_fraction", label: "Allow Fraction", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "decimal_precision", label: "Decimal Precision", fieldtype: "Int", required: false, read_only: false },
-      { fieldname: "packaging_level", label: "Packaging Level", fieldtype: "Int", required: false, read_only: false },
-    ]
-  }
-];
-
-const STANDARD_UOM_REQUIRED_FIELDS = new Set([
-  'uom_name'
-]);
-
-const STANDARD_PRICE_LIST_FALLBACK_SECTIONS = [
-  {
-    key: "details",
-    label: "Price List Details",
-    columns: 2,
-    fields: [
-      { fieldname: "price_list_name", label: "Price List Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "currency", label: "Currency", fieldtype: "Link", options: "Currency", required: true, read_only: false },
-      { fieldname: "parent_price_list_id", label: "Parent Price List", fieldtype: "Link", options: "Price List", required: false, read_only: false },
-      { fieldname: "buying", label: "Buying", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "selling", label: "Selling", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "price_not_uom_dependent", label: "Price Not UOM Dependent", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "enabled", label: "Enabled", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "description", label: "Description", fieldtype: "Small Text", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "applicable_countries",
-    label: "Applicable Countries",
-    columns: 2,
-    fields: [
-      { fieldname: "applicable_for_countries", label: "Applicable Countries", fieldtype: "Table", options: "Country", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "items",
-    label: "Price List Items",
-    columns: 2,
-    fields: [
-      { fieldname: "items", label: "Items", fieldtype: "Table", options: "Price List Item", required: false, read_only: false },
-    ]
-  }
-];
-
-const STANDARD_PRICE_LIST_REQUIRED_FIELDS = new Set([
-  'price_list_name',
-  'currency'
-]);
-
-const STANDARD_ACCOUNT_FALLBACK_SECTIONS = [
-  {
-    key: "basic_info",
-    label: "Basic Information",
-    columns: 2,
-    fields: [
-      { fieldname: "account_name", label: "Account Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "account_number", label: "Account Number", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "company", label: "Company", fieldtype: "Link", options: "Company", required: true, read_only: false },
-      { fieldname: "account_currency", label: "Currency", fieldtype: "Link", options: "Currency", required: false, read_only: false },
-      { fieldname: "parent_account", label: "Parent Account", fieldtype: "Link", options: "Account", required: false, read_only: false },
-      { fieldname: "is_group", label: "Is Group", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "disabled", label: "Disabled", fieldtype: "Check", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "accounting_details",
-    label: "Accounting Details",
-    columns: 2,
-    fields: [
-      { fieldname: "account_type", label: "Account Type", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "balance_must_be", label: "Balance Must Be", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "tax_rate", label: "Tax Rate", fieldtype: "Percent", required: false, read_only: false },
-      { fieldname: "freeze_account", label: "Freeze Account", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "include_in_gross", label: "Include In Gross", fieldtype: "Check", required: false, read_only: false },
-    ]
-  }
-];
-
-const STANDARD_ACCOUNT_REQUIRED_FIELDS = new Set([
-  'account_name',
-  'company'
-]);
-
-const STANDARD_JOURNAL_ENTRY_FALLBACK_SECTIONS = [
-  {
-    key: "details",
-    label: "Journal Entry Details",
-    columns: 2,
-    fields: [
-      { fieldname: "entry_type", label: "Entry Type", fieldtype: "Select", required: true, read_only: false },
-      { fieldname: "from_template", label: "From Template", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
-      { fieldname: "company_id", label: "Company", fieldtype: "Link", options: "Company", required: true, read_only: false },
-      { fieldname: "posting_date", label: "Posting Date", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "payment_type", label: "Payment Type", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "paid_from", label: "Paid From", fieldtype: "Link", options: "Account", required: false, read_only: false },
-      { fieldname: "paid_to", label: "Paid To", fieldtype: "Link", options: "Account", required: false, read_only: false },
-      { fieldname: "multi_currency", label: "Multi Currency", fieldtype: "Check", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "accounting_entries",
-    label: "Accounting Entries",
-    columns: 1,
-    fields: [
-      { fieldname: "accounts", label: "Accounting Entries", fieldtype: "Table", required: true, read_only: false },
-    ]
-  },
-  {
-    key: "reference",
-    label: "Reference Details",
-    columns: 2,
-    fields: [
-      { fieldname: "bill_no", label: "Bill No", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "bill_date", label: "Bill Date", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "due_date", label: "Due Date", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "reference_number", label: "Reference Number", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "reference_date", label: "Reference Date", fieldtype: "Date", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "more_info",
-    label: "More Information",
-    columns: 2,
-    fields: [
-      { fieldname: "mode_of_payment", label: "Mode of Payment", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "is_opening", label: "Is Opening", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "user_remark", label: "User Remark", fieldtype: "Small Text", required: false, read_only: false },
-    ]
-  }
-];
-
-const STANDARD_JOURNAL_ENTRY_REQUIRED_FIELDS = new Set([
-  'entry_type',
-  'series',
-  'company_id',
-  'posting_date'
-]);
-
-const STANDARD_PROJECT_FALLBACK_SECTIONS = [
-  {
-    key: "project_information",
-    label: "Project Information",
-    columns: 2,
-    fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
-      { fieldname: "from_template", label: "From Template", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "project_name", label: "Project Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "expected_start_date", label: "Expected Start Date", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "status", label: "Status", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "expected_end_date", label: "Expected End Date", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "project_type", label: "Project Type", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "priority", label: "Priority", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "is_active", label: "Is Active", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "department", label: "Department", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "percent_complete_method", label: "% Complete Method", fieldtype: "Select", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "customer_details",
-    label: "Customer Details",
-    columns: 2,
-    fields: [
-      { fieldname: "customer", label: "Customer", fieldtype: "Link", options: "Customer", required: false, read_only: false },
-      { fieldname: "sales_order", label: "Sales Order", fieldtype: "Link", options: "Sales Order", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "users",
-    label: "Users",
-    columns: 1,
-    fields: [
-      { fieldname: "users", label: "Users", fieldtype: "Table", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "notes",
-    label: "Notes",
-    columns: 1,
-    fields: [
-      { fieldname: "notes", label: "Notes", fieldtype: "Text Editor", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "costing",
-    label: "Costing and Billing",
-    columns: 2,
-    fields: [
-      { fieldname: "estimated_cost", label: "Estimated Cost", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "default_cost_center", label: "Default Cost Center", fieldtype: "Link", options: "Cost Center", required: false, read_only: false },
-      { fieldname: "company", label: "Company", fieldtype: "Link", options: "Company", required: true, read_only: false },
-    ]
-  },
-  {
-    key: "monitor",
-    label: "Monitor Progress",
-    columns: 2,
-    fields: [
-      { fieldname: "collect_progress", label: "Collect Progress", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "holiday_list", label: "Holiday List", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "frequency_to_collect_progress", label: "Frequency To Collect Progress", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "from_time", label: "From Time", fieldtype: "Time", required: false, read_only: false },
-      { fieldname: "to_time", label: "To Time", fieldtype: "Time", required: false, read_only: false },
-      { fieldname: "subject", label: "Subject", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "message", label: "Message", fieldtype: "Small Text", required: false, read_only: false },
-    ]
-  }
-];
-
-const STANDARD_PROJECT_REQUIRED_FIELDS = new Set([
-  'series',
-  'project_name',
-  'company'
-]);
-
-const STANDARD_EMPLOYEE_FALLBACK_SECTIONS = [
-  {
-    key: "general_details",
-    label: "General Details",
-    columns: 2,
-    fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
-      { fieldname: "first_name", label: "First Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "middle_name", label: "Middle Name", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "last_name", label: "Last Name", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "gender", label: "Gender", fieldtype: "Link", options: "Gender", required: true, read_only: false },
-      { fieldname: "date_of_birth", label: "Date of Birth", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "salutation", label: "Salutation", fieldtype: "Link", options: "Salutation", required: false, read_only: false },
-      { fieldname: "status", label: "Status", fieldtype: "Select", required: true, read_only: false },
-    ]
-  },
-  {
-    key: "user_details",
-    label: "User Details",
-    columns: 2,
-    fields: [
-      { fieldname: "user_id", label: "User ID", fieldtype: "Link", options: "User", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "company_details",
-    label: "Company Details",
-    columns: 2,
-    fields: [
-      { fieldname: "company", label: "Company", fieldtype: "Link", options: "Company", required: true, read_only: false },
-      { fieldname: "department", label: "Department", fieldtype: "Link", options: "Department", required: false, read_only: false },
-      { fieldname: "employment_type", label: "Employment Type", fieldtype: "Link", options: "Employment Type", required: false, read_only: false },
-      { fieldname: "designation", label: "Designation", fieldtype: "Link", options: "Designation", required: false, read_only: false },
-      { fieldname: "reports_to", label: "Reports To", fieldtype: "Link", options: "Employee", required: false, read_only: false },
-      { fieldname: "branch", label: "Branch", fieldtype: "Link", options: "Branch", required: false, read_only: false },
-      { fieldname: "grade", label: "Grade", fieldtype: "Link", options: "Employee Grade", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "joining_details",
-    label: "Joining Details",
-    columns: 2,
-    fields: [
-      { fieldname: "date_of_joining", label: "Date of Joining", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "confirmation_date", label: "Confirmation Date", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "notice_days", label: "Notice (days)", fieldtype: "Int", required: true, read_only: false },
-      { fieldname: "job_applicant", label: "Job Applicant", fieldtype: "Link", options: "Job Applicant", required: false, read_only: false },
-      { fieldname: "contract_end_date", label: "Contract End Date", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "date_of_retirement", label: "Date of Retirement", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "offer_date", label: "Offer Date", fieldtype: "Date", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "contact_details",
-    label: "Contact Details",
-    columns: 2,
-    fields: [
-      { fieldname: "mobile", label: "Mobile", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "personal_email", label: "Personal Email", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "prefered_contact_email", label: "Preferred Contact Email", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "personal_mobile_number", label: "Personal Mobile Number", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "company_email", label: "Company Email", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "unsubscribed", label: "Unsubscribed", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "reference_mobile_number", label: "Reference Mobile Number", fieldtype: "Data", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "address",
-    label: "Address",
-    columns: 2,
-    fields: [
-      { fieldname: "current_address", label: "Current Address", fieldtype: "Small Text", required: false, read_only: false },
-      { fieldname: "permanent_address", label: "Permanent Address", fieldtype: "Small Text", required: false, read_only: false },
-      { fieldname: "current_address_is", label: "Current Address Is", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "permanent_address_is", label: "Permanent Address Is", fieldtype: "Data", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "emergency_contact",
-    label: "Emergency Contact",
-    columns: 2,
-    fields: [
-      { fieldname: "emergency_contact_name", label: "Emergency Contact Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "emergency_phone", label: "Emergency Phone", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "relation", label: "Relation", fieldtype: "Data", required: true, read_only: false },
-    ]
-  },
-  {
-    key: "attendance_details",
-    label: "Attendance Details",
-    columns: 2,
-    fields: [
-      { fieldname: "attendance_device_id", label: "Attendance Device ID", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "holiday_list", label: "Holiday List", fieldtype: "Link", options: "Holiday List", required: false, read_only: false },
-      { fieldname: "default_shift", label: "Default Shift", fieldtype: "Link", options: "Shift Type", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "approvers",
-    label: "Approvers",
-    columns: 2,
-    fields: [
-      { fieldname: "expense_approver", label: "Expense Approver", fieldtype: "Link", options: "User", required: false, read_only: false },
-      { fieldname: "leave_approver", label: "Leave Approver", fieldtype: "Link", options: "User", required: false, read_only: false },
-      { fieldname: "shift_request_approver", label: "Shift Request Approver", fieldtype: "Link", options: "User", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "salary_details",
-    label: "Salary Details",
-    columns: 2,
-    fields: [
-      { fieldname: "ctc", label: "CTC", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "salary_currency", label: "Salary Currency", fieldtype: "Link", options: "Currency", required: false, read_only: false },
-      { fieldname: "salary_mode", label: "Salary Mode", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "employee_advance_account", label: "Employee Advance Account", fieldtype: "Link", options: "Account", required: false, read_only: false },
-      { fieldname: "payroll_cost_center", label: "Payroll Cost Center", fieldtype: "Link", options: "Cost Center", required: false, read_only: false },
-      { fieldname: "basic_salary", label: "Basic Salary", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "hra", label: "HRA", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "ta", label: "TA", fieldtype: "Currency", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "personal_details",
-    label: "Personal Details",
-    columns: 2,
-    fields: [
-      { fieldname: "marital_status", label: "Marital Status", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "blood_group", label: "Blood Group", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "family_background", label: "Family Background", fieldtype: "Small Text", required: false, read_only: false },
-      { fieldname: "health_details", label: "Health Details", fieldtype: "Small Text", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "health_insurance",
-    label: "Health Insurance",
-    columns: 2,
-    fields: [
-      { fieldname: "health_insurance_provider", label: "Health Insurance Provider", fieldtype: "Data", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "passport_details",
-    label: "Passport Details",
-    columns: 2,
-    fields: [
-      { fieldname: "passport_number", label: "Passport Number", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "passport_date_of_issue", label: "Passport Date of Issue", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "passport_valid_upto", label: "Passport Valid Upto", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "passport_place_of_issue", label: "Passport Place of Issue", fieldtype: "Data", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "visa",
-    label: "Visa",
-    columns: 2,
-    fields: [
-      { fieldname: "visa_number", label: "Visa Number", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "visa_start_date", label: "Visa Start Date", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "visa_valid_upto", label: "Visa Valid Upto", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "visa_issuing_department", label: "Visa Issuing Department", fieldtype: "Data", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "labour_card",
-    label: "Labour Card",
-    columns: 2,
-    fields: [
-      { fieldname: "labour_card_number", label: "Labour Card Number", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "labour_card_starting_date", label: "Labour Card Starting Date", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "labour_card_valid_upto", label: "Labour Card Valid Upto", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "labour_card_issuing_department", label: "Labour Card Issuing Department", fieldtype: "Data", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "driving_licence_details",
-    label: "Driving Licence Details",
-    columns: 2,
-    fields: [
-      { fieldname: "driving_licence_number", label: "Driving Licence Number", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "driving_licence_issue_date", label: "Driving Licence Issue Date", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "driving_licence_expiry_date", label: "Driving Licence Expiry Date", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "driving_licence_place_of_issue", label: "Driving Licence Place of Issue", fieldtype: "Data", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "emirates_id_details",
-    label: "Emirates ID Details",
-    columns: 2,
-    fields: [
-      { fieldname: "emirates_id", label: "Emirates ID", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "emirates_id_date_of_issue", label: "Emirates ID Date of Issue", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "emirates_id_valid_upto", label: "Emirates ID Valid Upto", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "emirates_id_department_of_issue", label: "Emirates ID Department of Issue", fieldtype: "Data", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "proofs",
-    label: "Proofs",
-    columns: 2,
-    fields: [
-      { fieldname: "visa_attached", label: "Visa Attached", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "emirates_id_attached", label: "Emirates ID Attached", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "labour_card_attached", label: "Labour Card Attached", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "passport_attached", label: "Passport Attached", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "driving_license_attached", label: "Driving License Attached", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "insurance_attached", label: "Insurance Attached", fieldtype: "Check", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "bio_cover_letter",
-    label: "Bio / Cover Letter",
-    columns: 1,
-    fields: [
-      { fieldname: "bio", label: "Bio", fieldtype: "Text Editor", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "educational_qualification",
-    label: "Educational Qualification",
-    columns: 1,
-    fields: [
-      { fieldname: "educational_qualifications", label: "Educational Qualifications", fieldtype: "Table", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "previous_work_experience",
-    label: "Previous Work Experience",
-    columns: 1,
-    fields: [
-      { fieldname: "previous_work_experience", label: "Previous Work Experience", fieldtype: "Table", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "history_in_company",
-    label: "History In Company",
-    columns: 1,
-    fields: [
-      { fieldname: "history_in_company", label: "History In Company", fieldtype: "Table", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "exit_details",
-    label: "Exit Details",
-    columns: 2,
-    fields: [
-      { fieldname: "resignation_letter_date", label: "Resignation Letter Date", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "exit_interview_held_on", label: "Exit Interview Held On", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "leave_encashed", label: "Leave Encashed", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "relieving_date", label: "Relieving Date", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "new_workplace", label: "New Workplace", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "reason_for_leaving", label: "Reason for Leaving", fieldtype: "Small Text", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "feedback",
-    label: "Feedback",
-    columns: 1,
-    fields: [
-      { fieldname: "feedback", label: "Feedback", fieldtype: "Small Text", required: false, read_only: false },
-    ]
-  }
-];
-
-const STANDARD_EMPLOYEE_REQUIRED_FIELDS = new Set([
-  'series',
-  'first_name',
-  'gender',
-  'date_of_birth',
-  'status',
-  'company',
-  'date_of_joining',
-  'confirmation_date',
-  'notice_days',
-  'contract_end_date',
-  'mobile',
-  'personal_email',
-  'company_email',
-  'emergency_contact_name',
-  'emergency_phone',
-  'relation'
-]);
-
-const STANDARD_ADDRESS_FALLBACK_SECTIONS = [
-  {
-    key: "basic_information",
-    label: "Basic Information",
-    columns: 2,
-    fields: [
-      { fieldname: "address_title", label: "Address Title", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "address_type", label: "Address Type", fieldtype: "Select", options: "Billing\nShipping\nOffice\nPersonal\nPlant\nPostal\nShop\nSubsidiary\nWarehouse\nCurrent\nPermanent\nOther", required: true, read_only: false },
-      { fieldname: "address_line1", label: "Address Line 1", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "address_line2", label: "Address Line 2", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "city", label: "City / Town", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "county", label: "County / District", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "state", label: "State / Province", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "emirate", label: "Emirate", fieldtype: "Select", options: "Abu Dhabi\nAjman\nDubai\nFujairah\nRas Al Khaimah\nSharjah\nUmm Al Quwain", required: false, read_only: false },
-      { fieldname: "country", label: "Country", fieldtype: "Link", options: "Country", required: true, read_only: false },
-      { fieldname: "postal_code", label: "Postal Code", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "email_id", label: "Email Address", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "phone", label: "Phone", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "fax", label: "Fax", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Link", options: "Tax Category", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "flags_status",
-    label: "Flags & Status",
-    columns: 2,
-    fields: [
-      { fieldname: "is_primary_address", label: "Preferred Billing Address", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_shipping_address", label: "Preferred Shipping Address", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_company_address", label: "Is Your Company Address", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "disabled", label: "Disabled", fieldtype: "Check", required: false, read_only: false },
-    ]
-  },
-  {
-    key: "links",
-    label: "Links",
-    columns: 1,
-    fields: [
-      { fieldname: "links", label: "Linked Entities", fieldtype: "Table", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_ADDRESS_REQUIRED_FIELDS = new Set([
-  'address_type',
-  'address_line1',
-  'city',
-  'country'
-]);
-
-const STANDARD_MODE_OF_PAYMENT_FALLBACK_SECTIONS = [
-  {
-    key: "basic_information",
-    label: "Basic Information",
-    columns: 2,
-    fields: [
-      { fieldname: "mode_name", label: "Mode of Payment", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "type", label: "Type", fieldtype: "Select", options: "Cash\nBank\nGeneral\nPhone", required: false, read_only: false },
-      { fieldname: "is_active", label: "Status", fieldtype: "Select", options: "Active\nInactive", required: false, read_only: false },
-      { fieldname: "description", label: "Description", fieldtype: "Small Text", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "account_mapping",
-    label: "Account Mapping",
-    columns: 1,
-    fields: [
-      { fieldname: "account_mappings", label: "Account Mapping Table", fieldtype: "Table", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_MODE_OF_PAYMENT_REQUIRED_FIELDS = new Set([
-  'mode_name'
-]);
-
-const STANDARD_CAMPAIGN_FALLBACK_SECTIONS = [
-  {
-    key: "basic_information",
-    label: "Basic Information",
-    columns: 2,
-    fields: [
-      { fieldname: "campaign_name", label: "Campaign Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "status", label: "Status", fieldtype: "Select", options: "Active\nInactive\nCompleted", required: false, read_only: false },
-      { fieldname: "description", label: "Description", fieldtype: "Small Text", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "campaign_schedules",
-    label: "Campaign Schedules",
-    columns: 1,
-    fields: [
-      { fieldname: "schedules", label: "Campaign Schedules", fieldtype: "Table", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_CAMPAIGN_REQUIRED_FIELDS = new Set([
-  'campaign_name'
-]);
-
-const STANDARD_USER_FALLBACK_SECTIONS = [
-  {
-    key: "basic_information",
-    label: "Basic Information",
-    columns: 3,
-    fields: [
-      { fieldname: "enabled", label: "Enabled", fieldtype: "Check", required: false, read_only: false, custom_column: "col_0" },
-      { fieldname: "email", label: "Email Address", fieldtype: "Data", required: true, read_only: false, custom_column: "col_0" },
-      { fieldname: "mobile", label: "Mobile Number", fieldtype: "Data", required: true, read_only: false, custom_column: "col_1" },
-      { fieldname: "language", label: "Language", fieldtype: "Select", required: false, read_only: false, custom_column: "col_2" },
-      { fieldname: "first_name", label: "First Name", fieldtype: "Data", required: true, read_only: false, custom_column: "col_0" },
-      { fieldname: "middle_name", label: "Middle Name", fieldtype: "Data", required: false, read_only: false, custom_column: "col_1" },
-      { fieldname: "last_name", label: "Last Name", fieldtype: "Data", required: false, read_only: false, custom_column: "col_2" },
-      { fieldname: "timezone", label: "Time Zone", fieldtype: "Select", required: false, read_only: false, custom_column: "col_0" },
-      { fieldname: "role", label: "Role", fieldtype: "Select", required: false, read_only: false, custom_column: "col_1", options: "user\nadmin\nAdministrator\nmanager" },
-      { fieldname: "employee_type", label: "Employee Type", fieldtype: "Select", required: true, read_only: false, custom_column: "col_2", options: "Full-time\nPart-time\nContract\nIntern\nFreelancer" },
-      { fieldname: "region", label: "Region", fieldtype: "Data", required: false, read_only: false, custom_column: "col_0" },
-      { fieldname: "country", label: "Country", fieldtype: "Link", options: "Country", required: false, read_only: false, custom_column: "col_1" },
-      { fieldname: "location", label: "Location", fieldtype: "Data", required: false, read_only: false, custom_column: "col_2" },
-      { fieldname: "password", label: "Password", fieldtype: "Password", required: true, read_only: false, custom_column: "col_0" },
-      { fieldname: "confirm_password", label: "Confirm Password", fieldtype: "Password", required: true, read_only: false, custom_column: "col_1" },
-      { fieldname: "designation", label: "Designation", fieldtype: "Data", required: false, read_only: false, custom_column: "col_2" },
-      { fieldname: "send_welcome_email", label: "Send Welcome Email", fieldtype: "Check", required: false, read_only: false, custom_column: "col_0" }
-    ]
-  }
-];
-
-const STANDARD_USER_REQUIRED_FIELDS = new Set([
-  'email', 'mobile', 'first_name', 'employee_type', 'password', 'confirm_password'
-]);
-
-const STANDARD_DELIVERY_NOTE_FALLBACK_SECTIONS = [
-  {
-    key: "details",
-    label: "Details",
-    columns: 2,
-    fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
-      { fieldname: "date", label: "Date", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "customer", label: "Customer", fieldtype: "Link", required: true, read_only: false, options: "Customer" },
-      { fieldname: "posting_time", label: "Posting Time", fieldtype: "Time", required: true, read_only: false },
-      { fieldname: "sales_order", label: "Sales Order", fieldtype: "Link", required: false, read_only: false, options: "Sales Order" },
-      { fieldname: "is_return", label: "Is Return", fieldtype: "Check", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "accounting_dimensions",
-    label: "Accounting Dimensions",
-    columns: 2,
-    fields: [
-      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", required: true, read_only: false, options: "Cost Center" },
-      { fieldname: "project", label: "Project", fieldtype: "Link", required: false, read_only: false, options: "Project" }
-    ]
-  },
-  {
-    key: "currency_and_price_list",
-    label: "Currency and Price List",
-    columns: 2,
-    fields: [
-      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
-      { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "base_currency", label: "Base Currency", fieldtype: "Data", required: false, read_only: true },
-      { fieldname: "base_amount", label: "Base Amount", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: true, read_only: false, options: "Price List" }
-    ]
-  },
-  {
-    key: "items",
-    label: "Items",
-    columns: 1,
-    fields: [
-      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "set_source_warehouse", label: "Set Source Warehouse", fieldtype: "Link", required: false, read_only: false, options: "Warehouse" },
-      { fieldname: "items", label: "Items Table", fieldtype: "Table", required: true, read_only: false }
-    ]
-  },
-  {
-    key: "taxes_and_charges",
-    label: "Taxes and Charges",
-    columns: 2,
-    fields: [
-      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "sales_taxes_template", label: "Sales Taxes and Charges Template", fieldtype: "Link", required: false, read_only: false, options: "Sales Taxes Template" },
-      { fieldname: "taxes", label: "Sales Taxes and Charges Table", fieldtype: "Table", required: false, read_only: false },
-      { fieldname: "total_taxes", label: "Total Taxes and Charges", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency", required: false, read_only: true }
-    ]
-  },
-  {
-    key: "additional_discount",
-    label: "Additional Discount",
-    columns: 2,
-    fields: [
-      { fieldname: "additional_discount_on", label: "Apply Additional Discount On", fieldtype: "Select", required: false, read_only: false, options: "Net Total\nGrand Total" },
-      { fieldname: "additional_discount_percent", label: "Additional Discount Percentage", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "coupon_code", label: "Coupon Code", fieldtype: "Link", required: false, read_only: false, options: "Coupon" },
-      { fieldname: "additional_discount_amount", label: "Additional Discount Amount", fieldtype: "Currency", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "address_and_contact",
-    label: "Address & Contact",
-    columns: 1,
-    fields: [
-      { fieldname: "customer_address", label: "Customer Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
-      { fieldname: "contact_person", label: "Contact Person", fieldtype: "Link", required: false, read_only: false, options: "Contact" },
-      { fieldname: "shipping_address_name", label: "Shipping Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
-      { fieldname: "dispatch_address_name", label: "Dispatch Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
-      { fieldname: "territory", label: "Territory", fieldtype: "Link", required: false, read_only: false, options: "Territory" }
-    ]
-  },
-  {
-    key: "terms",
-    label: "Terms & Conditions",
-    columns: 1,
-    fields: [
-      { fieldname: "tc_name", label: "Terms & Conditions", fieldtype: "Link", required: false, read_only: false, options: "Terms and Conditions" }
-    ]
-  },
-  {
-    key: "sales_team",
-    label: "Sales Team",
-    columns: 1,
-    fields: [
-      { fieldname: "sales_team", label: "Sales Team Table", fieldtype: "Table", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "print_settings",
-    label: "Print Settings",
-    columns: 2,
-    fields: [
-      { fieldname: "letter_head", label: "Letter Head", fieldtype: "Link", required: false, read_only: false, options: "Letter Head" },
-      { fieldname: "group_same_items", label: "Group same items", fieldtype: "Check", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_DELIVERY_NOTE_REQUIRED_FIELDS = new Set([
-  'series', 'date', 'customer', 'currency', 'items'
-]);
-
-const STANDARD_PURCHASE_RECEIPT_FALLBACK_SECTIONS = [
-  {
-    key: "general_details",
-    label: "General Details",
-    columns: 2,
-    fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
-      { fieldname: "supplier", label: "Supplier", fieldtype: "Link", required: true, read_only: false, options: "Supplier" },
-      { fieldname: "date", label: "Date", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "posting_time", label: "Posting Time", fieldtype: "Time", required: false, read_only: false },
-      { fieldname: "supplier_delivery_note", label: "Supplier Delivery Note", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "is_return", label: "Is Return", fieldtype: "Check", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "accounting_and_links",
-    label: "Accounting & Links",
-    columns: 2,
-    fields: [
-      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", required: true, read_only: false, options: "Cost Center" },
-      { fieldname: "project", label: "Project", fieldtype: "Link", required: false, read_only: false, options: "Project" }
-    ]
-  },
-  {
-    key: "currency_and_price_list",
-    label: "Currency and Price List",
-    columns: 2,
-    fields: [
-      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
-      { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "base_currency", label: "Base Currency", fieldtype: "Data", required: false, read_only: true },
-      { fieldname: "base_amount", label: "Base Amount", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: false, read_only: false, options: "Price List" }
-    ]
-  },
-  {
-    key: "items",
-    label: "Items",
-    columns: 1,
-    fields: [
-      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "set_target_warehouse", label: "Set Target Warehouse", fieldtype: "Link", required: false, read_only: false, options: "Warehouse" },
-      { fieldname: "accepted_warehouse", label: "Accepted Warehouse", fieldtype: "Link", required: false, read_only: false, options: "Warehouse" },
-      { fieldname: "rejected_warehouse", label: "Rejected Warehouse", fieldtype: "Link", required: false, read_only: false, options: "Warehouse" },
-      { fieldname: "is_subcontracted", label: "Is Subcontracted", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "items", label: "Items Table", fieldtype: "Table", required: true, read_only: false }
-    ]
-  },
-  {
-    key: "taxes_and_charges",
-    label: "Taxes and Charges",
-    columns: 2,
-    fields: [
-      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "shipping_rule", label: "Shipping Rule", fieldtype: "Link", required: false, read_only: false, options: "Shipping Rule" },
-      { fieldname: "incoterm", label: "Incoterm", fieldtype: "Link", required: false, read_only: false, options: "Incoterm" },
-      { fieldname: "purchase_taxes_and_charges_template", label: "Purchase Taxes and Charges Template", fieldtype: "Link", required: true, read_only: false, options: "Purchase Taxes Template" },
-      { fieldname: "taxes", label: "Purchase Taxes and Charges Table", fieldtype: "Table", required: false, read_only: false },
-      { fieldname: "total_taxes_and_charges", label: "Total Taxes and Charges", fieldtype: "Currency", required: false, read_only: true }
-    ]
-  },
-  {
-    key: "totals",
-    label: "Totals",
-    columns: 2,
-    fields: [
-      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "disable_rounded_total", label: "Disable Rounded Total", fieldtype: "Check", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "additional_discount",
-    label: "Additional Discount",
-    columns: 2,
-    fields: [
-      { fieldname: "apply_additional_discount_on", label: "Apply Additional Discount On", fieldtype: "Select", required: false, read_only: false, options: "Grand Total\nNet Total" },
-      { fieldname: "additional_discount_percentage", label: "Additional Discount Percentage", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "additional_discount_amount", label: "Additional Discount Amount", fieldtype: "Currency", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "address_and_contact",
-    label: "Address & Contact",
-    columns: 1,
-    fields: [
-      { fieldname: "supplier_address", label: "Supplier Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
-      { fieldname: "contact_person", label: "Contact Person", fieldtype: "Link", required: false, read_only: false, options: "Contact" },
-      { fieldname: "shipping_address", label: "Shipping Address", fieldtype: "Link", required: false, read_only: false, options: "Address" }
-    ]
-  },
-  {
-    key: "terms",
-    label: "Terms and Conditions",
-    columns: 1,
-    fields: [
-      { fieldname: "payment_terms", label: "Payment Terms Template", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
-      { fieldname: "tc_name", label: "Terms & Conditions", fieldtype: "Link", required: false, read_only: false, options: "Terms and Conditions" }
-    ]
-  },
-  {
-    key: "more_info",
-    label: "More Info",
-    columns: 2,
-    fields: [
-      { fieldname: "status", label: "Status", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "permit_number", label: "Permit Number", fieldtype: "Data", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_PURCHASE_RECEIPT_REQUIRED_FIELDS = new Set([
-  'series', 'supplier', 'date', 'cost_center', 'purchase_taxes_and_charges_template', 'items'
-]);
-
-const STANDARD_SALES_ORDER_FALLBACK_SECTIONS = [
-  {
-    key: "general_details",
-    label: "General Details",
-    columns: 2,
-    fields: [
-      { fieldname: "customer", label: "Customer", fieldtype: "Link", required: true, read_only: false, options: "Customer" },
-      { fieldname: "current_date", label: "Current Date", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "delivery_date", label: "Delivery Date", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "order_type", label: "Order Type", fieldtype: "Select", required: false, read_only: false, options: "Sales\nMaintenance\nShopping Cart" },
-      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false }
-    ]
-  },
-  {
-    key: "accounting_links",
-    label: "Accounting & Links",
-    columns: 2,
-    fields: [
-      { fieldname: "project", label: "Project", fieldtype: "Link", required: false, read_only: false, options: "Project" },
-      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", required: false, read_only: false, options: "Cost Center" },
-      { fieldname: "currency", label: "Currency", fieldtype: "Link", required: false, read_only: false, options: "Currency" },
-      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: false, read_only: false, options: "Price List" },
-      { fieldname: "mode_of_payment", label: "Mode of Payment", fieldtype: "Link", required: false, read_only: false, options: "Mode of Payment" },
-      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "items_section",
-    label: "Items Table",
-    columns: 1,
-    fields: [
-      { fieldname: "items", label: "Items Table", fieldtype: "Table", required: true, read_only: false }
-    ]
-  },
-  {
-    key: "tax_settings",
-    label: "Tax Settings",
-    columns: 2,
-    fields: [
-      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Link", required: false, read_only: false, options: "Tax Category" },
-      { fieldname: "sales_taxes_template", label: "Sales Taxes Template", fieldtype: "Link", required: false, read_only: false, options: "Sales Taxes and Charges Template" }
-    ]
-  },
-  {
-    key: "sales_taxes_charges",
-    label: "Sales Taxes and Charges",
-    columns: 2,
-    fields: [
-      { fieldname: "sales_taxes", label: "Sales Taxes and Charges Table", fieldtype: "Table", required: false, read_only: false },
-      { fieldname: "total_taxes", label: "Total Taxes and Charges", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "net_total", label: "Net Total", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "advance_paid", label: "Advance Paid", fieldtype: "Currency", required: false, read_only: true }
-    ]
-  },
-  {
-    key: "discounts_net_total",
-    label: "Discounts & Net Total",
-    columns: 2,
-    fields: [
-      { fieldname: "additional_discount_on", label: "Apply Additional Discount On", fieldtype: "Select", required: false, read_only: false, options: "Net Total\nGrand Total" },
-      { fieldname: "additional_discount_percent", label: "Additional Discount Percentage", fieldtype: "Percent", required: false, read_only: false },
-      { fieldname: "coupon_code", label: "Coupon Code", fieldtype: "Link", required: false, read_only: false, options: "Coupon Code" },
-      { fieldname: "additional_discount_amount", label: "Additional Discount Amount", fieldtype: "Currency", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "address",
-    label: "Address & Contact",
-    columns: 1,
-    fields: [
-      { fieldname: "customer_address", label: "Customer Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
-      { fieldname: "contact_person", label: "Contact Person", fieldtype: "Link", required: false, read_only: false, options: "Contact" },
-      { fieldname: "shipping_address", label: "Shipping Address", fieldtype: "Link", required: false, read_only: false, options: "Address" }
-    ]
-  },
-  {
-    key: "terms",
-    label: "Terms & Conditions",
-    columns: 1,
-    fields: [
-      { fieldname: "payment_terms", label: "Payment Terms Template", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
-      { fieldname: "payment_schedule", label: "Payment Schedule Table", fieldtype: "Table", required: false, read_only: false },
-      { fieldname: "tc_name", label: "Terms & Conditions", fieldtype: "Link", required: false, read_only: false, options: "Terms and Conditions" },
-      { fieldname: "tc_details", label: "Terms Details", fieldtype: "Text Editor", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "sales_team",
-    label: "Sales Team",
-    columns: 1,
-    fields: [
-      { fieldname: "sales_team", label: "Sales Team Table", fieldtype: "Table", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_SALES_ORDER_REQUIRED_FIELDS = new Set([
-  'customer', 'current_date', 'delivery_date', 'series', 'items'
-]);
-
-const STANDARD_SUPPLIER_QUOTATION_FALLBACK_SECTIONS = [
-  {
-    key: "details",
-    label: "Details",
-    columns: 2,
-    fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Select", required: true, read_only: false },
-      { fieldname: "date", label: "Date", fieldtype: "Date", required: true, read_only: false },
-      { fieldname: "supplier", label: "Supplier", fieldtype: "Link", required: true, read_only: false, options: "Supplier" },
-      { fieldname: "valid_till", label: "Valid Till", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "quotation_number", label: "Quotation Number", fieldtype: "Data", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "accounting_dimensions",
-    label: "Accounting Dimensions",
-    columns: 2,
-    fields: [
-      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link", required: false, read_only: false, options: "Cost Center" },
-      { fieldname: "project", label: "Project", fieldtype: "Link", required: false, read_only: false, options: "Project" }
-    ]
-  },
-  {
-    key: "currency_and_price_list",
-    label: "Currency and Price List",
-    columns: 2,
-    fields: [
-      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
-      { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "base_currency", label: "Base Currency", fieldtype: "Data", required: false, read_only: true },
-      { fieldname: "base_amount", label: "Base Amount", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: false, read_only: false, options: "Price List" },
-      { fieldname: "ignore_pricing_rule", label: "Ignore Pricing Rule", fieldtype: "Check", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "items",
-    label: "Items",
-    columns: 1,
-    fields: [
-      { fieldname: "items", label: "Items Table", fieldtype: "Table", required: true, read_only: false }
-    ]
-  },
-  {
-    key: "taxes_and_charges",
-    label: "Taxes and Charges",
-    columns: 2,
-    fields: [
-      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "shipping_rule", label: "Shipping Rule", fieldtype: "Link", required: false, read_only: false, options: "Shipping Rule" },
-      { fieldname: "purchase_taxes_and_charges_template", label: "Purchase Taxes and Charges Template", fieldtype: "Link", required: false, read_only: false, options: "Purchase Taxes Template" },
-      { fieldname: "taxes", label: "Purchase Taxes and Charges Table", fieldtype: "Table", required: false, read_only: false },
-      { fieldname: "total_taxes_and_charges", label: "Total Taxes and Charges", fieldtype: "Currency", required: false, read_only: true },
-      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency", required: false, read_only: true }
-    ]
-  },
-  {
-    key: "additional_discount",
-    label: "Additional Discount",
-    columns: 2,
-    fields: [
-      { fieldname: "apply_additional_discount_on", label: "Apply Additional Discount On", fieldtype: "Select", required: false, read_only: false, options: "Net Total\nGrand Total" },
-      { fieldname: "additional_discount_percentage", label: "Additional Discount Percentage", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "additional_discount_amount", label: "Additional Discount Amount", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "coupon_code", label: "Coupon Code", fieldtype: "Link", required: false, read_only: false, options: "Coupon" }
-    ]
-  },
-  {
-    key: "address_and_contact",
-    label: "Address & Contact",
-    columns: 1,
-    fields: [
-      { fieldname: "supplier_address", label: "Supplier Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
-      { fieldname: "customer_address", label: "Customer Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
-      { fieldname: "shipping_address_name", label: "Shipping Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
-      { fieldname: "dispatch_address_name", label: "Dispatch Address", fieldtype: "Link", required: false, read_only: false, options: "Address" }
-    ]
-  },
-  {
-    key: "terms",
-    label: "Terms & Conditions",
-    columns: 1,
-    fields: [
-      { fieldname: "tc_name", label: "Terms & Conditions", fieldtype: "Link", required: false, read_only: false, options: "Terms and Conditions" },
-      { fieldname: "payment_terms", label: "Payment Terms", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
-      { fieldname: "delivery_terms", label: "Delivery Terms", fieldtype: "Data", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "print_settings",
-    label: "Print Settings",
-    columns: 2,
-    fields: [
-      { fieldname: "letter_head", label: "Letter Head", fieldtype: "Link", required: false, read_only: false, options: "Letter Head" },
-      { fieldname: "group_same_items", label: "Group same items", fieldtype: "Check", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_LEAD_FALLBACK_SECTIONS = [
-  {
-    key: "main_info",
-    label: "Main Information",
-    columns: 2,
-    fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Data", required: false, read_only: false, custom_column: "col_0" },
-      { fieldname: "job_title", label: "Job Title", fieldtype: "Data", required: false, read_only: false, custom_column: "col_1" },
-      { fieldname: "lead_owner", label: "Lead Owner", fieldtype: "Link", required: false, read_only: false, options: "User", custom_column: "col_0" },
-      { fieldname: "salutation", label: "Salutation", fieldtype: "Select", required: false, read_only: false, custom_column: "col_1" },
-      { fieldname: "first_name", label: "First Name", fieldtype: "Data", required: true, read_only: false, custom_column: "col_0" },
-      { fieldname: "middle_name", label: "Middle Name", fieldtype: "Data", required: false, read_only: false, custom_column: "col_1" },
-      { fieldname: "last_name", label: "Last Name", fieldtype: "Data", required: false, read_only: false, custom_column: "col_0" },
-      { fieldname: "lead_category", label: "Lead Category", fieldtype: "Select", required: false, read_only: false, custom_column: "col_1" },
-      { fieldname: "status", label: "Status", fieldtype: "Select", required: true, read_only: false, custom_column: "col_0" },
-      { fieldname: "gender", label: "Gender", fieldtype: "Select", required: false, read_only: false, custom_column: "col_1" },
-      { fieldname: "source", label: "Source", fieldtype: "Select", required: false, read_only: false, custom_column: "col_0" },
-      { fieldname: "date", label: "Date", fieldtype: "Date", required: false, read_only: false, custom_column: "col_1" },
-      { fieldname: "next_follow_up", label: "Next Follow-Up", fieldtype: "Date", required: false, read_only: false, custom_column: "col_0" },
-      { fieldname: "estimated_value", label: "Estimated Value", fieldtype: "Currency", required: false, read_only: false, custom_column: "col_1" },
-      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: false, read_only: false, custom_column: "col_0" },
-      { fieldname: "request_type", label: "Request Type", fieldtype: "Select", required: false, read_only: false, custom_column: "col_1" }
-    ]
-  },
-  {
-    key: "organization",
-    label: "Organization",
-    columns: 2,
-    fields: [
-      { fieldname: "organization_name", label: "Organization Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "annual_revenue", label: "Annual Revenue", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "territory", label: "Territory", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "no_of_employees", label: "No of Employees", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "industry", label: "Industry", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "market_segment", label: "Market Segment", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "address_contacts",
-    label: "Address & Contacts",
-    columns: 2,
-    fields: [
-      { fieldname: "address_line_1", label: "Address Line 1", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "address_line_2", label: "Address Line 2", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "landmark", label: "Landmark", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "city", label: "City", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "state_province", label: "State/Province", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "postal_code", label: "Postal Code", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "country", label: "Country", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "address_type", label: "Address Type", fieldtype: "Select", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "contact_info",
-    label: "Contact Information",
-    columns: 2,
-    fields: [
-      { fieldname: "email", label: "Email", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "mobile_no", label: "Mobile No", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "primary_contact_number", label: "Primary Contact Number", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "phone", label: "Phone", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "website", label: "Website", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "whatsapp", label: "WhatsApp", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "phone_ext", label: "Phone Ext.", fieldtype: "Data", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "additional_info",
-    label: "Additional Information",
-    columns: 2,
-    fields: [
-      { fieldname: "campaign_name", label: "Campaign Name", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "company", label: "Company", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "disabled", label: "Disabled", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "unsubscribed", label: "Unsubscribed", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "blog_subscriber", label: "Blog Subscriber", fieldtype: "Check", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_LEAD_REQUIRED_FIELDS = new Set([
-  "first_name", "organization_name", "mobile_no"
-]);
-
-const STANDARD_ITEM_REQUIRED_FIELDS = new Set([
-  "item_code", "item_name", "item_group_id", "stock_uom_id"
-]);
-
-const STANDARD_OPPORTUNITY_FALLBACK_SECTIONS = [
-  {
-    key: "main_info",
-    label: "Opportunity & Party",
-    columns: 2,
-    fields: [
-      { fieldname: "series", label: "Series", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "opportunity_date", label: "Opportunity Date", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "opportunity_from", label: "Opportunity From", fieldtype: "Select", required: true, read_only: false, options: "Lead\nCustomer" },
-      { fieldname: "lead_name", label: "Lead Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "title", label: "Opportunity Title", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "company", label: "Company / Organization", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "status", label: "Status", fieldtype: "Select", required: true, read_only: false, options: "Draft\nOpen\nReplied\nOpportunity\nQuotation\nConverted\nLost\nCancelled" },
-      { fieldname: "contact_person", label: "Contact Person", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "job_title", label: "Job Title", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "contact_email", label: "Contact Email", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "contact_phone", label: "Mobile No", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "whatsapp", label: "WhatsApp", fieldtype: "Data", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "deal_info",
-    label: "Deal & Financials",
-    columns: 2,
-    fields: [
-      { fieldname: "territory", label: "Territory", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: false, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
-      { fieldname: "stage", label: "Sales Stage", fieldtype: "Select", required: true, read_only: false },
-      { fieldname: "probability", label: "Probability (%)", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "deal_value", label: "Deal Value / Amount", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "closing_date", label: "Expected Closing Date", fieldtype: "Date", required: true, read_only: false }
-    ]
-  },
-  {
-    key: "org_info",
-    label: "Organization & Source",
-    columns: 2,
-    fields: [
-      { fieldname: "lead_source", label: "Lead Source", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "opportunity_type", label: "Opportunity Type", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "opportunity_owner", label: "Opportunity Owner", fieldtype: "Link", required: false, read_only: false, options: "User" },
-      { fieldname: "assigned_to", label: "Assigned To", fieldtype: "Link", required: false, read_only: false, options: "User" },
-      { fieldname: "industry", label: "Industry", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "market_segment", label: "Market Segment", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "no_of_employees", label: "No. of Employees", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "annual_revenue", label: "Annual Revenue", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "website", label: "Website", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "country", label: "Country", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "state_province", label: "State / Province", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "city", label: "City", fieldtype: "Data", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "items_locations",
-    label: "Locations & Items",
-    columns: 1,
-    fields: [
-      { fieldname: "addresses", label: "Office & Shipping Addresses", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "items", label: "Items & Products Specification", fieldtype: "Table", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_CUSTOMER_FALLBACK_SECTIONS = [
-  {
-    key: "sec-1",
-    label: "Organization",
-    columns: 2,
-    fields: [
-      { fieldname: "customer_name", label: "Customer Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "customer_type", label: "Customer Type", fieldtype: "Select", required: true, read_only: false, options: "Individual\nCompany\nPartnership" },
-      { fieldname: "customer_group", label: "Customer Group", fieldtype: "Link", required: true, read_only: false, options: "Customer Group" },
-      { fieldname: "territory", label: "Territory", fieldtype: "Link", required: true, read_only: false, options: "Territory" },
-      { fieldname: "customer_since", label: "Customer Since", fieldtype: "Date", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "sec-2-addr",
-    label: "Address",
-    columns: 2,
-    fields: [
-      { fieldname: "customer_primary_address", label: "Customer Primary Address", fieldtype: "Link", required: false, read_only: false, options: "Address" },
-      { fieldname: "primary_address", label: "Primary Address Summary", fieldtype: "Data", required: false, read_only: true },
-      { fieldname: "primary_address_country", label: "Country", fieldtype: "Link", required: false, read_only: false, options: "Country" }
-    ]
-  },
-  {
-    key: "sec-2-contact",
-    label: "Contact",
-    columns: 2,
-    fields: [
-      { fieldname: "customer_primary_contact", label: "Customer Primary Contact", fieldtype: "Link", required: false, read_only: false, options: "Contact" },
-      { fieldname: "primary_contact_number", label: "Primary Contact Number", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "salutation", label: "Salutation", fieldtype: "Link", required: false, read_only: false, options: "Salutation" },
-      { fieldname: "gender", label: "Gender", fieldtype: "Link", required: false, read_only: false, options: "Gender" }
-    ]
-  },
-  {
-    key: "sec-4",
-    label: "Tax & Legal",
-    columns: 2,
-    fields: [
-      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Link", required: false, read_only: false, options: "Tax Category" },
-      { fieldname: "tax_registration_no", label: "Tax Registration No / TRN", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "trade_license_no", label: "Trade License No", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "trade_license_issued", label: "Trade License Issued", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "trade_license_expiry", label: "Trade License Expiry", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "is_tax_payer", label: "Tax Registered", fieldtype: "Check", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "sec-5",
-    label: "Financial",
-    columns: 2,
-    fields: [
-      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: true, read_only: false, options: "INR\nUSD\nEUR\nGBP\nAED\nSAR" },
-      { fieldname: "price_list", label: "Price List", fieldtype: "Link", required: false, read_only: false, options: "Price List" },
-      { fieldname: "payment_terms", label: "Payment Terms Template", fieldtype: "Link", required: false, read_only: false, options: "Payment Terms Template" },
-      { fieldname: "credit_limit", label: "Credit Limit", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "bank_accounts", label: "Bank Accounts", fieldtype: "Table", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "sec-6",
-    label: "CRM & Sales",
-    columns: 2,
-    fields: [
-      { fieldname: "lead_source", label: "Lead Source", fieldtype: "Link", required: false, read_only: false, options: "Lead Source" },
-      { fieldname: "sales_stage", label: "Sales Stage", fieldtype: "Link", required: false, read_only: false, options: "Sales Stage" },
-      { fieldname: "sales_person", label: "Sales Person", fieldtype: "Link", required: false, read_only: false, options: "Sales Person" },
-      { fieldname: "account_manager", label: "Account Manager", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "campaign", label: "Campaign", fieldtype: "Link", required: false, read_only: false, options: "Campaign" },
-      { fieldname: "annual_revenue", label: "Annual Revenue", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "employee_count", label: "Employee Count", fieldtype: "Int", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "sec-7",
-    label: "Documents & KYC",
-    columns: 1,
-    fields: [
-      { fieldname: "documents", label: "Documents & KYC Verification", fieldtype: "Table", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "sec-8",
-    label: "Internal Controls",
-    columns: 2,
-    fields: [
-      { fieldname: "disabled", label: "Account Status", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_frozen", label: "Freeze Control", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_internal_customer", label: "Customer Classification", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "freeze_reason", label: "Freeze Reason", fieldtype: "Small Text", required: false, read_only: false },
-      { fieldname: "notes", label: "Internal Notes", fieldtype: "Small Text", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_SUPPLIER_FALLBACK_SECTIONS = [
-  {
-    key: "identity",
-    label: "Identity & Contact",
-    columns: 2,
-    fields: [
-      { fieldname: "naming_series", label: "Supplier Naming Series", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "supplier_name", label: "Supplier Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "legal_name", label: "Legal Registered Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "supplier_type", label: "Business Profile Type", fieldtype: "Select", required: true, read_only: false, options: "Company\nIndividual" },
-      { fieldname: "supplier_group", label: "Procurement Core Group", fieldtype: "Link", required: true, read_only: false, options: "Supplier Group" },
-      { fieldname: "territory", label: "Operating Territory Matrix", fieldtype: "Link", required: true, read_only: false, options: "Territory" },
-      { fieldname: "supplier_since", label: "Supplier Since", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "primary_contact", label: "Primary Contact Person Full Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "designation", label: "Agent Job Title / Designation", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "mobile_number", label: "Mobile Number (E.164 Standard)", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "alt_number", label: "Alternative Desk Phone", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "email", label: "Corporate Email Anchor", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "whatsapp", label: "WhatsApp Business String", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "website", label: "Official Website URL", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "pref_communication", label: "Preferred Communication Channel", fieldtype: "Select", required: false, read_only: false, options: "Email\nPhone\nWhatsApp" }
-    ]
-  },
-  {
-    key: "financial",
-    label: "Tax & Banking",
-    columns: 2,
-    fields: [
-      { fieldname: "trn_vat_number", label: "TRN / VAT Identification Number", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "trade_license_no", label: "Trade License ID Code", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "trade_license_expiry", label: "Trade License Expiry Date", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "company_reg_no", label: "Company Registration Index Number", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "tax_category", label: "Tax Category Model", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "customs_code", label: "Global Customs Handling Code", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "currency", label: "Operating Base Currency", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "payment_terms", label: "Payment Terms Template Mapping", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "credit_days", label: "Allowed Credit Days Limit", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "credit_limit", label: "Assigned Credit Value Cap Amount", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "default_payable_account", label: "System Auto Payable Account Route", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "tax_template", label: "Tax Accounting Template Map", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "status", label: "Initial Workflow State", fieldtype: "Select", required: false, read_only: false, options: "Draft\nActive\nPending\nSuspended" },
-      { fieldname: "iban", label: "IBAN String", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "swift_code", label: "SWIFT / BIC Code Routing", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "bank_details", label: "Comprehensive Bank Settlement Account Specifications", fieldtype: "Text", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "procurement",
-    label: "Procurement",
-    columns: 2,
-    fields: [
-      { fieldname: "purchase_category", label: "Material Purchase Category", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "lead_time_days", label: "Fulfillment Lead Time (Days)", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "pref_delivery_method", label: "Preferred Logistics Delivery Method", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "supplier_rating", label: "Initial Supplier Assessment Rating (0-5)", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "moq", label: "Minimum Order Quantity Threshold (MOQ)", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "incoterms", label: "Global Commerce Incoterms Selection", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "assigned_buyer", label: "Assigned Strategic Buyer Email", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "is_preferred", label: "Flag as Preferred Anchor Vendor", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "approved_by", label: "Onboarding Approving Executive", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "approval_date", label: "Formal Approval Timestamp Date", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "is_frozen", label: "Enforce Immediate Administrative Suspension", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "freeze_reason", label: "Suspension Justification Reason Narrative", fieldtype: "Text", required: false, read_only: false },
-      { fieldname: "internal_notes", label: "Internal Procurement Notes Memo", fieldtype: "Text", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "address_compliance",
-    label: "Addresses & Docs",
-    columns: 1,
-    fields: [
-      { fieldname: "addresses", label: "Dynamic Mapped Office Locations", fieldtype: "Table", required: false, read_only: false },
-      { fieldname: "documents", label: "Compliance Credentials & KYC Verification Registry", fieldtype: "Table", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "accounting",
-    label: "Accounting",
-    columns: 2,
-    fields: [
-      { fieldname: "payment_terms_template", label: "Default Payment Terms Template", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "accounts", label: "Default Accounts", fieldtype: "Table", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "settings",
-    label: "Settings",
-    columns: 2,
-    fields: [
-      { fieldname: "allow_purchase_invoice_without_po", label: "Allow Purchase Invoice Without Purchase Order", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "allow_purchase_invoice_without_pr", label: "Allow Purchase Invoice Without Purchase Receipt", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "settings_is_frozen", label: "Is Frozen", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_disabled", label: "Disabled", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "block_supplier", label: "Block Supplier", fieldtype: "Check", required: false, read_only: false }
-    ]
-  }
-];
-
-const STANDARD_ITEM_FALLBACK_SECTIONS = [
-  {
-    key: "basic",
-    label: "Basic Info",
-    columns: 2,
-    fields: [
-      { fieldname: "item_code", label: "Item Code", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "item_name", label: "Item Name", fieldtype: "Data", required: true, read_only: false },
-      { fieldname: "alternate_name", label: "Alternate Name", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "item_group_id", label: "Item Group", fieldtype: "Link", required: true, read_only: false, options: "Item Group" },
-      { fieldname: "brand", label: "Brand", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "model_number", label: "Model Number", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "hsn_sac_code", label: "HSN/SAC Code", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "barcode_type", label: "Primary Barcode Type", fieldtype: "Select", required: false, read_only: false, options: "CODE128\nEAN13\nUPCA\nEAN8\nCODE39\nISBN\nQR" },
-      { fieldname: "barcode", label: "Primary Barcode", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "qr_code", label: "QR Code", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "sku", label: "SKU", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "tags", label: "Tags", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "status", label: "Status", fieldtype: "Select", required: false, read_only: false, options: "Active\nInactive\nDiscontinued" },
-      { fieldname: "end_of_life", label: "End of Life", fieldtype: "Date", required: false, read_only: false },
-      { fieldname: "is_stock_item", label: "Maintain Stock", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_service_item", label: "Is Service Item", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_asset_item", label: "Is Fixed Asset", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_manufactured_item", label: "Is Manufactured Item", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "is_subcontracted_item", label: "Is Subcontracted Item", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "has_batch_no", label: "Has Batch No", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "has_serial_no", label: "Has Serial No", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "has_expiry_date", label: "Has Expiry Date", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "warranty_tracking", label: "Warranty Tracking", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "opening_stock", label: "Opening Stock", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "valuation_rate", label: "Valuation Rate", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "standard_selling_rate", label: "Standard Selling Rate", fieldtype: "Currency", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "inventory",
-    label: "Inventory",
-    columns: 2,
-    fields: [
-      { fieldname: "stock_uom_id", label: "Default Unit of Measure (UOM)", fieldtype: "Link", required: true, read_only: false, options: "UOM" },
-      { fieldname: "valuation_method", label: "Valuation Method", fieldtype: "Select", required: false, read_only: false, options: "FIFO\nMoving Average\nLIFO" },
-      { fieldname: "allow_negative_stock", label: "Allow Negative Stock", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "allow_fractional_qty", label: "Allow Fractional Quantity", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "decimal_precision", label: "Decimal Precision", fieldtype: "Int", required: false, read_only: false },
-      { fieldname: "reorder_level", label: "Reorder Level", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "reorder_qty", label: "Reorder Quantity", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "safety_stock", label: "Safety Stock", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "lead_time_days", label: "Lead Time (Days)", fieldtype: "Int", required: false, read_only: false },
-      { fieldname: "shelf_life_in_days", label: "Shelf Life (Days)", fieldtype: "Int", required: false, read_only: false },
-      { fieldname: "warranty_days", label: "Warranty (Days)", fieldtype: "Int", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "variants",
-    label: "Variants",
-    columns: 2,
-    fields: [
-      { fieldname: "variant_based_on", label: "Variant Based On", fieldtype: "Select", required: false, read_only: false, options: "Item Attribute\nManufacturer" },
-      { fieldname: "manufacturer", label: "Manufacturer", fieldtype: "Data", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "purchasing",
-    label: "Purchasing",
-    columns: 2,
-    fields: [
-      { fieldname: "purchase_uom_id", label: "Purchase UOM", fieldtype: "Link", required: false, read_only: false, options: "UOM" },
-      { fieldname: "preferred_supplier", label: "Preferred Supplier", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "min_order_qty", label: "Minimum Order Qty", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "max_order_qty", label: "Maximum Order Qty", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "purchase_lead_time", label: "Purchase Lead Time (Days)", fieldtype: "Int", required: false, read_only: false },
-      { fieldname: "last_purchase_rate", label: "Last Purchase Rate", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "allow_purchase", label: "Allow Purchase", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "country_of_origin", label: "Country of Origin", fieldtype: "Data", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "sales",
-    label: "Sales",
-    columns: 2,
-    fields: [
-      { fieldname: "sales_uom_id", label: "Sales UOM", fieldtype: "Link", required: false, read_only: false, options: "UOM" },
-      { fieldname: "selling_price", label: "Standard Selling Price", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "min_selling_price", label: "Minimum Selling Price", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "max_discount", label: "Maximum Discount (%)", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "allow_sales", label: "Allow Sales", fieldtype: "Check", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "pricing",
-    label: "Pricing",
-    columns: 2,
-    fields: [
-      { fieldname: "purchase_price", label: "Purchase Price", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "wholesale_price", label: "Wholesale Price", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "retail_price", label: "Retail Price", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "distributor_price", label: "Distributor Price", fieldtype: "Currency", required: false, read_only: false },
-      { fieldname: "currency", label: "Currency", fieldtype: "Select", required: false, read_only: false, options: "USD\nEUR\nGBP\nINR\nAED\nSAR" }
-    ]
-  },
-  {
-    key: "tax",
-    label: "Tax",
-    columns: 2,
-    fields: [
-      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Select", required: false, read_only: false },
-      { fieldname: "gst_rate", label: "GST Rate (%)", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "cgst", label: "CGST (%)", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "sgst", label: "SGST (%)", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "igst", label: "IGST (%)", fieldtype: "Float", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "manufacturing",
-    label: "Manufacturing",
-    columns: 2,
-    fields: [
-      { fieldname: "default_bom", label: "Default BOM", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "routing", label: "Routing", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "production_uom_id", label: "Production UOM", fieldtype: "Link", required: false, read_only: false, options: "UOM" },
-      { fieldname: "scrap_percentage", label: "Scrap Percentage (%)", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "yield_percentage", label: "Yield Percentage (%)", fieldtype: "Float", required: false, read_only: false },
-      { fieldname: "make_to_stock", label: "Make to Stock", fieldtype: "Check", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "quality",
-    label: "Quality",
-    columns: 2,
-    fields: [
-      { fieldname: "quality_inspection_required", label: "Quality Inspection Required", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "incoming_inspection", label: "Incoming Inspection", fieldtype: "Check", required: false, read_only: false },
-      { fieldname: "outgoing_inspection", label: "Outgoing Inspection", fieldtype: "Check", required: false, read_only: false }
-    ]
-  },
-  {
-    key: "accounting",
-    label: "Accounting",
-    columns: 2,
-    fields: [
-      { fieldname: "income_account", label: "Income Account", fieldtype: "Link", required: false, read_only: false, options: "Account" },
-      { fieldname: "expense_account", label: "Expense Account", fieldtype: "Link", required: false, read_only: false, options: "Account" },
-      { fieldname: "inventory_account", label: "Inventory Account", fieldtype: "Link", required: false, read_only: false, options: "Account" },
-      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Data", required: false, read_only: false },
-      { fieldname: "standard_cost", label: "Standard Cost", fieldtype: "Currency", required: false, read_only: false }
-    ]
-  }
-];
-
-const getStandardDocTypeFallback = (targetDocType) => {
-  const norm = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  if (norm === 'quotation') return STANDARD_QUOTATION_FALLBACK_SECTIONS;
-  if (norm === 'salesorder') return STANDARD_SALES_ORDER_FALLBACK_SECTIONS;
-  if (norm === 'salesinvoice') return STANDARD_SALES_INVOICE_FALLBACK_SECTIONS;
-  if (norm === 'purchaseorder') return STANDARD_PURCHASE_ORDER_FALLBACK_SECTIONS;
-  if (norm === 'purchaseinvoice') return STANDARD_PURCHASE_INVOICE_FALLBACK_SECTIONS;
-  if (norm === 'purchasereceipt') return STANDARD_PURCHASE_RECEIPT_FALLBACK_SECTIONS;
-  if (norm === 'deliverynote') return STANDARD_DELIVERY_NOTE_FALLBACK_SECTIONS;
-  if (norm === 'supplierquotation') return STANDARD_SUPPLIER_QUOTATION_FALLBACK_SECTIONS;
-  if (norm === 'lead') return STANDARD_LEAD_FALLBACK_SECTIONS;
-  if (norm === 'opportunity') return STANDARD_OPPORTUNITY_FALLBACK_SECTIONS;
-  if (norm === 'customer') return STANDARD_CUSTOMER_FALLBACK_SECTIONS;
-  if (norm === 'supplier') return STANDARD_SUPPLIER_FALLBACK_SECTIONS;
-  if (norm === 'item' || norm === 'itemmaster' || norm === 'items') return STANDARD_ITEM_FALLBACK_SECTIONS;
-  if (norm === 'user') return STANDARD_USER_FALLBACK_SECTIONS;
-  if (norm === 'company') return STANDARD_COMPANY_FALLBACK_SECTIONS;
-  if (norm === 'costcenter' || norm === 'cost_center') return STANDARD_COST_CENTER_FALLBACK_SECTIONS;
-  if (norm === 'paymententry' || norm === 'payment_entry') return STANDARD_PAYMENT_ENTRY_FALLBACK_SECTIONS;
-  if (norm === 'salesperson' || norm === 'sales_person' || norm === 'salespersons') return STANDARD_SALES_PERSON_FALLBACK_SECTIONS;
-  if (norm === 'territory' || norm === 'territories') return STANDARD_TERRITORY_FALLBACK_SECTIONS;
-  if (norm === 'materialrequest' || norm === 'material_request' || norm === 'materialrequests') return STANDARD_MATERIAL_REQUEST_FALLBACK_SECTIONS;
-  if (norm === 'suppliergroup' || norm === 'supplier_group' || norm === 'suppliergroups') return STANDARD_SUPPLIER_GROUP_FALLBACK_SECTIONS;
-  if (norm === 'itemgroup' || norm === 'item_group' || norm === 'itemgroups') return STANDARD_ITEM_GROUP_FALLBACK_SECTIONS;
-  if (norm === 'warehouse' || norm === 'warehouses') return STANDARD_WAREHOUSE_FALLBACK_SECTIONS;
-  if (norm === 'stockentry' || norm === 'stock_entry' || norm === 'stockentries' || norm === 'stock_entries') return STANDARD_STOCK_ENTRY_FALLBACK_SECTIONS;
-  if (norm === 'stockreconciliation' || norm === 'stock_reconciliation' || norm === 'stockreconciliations') return STANDARD_STOCK_RECONCILIATION_FALLBACK_SECTIONS;
-  if (norm === 'uom' || norm === 'uommaster' || norm === 'uoms') return STANDARD_UOM_FALLBACK_SECTIONS;
-  if (norm === 'pricelist' || norm === 'price_list' || norm === 'pricelists' || norm === 'price_lists') return STANDARD_PRICE_LIST_FALLBACK_SECTIONS;
-  if (norm === 'account' || norm === 'accounts') return STANDARD_ACCOUNT_FALLBACK_SECTIONS;
-  if (norm === 'journalentry' || norm === 'journal_entry' || norm === 'journalentrymaster' || norm === 'journalentries' || norm === 'journal_entries') return STANDARD_JOURNAL_ENTRY_FALLBACK_SECTIONS;
-  if (norm === 'project' || norm === 'projects') return STANDARD_PROJECT_FALLBACK_SECTIONS;
-  if (norm === 'employee' || norm === 'employees' || norm === 'employeemaster') return STANDARD_EMPLOYEE_FALLBACK_SECTIONS;
-  if (norm === 'address' || norm === 'addresses' || norm === 'addressmaster') return STANDARD_ADDRESS_FALLBACK_SECTIONS;
-  if (norm === 'modeofpayment' || norm === 'mode_of_payment' || norm === 'modesofpayment') return STANDARD_MODE_OF_PAYMENT_FALLBACK_SECTIONS;
-  if (norm === 'campaign' || norm === 'campaigns' || norm === 'campaignmaster') return STANDARD_CAMPAIGN_FALLBACK_SECTIONS;
-  if (norm.includes('item') && norm !== 'item' && norm !== 'itemmaster' && norm !== 'items') {
-    return [{
-      key: 'main',
-      label: 'Items Table',
-      columns: 2,
-      fields: [
-        { fieldname: 'item_code', label: 'Item Code', fieldtype: 'Link', required: true, read_only: false, options: 'Item' },
-        { fieldname: 'item_name', label: 'Item Name', fieldtype: 'Data', required: false, read_only: false },
-        { fieldname: 'qty', label: 'Quantity', fieldtype: 'Float', required: true, read_only: false },
-        { fieldname: 'rate', label: 'Rate', fieldtype: 'Currency', required: true, read_only: false },
-        { fieldname: 'amount', label: 'Amount', fieldtype: 'Currency', required: false, read_only: true }
-      ]
-    }];
-  }
-  if (norm.includes('tax')) {
-    return [{
-      key: 'main',
-      label: 'Taxes and Charges',
-      columns: 2,
-      fields: [
-        { fieldname: 'charge_type', label: 'Type', fieldtype: 'Select', required: true, read_only: false, options: 'On Net Total\nActual' },
-        { fieldname: 'account_head', label: 'Account Head', fieldtype: 'Link', required: true, read_only: false, options: 'Account' },
-        { fieldname: 'rate', label: 'Rate', fieldtype: 'Float', required: false, read_only: false },
-        { fieldname: 'tax_amount', label: 'Amount', fieldtype: 'Currency', required: false, read_only: false },
-        { fieldname: 'total', label: 'Total', fieldtype: 'Currency', required: false, read_only: true }
-      ]
-    }];
-  }
-  return [];
-};
-
+  return fallbackIndex % numCols;
+}
+
+function buildDynamicChildOptions(parentDocType, resolvedData) {
+  const baseLabel = `Main ${parentDocType || "DocType"} Form`;
+  const options = [{ label: baseLabel, value: parentDocType }];
+  const seenValues = new Set([normKey(parentDocType)]);
+
+  const childTables = Array.isArray(resolvedData?.child_tables) ? resolvedData.child_tables : [];
+  if (childTables.length === 0) return options;
+
+  const tableFieldnamesInLayout = new Set();
+  (resolvedData?.sections || []).forEach((sec) => {
+    (sec?.fields || []).forEach((f) => {
+      if (f?.fieldtype === "Table" && f?.fieldname) {
+        tableFieldnamesInLayout.add(normKey(f.fieldname));
+      }
+    });
+  });
+
+  childTables.forEach((ct) => {
+    const ctFn = normKey(ct?.fieldname);
+    const targetRaw = ct?.target_doctype;
+    if (!targetRaw) return;
+    if (tableFieldnamesInLayout.size > 0 && !tableFieldnamesInLayout.has(ctFn)) return;
+    const readableTarget = formatReadableName(targetRaw);
+    const normVal = normKey(readableTarget);
+    if (!normVal || seenValues.has(normVal)) return;
+    seenValues.add(normVal);
+    options.push({
+      label: ct?.label ? `${ct.label} Table` : `${readableTarget} Table`,
+      value: readableTarget
+    });
+  });
+
+  return options;
+}
+
+function normalizeSectionList(rawSections, existingBaseSections = [], isReset = false) {
+  const seenFieldnames = new Set();
+  const usedSectionKeys = new Set();
+  const normalized = [];
+
+  (rawSections || []).forEach((sec, secIdx) => {
+    if (!sec || typeof sec !== "object") return;
+
+    let secKey = String(sec.key || `section_${secIdx + 1}`).trim();
+    let keyCandidate = secKey;
+    let keyCounter = 1;
+    while (usedSectionKeys.has(normKey(keyCandidate))) {
+      keyCandidate = `${secKey}_${keyCounter}`;
+      keyCounter += 1;
+    }
+    usedSectionKeys.add(normKey(keyCandidate));
+
+    const numCols = Math.max(1, parseInt(sec.columns, 10) || 2);
+    const isCustomSec = Boolean(
+      sec.is_custom ||
+      sec.isCustom ||
+      String(keyCandidate).toLowerCase().startsWith("custom_") ||
+      String(keyCandidate).toLowerCase().startsWith("sec_custom") ||
+      (existingBaseSections.length > 0 &&
+        !existingBaseSections.some((b) => isMatchingSection(b, keyCandidate) || isMatchingSection(b, sec.label)))
+    );
+
+    if (isReset && isCustomSec) return;
+
+    const cleanFields = [];
+    (sec.fields || []).forEach((f) => {
+      if (!f || !f.fieldname) return;
+      const snk = toSnake(f.fieldname);
+      const fnNorm = normKey(snk);
+      if (!fnNorm || seenFieldnames.has(fnNorm)) return;
+      const isCustomField = Boolean(f.is_custom || f.isCustom);
+      if (isReset && isCustomField) return;
+      seenFieldnames.add(fnNorm);
+
+      cleanFields.push({
+        fieldname: snk,
+        label: f.label || formatReadableName(snk),
+        is_label_customized: Boolean(f.is_label_customized),
+        fieldtype: f.fieldtype || "Data",
+        options: f.options ?? "",
+        placeholder: f.placeholder ?? "",
+        default_value: f.default_value ?? "",
+        required: Boolean(f.required),
+        hidden: Boolean(f.hidden),
+        read_only: Boolean(f.read_only),
+        is_default: !isCustomField,
+        is_custom: isCustomField,
+        custom_column: f.custom_column || null,
+        id: f.id,
+        _dirtyProps: {}
+      });
+    });
+
+    normalized.push({
+      _uid: sec._uid || makeUid(`sec_${keyCandidate}`),
+      key: keyCandidate,
+      label: sec.label || formatReadableName(keyCandidate) || "Section",
+      columns: numCols,
+      hidden: Boolean(sec.hidden),
+      read_only: Boolean(sec.read_only),
+      mandatory: Boolean(sec.mandatory),
+      is_custom: isCustomSec,
+      tab: sec.tab || null,
+      tab_key: sec.tab_key || null,
+      parent_key: sec.parent_key || null,
+      is_sub_section: Boolean(sec.is_sub_section || sec.parent_key),
+      fields: cleanFields
+    });
+  });
+
+  return normalized;
+}
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
@@ -4316,83 +2095,72 @@ export default function CustomizeFormModal({
   initialDiscoveredSections = null,
   customization = null
 }) {
-  const doctype = docType || propDocType || doc_type || "Lead";
-  const normCurrentDoc = String(doctype || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const isEmployeeDocType = normCurrentDoc === 'employee' || normCurrentDoc === 'employees' || normCurrentDoc === 'employeemaster';
-  const isAddressDocType = normCurrentDoc === 'address' || normCurrentDoc === 'addresses' || normCurrentDoc === 'addressmaster';
-  const isModeOfPaymentDocType = normCurrentDoc === 'modeofpayment' || normCurrentDoc === 'mode_of_payment' || normCurrentDoc === 'modesofpayment';
-  const isCampaignDocType = normCurrentDoc === 'campaign' || normCurrentDoc === 'campaigns' || normCurrentDoc === 'campaignmaster';
-  const discoveredFromCustomization = customization && typeof customization.getDiscoveredLayout === 'function'
-    ? customization.getDiscoveredLayout()
-    : null;
-  const standardFallbackForDoc = getStandardDocTypeFallback(doctype);
-  const effectiveDefaultSections = (discoveredFromCustomization && Array.isArray(discoveredFromCustomization) && discoveredFromCustomization.length > 0)
-    ? discoveredFromCustomization
-    : (defaultSections && Array.isArray(defaultSections) && defaultSections.length > 0)
-      ? defaultSections
-      : (discoveredSections && Array.isArray(discoveredSections) && discoveredSections.length > 0)
-        ? discoveredSections
-        : (initialDiscoveredSections && Array.isArray(initialDiscoveredSections) && initialDiscoveredSections.length > 0)
-          ? initialDiscoveredSections
-          : (standardFallbackForDoc && standardFallbackForDoc.length > 0)
-            ? standardFallbackForDoc
-            : isEmployeeDocType
-              ? STANDARD_EMPLOYEE_FALLBACK_SECTIONS
-              : isAddressDocType
-                ? STANDARD_ADDRESS_FALLBACK_SECTIONS
-                : isModeOfPaymentDocType
-                  ? STANDARD_MODE_OF_PAYMENT_FALLBACK_SECTIONS
-                  : isCampaignDocType
-                    ? STANDARD_CAMPAIGN_FALLBACK_SECTIONS
-                    : [];
-  // Support switching between parent form and child tables (e.g. Quotation -> Quotation Item / Sales Taxes)
+  const doctype = docType || propDocType || doc_type || "DocType";
+
   const [activeDocType, setActiveDocType] = useState(doctype);
-  const currentDocTypeRef = useRef(doctype);
-  const justRestoredRef = useRef(false);
-
-  useEffect(() => {
-    setActiveDocType(doctype);
-    currentDocTypeRef.current = doctype;
-  }, [doctype]);
-
-  useEffect(() => {
-    currentDocTypeRef.current = activeDocType;
-  }, [activeDocType]);
-
-  // Globally resolve child table options for ANY DocType (Quotation, Sales Order, Invoice, Delivery Note, etc.)
-  const childDocTypeOptions = getChildDocTypesForParent(doctype);
-
+  const [childDocTypeOptions, setChildDocTypeOptions] = useState([
+    { label: `Main ${doctype} Form`, value: doctype }
+  ]);
   const [sections, setSections] = useState([]);
+  const [tabs, setTabs] = useState([]);
+  const [activeTabKey, setActiveTabKey] = useState(null);
+  const [baseSectionsSnapshot, setBaseSectionsSnapshot] = useState([]);
+  const [childTableFieldsMap, setChildTableFieldsMap] = useState({});
+  const [selectedChildField, setSelectedChildField] = useState(null);
+  const [showAddChildField, setShowAddChildField] = useState(null);
+  const [showChildFieldMenu, setShowChildFieldMenu] = useState(null);
+  const [dragChildState, setDragChildState] = useState(null);
+  const childTableMetaRef = useRef({});
   const [loading, setLoading] = useState(false);
   const [activeSection, setActiveSection] = useState(0);
-  const [selectedField, setSelectedField] = useState(null);
+  const [selectedField, setSelectedField] = useState(null); // { secUid, fieldname }
   const [showAddField, setShowAddField] = useState(null);
   const [newField, setNewField] = useState({ label: "", fieldtype: "Data", options: "", required: false });
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
-  const [dragState, setDragState] = useState({ dragging: null, over: null });
+  const [dragState, setDragState] = useState({ type: null, dragging: null, over: null, overTab: null });
   const [showAddSection, setShowAddSection] = useState(false);
   const [newSectionLabel, setNewSectionLabel] = useState("");
-  const [showSectionMenu, setShowSectionMenu] = useState(null); // { index, source: 'sidebar' | 'canvas' }
+  const [showSectionMenu, setShowSectionMenu] = useState(null);
   const [showLeftSidebar, setShowLeftSidebar] = useState(() => (typeof window !== "undefined" ? window.innerWidth > 768 : true));
   const [showFieldMenu, setShowFieldMenu] = useState(null);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isMobile, setIsMobile] = useState(() => (typeof window !== "undefined" ? window.innerWidth <= 768 : false));
   const [showMobileProps, setShowMobileProps] = useState(false);
 
+  const currentDocTypeRef = useRef(doctype);
+  const requestSeqRef = useRef(0);
+  const savingInFlightRef = useRef(false);
+  const toastTimerRef = useRef(null);
+  const builderContainerRef = useRef(null);
+  const sectionRefs = useRef({});
+  const navItemRefs = useRef({});
+  const programmaticScrollRef = useRef(false);
+  const programmaticScrollTimerRef = useRef(null);
+  const pendingScrollUidRef = useRef(null);
+  const pendingFocusSectionUidRef = useRef(null);
+  const initialOverridesRef = useRef({});
+  const schemaFieldnamesRef = useRef(new Set());
+  const defaultFieldOptionsRef = useRef({});
+
   useEffect(() => {
-    const handleResize = () => {
-      const mobile = window.innerWidth <= 768;
-      setIsMobile(mobile);
-    };
+    setActiveDocType(doctype);
+    currentDocTypeRef.current = doctype;
+    setChildDocTypeOptions([{ label: `Main ${doctype} Form`, value: doctype }]);
+  }, [doctype]);
+
+  useEffect(() => {
+    currentDocTypeRef.current = activeDocType;
+  }, [activeDocType]);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth <= 768);
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Load resolved metadata directly from the central backend resolver
   useEffect(() => {
     if (!isOpen) {
-      justRestoredRef.current = false;
       setIsExpanded(false);
       setShowMobileProps(false);
       return;
@@ -4401,602 +2169,999 @@ export default function CustomizeFormModal({
     setIsMobile(mobile);
     setShowLeftSidebar(!mobile);
     setShowMobileProps(false);
-    loadSections();
     setSelectedField(null);
     setShowSectionMenu(null);
     setShowFieldMenu(null);
+    setShowAddField(null);
+    setShowAddSection(false);
+    loadSections(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, activeDocType]);
 
   useEffect(() => {
-    if (isOpen && justRestoredRef.current && Array.isArray(defaultSections) && defaultSections.length > 0) {
-      justRestoredRef.current = false;
-      loadSections(true);
+    return () => {
+      if (programmaticScrollTimerRef.current) {
+        clearTimeout(programmaticScrollTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Scroll to newly added / moved section cleanly after render
+  useEffect(() => {
+    const uid = pendingScrollUidRef.current;
+    if (!uid) return;
+    pendingScrollUidRef.current = null;
+    requestAnimationFrame(() => {
+      scrollToSectionByUid(uid);
+      if (pendingFocusSectionUidRef.current === uid) {
+        pendingFocusSectionUidRef.current = null;
+        const inputEl = sectionRefs.current[uid]?.querySelector(".cfm-section-title-input");
+        if (inputEl) {
+          inputEl.focus();
+          inputEl.select?.();
+        }
+      }
+    });
+  }, [sections]);
+
+  const showToast = (msg, ok = true) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
     }
-  }, [isOpen, defaultSections]);
+    setToast({ msg, ok });
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 3500);
+  };
+
+  const getDiscoveredParentLayout = () => {
+    const fromCustom = customization && typeof customization.getDiscoveredLayout === "function"
+      ? customization.getDiscoveredLayout()
+      : null;
+    const candidates = [
+      { source: "prop", list: fromCustom },
+      { source: "prop", list: defaultSections },
+      { source: "prop", list: discoveredSections },
+      { source: "prop", list: initialDiscoveredSections }
+    ];
+    for (const c of candidates) {
+      if (Array.isArray(c.list) && c.list.some((s) => Array.isArray(s?.fields) && s.fields.length > 0)) {
+        return c;
+      }
+    }
+    if (typeof document !== "undefined") {
+      const domDiscovered = discoverFormLayoutFromDOM(document);
+      if (Array.isArray(domDiscovered) && domDiscovered.some((s) => Array.isArray(s?.fields) && s.fields.length > 0)) {
+        return { source: "dom", list: domDiscovered };
+      }
+    }
+    return { source: "none", list: [] };
+  };
 
   const isCustomSection = (sec) => {
     if (!sec) return false;
     if (sec.is_custom === true || sec.isCustom === true) return true;
-    const rawKey = String(sec.key || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
-    if (rawKey.startsWith('custom_') || rawKey.startsWith('sec_custom') || rawKey.startsWith('custom-sec') || rawKey.startsWith('custom')) {
+    const rawKey = String(sec.key || "").toLowerCase();
+    if (rawKey.startsWith("custom_") || rawKey.startsWith("sec_custom") || rawKey.startsWith("custom-sec")) {
       return true;
     }
-    const standardDefs = (activeDocType === doctype && Array.isArray(effectiveDefaultSections) && effectiveDefaultSections.length > 0)
-      ? effectiveDefaultSections
-      : (getStandardDocTypeFallback(activeDocType) || []);
-    if (Array.isArray(standardDefs) && standardDefs.length > 0) {
-      const isDefault = standardDefs.some(dSec => isMatchingSection(dSec, sec.key) || isMatchingSection(dSec, sec.label));
-      if (!isDefault) return true;
+    if (baseSectionsSnapshot.length > 0) {
+      const matchesBase = baseSectionsSnapshot.some(
+        (b) => isMatchingSection(b, sec.key) || isMatchingSection(b, sec.label)
+      );
+      if (!matchesBase) return true;
     }
     return false;
   };
 
-  const loadSections = async (resetFlag = false) => {
+  const scrollToSectionByUid = (uid) => {
+    const container = builderContainerRef.current;
+    const targetEl = sectionRefs.current[uid];
+    if (container && targetEl) {
+      programmaticScrollRef.current = true;
+      if (programmaticScrollTimerRef.current) clearTimeout(programmaticScrollTimerRef.current);
+      const topOffset = targetEl.offsetTop - container.offsetTop - 16;
+      container.scrollTo({ top: Math.max(0, topOffset), behavior: "smooth" });
+      programmaticScrollTimerRef.current = setTimeout(() => {
+        programmaticScrollRef.current = false;
+      }, 450);
+    }
+    const navEl = navItemRefs.current[uid];
+    if (navEl && typeof navEl.scrollIntoView === "function") {
+      navEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  };
+
+  const doesSectionBelongToTab = (sec, tab) => {
+    if (!sec || !tab) return false;
+    const tKeyNorm = normKey(tab.key);
+    const tLabelNorm = normKey(tab.label);
+    const secTabKeyNorm = normKey(sec.tab_key);
+    const secTabLabelNorm = normKey(sec.tab);
+    if (!secTabKeyNorm && !secTabLabelNorm) return false;
+    return (
+      (secTabKeyNorm && (secTabKeyNorm === tKeyNorm || secTabKeyNorm === tLabelNorm)) ||
+      (secTabLabelNorm && (secTabLabelNorm === tKeyNorm || secTabLabelNorm === tLabelNorm))
+    );
+  };
+
+  const activeTabObj = tabs.length > 0
+    ? (tabs.find((t) => normKey(t.key) === normKey(activeTabKey)) || tabs[0])
+    : null;
+
+  const visibleSectionEntries = sections
+    .map((sec, secIdx) => ({ sec, secIdx }))
+    .filter(({ sec }) => {
+      if (tabs.length === 0 || !activeTabObj) return true;
+      return doesSectionBelongToTab(sec, activeTabObj);
+    });
+
+  const handleBuilderScroll = () => {
+    if (programmaticScrollRef.current || !builderContainerRef.current || visibleSectionEntries.length === 0) return;
+    const container = builderContainerRef.current;
+    const containerTop = container.getBoundingClientRect().top + 28;
+    let closestIdx = visibleSectionEntries[0].secIdx;
+    let smallestDist = Infinity;
+
+    visibleSectionEntries.forEach(({ sec, secIdx }) => {
+      const el = sectionRefs.current[sec._uid];
+      if (!el) return;
+      const dist = Math.abs(el.getBoundingClientRect().top - containerTop);
+      if (dist < smallestDist) {
+        smallestDist = dist;
+        closestIdx = secIdx;
+      }
+    });
+
+    if (closestIdx !== activeSection) {
+      setActiveSection(closestIdx);
+    }
+  };
+
+  const loadSections = async (resetFlag = false, restoreSelection = null) => {
     const isReset = resetFlag === true;
     const targetDocType = activeDocType;
+    const seq = ++requestSeqRef.current;
+
     setLoading(true);
-    setSections([]); // Immediately clear previous sections to prevent displaying stale metadata
+    setSections([]);
+    setTabs([]);
+    setActiveTabKey(null);
+    setBaseSectionsSnapshot([]);
+    setChildTableFieldsMap({});
+    childTableMetaRef.current = {};
+    setSelectedField(null);
+    setSelectedChildField(null);
+    setShowAddChildField(null);
+
+    const isParentScope = normKey(targetDocType) === normKey(doctype);
+    let discoveredInfo = isParentScope ? getDiscoveredParentLayout() : { source: "none", list: [] };
+    if (isParentScope && typeof document !== "undefined") {
+      const domTabsCount = discoverFormTabsFromDOM(document).length;
+      if (domTabsCount > 1) {
+        const allTabSecs = await discoverAllTabsLayoutFromDOM(document);
+        if (seq !== requestSeqRef.current || normKey(targetDocType) !== normKey(currentDocTypeRef.current)) {
+          return;
+        }
+        if (Array.isArray(allTabSecs) && allTabSecs.length > 0) {
+          discoveredInfo = { source: "dom_all_tabs", list: allTabSecs };
+        }
+      }
+    }
 
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const res = await fetch(`${API_BASE_URL}/customisation/resolve/${encodeURIComponent(targetDocType)}`, {
+        cache: "no-store",
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
 
-      // Avoid processing if user switched to another DocType while request was in-flight
-      const normDoc = (d) => String(d || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (normDoc(targetDocType) !== normDoc(currentDocTypeRef.current)) return;
+      if (seq !== requestSeqRef.current || normKey(targetDocType) !== normKey(currentDocTypeRef.current)) {
+        return;
+      }
 
       if (!res.ok) {
-        throw new Error(`Failed to resolve metadata for ${targetDocType}: ${res.statusText}`);
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.detail || `Failed to load customization metadata (${res.status})`);
       }
 
       const data = await res.json();
-      if (normDoc(targetDocType) !== normDoc(currentDocTypeRef.current)) return;
-
-      const activeDefaultSections = (activeDocType === doctype && Array.isArray(effectiveDefaultSections) && effectiveDefaultSections.length > 0)
-        ? effectiveDefaultSections
-        : null;
-
-      let rawSections;
-      const isQuotation = String(targetDocType || '').toLowerCase() === 'quotation';
-      const isSalesOrder = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'salesorder';
-      const isSalesInvoice = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'salesinvoice';
-      const isPurchaseOrder = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'purchaseorder';
-      const isPurchaseInvoice = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'purchaseinvoice';
-      const isCompany = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'company';
-      const isCostCenter = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'costcenter';
-      const isUser = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'user';
-      const isDeliveryNote = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'deliverynote';
-      const isPurchaseReceipt = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'purchasereceipt';
-      const isPaymentEntry = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'paymententry';
-      const isSalesPerson = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'salesperson' ||
-                            String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'salespersons';
-      const isTerritory = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'territory' ||
-                          String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'territories';
-      const isMaterialRequest = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'materialrequest' ||
-                                String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'materialrequests';
-      const isSupplierGroup = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'suppliergroup' ||
-                              String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'suppliergroups';
-      const isItemGroup = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'itemgroup' ||
-                          String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'itemgroups';
-      const isWarehouse = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'warehouse' ||
-                          String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'warehouses';
-      const isStockEntry = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'stockentry' ||
-                           String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'stockentries';
-      const isStockReconciliation = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'stockreconciliation' ||
-                                   String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'stockreconciliations';
-      const isUOM = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'uom' ||
-                    String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'uommaster' ||
-                    String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'uoms';
-      const isPriceList = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'pricelist' ||
-                          String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'pricelists';
-      const isAccount = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'account' ||
-                        String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'accounts';
-      const isJournalEntry = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'journalentry' ||
-                             String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'journalentries';
-      const isProject = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'project' ||
-                        String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'projects';
-      const isEmployee = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'employee' ||
-                         String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'employees' ||
-                         String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'employeemaster';
-      const isAddress = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'address' ||
-                        String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'addresses' ||
-                        String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'addressmaster';
-      const isModeOfPayment = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'modeofpayment' ||
-                              String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'mode_of_payment' ||
-                              String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'modesofpayment';
-      const isCampaign = String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'campaign' ||
-                         String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'campaigns' ||
-                         String(targetDocType || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'campaignmaster';
-      const isLead = normDoc(targetDocType) === 'lead' || normDoc(targetDocType) === 'leads';
-      const isItem = normDoc(targetDocType) === 'itemmaster' || normDoc(targetDocType) === 'item' || normDoc(targetDocType) === 'items';
-      const hasSavedLayout = Boolean(data?.has_saved_layout) && Array.isArray(data?.sections) && data.sections.length > 0;
-      const hasValidActiveDefaults = !isEmployee && Array.isArray(activeDefaultSections) && activeDefaultSections.some(s => Array.isArray(s.fields) && s.fields.length > 0);
-      const preferActiveDefaults = !hasSavedLayout && hasValidActiveDefaults && (!Array.isArray(data?.sections) || activeDefaultSections.length >= data.sections.length);
-
-      if (isReset) {
-        if (activeDefaultSections && activeDefaultSections.length > 0) {
-          rawSections = activeDefaultSections
-            .filter(sec => !isCustomSection(sec))
-            .map(sec => ({
-              ...sec,
-              fields: (sec.fields || []).filter(f => !f.is_custom && !f.isCustom && !String(f.fieldname || '').startsWith('custom_'))
-            }));
-        } else {
-          const standardFallback = getStandardDocTypeFallback(targetDocType);
-          if (standardFallback && standardFallback.length > 0) {
-            rawSections = standardFallback.map(sec => ({
-              ...sec,
-              fields: [...(sec.fields || [])]
-            }));
-          } else {
-            rawSections = Array.isArray(data?.sections) && data.sections.length > 0 ? data.sections : [];
-          }
-        }
-      } else if (preferActiveDefaults) {
-        // When no saved layout exists yet, start from the exact live form sections (matching Restore Defaults)
-        rawSections = activeDefaultSections.map(sec => ({
-          ...sec,
-          fields: [...(sec.fields || [])]
-        }));
-        if (Array.isArray(data?.custom_fields) && data.custom_fields.length > 0) {
-          const existingFns = new Set();
-          rawSections.forEach(s => (s.fields || []).forEach(f => {
-            if (f?.fieldname) existingFns.add(toSnake(f.fieldname).toLowerCase());
-          }));
-          data.custom_fields.forEach(cf => {
-            if (!cf?.fieldname) return;
-            const snk = toSnake(cf.fieldname).toLowerCase();
-            if (existingFns.has(snk)) return;
-            const targetSec = rawSections.find(s => isMatchingSection(s, cf.section)) || rawSections[0];
-            if (targetSec) {
-              targetSec.fields.push({ ...cf, is_custom: true });
-              existingFns.add(snk);
-            }
-          });
-        }
-      } else if (Array.isArray(data?.sections) && data.sections.length > 0) {
-        rawSections = (activeDefaultSections && activeDefaultSections.length > 0)
-          ? mergeLayout(activeDefaultSections, data.sections, [])
-          : data.sections;
-      } else if (!isEmployee && activeDefaultSections && activeDefaultSections.some(s => Array.isArray(s.fields) && s.fields.length > 0)) {
-        rawSections = activeDefaultSections.map(sec => ({
-          ...sec,
-          fields: [...(sec.fields || [])]
-        }));
-      } else {
-        const standardFallback = getStandardDocTypeFallback(targetDocType);
-        rawSections = (standardFallback && standardFallback.length > 0)
-          ? standardFallback.map(sec => ({ ...sec, fields: [...(sec.fields || [])] }))
-          : (Array.isArray(data?.sections) && data.sections.length > 0 ? data.sections : []);
+      if (seq !== requestSeqRef.current || normKey(targetDocType) !== normKey(currentDocTypeRef.current)) {
+        return;
       }
 
-      if (isEmployee && (!rawSections || rawSections.length < 24)) {
-        rawSections = STANDARD_EMPLOYEE_FALLBACK_SECTIONS.map(sec => ({
-          ...sec,
-          fields: [...(sec.fields || [])]
-        }));
-      }
+      // Keep Customize Form scoped to the main DocType (child tables render inline under their Table heading)
 
-      if (!rawSections || rawSections.length === 0) {
-        const standardFallback = getStandardDocTypeFallback(targetDocType);
-        if (standardFallback && standardFallback.length > 0) {
-          rawSections = standardFallback.map(sec => ({
-            ...sec,
-            fields: [...(sec.fields || [])]
-          }));
-        } else if (Array.isArray(effectiveDefaultSections) && effectiveDefaultSections.length > 0) {
-          rawSections = effectiveDefaultSections.map(sec => ({
-            ...sec,
-            fields: [...(sec.fields || [])]
-          }));
-        }
-      }
-
-      if (normDoc(targetDocType) === 'customer' && Array.isArray(rawSections)) {
-        const splitSections = [];
-        rawSections.forEach((sec, sIdx) => {
-          const sLabel = String(sec?.label || '').toLowerCase();
-          const sKey = String(sec?.key || '').toLowerCase();
-          if (sKey === 'sec-2' || sKey === 'address_contact' || (sLabel.includes('address') && sLabel.includes('contact'))) {
-            const addrFieldnames = new Set(['customer_primary_address', 'primary_address', 'primary_address_country', 'country']);
-            const allSecFields = Array.isArray(sec.fields) ? sec.fields : [];
-            const addrFields = allSecFields.filter(f => addrFieldnames.has(String(f.fieldname || '').toLowerCase()));
-            const contactFields = allSecFields.filter(f => !addrFieldnames.has(String(f.fieldname || '').toLowerCase()));
-
-            splitSections.push({
-              ...sec,
-              _uid: `sec_sec-2-addr_${sIdx}_${Math.random().toString(36).substr(2, 9)}`,
-              key: 'sec-2-addr',
-              label: 'Address',
-              columns: sec.columns || 2,
-              fields: addrFields
-            });
-            splitSections.push({
-              ...sec,
-              _uid: `sec_sec-2-contact_${sIdx}_${Math.random().toString(36).substr(2, 9)}`,
-              key: 'sec-2-contact',
-              label: 'Contact',
-              columns: sec.columns || 2,
-              fields: contactFields
-            });
-          } else {
-            splitSections.push(sec);
-          }
-        });
-        rawSections = splitSections;
-      }
-
-      if (normDoc(targetDocType) === 'quotation' && Array.isArray(rawSections)) {
-        // Ensure totals and additional_discount are cleanly partitioned so discount fields do not linger in totals
-        const discountFieldnames = new Set([
-          'apply_additional_discount_on',
-          'apply_discount_on',
-          'coupon_code',
-          'additional_discount_percentage',
-          'additional_discount_amount',
-          'discount_amount',
-          'referral_sales_partner'
-        ]);
-
-        const hasAddlDiscountSection = rawSections.some(s => {
-          const k = String(s?.key || '').toLowerCase();
-          const l = String(s?.label || '').toLowerCase();
-          return k === 'additional_discount' || l.includes('additional discount');
-        });
-
-        if (!hasAddlDiscountSection) {
-          const splitSections = [];
-          rawSections.forEach((sec, sIdx) => {
-            const sKey = String(sec?.key || '').toLowerCase();
-            const sLabel = String(sec?.label || '').toLowerCase();
-            if (sKey === 'totals' || sLabel.includes('totals') || sLabel.includes('margins')) {
-              const allSecFields = Array.isArray(sec.fields) ? sec.fields : [];
-              const totalsFields = allSecFields.filter(f => !discountFieldnames.has(String(f.fieldname || '').toLowerCase()));
-              const discountFields = allSecFields.filter(f => discountFieldnames.has(String(f.fieldname || '').toLowerCase()));
-
-              splitSections.push({
-                ...sec,
-                label: 'Totals & Margins',
-                fields: totalsFields
-              });
-
-              if (discountFields.length > 0) {
-                splitSections.push({
-                  ...sec,
-                  _uid: `sec_additional_discount_${sIdx}_${Math.random().toString(36).substr(2, 9)}`,
-                  key: 'additional_discount',
-                  parent_key: 'totals',
-                  is_sub_section: true,
-                  label: 'Additional Discount Options',
-                  columns: sec.columns || 2,
-                  fields: discountFields
-                });
-              }
-            } else {
-              splitSections.push(sec);
-            }
-          });
-          rawSections = splitSections;
-        } else {
-          // Both totals and additional_discount sections exist:
-          // Make sure discount fields are in additional_discount, NOT combined inside totals!
-          let extractedDiscountFields = [];
-          rawSections = rawSections.map(sec => {
-            const sKey = String(sec?.key || '').toLowerCase();
-            const sLabel = String(sec?.label || '').toLowerCase();
-            if (sKey === 'totals' || sLabel.includes('totals') || sLabel.includes('margins')) {
-              const allSecFields = Array.isArray(sec.fields) ? sec.fields : [];
-              const totalsFields = allSecFields.filter(f => {
-                if (discountFieldnames.has(String(f.fieldname || '').toLowerCase())) {
-                  extractedDiscountFields.push(f);
-                  return false;
-                }
-                return true;
-              });
-              return { ...sec, fields: totalsFields };
-            }
-            return sec;
-          });
-
-          if (extractedDiscountFields.length > 0) {
-            rawSections = rawSections.map(sec => {
-              const sKey = String(sec?.key || '').toLowerCase();
-              const sLabel = String(sec?.label || '').toLowerCase();
-              if (sKey === 'additional_discount' || sLabel.includes('additional discount')) {
-                const existingFns = new Set((sec.fields || []).map(f => String(f.fieldname || '').toLowerCase()));
-                const mergedFields = [...(sec.fields || [])];
-                extractedDiscountFields.forEach(df => {
-                  const dfLow = String(df.fieldname || '').toLowerCase();
-                  if (!existingFns.has(dfLow)) {
-                    mergedFields.push(df);
-                    existingFns.add(dfLow);
-                  }
-                });
-                return { ...sec, fields: mergedFields };
-              }
-              return sec;
-            });
-          }
-        }
-      }
-
-      const defaultLabelsMap = new Map();
-      const defaultColumnsMap = new Map();
-      const defaultRequiredMap = new Map();
-      (activeDefaultSections || []).forEach(sec => {
-        (sec.fields || []).forEach(f => {
-          if (f && f.fieldname) {
-            const snk = toSnake(f.fieldname).toLowerCase();
-            if (f.label) defaultLabelsMap.set(snk, f.label);
-            if (f.custom_column) defaultColumnsMap.set(snk, f.custom_column);
-            if (f.required !== undefined) defaultRequiredMap.set(snk, Boolean(f.required));
-          }
-        });
+      // Record initial PropertySetter overrides and native schema fieldnames
+      const overridesMap = {};
+      Object.entries(data?.property_overrides || {}).forEach(([fn, props]) => {
+        overridesMap[toSnake(fn).toLowerCase()] = { ...(props || {}) };
       });
+      initialOverridesRef.current = overridesMap;
 
-      let loadedSections = rawSections.map((sec, secIdx) => {
-        return {
-          _uid: sec._uid || (`sec_${sec.key || 'sec'}_${secIdx}_${Math.random().toString(36).substr(2, 9)}`),
-          key: sec.key || `section_${secIdx}`,
-          label: sec.label || "Section",
-          columns: sec.columns || 2,
-          emptyCols: sec.emptyCols,
-          hidden: Boolean(sec.hidden),
-          read_only: Boolean(sec.read_only),
-          mandatory: Boolean(sec.mandatory),
-          is_custom: isCustomSection(sec),
-          parent_key: sec.parent_key || null,
-          is_sub_section: Boolean(sec.is_sub_section || sec.parent_key),
-          fields: (sec.fields || [])
-            .filter((f) => {
-              if (!f || !f.fieldname) return false;
-              const isCust = Boolean(f.is_custom || f.isCustom);
-              if (isReset && isCust) return false;
-              if (isCust) {
-                const inBackend = Array.isArray(data.custom_fields) &&
-                  data.custom_fields.some(cf => toSnake(cf.fieldname).toLowerCase() === toSnake(f.fieldname).toLowerCase());
-                if (!inBackend) return false;
-              }
-              return true;
-            })
-            .map((f) => {
-            const snakeFieldname = toSnake(f.fieldname);
-            const isCustom = Boolean(f.is_custom || f.isCustom);
-            const isStandardReq = (isQuotation && STANDARD_QUOTATION_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isSalesOrder && STANDARD_SALES_ORDER_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isSalesInvoice && STANDARD_SALES_INVOICE_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isPurchaseOrder && STANDARD_PURCHASE_ORDER_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isPurchaseInvoice && STANDARD_PURCHASE_INVOICE_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isCompany && STANDARD_COMPANY_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isCostCenter && STANDARD_COST_CENTER_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isUser && STANDARD_USER_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isDeliveryNote && STANDARD_DELIVERY_NOTE_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isPurchaseReceipt && STANDARD_PURCHASE_RECEIPT_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isPaymentEntry && STANDARD_PAYMENT_ENTRY_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isSalesPerson && STANDARD_SALES_PERSON_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isTerritory && STANDARD_TERRITORY_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isMaterialRequest && STANDARD_MATERIAL_REQUEST_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isSupplierGroup && STANDARD_SUPPLIER_GROUP_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isItemGroup && STANDARD_ITEM_GROUP_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isWarehouse && STANDARD_WAREHOUSE_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isStockEntry && STANDARD_STOCK_ENTRY_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isStockReconciliation && STANDARD_STOCK_RECONCILIATION_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isUOM && STANDARD_UOM_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isPriceList && STANDARD_PRICE_LIST_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isAccount && STANDARD_ACCOUNT_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isJournalEntry && STANDARD_JOURNAL_ENTRY_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isProject && STANDARD_PROJECT_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isEmployee && STANDARD_EMPLOYEE_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isAddress && STANDARD_ADDRESS_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                  (isModeOfPayment && STANDARD_MODE_OF_PAYMENT_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                   (isCampaign && STANDARD_CAMPAIGN_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                   (isLead && STANDARD_LEAD_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase())) ||
-                                   (isItem && STANDARD_ITEM_REQUIRED_FIELDS.has(snakeFieldname.toLowerCase()));
-            const snkLower = snakeFieldname.toLowerCase();
-            const snkCompact = snkLower.replace(/_/g, "");
-            const hasExplicitReqOverride =
-              data?.property_overrides?.[snkLower]?.required !== undefined ||
-              data?.property_overrides?.[snkCompact]?.required !== undefined;
-            const hasSaved = Boolean(data?.has_saved_layout);
-            const defaultOrStdReq = defaultRequiredMap.has(snkLower)
-              ? Boolean(defaultRequiredMap.get(snkLower))
-              : isStandardReq;
-            const fieldReq = isReset
-              ? defaultOrStdReq
-              : (!hasSaved && !hasExplicitReqOverride)
-                ? (Boolean(f.required) || defaultOrStdReq)
-                : (f.required !== undefined ? Boolean(f.required) : defaultOrStdReq);
-            const labelCustomized = Boolean(
-              f.is_label_customized ||
-              data?.property_overrides?.[snkLower]?.label !== undefined ||
-              data?.property_overrides?.[snkCompact]?.label !== undefined
-            );
+      const allSchemaFns = new Set();
+      const backendFieldsByNorm = new Map();
+      const defaultOptsMap = {};
+      (data?.fields || []).forEach((f) => {
+        if (!f?.fieldname) return;
+        const snk = toSnake(f.fieldname).toLowerCase();
+        allSchemaFns.add(snk);
+        backendFieldsByNorm.set(snk, f);
+        backendFieldsByNorm.set(normKey(snk), f);
+        if (!f.is_custom && f.options) {
+          defaultOptsMap[snk] = f.options;
+        }
+      });
+      (data?.custom_fields || []).forEach((cf) => {
+        if (!cf?.fieldname) return;
+        const snk = toSnake(cf.fieldname).toLowerCase();
+        allSchemaFns.add(snk);
+        backendFieldsByNorm.set(snk, { ...cf, is_custom: true });
+        backendFieldsByNorm.set(normKey(snk), { ...cf, is_custom: true });
+      });
+      schemaFieldnamesRef.current = allSchemaFns;
+      defaultFieldOptionsRef.current = defaultOptsMap;
+
+      const findBackendField = (fn) => {
+        const snk = toSnake(fn).toLowerCase();
+        if (backendFieldsByNorm.has(snk)) return backendFieldsByNorm.get(snk);
+        if (backendFieldsByNorm.has(normKey(snk))) return backendFieldsByNorm.get(normKey(snk));
+        for (const f of data?.fields || []) {
+          if (f?.fieldname && matchesFieldname(f.fieldname, fn)) return f;
+        }
+        return null;
+      };
+
+      const hasSavedLayout = Boolean(data?.has_saved_layout) && Array.isArray(data?.sections) && data.sections.length > 0;
+      const backendSections = Array.isArray(data?.sections) ? data.sections : [];
+
+      let chosenSections = [];
+      let baseSnapshot = [];
+
+      if (hasSavedLayout && !isReset) {
+        // Tier 1 saved layout from backend already contains saved section order, column placements,
+        // renamed labels, custom fields, and PropertySetter overrides.
+        chosenSections = backendSections.map((sec) => ({
+          ...sec,
+          fields: (sec.fields || []).map((f) => {
+            const snk = toSnake(f.fieldname).toLowerCase();
+            const ps = overridesMap[snk] || overridesMap[normKey(snk)] || {};
+            const isCust = Boolean(f.is_custom || f.isCustom);
             return {
-              fieldname: snakeFieldname,
-              label: labelCustomized ? f.label : (defaultLabelsMap.get(snkLower) || f.label || f.fieldname),
-              is_label_customized: labelCustomized,
-              fieldtype: f.fieldtype || "Data",
-              options: f.options || "",
-              required: fieldReq,
-              hidden: Boolean(f.hidden),
-              read_only: Boolean(f.read_only),
-              is_default: !isCustom,
-              is_custom: isCustom,
-              custom_column: f.custom_column || ((!hasSaved || isReset) ? (defaultColumnsMap.get(snkLower) || null) : null),
-              id: f.id
+              ...f,
+              fieldname: snk,
+              is_custom: isCust,
+              is_label_customized: Boolean(f.is_label_customized || ps.label !== undefined),
+              custom_column: ps.custom_column || f.custom_column || null,
+              placeholder: ps.placeholder !== undefined ? ps.placeholder : (f.placeholder ?? ""),
+              default_value: ps.default_value !== undefined ? ps.default_value : (f.default_value ?? "")
             };
           })
-        };
-      });
+        }));
 
-      // Deduplicate loadedSections in case previously saved layout had duplicated sections
-      let dedupedSections = [];
-      loadedSections.forEach((sec) => {
-        // Filter out empty system_audit / system & audit sections that have no visible fields or only hidden 'id'
-        const secKeyLower = String(sec.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        const secLabelLower = String(sec.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (secKeyLower === 'systemaudit' || secKeyLower === 'auditinfo' || secKeyLower === 'systemandaudit' || secLabelLower === 'systemaudit' || secLabelLower === 'systemandaudit') {
-          const visibleFields = (sec.fields || []).filter(f => !f.hidden && String(f.fieldname).toLowerCase() !== 'id');
-          if (visibleFields.length === 0) {
-            return; // Drop empty System & Audit section
+        if (discoveredInfo.list.length > 0) {
+          baseSnapshot = discoveredInfo.list;
+        }
+      } else {
+        // Clean defaults or first-time customization / Restore Defaults
+        const useDiscovered =
+          discoveredInfo.list.length > 0 &&
+          (backendSections.length === 0 || discoveredInfo.list.length >= backendSections.length);
+
+        if (useDiscovered) {
+          baseSnapshot = discoveredInfo.list.filter(
+            (s) => !s.is_custom && !String(s.key || "").toLowerCase().startsWith("custom_")
+          );
+          const placedNorm = new Set();
+          chosenSections = discoveredInfo.list
+            .filter((s) => !(isReset && (s.is_custom || String(s.key || "").toLowerCase().startsWith("custom_"))))
+            .map((sec) => {
+              const enrichedFields = (sec.fields || [])
+                .filter((f) => !(isReset && (f.is_custom || f.isCustom)))
+                .map((f) => {
+                  const snk = toSnake(f.fieldname).toLowerCase();
+                  placedNorm.add(normKey(snk));
+                  const backDef = findBackendField(snk);
+                  const ps = overridesMap[snk] || overridesMap[normKey(snk)] || {};
+                  const isCust = Boolean(f.is_custom || f.isCustom || backDef?.is_custom);
+                  const labelCustomized = Boolean(ps.label !== undefined);
+                  return {
+                    ...f,
+                    fieldname: snk,
+                    label: labelCustomized ? ps.label : (f.label || backDef?.label || formatReadableName(snk)),
+                    is_label_customized: labelCustomized,
+                    fieldtype: f.fieldtype || backDef?.fieldtype || "Data",
+                    options: ps.options !== undefined ? ps.options : (f.options || backDef?.options || ""),
+                    placeholder: ps.placeholder !== undefined ? ps.placeholder : (backDef?.placeholder ?? ""),
+                    default_value: ps.default_value !== undefined ? ps.default_value : (backDef?.default_value ?? ""),
+                    required: ps.required !== undefined ? Boolean(ps.required) : Boolean(f.required ?? backDef?.required),
+                    hidden: ps.hidden !== undefined ? Boolean(ps.hidden) : Boolean(f.hidden ?? backDef?.hidden),
+                    read_only: ps.read_only !== undefined ? Boolean(ps.read_only) : Boolean(f.read_only ?? backDef?.read_only),
+                    custom_column: ps.custom_column || f.custom_column || null,
+                    is_custom: isCust
+                  };
+                });
+              return { ...sec, fields: enrichedFields };
+            });
+
+          // Inject any backend custom fields when not resetting
+          if (!isReset && Array.isArray(data?.custom_fields) && data.custom_fields.length > 0) {
+            data.custom_fields.forEach((cf) => {
+              const snk = toSnake(cf.fieldname).toLowerCase();
+              if (!snk || placedNorm.has(normKey(snk))) return;
+              placedNorm.add(normKey(snk));
+              const ps = overridesMap[snk] || {};
+              const targetSec =
+                chosenSections.find((s) => isMatchingSection(s, cf.section)) ||
+                chosenSections[chosenSections.length - 1];
+              if (targetSec) {
+                targetSec.fields.push({
+                  fieldname: snk,
+                  label: ps.label || cf.label || formatReadableName(snk),
+                  is_label_customized: Boolean(ps.label !== undefined),
+                  fieldtype: cf.fieldtype || "Data",
+                  options: ps.options !== undefined ? ps.options : (cf.options ?? ""),
+                  placeholder: ps.placeholder ?? "",
+                  default_value: ps.default_value ?? "",
+                  required: ps.required !== undefined ? Boolean(ps.required) : false,
+                  hidden: ps.hidden !== undefined ? Boolean(ps.hidden) : false,
+                  read_only: ps.read_only !== undefined ? Boolean(ps.read_only) : false,
+                  custom_column: ps.custom_column || null,
+                  is_custom: true,
+                  id: cf.id
+                });
+              }
+            });
           }
-        }
-
-        const existing = dedupedSections.find(ex => isMatchingSection(ex, sec.key) || isMatchingSection(ex, sec.label));
-        if (existing) {
-          const existingFns = new Set((existing.fields || []).map(f => f.fieldname));
-          (sec.fields || []).forEach(f => {
-            if (f && f.fieldname && !existingFns.has(f.fieldname)) {
-              existing.fields.push(f);
-              existingFns.add(f.fieldname);
-            }
-          });
         } else {
-          dedupedSections.push(sec);
-        }
-      });
-
-      // Absolute safety guard: If dedupedSections is empty, fallback to standard schema
-      if (dedupedSections.length === 0) {
-        const standardFallback = getStandardDocTypeFallback(targetDocType);
-        if (standardFallback && standardFallback.length > 0) {
-          dedupedSections = standardFallback.map((s, idx) => ({
-            ...s,
-            _uid: s._uid || `sec_${s.key || 'sec'}_${idx}`,
-            fields: [...(s.fields || [])]
-          }));
+          // Authoritative backend resolved sections (works dynamically for ALL DocTypes)
+          chosenSections = backendSections;
+          baseSnapshot = backendSections.filter((s) => !s.is_custom);
         }
       }
 
-      setSections(dedupedSections);
-      setActiveSection(0);
-    } catch (err) {
-      console.warn(`[CustomizeFormModal] Could not resolve metadata for ${targetDocType}:`, err);
-      // Safe fallback if resolver API is unreachable
-      const normDoc = (d) => String(d || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (normDoc(targetDocType) === normDoc(currentDocTypeRef.current)) {
-        const hasValidDiscovered = (activeDocType === doctype && Array.isArray(effectiveDefaultSections) && effectiveDefaultSections.some(s => Array.isArray(s.fields) && s.fields.length > 0));
-        const standardFallback = getStandardDocTypeFallback(targetDocType);
-        const fallback = isEmployee
-          ? STANDARD_EMPLOYEE_FALLBACK_SECTIONS
-          : (hasValidDiscovered 
-            ? effectiveDefaultSections 
-            : (standardFallback && standardFallback.length > 0 ? standardFallback : []));
+      // Prune system_audit / audit_info sections globally (unless explicitly user-created custom section)
+      const filteredSections = (chosenSections || []).filter((sec) => {
+        const keyNorm = normKey(sec.key || sec.label);
+        if (!sec.is_custom && (keyNorm === "systemaudit" || keyNorm === "auditinfo")) {
+          return false;
+        }
+        return true;
+      });
 
-        setSections(fallback.map((s, idx) => ({
-          ...s,
-          _uid: s._uid || (`sec_${s.key || 'sec'}_${idx}_${Math.random().toString(36).substr(2, 9)}`),
-          fields: [...(s.fields || [])]
-        })));
+      const finalSections = normalizeSectionList(filteredSections, baseSnapshot, isReset);
+
+      // Resolve actual Create Page / DocType Tabs dynamically (never synthesize fake tabs from sections)
+      const domTabs = isParentScope ? discoverFormTabsFromDOM(document) : [];
+      const backendTabs = Array.isArray(data?.tabs) ? data.tabs : [];
+      const resolvedTabs = [];
+      const seenTabNorms = new Set();
+      const pushTab = (rawTab) => {
+        if (!rawTab) return;
+        const tLabel = String(rawTab.label || rawTab.title || rawTab.key || "").trim();
+        const tKey = String(rawTab.key || rawTab.id || tLabel).trim();
+        const tNorm = normKey(tKey || tLabel);
+        if (!tNorm) return;
+        const existing = resolvedTabs.find((t) => normKey(t.key) === tNorm || normKey(t.label) === tNorm);
+        if (existing) {
+          if (Array.isArray(rawTab.section_keys) && rawTab.section_keys.length > 0) {
+            const currentKeys = new Set((existing.section_keys || []).map(normKey));
+            rawTab.section_keys.forEach((sk) => {
+              if (!currentKeys.has(normKey(sk))) {
+                if (!Array.isArray(existing.section_keys)) existing.section_keys = [];
+                existing.section_keys.push(sk);
+                currentKeys.add(normKey(sk));
+              }
+            });
+          }
+          return;
+        }
+        seenTabNorms.add(tNorm);
+        resolvedTabs.push({
+          key: tKey,
+          label: tLabel || tKey,
+          section_keys: Array.isArray(rawTab.section_keys) ? [...rawTab.section_keys] : []
+        });
+      };
+
+      // Resolve tab sequence: when resetting, backend standard tabs define canonical default sequence!
+      if (isReset) {
+        backendTabs.forEach(pushTab);
+        domTabs.forEach(pushTab);
+      } else if (hasSavedLayout && backendTabs.length > 0) {
+        backendTabs.forEach(pushTab);
+        domTabs.forEach(pushTab);
+      } else {
+        domTabs.forEach(pushTab);
+        backendTabs.forEach(pushTab);
+      }
+      if (resolvedTabs.length === 0) {
+        finalSections.forEach((sec) => {
+          if (sec.tab || sec.tab_key) {
+            pushTab({ key: sec.tab_key || sec.tab, label: sec.tab || sec.tab_key });
+          }
+        });
+      }
+
+      // Associate sections with their actual tab dynamically for ANY DocType
+      let tabEnrichedSections = finalSections;
+
+      if (resolvedTabs.length > 0) {
+        if (resolvedTabs.length === 1) {
+          // Single-tab form: all sections belong to this single tab
+          const singleTab = resolvedTabs[0];
+          tabEnrichedSections = finalSections.map((sec) => ({
+            ...sec,
+            tab: singleTab.label,
+            tab_key: singleTab.key
+          }));
+        } else {
+          // Multi-tab form:
+          // 1. Check if every section already has an explicit, valid tab (e.g. from saved DB layout)
+          const allExplicitlyTagged = finalSections.length > 0 && finalSections.every((sec) => {
+            const raw = sec.tab_key || sec.tab;
+            if (!raw) return false;
+            const norm = normKey(raw);
+            return resolvedTabs.some((t) => normKey(t.key) === norm || normKey(t.label) === norm);
+          });
+
+          if (allExplicitlyTagged) {
+            tabEnrichedSections = finalSections.map((sec) => {
+              const norm = normKey(sec.tab_key || sec.tab);
+              const matched = resolvedTabs.find((t) => normKey(t.key) === norm || normKey(t.label) === norm);
+              return { ...sec, tab: matched ? matched.label : resolvedTabs[0].label, tab_key: matched ? matched.key : resolvedTabs[0].key };
+            });
+          } else {
+            // Build lookup from discoveredInfo.list so any backend/saved section lacking a tab tag
+            // inherits its exact original Create Form tab without guessing.
+            const discoveredTabBySecKey = new Map();
+            (discoveredInfo.list || []).forEach((dSec) => {
+              if (dSec && (dSec.tab || dSec.tab_key)) {
+                const kNorm = normKey(dSec.key);
+                const lNorm = normKey(dSec.label);
+                const tInfo = { tab: dSec.tab, tab_key: dSec.tab_key };
+                if (kNorm && !discoveredTabBySecKey.has(kNorm)) discoveredTabBySecKey.set(kNorm, tInfo);
+                if (lNorm && !discoveredTabBySecKey.has(lNorm)) discoveredTabBySecKey.set(lNorm, tInfo);
+              }
+            });
+
+            // Strict deterministic tab-to-section mapping (never guess or mix sections across tabs)
+            const findExactTabForSection = (sec) => {
+              const secKeyNorm = normKey(sec.key);
+              const secLabelNorm = normKey(sec.label);
+
+              // 1. Registered section_keys on any tab
+              for (const t of resolvedTabs) {
+                if (Array.isArray(t.section_keys) && t.section_keys.some((k) => normKey(k) === secKeyNorm)) {
+                  return t;
+                }
+              }
+
+              // 2. Explicit sec.tab_key / sec.tab
+              if (sec.tab_key || sec.tab) {
+                const explicitNorm = normKey(sec.tab_key || sec.tab);
+                const matched = resolvedTabs.find(
+                  (t) => normKey(t.key) === explicitNorm || normKey(t.label) === explicitNorm
+                );
+                if (matched) return matched;
+              }
+
+              // 3. Discovered Create Form tab for this exact section key/label
+              const domTag = discoveredTabBySecKey.get(secKeyNorm) || discoveredTabBySecKey.get(secLabelNorm);
+              if (domTag) {
+                const domNorm = normKey(domTag.tab_key || domTag.tab);
+                const matched = resolvedTabs.find(
+                  (t) => normKey(t.key) === domNorm || normKey(t.label) === domNorm
+                );
+                if (matched) return matched;
+              }
+
+              // 4. Direct exact key / label match between section and tab
+              const directMatch = resolvedTabs.find((t) => {
+                const tk = normKey(t.key);
+                const tl = normKey(t.label);
+                return secKeyNorm === tk || secKeyNorm === tl || secLabelNorm === tk || secLabelNorm === tl;
+              });
+              return directMatch || null;
+            };
+
+            // Pass 1: Assign only exact matches
+            tabEnrichedSections = finalSections.map((sec) => {
+              const matched = findExactTabForSection(sec);
+              if (matched) {
+                return { ...sec, tab: matched.label, tab_key: matched.key, _tabResolved: true };
+              }
+              return { ...sec, _tabResolved: false };
+            });
+
+            // Pass 2: Sub-sections with parent_key inherit their parent section's exact resolved tab
+            const tabBySecKey = new Map();
+            tabEnrichedSections.forEach((s) => {
+              if (s._tabResolved) {
+                tabBySecKey.set(normKey(s.key), { tab: s.tab, tab_key: s.tab_key });
+              }
+            });
+
+            const anyResolved = tabEnrichedSections.some((s) => s._tabResolved);
+            const defaultFirstTab = resolvedTabs[0];
+
+            tabEnrichedSections = tabEnrichedSections.map((sec) => {
+              if (sec._tabResolved) {
+                const { _tabResolved, ...cleanSec } = sec;
+                return cleanSec;
+              }
+              if (sec.parent_key && tabBySecKey.has(normKey(sec.parent_key))) {
+                const pTab = tabBySecKey.get(normKey(sec.parent_key));
+                const { _tabResolved, ...cleanSec } = sec;
+                return { ...cleanSec, tab: pTab.tab, tab_key: pTab.tab_key };
+              }
+              const { _tabResolved, ...cleanSec } = sec;
+              // Never move a section that already resolved to a tab;
+              // place any remaining untagged section in the first tab so it is never orphaned.
+              if (defaultFirstTab) {
+                return { ...cleanSec, tab: defaultFirstTab.label, tab_key: defaultFirstTab.key };
+              }
+              return { ...cleanSec, tab: null, tab_key: null };
+            });
+          }
+        }
+      }
+
+      setBaseSectionsSnapshot(baseSnapshot);
+      setSections(tabEnrichedSections);
+      setTabs(resolvedTabs);
+
+      // Dynamically resolve individual child-table fields for any Table field in the layout
+      const tableFieldsToResolve = [];
+      const childTablesMeta = Array.isArray(data?.child_tables) ? [...data.child_tables] : [];
+      // Also harvest Table fields from backend data.sections in case child_tables is omitted
+      (Array.isArray(data?.sections) ? data.sections : []).forEach((bSec) => {
+        (bSec?.fields || []).forEach((bf) => {
+          if (bf && bf.fieldtype === "Table" && bf.fieldname) {
+            const targetDt = bf.target_doctype || (bf.options && !String(bf.options).includes("\n") ? String(bf.options).trim() : "");
+            if (targetDt && !childTablesMeta.some((ct) => normKey(ct?.fieldname) === normKey(bf.fieldname))) {
+              childTablesMeta.push({
+                fieldname: bf.fieldname,
+                label: bf.label || bf.fieldname,
+                target_doctype: targetDt,
+                fieldtype: "Table"
+              });
+            }
+          }
+        });
+      });
+      const seenTableKeys = new Set();
+      const tokenize = (str) =>
+        String(str || "")
+          .replace(/([a-z])([A-Z])/g, "$1 $2")
+          .toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .filter((t) => t.length > 1);
+
+      const usedChildTables = new Set();
+      const findBestChildTableMeta = (f, sec) => {
+        const fnNorm = normKey(f.fieldname);
+        const lblNorm = normKey(f.label);
+        const rawOpt = f.options && !String(f.options).includes("\n") ? String(f.options).trim() : "";
+        const optNorm = normKey(rawOpt);
+
+        // 1. Exact match on options->target_doctype, fieldname, or label
+        let match = childTablesMeta.find(
+          (ct) =>
+            (optNorm && normKey(ct?.target_doctype) === optNorm) ||
+            normKey(ct?.fieldname) === fnNorm ||
+            (lblNorm && ct?.label && normKey(ct.label) === lblNorm)
+        );
+        if (match) return match;
+
+        // 2. Token overlap across fieldname, label, and enclosing section
+        const sourceTokens = new Set([
+          ...tokenize(f.fieldname),
+          ...tokenize(f.label),
+          ...tokenize(sec?.key),
+          ...tokenize(sec?.label)
+        ]);
+        let bestScore = 0;
+        let bestCt = null;
+        childTablesMeta.forEach((ct) => {
+          if (usedChildTables.has(ct)) return;
+          const ctTokens = new Set([
+            ...tokenize(ct?.fieldname),
+            ...tokenize(ct?.label),
+            ...tokenize(ct?.target_doctype)
+          ]);
+          let overlap = 0;
+          sourceTokens.forEach((t) => {
+            if (ctTokens.has(t)) overlap += 1;
+          });
+          if (overlap > bestScore) {
+            bestScore = overlap;
+            bestCt = ct;
+          }
+        });
+        return bestScore > 0 ? bestCt : null;
+      };
+
+      tabEnrichedSections.forEach((sec) => {
+        (sec?.fields || []).forEach((f) => {
+          if (f && f.fieldtype === "Table" && f.fieldname) {
+            const fnNorm = normKey(f.fieldname);
+            if (seenTableKeys.has(fnNorm)) return;
+            seenTableKeys.add(fnNorm);
+            const matchedCt = findBestChildTableMeta(f, sec);
+            if (matchedCt) usedChildTables.add(matchedCt);
+            const rawOpt = f.options && !String(f.options).includes("\n") ? String(f.options).trim() : "";
+            const targetChildDt =
+              matchedCt?.target_doctype || f.target_doctype || rawOpt || f.fieldname;
+            tableFieldsToResolve.push({
+              fnNorm,
+              targetChildDt,
+              fallbackCols: f.columns || []
+            });
+          }
+        });
+      });
+
+      // Positional fallback if a Table field had no direct/token match and counts align
+      if (tableFieldsToResolve.length > 0 && childTablesMeta.length > 0) {
+        const remainingCts = childTablesMeta.filter((ct) => !usedChildTables.has(ct));
+        tableFieldsToResolve.forEach((entry, idx) => {
+          const alreadyHasMeta = childTablesMeta.some(
+            (ct) => normKey(ct?.target_doctype) === normKey(entry.targetChildDt)
+          );
+          if (!alreadyHasMeta) {
+            if (tableFieldsToResolve.length === 1 && childTablesMeta.length === 1) {
+              entry.targetChildDt = childTablesMeta[0].target_doctype || entry.targetChildDt;
+            } else if (remainingCts[idx]?.target_doctype) {
+              entry.targetChildDt = remainingCts[idx].target_doctype;
+            }
+          }
+        });
+      }
+
+      if (tableFieldsToResolve.length > 0) {
+        Promise.allSettled(
+          tableFieldsToResolve.map(async ({ fnNorm, targetChildDt, fallbackCols }) => {
+            try {
+              const ctRes = await fetch(
+                `${API_BASE_URL}/customisation/resolve/${encodeURIComponent(targetChildDt)}`,
+                {
+                  cache: "no-store",
+                  headers: token ? { Authorization: `Bearer ${token}` } : {}
+                }
+              );
+              if (!ctRes.ok) throw new Error("Failed");
+              const ctData = await ctRes.json();
+
+              const ctOverrides = {};
+              Object.entries(ctData?.property_overrides || {}).forEach(([fn, props]) => {
+                ctOverrides[toSnake(fn).toLowerCase()] = { ...(props || {}) };
+              });
+              const ctSchemaFns = new Set();
+              const ctBaseByNorm = new Map();
+              (ctData?.fields || []).forEach((f) => {
+                if (!f?.fieldname) return;
+                const snk = toSnake(f.fieldname).toLowerCase();
+                ctSchemaFns.add(snk);
+                ctBaseByNorm.set(snk, f);
+              });
+              (ctData?.custom_fields || []).forEach((cf) => {
+                if (!cf?.fieldname) return;
+                const snk = toSnake(cf.fieldname).toLowerCase();
+                ctSchemaFns.add(snk);
+                ctBaseByNorm.set(snk, { ...cf, is_custom: true });
+              });
+
+              const mergedChildFields = [];
+              const seenChild = new Set();
+              const addChildField = (cf) => {
+                if (!cf || !cf.fieldname) return;
+                const snk = toSnake(cf.fieldname).toLowerCase();
+                if (seenChild.has(snk)) return;
+                seenChild.add(snk);
+                const ps = ctOverrides[snk] || {};
+                const baseDef = ctBaseByNorm.get(snk);
+                const isCust = Boolean(cf.is_custom || cf.isCustom || baseDef?.is_custom);
+                mergedChildFields.push({
+                  ...baseDef,
+                  ...cf,
+                  fieldname: snk,
+                  label: ps.label !== undefined ? ps.label : (cf.label || baseDef?.label || formatReadableName(snk)),
+                  fieldtype: ps.fieldtype || cf.fieldtype || baseDef?.fieldtype || "Data",
+                  options: ps.options !== undefined ? ps.options : (cf.options ?? baseDef?.options ?? ""),
+                  placeholder: ps.placeholder !== undefined ? ps.placeholder : (cf.placeholder ?? baseDef?.placeholder ?? ""),
+                  default_value: ps.default_value !== undefined ? ps.default_value : (cf.default_value ?? baseDef?.default_value ?? ""),
+                  required: ps.required !== undefined ? Boolean(ps.required) : Boolean(cf.required ?? baseDef?.required),
+                  hidden: ps.hidden !== undefined ? Boolean(ps.hidden) : Boolean(cf.hidden ?? baseDef?.hidden),
+                  read_only: ps.read_only !== undefined ? Boolean(ps.read_only) : Boolean(cf.read_only ?? baseDef?.read_only),
+                  is_custom: isCust,
+                  is_default: !isCust,
+                  is_label_customized: Boolean(cf.is_label_customized || ps.label !== undefined)
+                });
+              };
+
+              if (ctData?.has_saved_layout && Array.isArray(ctData?.sections)) {
+                ctData.sections.forEach((s) => {
+                  if (s && Array.isArray(s.fields)) s.fields.forEach(addChildField);
+                });
+              }
+              if (Array.isArray(ctData?.fields)) {
+                ctData.fields.forEach(addChildField);
+              }
+              if (Array.isArray(ctData?.sections)) {
+                ctData.sections.forEach((s) => {
+                  if (s && Array.isArray(s.fields)) s.fields.forEach(addChildField);
+                });
+              }
+
+              return {
+                fnNorm,
+                targetChildDt: ctData?.doctype || targetChildDt,
+                initialOverrides: ctOverrides,
+                schemaFieldnames: ctSchemaFns,
+                fields: mergedChildFields.length > 0 ? mergedChildFields : fallbackCols
+              };
+            } catch {
+              return { fnNorm, targetChildDt, initialOverrides: {}, schemaFieldnames: new Set(), fields: fallbackCols };
+            }
+          })
+        ).then((results) => {
+          if (seq !== requestSeqRef.current) return;
+          const nextMap = {};
+          const nextMeta = {};
+          results.forEach((r) => {
+            if (r.status === "fulfilled" && r.value) {
+              nextMap[r.value.fnNorm] = r.value.fields;
+              nextMeta[r.value.fnNorm] = {
+                targetChildDt: r.value.targetChildDt,
+                initialOverrides: r.value.initialOverrides,
+                schemaFieldnames: r.value.schemaFieldnames,
+                dirty: false
+              };
+            }
+          });
+          childTableMetaRef.current = nextMeta;
+          setChildTableFieldsMap(nextMap);
+        });
+      } else {
+        childTableMetaRef.current = {};
+        setChildTableFieldsMap({});
+      }
+      setActiveTabKey((prevKey) => {
+        if (resolvedTabs.length === 0) return null;
+        if (!isReset && prevKey && resolvedTabs.some((t) => normKey(t.key) === normKey(prevKey))) {
+          return prevKey;
+        }
+        return resolvedTabs[0].key;
+      });
+
+      let nextActiveIdx = 0;
+      let nextSelectedField = null;
+      if (restoreSelection?.activeKey) {
+        const matchIdx = finalSections.findIndex(
+          (s) => s.key === restoreSelection.activeKey || s._uid === restoreSelection.activeUid
+        );
+        if (matchIdx >= 0) {
+          nextActiveIdx = matchIdx;
+          if (
+            restoreSelection.selectedFn &&
+            finalSections[matchIdx].fields.some((f) => f.fieldname === restoreSelection.selectedFn)
+          ) {
+            nextSelectedField = {
+              secUid: finalSections[matchIdx]._uid,
+              fieldname: restoreSelection.selectedFn
+            };
+          }
+        }
+      }
+
+      setActiveSection(nextActiveIdx);
+      setSelectedField(nextSelectedField);
+      setShowAddField(null);
+    } catch (err) {
+      if (seq !== requestSeqRef.current || normKey(targetDocType) !== normKey(currentDocTypeRef.current)) {
+        return;
+      }
+      console.error(`[CustomizeFormModal] Failed loading metadata for ${targetDocType}:`, err);
+      showToast(`✗ ${err.message || `Could not load metadata for ${targetDocType}`}`, false);
+      if (discoveredInfo.list.length > 0 && !isReset) {
+        const fallbackNormalized = normalizeSectionList(discoveredInfo.list, discoveredInfo.list, false);
+        setBaseSectionsSnapshot(discoveredInfo.list);
+        setSections(fallbackNormalized);
         setActiveSection(0);
       }
     } finally {
-      const normDoc = (d) => String(d || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (normDoc(targetDocType) === normDoc(currentDocTypeRef.current)) {
+      if (seq === requestSeqRef.current && normKey(targetDocType) === normKey(currentDocTypeRef.current)) {
         setLoading(false);
       }
     }
   };
 
-  const showToast = (msg, ok = true) => {
-    setToast({ msg, ok });
-    setTimeout(() => setToast(null), 2500);
-  };
-
-  // ── Save ──────────────────────────────────────────────────────────────────
+  // ── Save & Auto-Apply ─────────────────────────────────────────────────────
   const handleSave = async () => {
+    if (savingInFlightRef.current) return;
+    if (!Array.isArray(sections) || sections.length === 0) {
+      showToast("✗ Cannot save an empty layout", false);
+      return;
+    }
+
+    savingInFlightRef.current = true;
     setSaving(true);
+    setToast(null);
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
-      // 1. Gather all custom fields
       const allCustomFields = [];
-      sections.forEach((sec) => {
-        (sec.fields || []).forEach((f, idx) => {
-          if (f.is_custom || !f.is_default || String(f.fieldname || '').startsWith('custom_') || String(f.fieldname || '').startsWith('cf_')) {
+      const propertySettersToSave = [];
+
+      const layoutToSave = sections.map((sec, secIdx) => {
+        const numCols = Math.max(1, parseInt(sec.columns, 10) || 2);
+        const secKey = sec.key || `sec_${secIdx + 1}`;
+        const secLabel = (sec.label || "").trim() || `Section ${secIdx + 1}`;
+
+        const mappedFields = (sec.fields || []).map((f, fIdx) => {
+          const snk = toSnake(f.fieldname);
+          const isCustom = Boolean(f.is_custom);
+          const cIdx = getColumnIndex(f.custom_column, fIdx, numCols);
+          const effectiveCol = `col_${cIdx}`;
+          const prevOverrides = initialOverridesRef.current[snk] || {};
+
+          if (isCustom) {
             allCustomFields.push({
               doctype: activeDocType,
-              section: sec.key || sec.label,
-              label: f.label || f.fieldname,
-              fieldname: toSnake(f.fieldname),
+              section: secKey,
+              label: f.label || formatReadableName(snk),
+              fieldname: snk,
               fieldtype: f.fieldtype || "Data",
               options: f.options || null,
-              idx: idx
+              custom_column: effectiveCol,
+              required: Boolean(f.required),
+              hidden: Boolean(f.hidden),
+              read_only: Boolean(f.read_only),
+              idx: fIdx
             });
           }
-        });
-      });
 
-      // 2. Gather layout to save (native array of section objects, preserving hierarchy)
-      const layoutToSave = sections.map((sec, secIdx) => {
+          // PropertySetter synchronization (including explicit clearing of removed overrides)
+          if (f.is_label_customized && f.label && String(f.label).trim() !== "") {
+            propertySettersToSave.push({
+              doctype: activeDocType,
+              fieldname: snk,
+              property: "label",
+              value: String(f.label)
+            });
+          } else if (prevOverrides.label !== undefined) {
+            propertySettersToSave.push({
+              doctype: activeDocType,
+              fieldname: snk,
+              property: "label",
+              value: "",
+              delete: true
+            });
+          }
+
+          propertySettersToSave.push({
+            doctype: activeDocType,
+            fieldname: snk,
+            property: "hidden",
+            value: f.hidden ? "1" : "0"
+          });
+          propertySettersToSave.push({
+            doctype: activeDocType,
+            fieldname: snk,
+            property: "required",
+            value: f.required ? "1" : "0"
+          });
+          propertySettersToSave.push({
+            doctype: activeDocType,
+            fieldname: snk,
+            property: "read_only",
+            value: f.read_only ? "1" : "0"
+          });
+          propertySettersToSave.push({
+            doctype: activeDocType,
+            fieldname: snk,
+            property: "custom_column",
+            value: effectiveCol
+          });
+
+          const placeholderVal = f.placeholder !== undefined && f.placeholder !== null ? String(f.placeholder) : "";
+          if (placeholderVal !== "") {
+            propertySettersToSave.push({
+              doctype: activeDocType,
+              fieldname: snk,
+              property: "placeholder",
+              value: placeholderVal
+            });
+          } else if (prevOverrides.placeholder !== undefined || f._dirtyProps?.placeholder) {
+            propertySettersToSave.push({
+              doctype: activeDocType,
+              fieldname: snk,
+              property: "placeholder",
+              value: "",
+              delete: true
+            });
+          }
+
+          const defaultVal = f.default_value !== undefined && f.default_value !== null ? String(f.default_value) : "";
+          if (defaultVal !== "") {
+            propertySettersToSave.push({
+              doctype: activeDocType,
+              fieldname: snk,
+              property: "default_value",
+              value: defaultVal
+            });
+          } else if (prevOverrides.default_value !== undefined || f._dirtyProps?.default_value) {
+            propertySettersToSave.push({
+              doctype: activeDocType,
+              fieldname: snk,
+              property: "default_value",
+              value: "",
+              delete: true
+            });
+          }
+
+          const optionsVal = f.options !== undefined && f.options !== null ? String(f.options) : "";
+          const isOptionsEditable = f.fieldtype === "Select" || (isCustom && (f.fieldtype === "Link" || f.fieldtype === "Table"));
+          if (isOptionsEditable || prevOverrides.options !== undefined || f._dirtyProps?.options) {
+            if (optionsVal !== "" && (f._dirtyProps?.options || isCustom || prevOverrides.options !== undefined)) {
+              propertySettersToSave.push({
+                doctype: activeDocType,
+                fieldname: snk,
+                property: "options",
+                value: optionsVal
+              });
+            } else if (optionsVal === "" && (prevOverrides.options !== undefined || f._dirtyProps?.options)) {
+              propertySettersToSave.push({
+                doctype: activeDocType,
+                fieldname: snk,
+                property: "options",
+                value: "",
+                delete: true
+              });
+            }
+          }
+
+          return {
+            fieldname: snk,
+            label: f.label || formatReadableName(snk),
+            is_label_customized: Boolean(f.is_label_customized),
+            is_custom: isCustom,
+            fieldtype: f.fieldtype || "Data",
+            options: isCustom || f._dirtyProps?.options || prevOverrides.options !== undefined
+              ? optionsVal
+              : (f.options || ""),
+            required: Boolean(f.required),
+            hidden: Boolean(f.hidden),
+            read_only: Boolean(f.read_only),
+            custom_column: effectiveCol,
+            order: fIdx + 1
+          };
+        });
+
         return {
-          key: sec.key || `sec_${secIdx}`,
-          label: sec.label || "Section",
+          key: secKey,
+          label: secLabel,
           section_order: secIdx + 1,
           order: secIdx + 1,
-          columns: sec.columns || 2,
-          emptyCols: sec.emptyCols,
+          columns: numCols,
           hidden: Boolean(sec.hidden),
           read_only: Boolean(sec.read_only),
           mandatory: Boolean(sec.mandatory),
           is_custom: isCustomSection(sec),
+          tab: sec.tab || null,
+          tab_key: sec.tab_key || null,
           parent_key: sec.parent_key || null,
           is_sub_section: Boolean(sec.is_sub_section || sec.parent_key),
-          fields: (sec.fields || []).map((f, fIdx) => {
-            const isCustom = !f.is_default || f.is_custom || String(f.fieldname || '').startsWith('custom_') || String(f.fieldname || '').startsWith('cf_');
-            const numCols = Math.min(4, Math.max(1, parseInt(sec.columns, 10) || 2));
-            let cIdx = -1;
-            if (f.custom_column && String(f.custom_column).startsWith("col_")) {
-              cIdx = parseInt(String(f.custom_column).replace("col_", ""), 10);
-            }
-            if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
-              cIdx = fIdx % numCols;
-            }
-            const effectiveCol = `col_${cIdx}`;
-            return {
-              fieldname: toSnake(f.fieldname),
-              label: f.label,
-              is_label_customized: Boolean(f.is_label_customized),
-              is_custom: isCustom,
-              fieldtype: f.fieldtype || "Data",
-              options: f.options || "",
-              required: Boolean(f.required),
-              hidden: Boolean(f.hidden),
-              read_only: Boolean(f.read_only),
-              custom_column: effectiveCol,
-              order: fIdx + 1
-            };
-          })
+          fields: mappedFields
         };
       });
 
-      if (!Array.isArray(layoutToSave) || layoutToSave.length === 0) {
-        showToast("✗ Cannot save empty layout", false);
-        return;
-      }
-
-      // 3. Gather property setters to save
-      const propertySettersToSave = [];
-      sections.forEach((sec) => {
-        (sec.fields || []).forEach((f) => {
-          const snk = toSnake(f.fieldname);
-          if (f.is_label_customized && f.label) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property: "label", value: String(f.label) });
-          if (f.hidden !== undefined) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property: "hidden", value: f.hidden ? "1" : "0" });
-          if (f.required !== undefined) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property: "required", value: f.required ? "1" : "0" });
-          if (f.read_only !== undefined) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property: "read_only", value: f.read_only ? "1" : "0" });
-          if (f.default_value !== undefined && f.default_value !== null && f.default_value !== "") propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property: "default_value", value: String(f.default_value) });
-          if (f.placeholder !== undefined && f.placeholder !== null && f.placeholder !== "") propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property: "placeholder", value: String(f.placeholder) });
-          if (f.options !== undefined && f.options !== null && f.options !== "") propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property: "options", value: String(f.options) });
-          if (f.custom_column !== undefined && f.custom_column !== null) propertySettersToSave.push({ doctype: activeDocType, fieldname: snk, property: "custom_column", value: String(f.custom_column) });
-        });
-      });
-
-      // 4. Central Save via POST /api/customisation/save
       const centralPayload = {
         doctype: activeDocType,
         sections: layoutToSave,
+        tabs: tabs.map(({ key, label }) => ({ key, label })),
         property_setters: propertySettersToSave,
         custom_fields: allCustomFields
       };
@@ -5005,330 +3170,736 @@ export default function CustomizeFormModal({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify(centralPayload)
       });
 
       if (!saveRes.ok) {
         const errData = await saveRes.json().catch(() => ({}));
-        const errorMsg = errData.detail || `Failed to save customization (${saveRes.status})`;
-        showToast(`✗ ${errorMsg}`, false);
-        return;
+        throw new Error(errData.detail || `Failed to save customization (${saveRes.status})`);
       }
 
-      showToast(`✓ ${activeDocType} customization saved successfully`);
+      // 0b. Persist any modified child-table DocType customizations globally
+      const dirtyChildEntries = Object.entries(childTableMetaRef.current || {}).filter(
+        ([, meta]) => meta && meta.dirty && meta.targetChildDt
+      );
+      for (const [fnNorm, meta] of dirtyChildEntries) {
+        const childDt = meta.targetChildDt;
+        const childList = childTableFieldsMap[fnNorm] || [];
+        const ctCustomFields = [];
+        const ctPropSetters = [];
+        const ctMappedFields = childList.map((cf, cfIdx) => {
+          const snk = toSnake(cf.fieldname).toLowerCase();
+          const isCust = Boolean(cf.is_custom || cf.isCustom || !meta.schemaFieldnames?.has(snk));
+          const prevOv = meta.initialOverrides?.[snk] || {};
+
+          if (isCust) {
+            ctCustomFields.push({
+              fieldname: snk,
+              label: cf.label || formatReadableName(snk),
+              fieldtype: cf.fieldtype || "Data",
+              options: cf.options || "",
+              placeholder: cf.placeholder || "",
+              default_value: cf.default_value || "",
+              required: Boolean(cf.required),
+              hidden: Boolean(cf.hidden),
+              read_only: Boolean(cf.read_only),
+              section: "main",
+              order: cfIdx + 1
+            });
+          }
+
+          if (cf.is_label_customized || prevOv.label !== undefined) {
+            ctPropSetters.push({ doctype: childDt, fieldname: snk, property: "label", value: cf.label || formatReadableName(snk) });
+          }
+          ctPropSetters.push(
+            { doctype: childDt, fieldname: snk, property: "hidden", value: cf.hidden ? "1" : "0" },
+            { doctype: childDt, fieldname: snk, property: "required", value: cf.required ? "1" : "0" },
+            { doctype: childDt, fieldname: snk, property: "read_only", value: cf.read_only ? "1" : "0" }
+          );
+          if ((cf.placeholder ?? "") !== "") {
+            ctPropSetters.push({ doctype: childDt, fieldname: snk, property: "placeholder", value: String(cf.placeholder) });
+          } else if (prevOv.placeholder !== undefined || cf._dirtyProps?.placeholder) {
+            ctPropSetters.push({ doctype: childDt, fieldname: snk, property: "placeholder", value: "", delete: true });
+          }
+          if ((cf.default_value ?? "") !== "") {
+            ctPropSetters.push({ doctype: childDt, fieldname: snk, property: "default_value", value: String(cf.default_value) });
+          } else if (prevOv.default_value !== undefined || cf._dirtyProps?.default_value) {
+            ctPropSetters.push({ doctype: childDt, fieldname: snk, property: "default_value", value: "", delete: true });
+          }
+          if (cf._dirtyProps?.options || isCust || prevOv.options !== undefined) {
+            if ((cf.options ?? "") !== "") {
+              ctPropSetters.push({ doctype: childDt, fieldname: snk, property: "options", value: String(cf.options) });
+            } else if (prevOv.options !== undefined || cf._dirtyProps?.options) {
+              ctPropSetters.push({ doctype: childDt, fieldname: snk, property: "options", value: "", delete: true });
+            }
+          }
+
+          return {
+            fieldname: snk,
+            label: cf.label || formatReadableName(snk),
+            is_label_customized: Boolean(cf.is_label_customized),
+            is_custom: isCust,
+            fieldtype: cf.fieldtype || "Data",
+            options: cf.options || "",
+            placeholder: cf.placeholder || "",
+            default_value: cf.default_value || "",
+            required: Boolean(cf.required),
+            hidden: Boolean(cf.hidden),
+            read_only: Boolean(cf.read_only),
+            order: cfIdx + 1
+          };
+        });
+
+        const ctLayout = [{
+          key: "main",
+          label: "Details",
+          section_order: 1,
+          order: 1,
+          columns: 2,
+          hidden: false,
+          read_only: false,
+          mandatory: false,
+          is_custom: false,
+          fields: ctMappedFields
+        }];
+
+        const ctSaveRes = await fetch(`${API_BASE_URL}/customisation/save`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {})
+          },
+          body: JSON.stringify({
+            doctype: childDt,
+            sections: ctLayout,
+            tabs: [],
+            property_setters: ctPropSetters,
+            custom_fields: ctCustomFields
+          })
+        });
+        if (!ctSaveRes.ok) {
+          const errCt = await ctSaveRes.json().catch(() => ({}));
+          throw new Error(errCt.detail || `Failed to save child table ${childDt} (${ctSaveRes.status})`);
+        }
+        meta.dirty = false;
+        invalidateDocTypeCustomizationCache(childDt);
+        try {
+          const ctFreshRes = await fetch(
+            `${API_BASE_URL}/customisation/resolve/${encodeURIComponent(childDt)}?_t=${Date.now()}`,
+            {
+              cache: "no-store",
+              headers: token ? { Authorization: `Bearer ${token}`, "Cache-Control": "no-cache" } : { "Cache-Control": "no-cache" }
+            }
+          );
+          if (ctFreshRes.ok) {
+            const ctFresh = await ctFreshRes.json();
+            primeDocTypeCustomizationCache(childDt, ctFresh);
+            window.dispatchEvent(new CustomEvent("crm:layout_updated", {
+              detail: { doctype: childDt, sections: ctFresh.sections || ctLayout, resolvedData: ctFresh }
+            }));
+          }
+        } catch {
+          window.dispatchEvent(new CustomEvent("crm:layout_updated", {
+            detail: { doctype: childDt, sections: ctLayout }
+          }));
+        }
+      }
+
+      // 1. Invalidate existing cached customization state for this DocType
+      invalidateDocTypeCustomizationCache(activeDocType);
+
+      // 2. Fetch fresh authoritative configuration from backend so underlying forms receive complete metadata
+      let resolvedData = null;
+      let fetchedFresh = false;
       try {
-        window.dispatchEvent(new CustomEvent("crm:layout_updated", { detail: { doctype: activeDocType, sections: layoutToSave } }));
-      } catch (err) {}
-      onSave?.();
-      onSaveSuccess?.();
-      onLayoutSaved?.();
-      onSaveCustomization?.();
+        const resolveRes = await fetch(
+          `${API_BASE_URL}/customisation/resolve/${encodeURIComponent(activeDocType)}?_t=${Date.now()}`,
+          {
+            cache: "no-store",
+            headers: token ? { Authorization: `Bearer ${token}`, "Cache-Control": "no-cache" } : { "Cache-Control": "no-cache" }
+          }
+        );
+        if (resolveRes.ok) {
+          resolvedData = await resolveRes.json();
+          fetchedFresh = Boolean(resolvedData && typeof resolvedData === "object");
+        }
+      } catch {
+        /* fallback handled below */
+      }
+
+      if (fetchedFresh && resolvedData) {
+        if (Array.isArray(resolvedData.sections)) {
+          resolvedData.sections = resolvedData.sections.map((s, idx) => {
+            const savedMatch = layoutToSave.find((l) => l.key === s.key);
+            return {
+              ...s,
+              tab: s.tab || savedMatch?.tab || null,
+              tab_key: s.tab_key || savedMatch?.tab_key || null,
+              section_order: s.section_order ?? s.order ?? savedMatch?.section_order ?? (idx + 1),
+              order: s.order ?? s.section_order ?? savedMatch?.order ?? (idx + 1)
+            };
+          });
+        }
+        if (!resolvedData.tabs || resolvedData.tabs.length === 0) {
+          resolvedData.tabs = tabs.map(({ key, label }) => ({ key, label }));
+        }
+        primeDocTypeCustomizationCache(activeDocType, resolvedData);
+      } else {
+        resolvedData = {
+          doctype: activeDocType,
+          sections: layoutToSave,
+          layout: layoutToSave,
+          tabs: tabs.map(({ key, label }) => ({ key, label })),
+          has_saved_layout: true,
+          custom_fields: allCustomFields
+        };
+        primeDocTypeCustomizationCache(activeDocType, resolvedData);
+      }
+
+      // 3. Dispatch crm:layout_updated so all mounted forms/hooks apply the saved configuration immediately
+      try {
+        window.dispatchEvent(new CustomEvent("crm:layout_updated", {
+          detail: {
+            doctype: activeDocType,
+            sections: resolvedData.sections || layoutToSave,
+            tabs: resolvedData.tabs || tabs.map(({ key, label }) => ({ key, label })),
+            resolvedData: resolvedData
+          }
+        }));
+      } catch {
+        /* ignore event dispatch errors */
+      }
+
+      // 4. Notify parent callbacks before closing
+      await Promise.allSettled([
+        Promise.resolve(onSave?.(resolvedData)),
+        Promise.resolve(onSaveSuccess?.(resolvedData)),
+        Promise.resolve(onLayoutSaved?.(resolvedData)),
+        Promise.resolve(onSaveCustomization?.(resolvedData))
+      ]);
+
+      // 5. Show success alert & automatically close Customize Form modal
+      showGlobalSaveAlert("Changes saved successfully!");
+      onClose?.();
     } catch (e) {
-      console.error("Save failed", e);
-      showToast(`✗ Save failed: ${e.message || 'Network error'}`, false);
+      console.error("Save failed:", e);
+      // Keep modal open and preserve user's unsaved changes on failure
+      showToast(`✗ ${e.message || "Failed to save customization"}`, false);
     } finally {
+      savingInFlightRef.current = false;
       setSaving(false);
     }
   };
 
+  // ── Restore Defaults ──────────────────────────────────────────────────────
   const handleRestoreDefaults = async () => {
+    if (savingInFlightRef.current) return;
     const targetDoc = activeDocType || doctype;
-    if (!window.confirm(`Are you sure you want to restore the default layout and standard fields for ${targetDoc}? This will restore standard defaults and remove custom fields.`)) return;
+    if (!window.confirm(`Restore default layout and standard fields for ${targetDoc}? This will remove saved layout overrides and custom fields for ${targetDoc} only.`)) {
+      return;
+    }
 
+    savingInFlightRef.current = true;
     setSaving(true);
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-      const variants = [
-        `${targetDoc}_form_layout`,
-        `${targetDoc.toLowerCase()}_form_layout`,
-        `${targetDoc.toLowerCase().replace(/\s+/g, '_')}_form_layout`
-      ];
+      const res = await fetch(`${API_BASE_URL}/customisation/reset/${encodeURIComponent(targetDoc)}`, {
+        method: "DELETE",
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
 
-      // 0. Reset via centralized backend endpoint to clear FormLayout, property setters, and tenant cache
-      try {
-        await fetch(`${API_BASE_URL}/customisation/reset/${encodeURIComponent(targetDoc)}`, {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` }
-        });
-      } catch (e) {
-        console.warn("Could not call /api/customisation/reset:", e);
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || `Failed to restore defaults (${res.status})`);
       }
 
-      // 1. Delete from dedicated /form-layouts API
+      invalidateDocTypeCustomizationCache(targetDoc);
+      initialOverridesRef.current = {};
+      setSelectedField(null);
+      setShowAddField(null);
+      setShowAddSection(false);
+      setShowSectionMenu(null);
+      setShowFieldMenu(null);
+      setNewSectionLabel("");
+      setNewField({ label: "", fieldtype: "Data", options: "", required: false });
+      setDragState({ type: null, dragging: null, over: null, overTab: null });
+      setActiveTabKey(null);
+      setActiveSection(0);
+
       try {
-        await fetch(`${API_BASE_URL}/form-layouts/${encodeURIComponent(targetDoc)}`, {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` }
-        });
-      } catch (e) {
-        console.warn("Could not delete from /form-layouts:", e);
+        window.dispatchEvent(new CustomEvent("crm:layout_updated", {
+          detail: { doctype: targetDoc, restored: true }
+        }));
+      } catch {
+        /* ignore event dispatch errors */
       }
 
-      // 2. Clear property setters for this doctype
-      try {
-        const psRes = await fetch(`${API_BASE_URL}/property-setters/${encodeURIComponent(targetDoc)}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (psRes.ok) {
-          const setters = await psRes.json();
-          if (Array.isArray(setters)) {
-            await Promise.all(
-              setters.map(ps =>
-                fetch(`${API_BASE_URL}/property-setters/${ps.id}`, {
-                  method: "DELETE",
-                  headers: { Authorization: `Bearer ${token}` }
-                }).catch(() => {})
-              )
-            );
-          }
-        }
-      } catch (e) {
-        console.warn("Could not clear property setters:", e);
-      }
-
-      // 3. Clear all custom fields for this doctype (including Instagram, etc.)
-      try {
-        const cfRes = await fetch(`${API_BASE_URL}/custom-fields/${encodeURIComponent(targetDoc)}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (cfRes.ok) {
-          const cfData = await cfRes.json();
-          const customFieldList = Array.isArray(cfData) ? cfData : (cfData?.data || []);
-          await Promise.all(
-            customFieldList.map(cf => {
-              if (cf && cf.id) {
-                return fetch(`${API_BASE_URL}/custom-fields/${cf.id}`, {
-                  method: "DELETE",
-                  headers: { Authorization: `Bearer ${token}` }
-                }).catch(() => {});
-              }
-              return Promise.resolve();
-            })
-          );
-        }
-      } catch (e) {
-        console.warn("Could not clear custom fields:", e);
-      }
-
-      // 4. Delete legacy form layout custom field records
-      for (const variant of variants) {
-        try {
-          const checkRes = await fetch(`${API_BASE_URL}/custom-fields/${encodeURIComponent(variant)}`, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          if (checkRes.ok) {
-            const data = await checkRes.json();
-            const records = Array.isArray(data) ? data : (data?.data || []);
-            for (const r of records) {
-              if (r && r.id) {
-                await fetch(`${API_BASE_URL}/custom-fields/${r.id}`, {
-                  method: "DELETE",
-                  headers: { Authorization: `Bearer ${token}` }
-                }).catch(() => {});
-              }
-            }
-          }
-        } catch (e) {
-          console.warn("Could not delete variant", variant, e);
-        }
-      }
-
-      showToast("✓ Default layout and fields restored");
-      justRestoredRef.current = true;
-      try {
-        window.dispatchEvent(new CustomEvent("crm:layout_updated", { detail: { doctype: targetDoc, restored: true } }));
-      } catch (err) {}
+      await new Promise((resolve) => setTimeout(resolve, 60));
       await loadSections(true);
-      onSave?.();
-      onSaveSuccess?.();
-      onLayoutSaved?.();
-      onSaveCustomization?.();
+      showToast(`✓ ${targetDoc} restored to default layout and fields`);
+
+      await Promise.allSettled([
+        Promise.resolve(onSave?.()),
+        Promise.resolve(onSaveSuccess?.()),
+        Promise.resolve(onLayoutSaved?.()),
+        Promise.resolve(onSaveCustomization?.())
+      ]);
     } catch (e) {
-      console.error("Restore failed", e);
-      showToast("✗ Restore failed", false);
+      console.error("Restore failed:", e);
+      showToast(`✗ ${e.message || "Restore defaults failed"}`, false);
     } finally {
+      savingInFlightRef.current = false;
       setSaving(false);
     }
   };
 
-  // ── Add Field ─────────────────────────────────────────────────────────────
+  // ── Field Actions ─────────────────────────────────────────────────────────
   const handleAddField = () => {
-    if (!newField.label.trim()) return;
-    const baseFieldname = newField.label
+    if (!newField.label.trim() || !showAddField) return;
+    const rawBase = newField.label
       .toLowerCase()
       .replace(/\s+/g, "_")
       .replace(/[^a-z0-9_]/g, "")
       .replace(/^_+|_+$/g, "") || "custom_field";
 
-    // Collect all existing fieldnames across all sections to ensure absolute uniqueness
-    const existingFieldnames = new Set();
-    sections.forEach(s => {
-      (s.fields || []).forEach(f => {
-        if (f.fieldname) existingFieldnames.add(f.fieldname.toLowerCase());
+    const existingFieldnames = new Set(schemaFieldnamesRef.current);
+    sections.forEach((s) => {
+      (s.fields || []).forEach((f) => {
+        if (f.fieldname) existingFieldnames.add(String(f.fieldname).toLowerCase());
       });
     });
 
-    let fieldname = baseFieldname;
+    // If the generated name collides with an existing standard or custom field, namespace with custom_
+    let fieldname = existingFieldnames.has(rawBase.toLowerCase()) ? `custom_${rawBase}` : rawBase;
     let counter = 1;
     while (existingFieldnames.has(fieldname.toLowerCase())) {
-      fieldname = `${baseFieldname}_${counter}`;
-      counter++;
+      fieldname = `${rawBase}_${counter}`;
+      counter += 1;
     }
+
+    const targetSecIdx = showAddField.secIdx;
+    const targetSec = sections[targetSecIdx];
+    if (!targetSec) return;
+
+    const targetCols = Math.max(1, parseInt(targetSec.columns, 10) || 2);
+    const targetColIdx = getColumnIndex(showAddField.targetCustomCol || "col_0", 0, targetCols);
+    const resolvedCol = `col_${targetColIdx}`;
 
     const field = {
       label: newField.label.trim(),
       fieldname,
-      fieldtype: newField.fieldtype,
-      options: newField.options || null,
-      required: newField.required,
+      fieldtype: newField.fieldtype || "Data",
+      options: newField.options || "",
+      placeholder: "",
+      default_value: "",
+      required: Boolean(newField.required),
+      hidden: false,
+      read_only: false,
       is_custom: true,
       is_default: false,
+      is_label_customized: true,
+      custom_column: resolvedCol,
+      order: (targetSec.fields || []).length + 1,
+      _dirtyProps: { label: true, options: true }
     };
 
-    if (showAddField?.targetCustomCol) {
-      field.custom_column = showAddField.targetCustomCol;
-    }
+    setSections((prev) =>
+      prev.map((s, i) => {
+        if (i !== targetSecIdx) return s;
+        const sCols = Math.max(1, parseInt(s.columns, 10) || 2);
+        const pinnedExisting = (s.fields || []).map((existing, idx) => {
+          const exColIdx = getColumnIndex(existing.custom_column, idx, sCols);
+          return existing.custom_column === `col_${exColIdx}`
+            ? existing
+            : { ...existing, custom_column: `col_${exColIdx}` };
+        });
+        return { ...s, fields: [...pinnedExisting, field] };
+      })
+    );
 
-    setSections((prev) => {
-      const next = prev.map((s, i) => {
-        if (i === showAddField.secIdx) {
-          const updated = { ...s, fields: [...s.fields, field] };
-          if (showAddField.targetCustomCol && !s.fields.some(f => f.custom_column === showAddField.targetCustomCol)) {
-            updated.emptyCols = Math.max(0, (updated.emptyCols || 0) - 1);
-          }
-          return updated;
-        }
-        return s;
-      });
-      return next;
-    });
-
+    setSelectedField({ secUid: targetSec._uid, fieldname: field.fieldname });
     setNewField({ label: "", fieldtype: "Data", options: "", required: false });
     setShowAddField(null);
-    showToast(`✓ "${field.label}" added`);
+    showToast(`✓ "${field.label}" added to Column ${targetColIdx + 1}`);
   };
 
-  // ── Delete Field ─────────────────────────────────────────────────────────
   const handleDeleteField = (secIdx, fieldIdx) => {
-    const field = sections[secIdx].fields[fieldIdx];
+    const sec = sections[secIdx];
+    const field = sec?.fields?.[fieldIdx];
+    if (!field) return;
+
     setSections((prev) =>
-      prev.map((s, i) =>
-        i === secIdx
-          ? { ...s, fields: s.fields.filter((_, fi) => fi !== fieldIdx) }
-          : s
-      )
+      prev.map((s, i) => {
+        if (i !== secIdx) return s;
+        const sCols = Math.max(1, parseInt(s.columns, 10) || 2);
+        const pinnedRemaining = (s.fields || [])
+          .map((existing, idx) => {
+            const exColIdx = getColumnIndex(existing.custom_column, idx, sCols);
+            return existing.custom_column === `col_${exColIdx}`
+              ? existing
+              : { ...existing, custom_column: `col_${exColIdx}` };
+          })
+          .filter((_, fi) => fi !== fieldIdx);
+        return { ...s, fields: pinnedRemaining };
+      })
     );
-    if (selectedField?.secIdx === secIdx && selectedField?.fieldIdx === fieldIdx) {
+
+    if (selectedField?.secUid === sec._uid && selectedField?.fieldname === field.fieldname) {
       setSelectedField(null);
     }
     showToast(`"${field.label}" removed`);
   };
 
   const updateFieldProp = (secIdx, fieldIdx, prop, value) => {
-    setSections((prev) => {
-      const next = [...prev];
-      const sec = { ...next[secIdx] };
-      const fields = [...sec.fields];
-      const targetField = {
-        ...fields[fieldIdx],
+    setSections((prev) =>
+      prev.map((sec, sIdx) => {
+        if (sIdx !== secIdx) return sec;
+        const fields = [...(sec.fields || [])];
+        const existing = fields[fieldIdx];
+        if (!existing) return sec;
+
+        const nextField = {
+          ...existing,
+          [prop]: value,
+          _dirtyProps: { ...(existing._dirtyProps || {}), [prop]: true },
+          ...(prop === "label" ? { is_label_customized: true } : {})
+        };
+        fields[fieldIdx] = nextField;
+        return { ...sec, fields };
+      })
+    );
+  };
+
+  const updateChildFieldProp = (tableFnNorm, childIdx, prop, value) => {
+    if (childTableMetaRef.current[tableFnNorm]) {
+      childTableMetaRef.current[tableFnNorm].dirty = true;
+    }
+    setChildTableFieldsMap((prev) => {
+      const list = [...(prev[tableFnNorm] || [])];
+      const existing = list[childIdx];
+      if (!existing) return prev;
+      list[childIdx] = {
+        ...existing,
         [prop]: value,
+        _dirtyProps: { ...(existing._dirtyProps || {}), [prop]: true },
         ...(prop === "label" ? { is_label_customized: true } : {})
       };
+      return { ...prev, [tableFnNorm]: list };
+    });
+  };
 
-      // If updating label on a custom field, also synchronize its fieldname if unique
-      if (prop === "label" && targetField.is_custom) {
-        const cleanName = String(value || "")
-          .toLowerCase()
-          .replace(/\s+/g, "_")
-          .replace(/[^a-z0-9_]/g, "")
-          .replace(/^_+|_+$/g, "");
-        if (cleanName) {
-          const otherNames = new Set();
-          prev.forEach((s, sIdx) => {
-            (s.fields || []).forEach((f, fIdx) => {
-              if (sIdx !== secIdx || fIdx !== fieldIdx) {
-                if (f.fieldname) otherNames.add(f.fieldname.toLowerCase());
-              }
-            });
-          });
-          let candidate = cleanName;
-          let counter = 1;
-          while (otherNames.has(candidate.toLowerCase())) {
-            candidate = `${cleanName}_${counter}`;
-            counter++;
-          }
-          targetField.fieldname = candidate;
-        }
-      }
+  const handleAddChildField = (tableFnNorm) => {
+    if (!showAddChildField || showAddChildField.tableFnNorm !== tableFnNorm) return;
+    const rawLabel = (showAddChildField.label || "").trim();
+    if (!rawLabel) return;
+    const rawBase = rawLabel
+      .toLowerCase()
+      .replace(/\s+/g, "_")
+      .replace(/[^a-z0-9_]/g, "")
+      .replace(/^_+|_+$/g, "") || "custom_field";
+    const existingList = childTableFieldsMap[tableFnNorm] || [];
+    const schemaSet = childTableMetaRef.current[tableFnNorm]?.schemaFieldnames || new Set();
+    const existingNames = new Set(schemaSet);
+    existingList.forEach((f) => {
+      if (f?.fieldname) existingNames.add(String(f.fieldname).toLowerCase());
+    });
+    let fieldname = existingNames.has(rawBase) ? `custom_${rawBase}` : rawBase;
+    let counter = 1;
+    while (existingNames.has(fieldname.toLowerCase())) {
+      fieldname = `${rawBase}_${counter}`;
+      counter += 1;
+    }
+    const newChild = {
+      label: rawLabel,
+      fieldname,
+      fieldtype: showAddChildField.fieldtype || "Data",
+      options: showAddChildField.options || "",
+      placeholder: "",
+      default_value: "",
+      required: Boolean(showAddChildField.required),
+      hidden: false,
+      read_only: false,
+      is_custom: true,
+      is_default: false,
+      is_label_customized: true,
+      _dirtyProps: { label: true, options: true }
+    };
+    if (childTableMetaRef.current[tableFnNorm]) {
+      childTableMetaRef.current[tableFnNorm].dirty = true;
+    }
+    setChildTableFieldsMap((prev) => ({
+      ...prev,
+      [tableFnNorm]: [...(prev[tableFnNorm] || []), newChild]
+    }));
+    setSelectedField(null);
+    setSelectedChildField({ tableFnNorm, fieldname: newChild.fieldname });
+    setShowAddChildField(null);
+    showToast(`✓ "${newChild.label}" added to Table`);
+  };
 
-      fields[fieldIdx] = targetField;
-      sec.fields = fields;
-      next[secIdx] = sec;
-      return next;
+  const handleDeleteChildField = (tableFnNorm, childIdx) => {
+    const list = childTableFieldsMap[tableFnNorm] || [];
+    const cf = list[childIdx];
+    if (!cf) return;
+    if (childTableMetaRef.current[tableFnNorm]) {
+      childTableMetaRef.current[tableFnNorm].dirty = true;
+    }
+    setChildTableFieldsMap((prev) => ({
+      ...prev,
+      [tableFnNorm]: (prev[tableFnNorm] || []).filter((_, i) => i !== childIdx)
+    }));
+    if (selectedChildField?.tableFnNorm === tableFnNorm && selectedChildField?.fieldname === cf.fieldname) {
+      setSelectedChildField(null);
+    }
+    showToast(`"${cf.label || cf.fieldname}" removed`);
+  };
+
+  const handleMoveChildField = (tableFnNorm, fromIdx, toIdx) => {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0) return;
+    if (childTableMetaRef.current[tableFnNorm]) {
+      childTableMetaRef.current[tableFnNorm].dirty = true;
+    }
+    setChildTableFieldsMap((prev) => {
+      const list = [...(prev[tableFnNorm] || [])];
+      if (fromIdx >= list.length || toIdx >= list.length) return prev;
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
+      return { ...prev, [tableFnNorm]: list };
     });
   };
 
   // ── Section Actions & Reordering ──────────────────────────────────────────
   const handleRenameSection = (secIdx, newLabel) => {
     setSections((prev) =>
-      prev.map((s, i) => {
-        if (i !== secIdx) return s;
-        return { ...s, label: newLabel };
-      })
+      prev.map((s, i) => (i === secIdx ? { ...s, label: newLabel } : s))
     );
   };
 
   const handleMoveSection = (secIdx, direction) => {
-    const targetIdx = secIdx + direction;
-    if (targetIdx < 0 || targetIdx >= sections.length) return;
+    const curEntryIdx = visibleSectionEntries.findIndex((e) => e.secIdx === secIdx);
+    if (curEntryIdx === -1) return;
+    const targetEntry = visibleSectionEntries[curEntryIdx + direction];
+    if (!targetEntry) return;
+
+    const targetSecIdx = targetEntry.secIdx;
+    const movedUid = sections[secIdx]?._uid;
+    const targetUid = sections[targetSecIdx]?._uid;
+
     setSections((prev) => {
       const next = [...prev];
-      const item = next.splice(secIdx, 1)[0];
-      next.splice(targetIdx, 0, item);
-      return next;
+      const fromIndex = next.findIndex((s) => s._uid === movedUid);
+      const toIndex = next.findIndex((s) => s._uid === targetUid);
+      if (fromIndex === -1 || toIndex === -1) return prev;
+
+      const [item] = next.splice(fromIndex, 1);
+      const newTo = next.findIndex((s) => s._uid === targetUid);
+      next.splice(newTo >= 0 ? newTo : toIndex, 0, item);
+
+      return next.map((s, idx) => ({
+        ...s,
+        section_order: idx + 1,
+        order: idx + 1
+      }));
     });
-    setActiveSection(targetIdx);
+
+    if (movedUid) pendingScrollUidRef.current = movedUid;
     setShowSectionMenu(null);
     showToast(`✓ Section moved ${direction < 0 ? "up" : "down"}`);
   };
 
+  const handleMoveSectionToTab = (secIdx, targetTab) => {
+    const moved = sections[secIdx];
+    if (!moved || !targetTab) return;
+
+    const destTabKey = normKey(targetTab.key);
+    const destTabLabel = targetTab.label;
+
+    setSections((prev) => {
+      const next = [...prev];
+      const fromIndex = next.findIndex((s) => s._uid === moved._uid);
+      if (fromIndex === -1) return prev;
+
+      const [item] = next.splice(fromIndex, 1);
+      const updatedItem = {
+        ...item,
+        tab: destTabLabel,
+        tab_key: targetTab.key
+      };
+
+      let insertIndex = -1;
+      for (let i = next.length - 1; i >= 0; i--) {
+        const s = next[i];
+        const sTabNorm = normKey(s.tab_key || s.tab);
+        if (sTabNorm === destTabKey || sTabNorm === normKey(destTabLabel)) {
+          insertIndex = i + 1;
+          break;
+        }
+      }
+
+      if (insertIndex === -1) {
+        next.push(updatedItem);
+      } else {
+        next.splice(insertIndex, 0, updatedItem);
+      }
+
+      return next.map((s, idx) => ({
+        ...s,
+        section_order: idx + 1,
+        order: idx + 1
+      }));
+    });
+
+    setActiveTabKey(targetTab.key);
+    if (moved._uid) pendingScrollUidRef.current = moved._uid;
+    setShowSectionMenu(null);
+    showToast(`✓ "${moved.label}" moved to tab "${destTabLabel}"`);
+  };
+
+  const handleDropSectionOnTab = (targetTab) => {
+    if (!dragState.dragging || dragState.type !== "section") return;
+    const fromSec = dragState.dragging.secIdx;
+    handleMoveSectionToTab(fromSec, targetTab);
+    setDragState({ type: null, dragging: null, over: null, overTab: null });
+  };
+
+  const handleTabDragStart = (tabIdx, e) => {
+    e.stopPropagation();
+    setDragState({ type: "tab", dragging: { tabIdx }, over: null });
+    if (e?.dataTransfer) {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", `tab:${tabIdx}`);
+    }
+  };
+
+  const handleTabDragOver = (e, targetTabIdx) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    if (dragState.type === "tab" && dragState.over?.tabIdx !== targetTabIdx) {
+      setDragState((prev) => ({ ...prev, over: { tabIdx: targetTabIdx } }));
+    }
+  };
+
+  const handleDropTab = (targetTabIdx, e) => {
+    let fromTabIdx = dragState.dragging?.tabIdx;
+    if ((fromTabIdx === undefined || fromTabIdx === null) && e?.dataTransfer) {
+      try {
+        const text = e.dataTransfer.getData("text/plain") || "";
+        if (text.startsWith("tab:")) {
+          fromTabIdx = parseInt(text.replace("tab:", ""), 10);
+        }
+      } catch { }
+    }
+    if (fromTabIdx === undefined || fromTabIdx === null || isNaN(fromTabIdx) || fromTabIdx === targetTabIdx) {
+      setDragState({ type: null, dragging: null, over: null, overTab: null });
+      return;
+    }
+
+    const nextTabs = [...tabs];
+    const [movedTab] = nextTabs.splice(fromTabIdx, 1);
+    nextTabs.splice(targetTabIdx, 0, movedTab);
+
+    // Re-order sections according to the new tab sequence, preserving relative intra-tab order
+    setSections((prevSecs) => {
+      const tabOrderMap = new Map();
+      nextTabs.forEach((t, idx) => {
+        tabOrderMap.set(normKey(t.key), idx);
+        tabOrderMap.set(normKey(t.label), idx);
+      });
+
+      const sorted = [...prevSecs].sort((a, b) => {
+        const aTabNorm = normKey(a.tab_key || a.tab);
+        const bTabNorm = normKey(b.tab_key || b.tab);
+        const aTabOrder = tabOrderMap.has(aTabNorm) ? tabOrderMap.get(aTabNorm) : 9999;
+        const bTabOrder = tabOrderMap.has(bTabNorm) ? tabOrderMap.get(bTabNorm) : 9999;
+
+        if (aTabOrder !== bTabOrder) {
+          return aTabOrder - bTabOrder;
+        }
+        const aOrder = a.section_order ?? a.order ?? 0;
+        const bOrder = b.section_order ?? b.order ?? 0;
+        return Number(aOrder) - Number(bOrder);
+      });
+
+      return sorted.map((s, idx) => ({
+        ...s,
+        section_order: idx + 1,
+        order: idx + 1
+      }));
+    });
+
+    setTabs(nextTabs);
+    setActiveTabKey(movedTab.key);
+    setDragState({ type: null, dragging: null, over: null, overTab: null });
+    showToast(`✓ Tab "${movedTab.label}" moved to position ${targetTabIdx + 1}`);
+  };
+
+  const makeUniqueSectionKey = (label) => {
+    const baseKey = String(label || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9_]/g, "_")
+      .replace(/^_+|_+$/g, "") || `section_${Date.now()}`;
+    const prefixed = baseKey.startsWith("custom_") ? baseKey : `custom_${baseKey}`;
+    const existingKeys = new Set(sections.map((s) => normKey(s.key)));
+    let candidate = prefixed;
+    let counter = 1;
+    while (existingKeys.has(normKey(candidate))) {
+      candidate = `${prefixed}_${counter}`;
+      counter += 1;
+    }
+    return candidate;
+  };
+
   const handleAddSection = () => {
     if (!newSectionLabel.trim()) return;
-    const baseKey = newSectionLabel.toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^_+|_+$/g, '') || `section_${Date.now()}`;
-    const cleanKey = baseKey.startsWith('custom_') ? baseKey : `custom_${baseKey}`;
+    const label = newSectionLabel.trim();
+    const cleanKey = makeUniqueSectionKey(label);
+    const uid = makeUid(`sec_${cleanKey}`);
+    const activeTabObj = tabs.find((t) => normKey(t.key) === normKey(activeTabKey)) || null;
     const newSec = {
-      _uid: `sec_${cleanKey}_${Date.now()}`,
+      _uid: uid,
       key: cleanKey,
-      label: newSectionLabel.trim(),
+      label,
       fields: [],
       columns: 2,
-      emptyCols: 0,
       hidden: false,
       read_only: false,
       mandatory: false,
       is_custom: true,
+      tab: activeTabObj ? activeTabObj.label : null,
+      tab_key: activeTabObj ? activeTabObj.key : null
     };
+    const nextIdx = sections.length;
     setSections((prev) => [...prev, newSec]);
-    setActiveSection(sections.length);
+    setActiveSection(nextIdx);
+    setSelectedField(null);
+    setShowAddField(null);
     setNewSectionLabel("");
     setShowAddSection(false);
+    pendingScrollUidRef.current = uid;
+    pendingFocusSectionUidRef.current = uid;
     showToast(`✓ Section "${newSec.label}" added`);
   };
 
   const handleAddSectionBelow = (secIdx) => {
+    const label = "New Section";
+    const cleanKey = makeUniqueSectionKey(label);
+    const uid = makeUid(`sec_${cleanKey}`);
+    const activeTabObj = tabs.find((t) => normKey(t.key) === normKey(activeTabKey)) || null;
     const newSec = {
-      _uid: `sec_custom_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      key: `custom_section_${Date.now()}`,
-      label: "New Section",
+      _uid: uid,
+      key: cleanKey,
+      label,
       fields: [],
       columns: 2,
-      emptyCols: 0,
       hidden: false,
       read_only: false,
       mandatory: false,
       is_custom: true,
+      tab: activeTabObj ? activeTabObj.label : null,
+      tab_key: activeTabObj ? activeTabObj.key : null
     };
     setSections((prev) => {
       const next = [...prev];
@@ -5336,151 +3907,139 @@ export default function CustomizeFormModal({
       return next;
     });
     setActiveSection(secIdx + 1);
+    setSelectedField(null);
+    setShowAddField(null);
     setShowSectionMenu(null);
+    pendingScrollUidRef.current = uid;
+    pendingFocusSectionUidRef.current = uid;
     showToast("✓ Section added");
+  };
+
+  const changeSectionColumns = (secIdx, nextColsRaw) => {
+    const nextCols = Math.max(1, parseInt(nextColsRaw, 10) || 2);
+    setSections((prev) =>
+      prev.map((s, i) => {
+        if (i !== secIdx) return s;
+        const currentCols = Math.max(1, parseInt(s.columns, 10) || 2);
+        const updatedFields = (s.fields || []).map((f, idx) => {
+          const curIdx = getColumnIndex(f.custom_column, idx, currentCols);
+          if (nextCols > currentCols) {
+            return f.custom_column ? f : { ...f, custom_column: `col_${curIdx}` };
+          }
+          if (curIdx >= nextCols) {
+            return { ...f, custom_column: "col_0" };
+          }
+          return f.custom_column ? f : { ...f, custom_column: `col_${curIdx}` };
+        });
+        return { ...s, columns: nextCols, fields: updatedFields };
+      })
+    );
   };
 
   const handleAddColumn = (secIdx) => {
     const sec = sections[secIdx];
-    const currentCols = sec.columns || 2;
-    if (currentCols >= 4) {
-      showToast("Maximum 4 columns allowed per section", false);
-      return;
-    }
+    const currentCols = Math.max(1, parseInt(sec?.columns, 10) || 2);
     const nextCols = currentCols + 1;
-    setSections((prev) =>
-      prev.map((s, i) => {
-        if (i !== secIdx) return s;
-        // Lock in each existing field's current column so adding a new column leaves the new column empty!
-        const updatedFields = (s.fields || []).map((f, idx) => {
-          if (!f.custom_column) {
-            return { ...f, custom_column: `col_${idx % currentCols}` };
-          }
-          return f;
-        });
-        return { ...s, columns: nextCols, emptyCols: 0, fields: updatedFields };
-      })
-    );
-    showToast(`✓ Added Column ${nextCols} to "${sec.label || 'Section'}" (total ${nextCols} columns)`);
+    changeSectionColumns(secIdx, nextCols);
+    showToast(`✓ Added Column ${nextCols} to "${sec?.label || "Section"}"`);
   };
 
   const handleRemoveColumn = (secIdx) => {
     const sec = sections[secIdx];
-    const currentCols = sec.columns || 2;
+    const currentCols = sec?.columns || 2;
     if (currentCols <= 1) {
       showToast("Minimum 1 column required per section", false);
       return;
     }
-    const colToRemoveKey = `col_${currentCols - 1}`;
+    const colToRemoveIdx = currentCols - 1;
     const fieldsInLastCol = (sec.fields || []).filter(
-      (f, idx) => f.custom_column === colToRemoveKey || (!f.custom_column && (idx % currentCols) === (currentCols - 1))
+      (f, idx) => getColumnIndex(f.custom_column, idx, currentCols) === colToRemoveIdx
     );
     if (fieldsInLastCol.length > 0) {
       if (!window.confirm(`Column ${currentCols} contains ${fieldsInLastCol.length} field(s). Move them to Column 1 and remove Column ${currentCols}?`)) {
         return;
       }
     }
-
     const nextCols = currentCols - 1;
-    setSections((prev) =>
-      prev.map((s, i) => {
-        if (i !== secIdx) return s;
-        const updatedFields = (s.fields || []).map((f, idx) => {
-          if (f.custom_column === colToRemoveKey || (!f.custom_column && (idx % currentCols) === (currentCols - 1))) {
-            return { ...f, custom_column: 'col_0' };
-          }
-          return f;
-        });
-        return { ...s, columns: nextCols, emptyCols: 0, fields: updatedFields };
-      })
-    );
-    showToast(`✓ Removed column (now ${nextCols} column${nextCols > 1 ? 's' : ''})`);
-  };
-
-  const updateActiveSectionProp = (prop, value) => {
-    setSections((prev) =>
-      prev.map((s, i) => {
-        if (i !== activeSection) return s;
-        if (prop === "columns") {
-          const currentCols = s.columns || 2;
-          const nextCols = parseInt(value, 10) || 2;
-          // If increasing columns (e.g. 2 -> 3 or 3 -> 4), lock in each existing field's current column
-          // so newly added columns remain empty for new fields to add!
-          if (nextCols > currentCols) {
-            const updatedFields = (s.fields || []).map((f, idx) => {
-              if (!f.custom_column) {
-                return { ...f, custom_column: `col_${idx % currentCols}` };
-              }
-              return f;
-            });
-            return { ...s, columns: nextCols, emptyCols: 0, fields: updatedFields };
-          }
-        }
-        return { ...s, [prop]: value };
-      })
-    );
+    changeSectionColumns(secIdx, nextCols);
+    showToast(`✓ Removed column (now ${nextCols} column${nextCols > 1 ? "s" : ""})`);
   };
 
   const updateSectionProp = (secIdx, prop, value) => {
+    if (prop === "columns") {
+      changeSectionColumns(secIdx, value);
+      return;
+    }
     setSections((prev) =>
-      prev.map((s, i) => {
-        if (i !== secIdx) return s;
-        if (prop === "columns") {
-          const currentCols = s.columns || 2;
-          const nextCols = parseInt(value, 10) || 2;
-          if (nextCols > currentCols) {
-            const updatedFields = (s.fields || []).map((f, idx) => {
-              if (!f.custom_column) {
-                return { ...f, custom_column: `col_${idx % currentCols}` };
-              }
-              return f;
-            });
-            return { ...s, columns: nextCols, emptyCols: 0, fields: updatedFields };
-          }
-        }
-        return { ...s, [prop]: value };
-      })
+      prev.map((s, i) => (i === secIdx ? { ...s, [prop]: value } : s))
     );
+  };
+
+  const updateActiveSectionProp = (prop, value) => {
+    updateSectionProp(activeSection, prop, value);
   };
 
   const handleDeleteSection = (secIdx) => {
     const sec = sections[secIdx];
     if (!sec) return;
     if (!isCustomSection(sec)) {
-      showToast("Default sections cannot be removed", false);
+      showToast("Default sections cannot be removed — use Hidden to hide them.", false);
       return;
     }
-    if (!window.confirm(`Delete section "${sec.label}" and all its custom fields?`)) return;
 
-    if (selectedField?.secIdx === secIdx) {
+    const standardFieldsInSec = (sec.fields || []).filter((f) => !f.is_custom);
+    const customFieldsCount = (sec.fields || []).filter((f) => f.is_custom).length;
+    const msg = standardFieldsInSec.length > 0
+      ? `Delete section "${sec.label}"? Its ${customFieldsCount} custom field(s) will be removed and ${standardFieldsInSec.length} standard field(s) will be moved to another section.`
+      : `Delete section "${sec.label}" and its custom fields?`;
+
+    if (!window.confirm(msg)) return;
+
+    if (selectedField?.secUid === sec._uid) {
       setSelectedField(null);
-    } else if (selectedField?.secIdx > secIdx) {
-      setSelectedField((prev) => (prev ? { ...prev, secIdx: prev.secIdx - 1 } : null));
     }
 
-    setSections((prev) => prev.filter((_, i) => i !== secIdx));
+    setSections((prev) => {
+      const remaining = prev.filter((_, i) => i !== secIdx);
+      if (standardFieldsInSec.length > 0 && remaining.length > 0) {
+        const fallbackIdx = Math.max(0, secIdx - 1);
+        const fallbackSec = remaining[fallbackIdx];
+        const fallbackCols = fallbackSec.columns || 2;
+        const relocated = standardFieldsInSec.map((f) => {
+          const curCol = getColumnIndex(f.custom_column, 0, fallbackCols);
+          return { ...f, custom_column: `col_${curCol}` };
+        });
+        remaining[fallbackIdx] = {
+          ...fallbackSec,
+          fields: [...(fallbackSec.fields || []), ...relocated]
+        };
+      }
+      return remaining;
+    });
+
     setActiveSection((prev) => {
       if (prev === secIdx) return Math.max(0, secIdx - 1);
       if (prev > secIdx) return prev - 1;
       return Math.min(prev, Math.max(0, sections.length - 2));
     });
-    setSelectedField(null);
     setShowSectionMenu(null);
     showToast(`✓ Section "${sec.label}" deleted`);
   };
 
   // ── Drag & Drop (Fields & Sections) ──────────────────────────────────────
   const handleDragStart = (secIdx, fieldIdx, e) => {
+    e.stopPropagation();
     setDragState({ type: "field", dragging: { secIdx, fieldIdx }, over: null });
-    if (e && e.dataTransfer) {
+    if (e?.dataTransfer) {
       e.dataTransfer.effectAllowed = "move";
       e.dataTransfer.setData("text/plain", `${secIdx}:${fieldIdx}`);
     }
   };
 
   const handleSectionDragStart = (secIdx, e) => {
+    e.stopPropagation();
     setDragState({ type: "section", dragging: { secIdx }, over: null });
-    if (e && e.dataTransfer) {
+    if (e?.dataTransfer) {
       e.dataTransfer.effectAllowed = "move";
       e.dataTransfer.setData("text/plain", `section:${secIdx}`);
     }
@@ -5488,6 +4047,7 @@ export default function CustomizeFormModal({
 
   const handleDragOver = (e, secIdx, fieldIdx) => {
     e.preventDefault();
+    e.stopPropagation();
     if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
     if (dragState.type === "field") {
       setDragState((prev) => ({ ...prev, over: { secIdx, fieldIdx } }));
@@ -5508,35 +4068,64 @@ export default function CustomizeFormModal({
 
     if (dragState.type === "section") {
       const fromSec = dragState.dragging.secIdx;
+      const movedSec = sections[fromSec];
+      if (!movedSec) return;
       if (fromSec === targetSecIdx) {
-        setDragState({ type: null, dragging: null, over: null });
+        setDragState({ type: null, dragging: null, over: null, overTab: null });
         return;
       }
+      const targetSec = sections[targetSecIdx];
+      const targetTab = targetSec?.tab || null;
+      const targetTabKey = targetSec?.tab_key || null;
+
       setSections((prev) => {
         const next = [...prev];
         const [moved] = next.splice(fromSec, 1);
-        next.splice(targetSecIdx, 0, moved);
-        return next;
+        const updatedMoved = {
+          ...moved,
+          tab: targetTab || moved.tab,
+          tab_key: targetTabKey || moved.tab_key
+        };
+
+        const targetUid = targetSec?._uid;
+        const newTargetIdx = next.findIndex((s) => s._uid === targetUid);
+        const insertAt = newTargetIdx >= 0 ? newTargetIdx : targetSecIdx;
+        next.splice(insertAt, 0, updatedMoved);
+
+        return next.map((s, idx) => ({
+          ...s,
+          section_order: idx + 1,
+          order: idx + 1
+        }));
       });
-      setActiveSection(targetSecIdx);
-      setDragState({ type: null, dragging: null, over: null });
+
+      const movedUid = movedSec._uid;
+      if (movedUid) pendingScrollUidRef.current = movedUid;
+      setDragState({ type: null, dragging: null, over: null, overTab: null });
       return;
     }
 
     const { secIdx: fromSec, fieldIdx: fromField } = dragState.dragging;
-
     moveDraggedField(fromSec, fromField, targetSecIdx, targetFieldIdx, targetColKey);
   };
 
   const moveDraggedField = (fromSec, fromField, targetSecIdx, targetFieldIdx, targetColKey = null) => {
+    const movedFieldName = sections[fromSec]?.fields?.[fromField]?.fieldname;
+    const targetSecUid = sections[targetSecIdx]?._uid;
+    const fromSecUid = sections[fromSec]?._uid;
+
     setSections((prev) => {
-      const next = prev.map((s) => ({ ...s, fields: [...s.fields] }));
+      const next = prev.map((s) => ({ ...s, fields: [...(s.fields || [])] }));
       const pinColumns = (section) => {
-        const cols = Math.min(4, Math.max(1, parseInt(section?.columns, 10) || 2));
-        section.fields = (section.fields || []).map((item, idx) =>
-          item?.custom_column ? item : { ...item, custom_column: `col_${idx % cols}` }
+        const cols = Math.max(1, parseInt(section?.columns, 10) || 2);
+        section.fields = section.fields.map((item, idx) =>
+          item?.custom_column
+            ? { ...item, custom_column: `col_${getColumnIndex(item.custom_column, idx, cols)}` }
+            : { ...item, custom_column: `col_${idx % cols}` }
         );
       };
+
+      if (!next[fromSec] || !next[targetSecIdx]) return prev;
       pinColumns(next[fromSec]);
       if (targetSecIdx !== fromSec) {
         pinColumns(next[targetSecIdx]);
@@ -5545,13 +4134,16 @@ export default function CustomizeFormModal({
       const field = next[fromSec].fields[fromField];
       if (!field) return prev;
 
+      const targetCols = Math.max(1, parseInt(next[targetSecIdx]?.columns, 10) || 2);
       const targetFieldCol = targetFieldIdx !== undefined
         ? next[targetSecIdx].fields[targetFieldIdx]?.custom_column
         : undefined;
+
       next[fromSec].fields.splice(fromField, 1);
 
-      const resolvedColKey = targetColKey || targetFieldCol;
-      const fieldToInsert = resolvedColKey ? { ...field, custom_column: resolvedColKey } : field;
+      const rawResolvedCol = targetColKey || targetFieldCol || "col_0";
+      const clampedColIdx = getColumnIndex(rawResolvedCol, 0, targetCols);
+      const fieldToInsert = { ...field, custom_column: `col_${clampedColIdx}` };
 
       if (targetFieldIdx !== undefined) {
         let insertIdx = targetFieldIdx;
@@ -5566,6 +4158,10 @@ export default function CustomizeFormModal({
       return next;
     });
 
+    if (movedFieldName && targetSecUid && selectedField?.fieldname === movedFieldName && selectedField?.secUid === fromSecUid) {
+      setSelectedField({ secUid: targetSecUid, fieldname: movedFieldName });
+    }
+    setActiveSection(targetSecIdx);
     setDragState({ type: null, dragging: null, over: null });
   };
 
@@ -5576,25 +4172,46 @@ export default function CustomizeFormModal({
     moveDraggedField(fromSec, fromField, targetSecIdx, undefined, targetColKey);
   };
 
-  const handleDragEnd = () => setDragState({ type: null, dragging: null, over: null });
+  const handleDragEnd = () => setDragState({ type: null, dragging: null, over: null, overTab: null });
 
   if (!isOpen) return null;
 
-  const currentSection = sections[activeSection];
-  const activeSelectedField = selectedField && sections[selectedField.secIdx]?.fields[selectedField.fieldIdx]
-    ? { ...sections[selectedField.secIdx].fields[selectedField.fieldIdx], secIdx: selectedField.secIdx, fieldIdx: selectedField.fieldIdx }
-    : null;
+  const currentSection = sections[activeSection] || null;
+  let activeSelectedField = null;
+  if (selectedChildField) {
+    const cfList = childTableFieldsMap[selectedChildField.tableFnNorm] || [];
+    const cIdx = cfList.findIndex((f) => f.fieldname === selectedChildField.fieldname);
+    if (cIdx >= 0) {
+      activeSelectedField = {
+        ...cfList[cIdx],
+        isChildField: true,
+        tableFnNorm: selectedChildField.tableFnNorm,
+        childIdx: cIdx
+      };
+    }
+  } else if (selectedField) {
+    const sIdx = sections.findIndex((s) => s._uid === selectedField.secUid);
+    if (sIdx >= 0) {
+      const fIdx = (sections[sIdx].fields || []).findIndex((f) => f.fieldname === selectedField.fieldname);
+      if (fIdx >= 0) {
+        activeSelectedField = { ...sections[sIdx].fields[fIdx], secIdx: sIdx, fieldIdx: fIdx };
+      }
+    }
+  }
+
+  const fieldTypeOptions = activeSelectedField && !FIELD_TYPES.includes(activeSelectedField.fieldtype)
+    ? [...FIELD_TYPES, activeSelectedField.fieldtype]
+    : FIELD_TYPES;
 
   const modalContent = (
     <>
       <style>{css}</style>
 
-      {/* Backdrop overlay (visible when not fullscreen, keeping Lead Details visible behind) */}
       <div
         className={`cfm-modal-backdrop ${isExpanded ? "cfm-is-expanded" : ""}`}
-        onClick={(e) => {
-          if (e.target === e.currentTarget && !isExpanded) {
-            // Click on backdrop directly
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget && !savingInFlightRef.current) {
+            onClose?.();
           }
         }}
       >
@@ -5620,55 +4237,23 @@ export default function CustomizeFormModal({
                 <div className="cfm-header-title-row">
                   <span className="cfm-header-main-title">Customize Form</span>
                   <span className="cfm-module-pill">{doctype}</span>
-                  {activeDocType !== doctype && (
+                  {normKey(activeDocType) !== normKey(doctype) && (
                     <span className="cfm-module-pill" style={{ background: "rgba(0, 168, 120, 0.2)", color: "var(--cfm-primary)", borderColor: "var(--cfm-primary)" }}>
                       {activeDocType}
                     </span>
                   )}
                 </div>
-                {childDocTypeOptions.length > 1 ? (
-                  <div style={{ display: "flex", gap: "6px", marginTop: "4px", flexWrap: "wrap" }}>
-                    {childDocTypeOptions.map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => {
-                          setActiveDocType(opt.value);
-                          setActiveSection(0);
-                          setSelectedField(null);
-                        }}
-                        style={{
-                          fontSize: "11px",
-                          fontWeight: activeDocType === opt.value ? "700" : "500",
-                          padding: "2px 8px",
-                          borderRadius: "4px",
-                          border: activeDocType === opt.value ? "1px solid var(--cfm-primary)" : "1px solid var(--cfm-border)",
-                          background: activeDocType === opt.value ? "var(--cfm-primary-tint)" : "transparent",
-                          color: activeDocType === opt.value ? "var(--cfm-primary)" : "var(--cfm-text-secondary)",
-                          cursor: "pointer",
-                          transition: "all 0.15s ease"
-                        }}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <span className="cfm-header-subtitle">
-                    {doctype === "Opportunity"
-                      ? "Build and organize the fields to collect opportunity information."
-                      : `Build and organize the fields to collect ${doctype.toLowerCase()} information.`}
-                  </span>
-                )}
+                <span className="cfm-header-subtitle">
+                  Build and organize the fields to collect {String(activeDocType || doctype).toLowerCase()} information.
+                </span>
               </div>
             </div>
 
             <div className="cfm-header-actions">
-              {/* Expand / Collapse Button (desktop only) */}
               <button
                 type="button"
                 className="cfm-btn cfm-btn-ghost cfm-desktop-only"
-                onClick={() => setIsExpanded(prev => !prev)}
+                onClick={() => setIsExpanded((prev) => !prev)}
                 title={isExpanded ? "Collapse to modal" : "Expand to fullscreen"}
               >
                 {isExpanded ? (
@@ -5684,8 +4269,23 @@ export default function CustomizeFormModal({
                 )}
               </button>
 
-              <button type="button" className="cfm-btn cfm-btn-ghost cfm-desktop-only" onClick={onClose}>
-                Cancel
+              <button
+                type="button"
+                className="cfm-btn cfm-btn-ghost"
+                onClick={handleRestoreDefaults}
+                disabled={saving}
+                title="Restore Defaults"
+              >
+                {isMobile ? "⚠ Defaults" : "⚠ Restore Defaults"}
+              </button>
+              <button
+                type="button"
+                className="cfm-btn cfm-btn-ghost"
+                disabled={loading || saving}
+                onClick={() => loadSections(false)}
+                title="Discard unsaved changes"
+              >
+                ↺ Reset
               </button>
               <button
                 type="button"
@@ -5706,7 +4306,13 @@ export default function CustomizeFormModal({
                   </div>
                 </div>
               </button>
-              <button type="button" className="cfm-close-icon-btn" onClick={onClose} title="Close Workspace">
+              <button
+                type="button"
+                className="cfm-close-icon-btn"
+                onClick={() => { if (!savingInFlightRef.current) onClose?.(); }}
+                disabled={saving}
+                title="Close Workspace"
+              >
                 <X size={18} />
               </button>
             </div>
@@ -5725,56 +4331,19 @@ export default function CustomizeFormModal({
 
             {showLeftSidebar && (
               <div className="cfm-left-sidebar">
-                {childDocTypeOptions.length > 1 && (
-                  <div style={{ padding: "10px 14px", borderBottom: "1px solid var(--cfm-border-subtle)", background: "rgba(0,0,0,0.1)" }}>
-                    <div style={{ fontSize: "11px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--cfm-text-muted)", marginBottom: "6px" }}>
-                      Editing Scope
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                      {childDocTypeOptions.map((opt) => (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => {
-                            setActiveDocType(opt.value);
-                            setActiveSection(0);
-                            setSelectedField(null);
-                          }}
-                          style={{
-                            textAlign: "left",
-                            padding: "6px 10px",
-                            borderRadius: "6px",
-                            fontSize: "12px",
-                            fontWeight: activeDocType === opt.value ? "700" : "500",
-                            border: activeDocType === opt.value ? "1px solid var(--cfm-primary)" : "1px solid transparent",
-                            background: activeDocType === opt.value ? "var(--cfm-primary-tint)" : "transparent",
-                            color: activeDocType === opt.value ? "var(--cfm-primary)" : "var(--cfm-text-secondary)",
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between"
-                          }}
-                        >
-                          <span>{opt.label}</span>
-                          {activeDocType === opt.value && <Check size={13} />}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
                 <div className="cfm-left-sidebar-head">
                   <div className="cfm-sidebar-title">
-                    <span>Form Sections</span>
+                    <span>Tabs</span>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                       <span style={{ fontSize: "11px", fontWeight: "600", color: "var(--cfm-text-muted)" }}>
-                        {sections.length}
+                        {tabs.length}
                       </span>
                       {isMobile && (
                         <button
                           type="button"
                           className="cfm-close-icon-btn cfm-mobile-only"
                           onClick={() => setShowLeftSidebar(false)}
-                          title="Close Sections"
+                          title="Close Tabs"
                           style={{ width: 22, height: 22 }}
                         >
                           <X size={15} />
@@ -5783,131 +4352,116 @@ export default function CustomizeFormModal({
                     </div>
                   </div>
                   <span className="cfm-sidebar-desc">
-                    {activeDocType === doctype ? "Manage and reorder sections" : `${activeDocType} sections & fields`}
+                    {tabs.length > 0
+                      ? (normKey(activeDocType) === normKey(doctype) ? "Select a form tab to customize" : `${activeDocType} tabs`)
+                      : "This form has no tabs"}
                   </span>
                 </div>
 
                 <div className="cfm-sections-nav-list">
-                  {sections.map((sec, i) => {
-                    const isMenuOpen = showSectionMenu?.index === i && showSectionMenu?.source === "sidebar";
-                    const isSecDragging = dragState.type === "section" && dragState.dragging?.secIdx === i;
-                    const isSecOver = dragState.type === "section" && dragState.over?.secIdx === i;
-                    const isSubSection = Boolean(sec.is_sub_section || sec.parent_key);
+                  {tabs.length === 0 ? (
+                    <div
+                      className="cfm-no-tabs-placeholder"
+                      style={{
+                        padding: "28px 12px",
+                        textAlign: "center",
+                        color: "var(--cfm-text-muted)",
+                        fontSize: "12.5px",
+                        fontWeight: "500"
+                      }}
+                    >
+                      No Tabs
+                    </div>
+                  ) : (
+                    tabs.map((tab, tIdx) => {
+                      const isTabActive = activeTabObj && normKey(tab.key) === normKey(activeTabObj.key);
+                      const isSectionDragTarget = dragState.type === "section" && dragState.overTab === tab.key;
+                      const isTabDragTarget = dragState.type === "tab" && dragState.over?.tabIdx === tIdx;
+                      const isTabDragging = dragState.type === "tab" && dragState.dragging?.tabIdx === tIdx;
+                      const tabSecCount = sections.filter((sec) => doesSectionBelongToTab(sec, tab)).length;
 
-                    return (
-                      <div
-                        key={sec._uid || sec.key || i}
-                        className={`cfm-section-nav-card ${i === activeSection ? "active" : ""} ${isSecDragging ? "is-dragging" : ""} ${isSecOver ? "is-drag-over" : ""} ${isSubSection ? "cfm-sub-section-nav" : ""}`}
-                        style={{ ...(isSubSection ? { marginLeft: "14px", borderLeft: "2px solid var(--cfm-primary, #6366f1)" } : {}) }}
-                        draggable={true}
-                        onDragStart={(e) => handleSectionDragStart(i, e)}
-                        onDragOver={(e) => {
-                          e.preventDefault();
-                          if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
-                          if (dragState.type === "section") {
-                            handleSectionDragOver(e, i);
-                          } else if (dragState.type === "field") {
-                            setDragState((prev) => ({ ...prev, over: { secIdx: i } }));
-                          }
-                        }}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          if (dragState.type === "section") {
-                            handleDrop(e, i);
-                          } else if (dragState.type === "field" && dragState.dragging) {
-                            handleDropToEndOfSection(e, i);
-                          }
-                        }}
-                        onDragEnd={handleDragEnd}
-                        onClick={() => {
-                          setActiveSection(i);
-                          setSelectedField(null);
-                          setShowAddField(null);
-                          if (isMobile) {
-                            setShowLeftSidebar(false);
-                          }
-                          const el = document.getElementById(`section-${i}`);
-                          if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
-                        }}
-                      >
-                        <span className="cfm-section-number-pill">
-                          {String(i + 1).padStart(2, '0')}
-                        </span>
-                        <span style={{ color: i === activeSection ? "var(--cfm-primary)" : "var(--cfm-text-muted)", display: "flex", alignItems: "center" }}>
-                          {getSectionIcon(sec.key, sec.label)}
-                        </span>
-                        <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {sec.label}
-                        </span>
-                        <span className="nav-count-badge">{(sec.fields || []).length}</span>
-
-                        {/* Section ⋯ Menu Button */}
-                        <button
-                          type="button"
-                          className={`cfm-sidebar-menu-btn ${isMenuOpen ? "active-menu-btn" : ""}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowSectionMenu(isMenuOpen ? null : { index: i, source: "sidebar" });
+                      return (
+                        <div
+                          key={tab.key || tIdx}
+                          draggable={true}
+                          onDragStart={(e) => handleTabDragStart(tIdx, e)}
+                          onDragEnd={handleDragEnd}
+                          className={`cfm-section-nav-card cfm-tab-nav-card ${isTabActive ? "active" : ""} ${isSectionDragTarget ? "cfm-tab-drag-target" : ""} ${isTabDragTarget ? "is-drag-over-tab" : ""} ${isTabDragging ? "is-dragging" : ""}`}
+                          role="tab"
+                          aria-selected={isTabActive}
+                          onDragOver={(e) => {
+                            if (dragState.type === "tab") {
+                              handleTabDragOver(e, tIdx);
+                            } else if (dragState.type === "section") {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+                              if (dragState.overTab !== tab.key) {
+                                setDragState((prev) => ({ ...prev, overTab: tab.key }));
+                              }
+                            }
                           }}
-                          title="Section Actions"
+                          onDragLeave={(e) => {
+                            if (dragState.type === "tab") {
+                              e.preventDefault();
+                              if (dragState.over?.tabIdx === tIdx) {
+                                setDragState((prev) => ({ ...prev, over: null }));
+                              }
+                            } else if (dragState.type === "section") {
+                              e.preventDefault();
+                              if (dragState.overTab === tab.key) {
+                                setDragState((prev) => ({ ...prev, overTab: null }));
+                              }
+                            }
+                          }}
+                          onDrop={(e) => {
+                            const isTabDrag = dragState.type === "tab" || Boolean(e.dataTransfer?.getData("text/plain")?.startsWith("tab:"));
+                            if (isTabDrag) {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleDropTab(tIdx, e);
+                            } else if (dragState.type === "section") {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleDropSectionOnTab(tab);
+                            }
+                          }}
+                          onClick={() => {
+                            setActiveTabKey(tab.key);
+                            setSelectedField(null);
+                            setShowAddField(null);
+                            const firstSecIdx = sections.findIndex((sec) => doesSectionBelongToTab(sec, tab));
+                            if (firstSecIdx >= 0) {
+                              setActiveSection(firstSecIdx);
+                            }
+                            if (isMobile) setShowLeftSidebar(false);
+                            if (builderContainerRef.current) {
+                              builderContainerRef.current.scrollTo({ top: 0, behavior: "smooth" });
+                            }
+                          }}
                         >
-                          <MoreVertical size={13} />
-                        </button>
-
-                        {/* Popover */}
-                        {isMenuOpen && (
-                          <div className="cfm-sidebar-popover" onClick={(e) => e.stopPropagation()}>
-                            <button
-                              type="button"
-                              className="cfm-menu-action-item"
-                              disabled={!isCustomSection(sec)}
-                              onClick={() => {
-                                setShowSectionMenu(null);
-                                setActiveSection(i);
-                                const inputEl = document.querySelector(`#section-${i} .cfm-section-title-input`);
-                                if (inputEl) inputEl.focus();
-                              }}
-                            >
-                              <Edit3 size={12} /> Rename Section
-                            </button>
-
-                            <button
-                              type="button"
-                              className="cfm-menu-action-item"
-                              disabled={i === 0}
-                              onClick={() => handleMoveSection(i, -1)}
-                            >
-                              <ArrowUp size={12} /> Move Up
-                            </button>
-
-                            <button
-                              type="button"
-                              className="cfm-menu-action-item"
-                              disabled={i === sections.length - 1}
-                              onClick={() => handleMoveSection(i, 1)}
-                            >
-                              <ArrowDown size={12} /> Move Down
-                            </button>
-
-                            <div style={{ height: 1, background: "var(--cfm-border)", margin: "3px 0" }} />
-
-                            <button
-                              type="button"
-                              className="cfm-menu-action-item"
-                              disabled={!isCustomSection(sec)}
-                              style={{ color: isCustomSection(sec) ? "#ef4444" : "var(--cfm-text-muted)", cursor: isCustomSection(sec) ? "pointer" : "not-allowed" }}
-                              onClick={() => {
-                                setShowSectionMenu(null);
-                                handleDeleteSection(i);
-                              }}
-                            >
-                              <Trash2 size={12} /> Delete Section
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                          <span
+                            style={{ cursor: "grab", display: "flex", alignItems: "center", color: "var(--cfm-text-muted)", marginRight: 2 }}
+                            title="Drag tab to reorder"
+                          >
+                            <GripVertical size={13} />
+                          </span>
+                          <span className="cfm-section-number-pill">
+                            {String(tIdx + 1).padStart(2, "0")}
+                          </span>
+                          <span style={{ color: isTabActive ? "var(--cfm-primary)" : "var(--cfm-text-muted)", display: "flex", alignItems: "center" }}>
+                            <Layers size={14} />
+                          </span>
+                          <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {tab.label}
+                          </span>
+                          <span className="nav-count-badge" title={`${tabSecCount} section(s)`}>
+                            {isSectionDragTarget ? "Drop" : tabSecCount}
+                          </span>
+                        </div>
+                      );
+                    })
+                  )}
 
                   {showAddSection ? (
                     <div style={{ padding: "8px 4px", marginTop: "4px" }}>
@@ -5920,7 +4474,10 @@ export default function CustomizeFormModal({
                         onChange={(e) => setNewSectionLabel(e.target.value)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") handleAddSection();
-                          if (e.key === "Escape") { setShowAddSection(false); setNewSectionLabel(""); }
+                          if (e.key === "Escape") {
+                            setShowAddSection(false);
+                            setNewSectionLabel("");
+                          }
                         }}
                       />
                       <div style={{ display: "flex", gap: 5 }}>
@@ -5936,7 +4493,10 @@ export default function CustomizeFormModal({
                           type="button"
                           className="cfm-btn cfm-btn-ghost"
                           style={{ flex: 1, fontSize: "11.5px", padding: "4px 6px", justifyContent: "center" }}
-                          onClick={() => { setShowAddSection(false); setNewSectionLabel(""); }}
+                          onClick={() => {
+                            setShowAddSection(false);
+                            setNewSectionLabel("");
+                          }}
                         >
                           Cancel
                         </button>
@@ -5953,281 +4513,318 @@ export default function CustomizeFormModal({
                   )}
                 </div>
 
-                {/* Sidebar TIP Card */}
                 <div className="cfm-sidebar-tip-card">
                   <div className="cfm-tip-title">
                     <Lightbulb size={12} /> Tip
                   </div>
                   <div className="cfm-tip-text">
-                    Drag sections or fields to reorder. Changes apply globally to all {doctype} forms.
+                    Drag sections or fields to reorder. Changes apply globally to all {activeDocType} forms.
                   </div>
                 </div>
               </div>
             )}
 
             {/* ── 3. Center Main Form Field Builder ── */}
-            <div className="cfm-main-builder">
+            <div
+              ref={builderContainerRef}
+              className="cfm-main-builder"
+              onScroll={handleBuilderScroll}
+            >
               {loading ? (
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "350px", color: "var(--cfm-text-muted)", gap: "10px" }}>
                   <Loader2 size={24} style={{ animation: "cfm-spin 1s linear infinite" }} />
                   <span style={{ fontSize: "13px" }}>Loading {activeDocType} fields…</span>
                 </div>
-              ) : sections.length === 0 ? (
+              ) : visibleSectionEntries.length === 0 ? (
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "350px", color: "var(--cfm-text-muted)", gap: "10px" }}>
                   <FileText size={28} />
-                  <span style={{ fontSize: "13px" }}>No fields available for {activeDocType}.</span>
+                  <span style={{ fontSize: "13px" }}>
+                    {activeTabObj ? `No sections in "${activeTabObj.label}" tab.` : `No fields available for ${activeDocType}.`}
+                  </span>
+                  <button
+                    type="button"
+                    className="cfm-btn cfm-btn-primary"
+                    onClick={() => handleAddSectionBelow(-1)}
+                  >
+                    <Plus size={14} /> Add Section
+                  </button>
                 </div>
               ) : (
-                sections.map((sec, secIdx) => {
-                const normalFields = [];
-                const customColumns = {};
-                (sec.fields || []).forEach((f, flatIdx) => {
-                  if (f.custom_column) {
-                    if (!customColumns[f.custom_column]) customColumns[f.custom_column] = [];
-                    customColumns[f.custom_column].push({ field: f, flatIdx });
-                  } else {
-                    normalFields.push({ field: f, flatIdx });
-                  }
-                });
+                visibleSectionEntries.map(({ sec, secIdx }) => {
+                  const isSecActive = activeSection === secIdx;
+                  const isCanvasMenuOpen = showSectionMenu?.index === secIdx && showSectionMenu?.source === "canvas";
+                  const isSecDragging = dragState.type === "section" && dragState.dragging?.secIdx === secIdx;
+                  const isSecOver = dragState.type === "section" && dragState.over?.secIdx === secIdx;
+                  const isSubSection = Boolean(sec.is_sub_section || sec.parent_key);
 
-                const isSecActive = activeSection === secIdx;
-                const isCanvasMenuOpen = showSectionMenu?.index === secIdx && showSectionMenu?.source === "canvas";
-                const isSecDragging = dragState.type === "section" && dragState.dragging?.secIdx === secIdx;
-                const isSecOver = dragState.type === "section" && dragState.over?.secIdx === secIdx;
-                const isSubSection = Boolean(sec.is_sub_section || sec.parent_key);
+                  const numCols = Math.max(1, parseInt(sec.columns, 10) || 2);
+                  const columnBuckets = Array.from({ length: numCols }, () => []);
+                  (sec.fields || []).forEach((field, flatIdx) => {
+                    const cIdx = getColumnIndex(field.custom_column, flatIdx, numCols);
+                    columnBuckets[cIdx].push({ field, flatIdx });
+                  });
 
-                return (
-                  <div
-                    key={sec._uid || sec.key || secIdx}
-                    id={`section-${secIdx}`}
-                    className={`cfm-section-wrapper ${isSecActive ? "active-section-box" : ""} ${isSecDragging ? "is-dragging" : ""} ${isSecOver ? "is-drag-over" : ""} ${isSubSection ? "cfm-sub-section-wrapper" : ""}`}
-                    onClick={() => {
-                      setActiveSection(secIdx);
-                    }}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
-                      if (dragState.type === "section") {
-                        handleSectionDragOver(e, secIdx);
-                      }
-                    }}
-                    onDrop={(e) => {
-                      if (dragState.type === "section") {
+                  return (
+                    <div
+                      key={sec._uid}
+                      ref={(el) => {
+                        if (el) sectionRefs.current[sec._uid] = el;
+                        else delete sectionRefs.current[sec._uid];
+                      }}
+                      className={`cfm-section-wrapper ${isSecActive ? "active-section-box" : ""} ${isSecDragging ? "is-dragging" : ""} ${isSecOver ? "is-drag-over" : ""}`}
+                      onClick={() => setActiveSection(secIdx)}
+                      onDragOver={(e) => {
                         e.preventDefault();
-                        handleDrop(e, secIdx);
-                      }
-                    }}
-                    style={{
-                      opacity: sec.hidden ? 0.5 : 1,
-                      ...(isSubSection ? {
-                        marginLeft: "18px",
-                        borderLeft: "3px solid var(--cfm-primary, #6366f1)",
-                        background: "var(--cfm-bg-subtle, rgba(99, 102, 241, 0.02))"
-                      } : {})
-                    }}
-                  >
-                    {/* Section Header */}
-                    <div className="cfm-section-header-bar">
-                      <div className="cfm-section-header-left">
-                        <div
-                          draggable={true}
-                          onDragStart={(e) => handleSectionDragStart(secIdx, e)}
-                          onDragEnd={handleDragEnd}
-                          style={{ color: "var(--cfm-primary)", display: "flex", alignItems: "center", cursor: "grab" }}
-                          title="Drag section to reorder"
-                        >
-                          <GripVertical size={14} style={{ marginRight: 3, color: "var(--cfm-text-muted)" }} />
-                          {getSectionIcon(sec.key, sec.label)}
-                        </div>
-                        <span className="cfm-canvas-section-num" title={`Section ${secIdx + 1}`}>
-                          {String(secIdx + 1).padStart(2, '0')}
-                        </span>
-                        <input
-                          className="cfm-section-title-input"
-                          value={sec.label}
-                          size={Math.max(12, (sec.label || '').length + 2)}
-                          onChange={(e) => handleRenameSection(secIdx, e.target.value)}
-                          disabled={!isCustomSection(sec)}
-                          title={isCustomSection(sec) ? "Click to rename section" : "Default section"}
-                        />
-                        {isSubSection && (
-                          <span style={{ fontSize: "10px", color: "var(--cfm-primary, #6366f1)", background: "rgba(99, 102, 241, 0.12)", padding: "1px 6px", borderRadius: "4px", fontWeight: "600" }}>
-                            Subsection of {sec.parent_key || 'Totals & Margins'}
-                          </span>
-                        )}
-                        {isCustomSection(sec) && (
-                          <span className="cfm-custom-badge-pill">Custom</span>
-                        )}
-                        {sec.hidden && (
-                          <span style={{ fontSize: "10.5px", color: "#ef4444", background: "rgba(239, 68, 68, 0.15)", padding: "1px 6px", borderRadius: "4px", fontWeight: "600" }}>
-                            Hidden
-                          </span>
-                        )}
-                        {sec.read_only && (
-                          <span style={{ fontSize: "10.5px", color: "var(--cfm-text-muted)", background: "var(--cfm-tag-bg)", padding: "1px 6px", borderRadius: "4px", fontWeight: "600" }}>
-                            Read-Only
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="cfm-section-header-right">
-                        {!isCanvasMenuOpen && (
-                          <span
-                            className="cfm-drag-hint-badge"
+                        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+                        if (dragState.type === "section") {
+                          handleSectionDragOver(e, secIdx);
+                        }
+                      }}
+                      onDrop={(e) => {
+                        if (dragState.type === "section") {
+                          e.preventDefault();
+                          handleDrop(e, secIdx);
+                        }
+                      }}
+                      style={{
+                        opacity: sec.hidden ? 0.55 : 1,
+                        ...(isSubSection ? {
+                          marginLeft: "18px",
+                          borderLeft: "3px solid var(--cfm-primary)"
+                        } : {})
+                      }}
+                    >
+                      {/* Section Header */}
+                      <div className="cfm-section-header-bar">
+                        <div className="cfm-section-header-left">
+                          <div
                             draggable={true}
                             onDragStart={(e) => handleSectionDragStart(secIdx, e)}
                             onDragEnd={handleDragEnd}
-                            style={{ cursor: "grab" }}
-                            title="Drag to reorder section"
+                            style={{ color: "var(--cfm-primary)", display: "flex", alignItems: "center", cursor: "grab" }}
+                            title="Drag section to reorder"
                           >
-                            <GripVertical size={13} /> Drag to reorder
-                          </span>
-                        )}
-
-                        <button
-                          type="button"
-                          className="cfm-section-actions-btn"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowSectionMenu(isCanvasMenuOpen ? null : { index: secIdx, source: "canvas" });
-                          }}
-                          title="Section Actions"
-                        >
-                          <MoreVertical size={14} />
-                        </button>
-
-                        {isCanvasMenuOpen && (
-                          <div className="cfm-section-actions-menu" onClick={(e) => e.stopPropagation()}>
-                            <div className="cfm-menu-group-label">SECTION</div>
-                            <button
-                              type="button"
-                              className="cfm-menu-action-item"
-                              onClick={() => handleAddSectionBelow(secIdx)}
-                            >
-                              <Plus size={13} /> Add section below
-                            </button>
-                            <button
-                              type="button"
-                              className="cfm-menu-action-item"
-                              disabled={!isCustomSection(sec)}
-                              onClick={() => {
-                                setShowSectionMenu(null);
-                                handleDeleteSection(secIdx);
-                              }}
-                            >
-                              <Trash2 size={13} /> Remove section
-                            </button>
-
-                            <div className="cfm-menu-group-label" style={{ marginTop: 4 }}>COLUMN</div>
-                            <button
-                              type="button"
-                              className="cfm-menu-action-item"
-                              onClick={() => { setShowSectionMenu(null); handleAddColumn(secIdx); }}
-                            >
-                              <Columns size={13} /> Add column
-                            </button>
-                            <button
-                              type="button"
-                              className="cfm-menu-action-item"
-                              onClick={() => { setShowSectionMenu(null); handleRemoveColumn(secIdx); }}
-                            >
-                              <Columns size={13} /> Remove column
-                            </button>
-
-                            <button
-                              type="button"
-                              className="cfm-menu-action-item"
-                              disabled={secIdx === 0}
-                              onClick={() => { setShowSectionMenu(null); handleMoveSection(secIdx, -1); }}
-                            >
-                              <ArrowUp size={13} /> Move Up
-                            </button>
-                            <button
-                              type="button"
-                              className="cfm-menu-action-item"
-                              disabled={secIdx === sections.length - 1}
-                              onClick={() => { setShowSectionMenu(null); handleMoveSection(secIdx, 1); }}
-                            >
-                              <ArrowDown size={13} /> Move Down
-                            </button>
-
-                            <div className="cfm-menu-group-label" style={{ marginTop: 4 }}>PROPERTIES</div>
-                            <button
-                              type="button"
-                              className="cfm-menu-action-item"
-                              onClick={() => { setShowSectionMenu(null); updateSectionProp(secIdx, "hidden", !sec.hidden); }}
-                            >
-                              {sec.hidden ? <Eye size={13} /> : <EyeOff size={13} />}
-                              {sec.hidden ? "Unhide Section" : "Hide Section"}
-                            </button>
-                            <button
-                              type="button"
-                              className="cfm-menu-action-item"
-                              onClick={() => { setShowSectionMenu(null); updateSectionProp(secIdx, "read_only", !sec.read_only); }}
-                            >
-                              {sec.read_only ? "Remove Read Only" : "Make Read Only"}
-                            </button>
-                            <button
-                              type="button"
-                              className="cfm-menu-action-item"
-                              onClick={() => { setShowSectionMenu(null); updateSectionProp(secIdx, "mandatory", !sec.mandatory); }}
-                            >
-                              <CheckSquare size={13} />
-                              {sec.mandatory ? "Make Optional" : "Make Mandatory"}
-                            </button>
+                            <GripVertical size={14} style={{ marginRight: 3, color: "var(--cfm-text-muted)" }} />
+                            {getSectionIcon(sec.key, sec.label)}
                           </div>
-                        )}
+                          <span className="cfm-canvas-section-num" title={`Section ${secIdx + 1}`}>
+                            {String(secIdx + 1).padStart(2, "0")}
+                          </span>
+                          <input
+                            className="cfm-section-title-input"
+                            value={sec.label}
+                            size={Math.max(12, (sec.label || "").length + 2)}
+                            onChange={(e) => handleRenameSection(secIdx, e.target.value)}
+                            title="Click to rename section"
+                          />
+                          {isSubSection && (
+                            <span style={{ fontSize: "10px", color: "var(--cfm-primary)", background: "var(--cfm-primary-tint)", padding: "1px 6px", borderRadius: "4px", fontWeight: "600" }}>
+                              Subsection of {sec.parent_key || "Parent"}
+                            </span>
+                          )}
+                          {isCustomSection(sec) && (
+                            <span className="cfm-custom-badge-pill">Custom</span>
+                          )}
+                          {sec.hidden && (
+                            <span style={{ fontSize: "10.5px", color: "#ef4444", background: "rgba(239, 68, 68, 0.15)", padding: "1px 6px", borderRadius: "4px", fontWeight: "600" }}>
+                              Hidden
+                            </span>
+                          )}
+                          {sec.read_only && (
+                            <span style={{ fontSize: "10.5px", color: "var(--cfm-text-muted)", background: "var(--cfm-tag-bg)", padding: "1px 6px", borderRadius: "4px", fontWeight: "600" }}>
+                              Read-Only
+                            </span>
+                          )}
+                          {sec.mandatory && (
+                            <span style={{ fontSize: "10.5px", color: "#f59e0b", background: "rgba(245, 158, 11, 0.15)", padding: "1px 6px", borderRadius: "4px", fontWeight: "600" }}>
+                              Mandatory
+                            </span>
+                          )}
+                        </div>
 
-                        <button
-                          type="button"
-                          className="cfm-section-actions-btn cfm-mobile-only"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedField(null);
-                            setShowMobileProps(true);
-                          }}
-                          title="Section Settings"
-                        >
-                          <Sliders size={13} />
-                        </button>
+                        <div className="cfm-section-header-right">
+                          {!isCanvasMenuOpen && (
+                            <span
+                              className="cfm-drag-hint-badge"
+                              draggable={true}
+                              onDragStart={(e) => handleSectionDragStart(secIdx, e)}
+                              onDragEnd={handleDragEnd}
+                              style={{ cursor: "grab" }}
+                              title="Drag to reorder section"
+                            >
+                              <GripVertical size={13} /> Drag to reorder
+                            </span>
+                          )}
+
+                          <button
+                            type="button"
+                            className="cfm-section-actions-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowSectionMenu(isCanvasMenuOpen ? null : { index: secIdx, source: "canvas" });
+                            }}
+                            title="Section Actions"
+                          >
+                            <MoreVertical size={14} />
+                          </button>
+
+                          {isCanvasMenuOpen && (
+                            <div className="cfm-section-actions-menu" onClick={(e) => e.stopPropagation()}>
+                              <div className="cfm-menu-group-label">SECTION</div>
+                              <button
+                                type="button"
+                                className="cfm-menu-action-item"
+                                onClick={() => handleAddSectionBelow(secIdx)}
+                              >
+                                <Plus size={13} /> Add section below
+                              </button>
+                              <button
+                                type="button"
+                                className="cfm-menu-action-item"
+                                disabled={!isCustomSection(sec)}
+                                onClick={() => {
+                                  setShowSectionMenu(null);
+                                  handleDeleteSection(secIdx);
+                                }}
+                              >
+                                <Trash2 size={13} /> Remove section
+                              </button>
+
+                              <div className="cfm-menu-group-label" style={{ marginTop: 4 }}>COLUMN</div>
+                              <button
+                                type="button"
+                                className="cfm-menu-action-item"
+                                onClick={() => { setShowSectionMenu(null); handleAddColumn(secIdx); }}
+                              >
+                                <Columns size={13} /> Add column
+                              </button>
+                              <button
+                                type="button"
+                                className="cfm-menu-action-item"
+                                onClick={() => { setShowSectionMenu(null); handleRemoveColumn(secIdx); }}
+                              >
+                                <Columns size={13} /> Remove column
+                              </button>
+
+                              {(() => {
+                                const curEntryIdx = visibleSectionEntries.findIndex((e) => e.secIdx === secIdx);
+                                const canMoveUp = curEntryIdx > 0;
+                                const canMoveDown = curEntryIdx !== -1 && curEntryIdx < visibleSectionEntries.length - 1;
+                                return (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="cfm-menu-action-item"
+                                      disabled={!canMoveUp}
+                                      onClick={() => { setShowSectionMenu(null); handleMoveSection(secIdx, -1); }}
+                                    >
+                                      <ArrowUp size={13} /> Move Up
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="cfm-menu-action-item"
+                                      disabled={!canMoveDown}
+                                      onClick={() => { setShowSectionMenu(null); handleMoveSection(secIdx, 1); }}
+                                    >
+                                      <ArrowDown size={13} /> Move Down
+                                    </button>
+                                  </>
+                                );
+                              })()}
+
+                              {tabs.length > 1 && (
+                                <>
+                                  <div className="cfm-menu-group-label" style={{ marginTop: 4 }}>MOVE TO TAB</div>
+                                  {tabs
+                                    .filter((t) => normKey(t.key) !== normKey(sec.tab_key || sec.tab))
+                                    .map((t) => (
+                                      <button
+                                        key={t.key}
+                                        type="button"
+                                        className="cfm-menu-action-item"
+                                        onClick={() => {
+                                          setShowSectionMenu(null);
+                                          handleMoveSectionToTab(secIdx, t);
+                                        }}
+                                      >
+                                        <Layers size={13} /> {t.label}
+                                      </button>
+                                    ))}
+                                </>
+                              )}
+
+                              <div className="cfm-menu-group-label" style={{ marginTop: 4 }}>PROPERTIES</div>
+                              <button
+                                type="button"
+                                className="cfm-menu-action-item"
+                                onClick={() => { setShowSectionMenu(null); updateSectionProp(secIdx, "hidden", !sec.hidden); }}
+                              >
+                                {sec.hidden ? <Eye size={13} /> : <EyeOff size={13} />}
+                                {sec.hidden ? "Unhide Section" : "Hide Section"}
+                              </button>
+                              <button
+                                type="button"
+                                className="cfm-menu-action-item"
+                                onClick={() => { setShowSectionMenu(null); updateSectionProp(secIdx, "read_only", !sec.read_only); }}
+                              >
+                                {sec.read_only ? "Remove Read Only" : "Make Read Only"}
+                              </button>
+                              <button
+                                type="button"
+                                className="cfm-menu-action-item"
+                                onClick={() => { setShowSectionMenu(null); updateSectionProp(secIdx, "mandatory", !sec.mandatory); }}
+                              >
+                                <CheckSquare size={13} />
+                                {sec.mandatory ? "Make Optional" : "Make Mandatory"}
+                              </button>
+                            </div>
+                          )}
+
+                          <button
+                            type="button"
+                            className="cfm-section-actions-btn cfm-mobile-only"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveSection(secIdx);
+                              setSelectedField(null);
+                              setShowMobileProps(true);
+                            }}
+                            title="Section Settings"
+                          >
+                            <Sliders size={13} />
+                          </button>
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Multi-Column Side-by-Side Builder Layout */}
-                    {(() => {
-                      const numCols = sec.columns || 2;
-                      const columnBuckets = Array.from({ length: numCols }, () => []);
-
-                      (sec.fields || []).forEach((field, flatIdx) => {
-                        let cIdx = -1;
-                        if (field.custom_column && field.custom_column.startsWith("col_")) {
-                          cIdx = parseInt(field.custom_column.replace("col_", ""), 10);
-                        }
-                        if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
-                          // Standard/unassigned field: keep preserved in original 2-column distribution
-                          cIdx = flatIdx % numCols;
-                        }
-                        columnBuckets[cIdx].push({ field, flatIdx });
-                      });
-
-                      return (
+                      {/* Multi-Column Side-by-Side Builder Layout */}
+                      <div className="cfm-builder-grid-scroll">
                         <div
-                          className="cfm-builder-grid"
+                          className={`cfm-builder-grid${numCols >= 2 ? " cfm-grid-multi" : ""}${numCols >= 4 ? " cfm-grid-compact" : ""}`}
                           style={{
-                            gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`
+                            gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
+                            columnGap: numCols >= 5 ? "8px" : numCols === 4 ? "12px" : "16px",
+                            rowGap: "14px"
                           }}
                         >
                           {columnBuckets.map((colFields, colIdx) => {
                             const colKey = `col_${colIdx}`;
-                            const isColDragOver = dragState.type === "field" && dragState.over?.secIdx === secIdx && dragState.over?.colIdx === colIdx;
+                            const isColDragOver =
+                              dragState.type === "field" &&
+                              dragState.over?.secIdx === secIdx &&
+                              dragState.over?.colIdx === colIdx;
+                            const isAddingInThisCol =
+                              showAddField?.secIdx === secIdx &&
+                              (showAddField?.targetCustomCol || "col_0") === colKey;
 
                             return (
                               <div
                                 key={colKey}
+                                data-column-key={colKey}
                                 className={`cfm-column-track ${isColDragOver ? "is-col-drag-over" : ""}`}
                                 onDragOver={(e) => {
                                   if (dragState.type === "field") {
                                     e.preventDefault();
+                                    e.stopPropagation();
                                     if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
                                     setDragState((prev) => ({ ...prev, over: { secIdx, colIdx } }));
                                   }
@@ -6235,29 +4832,49 @@ export default function CustomizeFormModal({
                                 onDrop={(e) => {
                                   if (dragState.type === "field") {
                                     e.preventDefault();
+                                    e.stopPropagation();
                                     handleDropToEndOfSection(e, secIdx, colKey);
                                   }
                                 }}
                               >
                                 <div className="cfm-column-header-pill">
                                   <span>Column {colIdx + 1}</span>
-                                  <span style={{ fontSize: "10px", color: "#94a3b8" }}>{colFields.length} field{colFields.length !== 1 ? 's' : ''}</span>
+                                  <span style={{ fontSize: "10px", color: "var(--cfm-text-muted)" }}>
+                                    {colFields.length} field{colFields.length !== 1 ? "s" : ""}
+                                  </span>
                                 </div>
 
                                 {colFields.length === 0 ? (
                                   <div className="cfm-empty-column-box">
                                     <Columns size={16} color="var(--cfm-primary)" style={{ opacity: 0.7 }} />
                                     <div className="cfm-empty-column-title">Empty Column {colIdx + 1}</div>
-                                    <div className="cfm-empty-column-desc">Ready for new fields</div>
+                                    <div className="cfm-empty-column-desc">Drag fields here or add below</div>
                                   </div>
                                 ) : (
                                   colFields.map(({ field, flatIdx: fi }) => {
-                                    const isDragging = dragState.type === "field" && dragState.dragging?.secIdx === secIdx && dragState.dragging?.fieldIdx === fi;
-                                    const isDragOver = dragState.type === "field" && dragState.over?.secIdx === secIdx && dragState.over?.fieldIdx === fi;
-                                    const isSelected = selectedField?.secIdx === secIdx && selectedField?.fieldIdx === fi;
-                                    const isMenuOpen = showFieldMenu?.secIdx === secIdx && showFieldMenu?.fieldIdx === fi;
+                                    const isDragging =
+                                      dragState.type === "field" &&
+                                      dragState.dragging?.secIdx === secIdx &&
+                                      dragState.dragging?.fieldIdx === fi;
+                                    const isDragOver =
+                                      dragState.type === "field" &&
+                                      dragState.over?.secIdx === secIdx &&
+                                      dragState.over?.fieldIdx === fi;
+                                    const isSelected =
+                                      selectedField?.secUid === sec._uid &&
+                                      selectedField?.fieldname === field.fieldname;
+                                    const isMenuOpen =
+                                      showFieldMenu?.secIdx === secIdx &&
+                                      showFieldMenu?.fieldIdx === fi;
                                     const isCheck = field.fieldtype === "Check";
-                                    const isTextarea = ["Text", "Small Text", "Long Text"].includes(field.fieldtype);
+                                    const isTextarea = ["Text", "Small Text", "Long Text", "Text Editor"].includes(field.fieldtype);
+                                    const effectiveReq = Boolean(field.required || sec.mandatory);
+                                    const effectiveRo = Boolean(field.read_only || sec.read_only);
+                                    const placeholderPreview = field.placeholder
+                                      ? field.placeholder
+                                      : ["Select", "Link"].includes(field.fieldtype)
+                                        ? `Select ${field.label}...`
+                                        : `Enter ${String(field.label || "").toLowerCase()}...`;
 
                                     return (
                                       <div
@@ -6274,7 +4891,7 @@ export default function CustomizeFormModal({
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           setActiveSection(secIdx);
-                                          setSelectedField({ secIdx, fieldIdx: fi });
+                                          setSelectedField({ secUid: sec._uid, fieldname: field.fieldname });
                                           if (isMobile) setShowMobileProps(true);
                                         }}
                                         style={{ opacity: field.hidden ? 0.45 : 1 }}
@@ -6287,8 +4904,14 @@ export default function CustomizeFormModal({
                                             <span className="cfm-card-label-text" title={field.label}>
                                               {field.label}
                                             </span>
-                                            {field.required && (
+                                            {effectiveReq && (
                                               <span className="cfm-card-req-star" title="Required">*</span>
+                                            )}
+                                            {effectiveRo && (
+                                              <Lock size={10} color="var(--cfm-text-muted)" title="Read Only" style={{ flexShrink: 0 }} />
+                                            )}
+                                            {field.hidden && (
+                                              <EyeOff size={10} color="#ef4444" title="Hidden" style={{ flexShrink: 0 }} />
                                             )}
                                           </div>
 
@@ -6317,7 +4940,8 @@ export default function CustomizeFormModal({
                                                   className="cfm-menu-action-item"
                                                   onClick={() => {
                                                     setShowFieldMenu(null);
-                                                    setSelectedField({ secIdx, fieldIdx: fi });
+                                                    setActiveSection(secIdx);
+                                                    setSelectedField({ secUid: sec._uid, fieldname: field.fieldname });
                                                     if (isMobile) setShowMobileProps(true);
                                                   }}
                                                 >
@@ -6375,25 +4999,327 @@ export default function CustomizeFormModal({
                                           </div>
                                         </div>
 
-                                        {/* True-to-life input element preview */}
                                         {isCheck ? (
                                           <div className="cfm-card-preview-input is-checkbox">
                                             <input type="checkbox" readOnly style={{ width: 14, height: 14, accentColor: "#0284c7", pointerEvents: "none" }} />
-                                            <span style={{ fontSize: "12px", color: "#475569" }}>{field.label}</span>
+                                            <span style={{ fontSize: "12px", color: "var(--cfm-text-secondary)" }}>{field.label}</span>
                                           </div>
-                                        ) : isTextarea ? (
+                                        ) : field.fieldtype === "Table" ? (() => {
+                                          const fnNorm = normKey(field.fieldname);
+                                          const childFields = childTableFieldsMap[fnNorm] || field.columns || [];
+                                          const isAddingHere = showAddChildField?.tableFnNorm === fnNorm;
+                                          return (
+                                            <div
+                                              style={{
+                                                display: "flex",
+                                                flexDirection: "column",
+                                                gap: "8px",
+                                                marginTop: "6px",
+                                                paddingTop: "8px",
+                                                borderTop: "1px dashed var(--cfm-border)"
+                                              }}
+                                              onClick={(e) => e.stopPropagation()}
+                                            >
+                                              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+                                                <span style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--cfm-text-muted)" }}>
+                                                  Table
+                                                </span>
+                                                <button
+                                                  type="button"
+                                                  className="cfm-btn cfm-btn-ghost"
+                                                  style={{ padding: "2px 8px", fontSize: "11px", height: "24px" }}
+                                                  onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setShowAddChildField({
+                                                      tableFnNorm: fnNorm,
+                                                      label: "",
+                                                      fieldtype: "Data",
+                                                      options: "",
+                                                      required: false
+                                                    });
+                                                  }}
+                                                >
+                                                  <Plus size={11} /> Add Field
+                                                </button>
+                                              </div>
+
+                                              {childFields.length === 0 ? (
+                                                <div className="cfm-card-preview-input">
+                                                  <span className="cfm-card-preview-text">Table ({field.options || field.label})</span>
+                                                </div>
+                                              ) : (
+                                                childFields.map((cf, cfIdx) => {
+                                                  const cfIsCheck = cf.fieldtype === "Check" || cf.fieldtype === "Checkbox";
+                                                  const cfIsTextarea = ["Text", "Small Text", "Long Text", "Text Editor"].includes(cf.fieldtype);
+                                                  const cfPlaceholder = cf.placeholder
+                                                    ? cf.placeholder
+                                                    : ["Select", "Link"].includes(cf.fieldtype)
+                                                      ? `Select ${cf.label || cf.fieldname}...`
+                                                      : `Enter ${String(cf.label || cf.fieldname || "").toLowerCase()}...`;
+                                                  const isCfSelected =
+                                                    selectedChildField?.tableFnNorm === fnNorm &&
+                                                    selectedChildField?.fieldname === cf.fieldname;
+                                                  const cfMenuKey = `${fnNorm}:${cf.fieldname}`;
+                                                  const isCfMenuOpen = showChildFieldMenu === cfMenuKey;
+
+                                                  return (
+                                                    <div
+                                                      key={cf.fieldname}
+                                                      draggable
+                                                      onDragStart={(e) => {
+                                                        e.stopPropagation();
+                                                        setDragChildState({ tableFnNorm: fnNorm, fromIdx: cfIdx, overIdx: cfIdx });
+                                                        e.dataTransfer?.setData("text/plain", `child:${fnNorm}:${cfIdx}`);
+                                                      }}
+                                                      onDragOver={(e) => {
+                                                        if (dragChildState?.tableFnNorm === fnNorm) {
+                                                          e.preventDefault();
+                                                          e.stopPropagation();
+                                                          if (dragChildState.overIdx !== cfIdx) {
+                                                            setDragChildState((prev) => ({ ...prev, overIdx: cfIdx }));
+                                                          }
+                                                        }
+                                                      }}
+                                                      onDrop={(e) => {
+                                                        if (dragChildState?.tableFnNorm === fnNorm) {
+                                                          e.preventDefault();
+                                                          e.stopPropagation();
+                                                          handleMoveChildField(fnNorm, dragChildState.fromIdx, cfIdx);
+                                                          setDragChildState(null);
+                                                        }
+                                                      }}
+                                                      onDragEnd={() => setDragChildState(null)}
+                                                      className={`cfm-field-builder-card ${isCfSelected ? "selected" : ""} ${
+                                                        dragChildState?.tableFnNorm === fnNorm && dragChildState?.overIdx === cfIdx && dragChildState?.fromIdx !== cfIdx
+                                                          ? "is-drag-over"
+                                                          : ""
+                                                      }`}
+                                                      style={{
+                                                        margin: 0,
+                                                        opacity: cf.hidden ? 0.45 : 1,
+                                                        cursor: "pointer"
+                                                      }}
+                                                      onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setSelectedField(null);
+                                                        setSelectedChildField({ tableFnNorm: fnNorm, fieldname: cf.fieldname });
+                                                        setShowChildFieldMenu(null);
+                                                        if (isMobile) setShowMobileProps(true);
+                                                      }}
+                                                    >
+                                                      <div className="cfm-card-top-row">
+                                                        <div className="cfm-card-label-box">
+                                                          <span className="cfm-card-drag-grip" title="Drag to reorder">
+                                                            <GripVertical size={12} />
+                                                          </span>
+                                                          <span className="cfm-card-label-text" title={cf.label || cf.fieldname}>
+                                                            {cf.label || cf.fieldname}
+                                                          </span>
+                                                          {cf.required && (
+                                                            <span className="cfm-card-req-star" title="Required">*</span>
+                                                          )}
+                                                          {cf.read_only && (
+                                                            <Lock size={10} color="var(--cfm-text-muted)" title="Read Only" style={{ flexShrink: 0 }} />
+                                                          )}
+                                                          {cf.hidden && (
+                                                            <EyeOff size={10} color="#ef4444" title="Hidden" style={{ flexShrink: 0 }} />
+                                                          )}
+                                                        </div>
+                                                        <div style={{ display: "flex", alignItems: "center", gap: 4, position: "relative" }}>
+                                                          <div className="cfm-card-type-pill">
+                                                            {getFieldTypeIcon(cf.fieldtype || "Data")}
+                                                            <span>{cf.fieldtype || "Data"}</span>
+                                                          </div>
+                                                          <button
+                                                            type="button"
+                                                            className="cfm-card-menu-btn"
+                                                            onClick={(e) => {
+                                                              e.stopPropagation();
+                                                              setShowChildFieldMenu(isCfMenuOpen ? null : cfMenuKey);
+                                                            }}
+                                                            title="Field actions"
+                                                          >
+                                                            <MoreVertical size={12} />
+                                                          </button>
+                                                          {isCfMenuOpen && (
+                                                            <div className="cfm-field-action-popover" onClick={(e) => e.stopPropagation()}>
+                                                              <button
+                                                                type="button"
+                                                                className="cfm-menu-action-item"
+                                                                onClick={() => {
+                                                                  setShowChildFieldMenu(null);
+                                                                  setSelectedField(null);
+                                                                  setSelectedChildField({ tableFnNorm: fnNorm, fieldname: cf.fieldname });
+                                                                  if (isMobile) setShowMobileProps(true);
+                                                                }}
+                                                              >
+                                                                <Edit3 size={12} /> Edit Properties
+                                                              </button>
+                                                              {cf.is_custom && (
+                                                                <button
+                                                                  type="button"
+                                                                  className="cfm-menu-action-item"
+                                                                  style={{ color: "#ef4444" }}
+                                                                  onClick={() => {
+                                                                    setShowChildFieldMenu(null);
+                                                                    handleDeleteChildField(fnNorm, cfIdx);
+                                                                  }}
+                                                                >
+                                                                  <Trash2 size={12} /> Remove
+                                                                </button>
+                                                              )}
+                                                              <div style={{ height: 1, background: "var(--cfm-border)", margin: "2px 0" }} />
+                                                              <button
+                                                                type="button"
+                                                                className="cfm-menu-action-item"
+                                                                onClick={() => {
+                                                                  setShowChildFieldMenu(null);
+                                                                  updateChildFieldProp(fnNorm, cfIdx, "hidden", !cf.hidden);
+                                                                }}
+                                                              >
+                                                                {cf.hidden ? <Eye size={12} /> : <EyeOff size={12} />}
+                                                                {cf.hidden ? "Unhide" : "Hide"}
+                                                              </button>
+                                                              <button
+                                                                type="button"
+                                                                className="cfm-menu-action-item"
+                                                                onClick={() => {
+                                                                  setShowChildFieldMenu(null);
+                                                                  updateChildFieldProp(fnNorm, cfIdx, "read_only", !cf.read_only);
+                                                                }}
+                                                              >
+                                                                {cf.read_only ? <Unlock size={12} /> : <Lock size={12} />}
+                                                                {cf.read_only ? "Remove Read Only" : "Make Read Only"}
+                                                              </button>
+                                                              <button
+                                                                type="button"
+                                                                className="cfm-menu-action-item"
+                                                                onClick={() => {
+                                                                  setShowChildFieldMenu(null);
+                                                                  updateChildFieldProp(fnNorm, cfIdx, "required", !cf.required);
+                                                                }}
+                                                              >
+                                                                <CheckSquare size={12} />
+                                                                {cf.required ? "Make Optional" : "Make Mandatory"}
+                                                              </button>
+                                                            </div>
+                                                          )}
+                                                        </div>
+                                                      </div>
+
+                                                      {cfIsCheck ? (
+                                                        <div className="cfm-card-preview-input is-checkbox">
+                                                          <input type="checkbox" readOnly style={{ width: 14, height: 14, accentColor: "#0284c7", pointerEvents: "none" }} />
+                                                          <span style={{ fontSize: "12px", color: "var(--cfm-text-secondary)" }}>{cf.label || cf.fieldname}</span>
+                                                        </div>
+                                                      ) : cfIsTextarea ? (
+                                                        <div className="cfm-card-preview-input is-textarea">
+                                                          <span className="cfm-card-preview-text" style={{ fontSize: "12px" }}>{cfPlaceholder}</span>
+                                                        </div>
+                                                      ) : (
+                                                        <div className="cfm-card-preview-input">
+                                                          <span className="cfm-card-preview-text">{cfPlaceholder}</span>
+                                                          {["Select", "Link"].includes(cf.fieldtype) ? (
+                                                            <ChevronDown size={14} color="var(--cfm-text-muted)" style={{ flexShrink: 0, marginLeft: 4 }} />
+                                                          ) : cf.fieldtype === "Date" || cf.fieldtype === "Datetime" ? (
+                                                            <Calendar size={14} color="var(--cfm-text-muted)" style={{ flexShrink: 0, marginLeft: 4 }} />
+                                                          ) : null}
+                                                        </div>
+                                                      )}
+                                                    </div>
+                                                  );
+                                                })
+                                              )}
+
+                                              {isAddingHere && (
+                                                <div
+                                                  className="cfm-inline-add-box"
+                                                  style={{ marginTop: 4 }}
+                                                  onClick={(e) => e.stopPropagation()}
+                                                >
+                                                  <div className="cfm-inline-add-grid">
+                                                    <input
+                                                      autoFocus
+                                                      className="cfm-text-input"
+                                                      placeholder="Child field label..."
+                                                      value={showAddChildField.label}
+                                                      onChange={(e) => setShowAddChildField((prev) => ({ ...prev, label: e.target.value }))}
+                                                      onKeyDown={(e) => {
+                                                        if (e.key === "Enter") handleAddChildField(fnNorm);
+                                                        if (e.key === "Escape") setShowAddChildField(null);
+                                                      }}
+                                                    />
+                                                    <select
+                                                      className="cfm-select-input"
+                                                      value={showAddChildField.fieldtype}
+                                                      onChange={(e) => setShowAddChildField((prev) => ({ ...prev, fieldtype: e.target.value }))}
+                                                    >
+                                                      {FIELD_TYPES.filter((t) => t !== "Table").map((t) => (
+                                                        <option key={t} value={t}>{t}</option>
+                                                      ))}
+                                                    </select>
+                                                  </div>
+                                                  {showAddChildField.fieldtype === "Select" && (
+                                                    <textarea
+                                                      className="cfm-textarea-input"
+                                                      style={{ marginTop: 6, minHeight: 54 }}
+                                                      placeholder={"Options (one per line)"}
+                                                      value={showAddChildField.options}
+                                                      onChange={(e) => setShowAddChildField((prev) => ({ ...prev, options: e.target.value }))}
+                                                    />
+                                                  )}
+                                                  {showAddChildField.fieldtype === "Link" && (
+                                                    <input
+                                                      className="cfm-text-input"
+                                                      style={{ marginTop: 6 }}
+                                                      placeholder="Target DocType (e.g. Warehouse)"
+                                                      value={showAddChildField.options}
+                                                      onChange={(e) => setShowAddChildField((prev) => ({ ...prev, options: e.target.value }))}
+                                                    />
+                                                  )}
+                                                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 8 }}>
+                                                    <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "12px", color: "var(--cfm-text-secondary)" }}>
+                                                      <input
+                                                        type="checkbox"
+                                                        checked={Boolean(showAddChildField.required)}
+                                                        onChange={(e) => setShowAddChildField((prev) => ({ ...prev, required: e.target.checked }))}
+                                                      />
+                                                      Required
+                                                    </label>
+                                                    <div style={{ display: "flex", gap: 6 }}>
+                                                      <button
+                                                        type="button"
+                                                        className="cfm-btn cfm-btn-ghost"
+                                                        style={{ fontSize: "11.5px", padding: "4px 10px" }}
+                                                        onClick={() => setShowAddChildField(null)}
+                                                      >
+                                                        Cancel
+                                                      </button>
+                                                      <button
+                                                        type="button"
+                                                        className="cfm-btn cfm-btn-primary"
+                                                        style={{ fontSize: "11.5px", padding: "4px 12px" }}
+                                                        onClick={() => handleAddChildField(fnNorm)}
+                                                      >
+                                                        Add
+                                                      </button>
+                                                    </div>
+                                                  </div>
+                                                </div>
+                                              )}
+                                            </div>
+                                          );
+                                        })() : isTextarea ? (
                                           <div className="cfm-card-preview-input is-textarea">
-                                            <span className="cfm-card-preview-text" style={{ fontSize: "12px" }}>Enter {field.label.toLowerCase()}...</span>
+                                            <span className="cfm-card-preview-text" style={{ fontSize: "12px" }}>{placeholderPreview}</span>
                                           </div>
                                         ) : (
                                           <div className="cfm-card-preview-input">
-                                            <span className="cfm-card-preview-text">
-                                              {["Select", "Link"].includes(field.fieldtype) ? `Select ${field.label}...` : `Enter ${field.label.toLowerCase()}...`}
-                                            </span>
+                                            <span className="cfm-card-preview-text">{placeholderPreview}</span>
                                             {["Select", "Link"].includes(field.fieldtype) ? (
-                                              <ChevronDown size={14} color="#94a3b8" style={{ flexShrink: 0, marginLeft: 4 }} />
-                                            ) : field.fieldtype === "Date" ? (
-                                              <Calendar size={14} color="#94a3b8" style={{ flexShrink: 0, marginLeft: 4 }} />
+                                              <ChevronDown size={14} color="var(--cfm-text-muted)" style={{ flexShrink: 0, marginLeft: 4 }} />
+                                            ) : field.fieldtype === "Date" || field.fieldtype === "Datetime" ? (
+                                              <Calendar size={14} color="var(--cfm-text-muted)" style={{ flexShrink: 0, marginLeft: 4 }} />
                                             ) : null}
                                           </div>
                                         )}
@@ -6402,8 +5328,108 @@ export default function CustomizeFormModal({
                                   })
                                 )}
 
-                                {/* Per-Column Add Field Dropzone */}
-                                {(!showAddField || showAddField.secIdx !== secIdx || showAddField.targetCustomCol !== colKey) && (
+                                {isAddingInThisCol ? (
+                                  <div className="cfm-inline-add-form cfm-inline-add-form--in-col" onClick={(e) => e.stopPropagation()}>
+                                    <div className="cfm-inline-add-title">
+                                      <Plus size={15} color="var(--cfm-primary)" /> Add New Custom Field{" "}
+                                      {`to Column ${colIdx + 1}`}
+                                    </div>
+
+                                    <div className="cfm-form-grid-2">
+                                      <div className="cfm-prop-field">
+                                        <label className="cfm-prop-label">Field Label *</label>
+                                        <input
+                                          className="cfm-text-input"
+                                          autoFocus
+                                          placeholder="e.g. Custom Notes"
+                                          value={newField.label}
+                                          onChange={(e) => setNewField((p) => ({ ...p, label: e.target.value }))}
+                                          onKeyDown={(e) => e.key === "Enter" && handleAddField()}
+                                        />
+                                      </div>
+
+                                      <div className="cfm-prop-field">
+                                        <label className="cfm-prop-label">Field Type</label>
+                                        <select
+                                          className="cfm-select-input"
+                                          value={newField.fieldtype}
+                                          onChange={(e) => setNewField((p) => ({ ...p, fieldtype: e.target.value }))}
+                                        >
+                                          {FIELD_TYPES.map((t) => (
+                                            <option key={t} value={t}>{t}</option>
+                                          ))}
+                                        </select>
+                                      </div>
+                                    </div>
+
+                                    {newField.fieldtype === "Select" && (
+                                      <div className="cfm-prop-field" style={{ marginBottom: 10 }}>
+                                        <label className="cfm-prop-label">Options (one per line)</label>
+                                        <textarea
+                                          className="cfm-textarea-input"
+                                          placeholder={"Option A\nOption B\nOption C"}
+                                          value={newField.options}
+                                          onChange={(e) => setNewField((p) => ({ ...p, options: e.target.value }))}
+                                        />
+                                      </div>
+                                    )}
+
+                                    {newField.fieldtype === "Link" && (
+                                      <div className="cfm-prop-field" style={{ marginBottom: 10 }}>
+                                        <label className="cfm-prop-label">Target DocType</label>
+                                        <input
+                                          className="cfm-text-input"
+                                          placeholder="e.g. Target DocType"
+                                          value={newField.options}
+                                          onChange={(e) => setNewField((p) => ({ ...p, options: e.target.value }))}
+                                        />
+                                      </div>
+                                    )}
+
+                                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                                      <input
+                                        type="checkbox"
+                                        id={`cfm-new-field-req-box-${secIdx}-${colIdx}`}
+                                        checked={newField.required}
+                                        onChange={(e) => setNewField((p) => ({ ...p, required: e.target.checked }))}
+                                        style={{ width: 15, height: 15, accentColor: "var(--cfm-primary)", cursor: "pointer" }}
+                                      />
+                                      <label htmlFor={`cfm-new-field-req-box-${secIdx}-${colIdx}`} style={{ fontSize: 13, color: "var(--cfm-text-secondary)", cursor: "pointer", fontWeight: 600 }}>
+                                        Required field
+                                      </label>
+                                    </div>
+
+                                    <div style={{ fontSize: 11.5, color: "var(--cfm-text-muted)", background: "var(--cfm-input-bg)", padding: "6px 10px", borderRadius: 6, marginBottom: 12, border: "1px solid var(--cfm-border)" }}>
+                                      Field name:{" "}
+                                      <code style={{ color: "var(--cfm-primary)", fontWeight: 700 }}>
+                                        {newField.label
+                                          ? newField.label.toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "")
+                                          : "…"}
+                                      </code>
+                                    </div>
+
+                                    <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
+                                      <button
+                                        type="button"
+                                        className="cfm-btn cfm-btn-ghost"
+                                        onClick={() => {
+                                          setShowAddField(null);
+                                          setNewField({ label: "", fieldtype: "Data", options: "", required: false });
+                                        }}
+                                      >
+                                        Cancel
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="cfm-btn cfm-btn-primary"
+                                        onClick={handleAddField}
+                                        disabled={!newField.label.trim()}
+                                      >
+                                        Add Field
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
                                   <button
                                     type="button"
                                     className="cfm-add-field-dropzone"
@@ -6421,106 +5447,15 @@ export default function CustomizeFormModal({
                             );
                           })}
                         </div>
-                      );
-                    })()}
-
-                    {/* Inline Add Field Form */}
-                    {showAddField?.secIdx === secIdx && (
-                      <div className="cfm-inline-add-form" onClick={(e) => e.stopPropagation()}>
-                        <div className="cfm-inline-add-title">
-                          <Plus size={15} color="var(--cfm-primary)" /> Add New Custom Field {showAddField.targetCustomCol ? `to Column ${parseInt(showAddField.targetCustomCol.replace('col_', ''), 10) + 1}` : ''}
-                        </div>
-
-                        <div className="cfm-form-grid-2">
-                          <div className="cfm-prop-field">
-                            <label className="cfm-prop-label">Field Label *</label>
-                            <input
-                              className="cfm-text-input"
-                              autoFocus
-                              placeholder="e.g. Skype ID"
-                              value={newField.label}
-                              onChange={(e) => setNewField((p) => ({ ...p, label: e.target.value }))}
-                              onKeyDown={(e) => e.key === "Enter" && handleAddField()}
-                            />
-                          </div>
-
-                          <div className="cfm-prop-field">
-                            <label className="cfm-prop-label">Field Type</label>
-                            <select
-                              className="cfm-select-input"
-                              value={newField.fieldtype}
-                              onChange={(e) => setNewField((p) => ({ ...p, fieldtype: e.target.value }))}
-                            >
-                              {FIELD_TYPES.map((t) => (
-                                <option key={t} value={t}>{t}</option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-
-                        {newField.fieldtype === "Select" && (
-                          <div className="cfm-prop-field" style={{ marginBottom: 10 }}>
-                            <label className="cfm-prop-label">Options (one per line)</label>
-                            <textarea
-                              className="cfm-textarea-input"
-                              placeholder={"Option A\nOption B\nOption C"}
-                              value={newField.options}
-                              onChange={(e) => setNewField((p) => ({ ...p, options: e.target.value }))}
-                            />
-                          </div>
-                        )}
-
-                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-                          <input
-                            type="checkbox"
-                            id="cfm-new-field-req-box"
-                            checked={newField.required}
-                            onChange={(e) => setNewField((p) => ({ ...p, required: e.target.checked }))}
-                            style={{ width: 15, height: 15, accentColor: "var(--cfm-primary)", cursor: "pointer" }}
-                          />
-                          <label htmlFor="cfm-new-field-req-box" style={{ fontSize: 13, color: "var(--cfm-text-secondary)", cursor: "pointer", fontWeight: 600 }}>
-                            Required field
-                          </label>
-                        </div>
-
-                        <div style={{ fontSize: 11.5, color: "var(--cfm-text-muted)", background: "var(--cfm-input-bg)", padding: "6px 10px", borderRadius: 6, marginBottom: 12, border: "1px solid var(--cfm-border)" }}>
-                          Field name:{" "}
-                          <code style={{ color: "var(--cfm-primary)", fontWeight: 700 }}>
-                            {newField.label
-                              ? newField.label.toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "")
-                              : "…"}
-                          </code>
-                        </div>
-
-                        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-                          <button
-                            type="button"
-                            className="cfm-btn cfm-btn-ghost"
-                            onClick={() => {
-                              setShowAddField(null);
-                              setNewField({ label: "", fieldtype: "Data", options: "", required: false });
-                            }}
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="button"
-                            className="cfm-btn cfm-btn-primary"
-                            onClick={handleAddField}
-                            disabled={!newField.label.trim()}
-                          >
-                            Add Field
-                          </button>
-                        </div>
                       </div>
-                    )}
-                  </div>
-                );
-              }))}
+                    </div>
+                  );
+                })
+              )}
             </div>
 
             {/* ── 4. Right Properties Inspector (~320px) ── */}
-            {isMobile && (showMobileProps || selectedField) && (
+            {isMobile && (showMobileProps || activeSelectedField) && (
               <div
                 className="cfm-drawer-backdrop"
                 onClick={() => {
@@ -6530,9 +5465,8 @@ export default function CustomizeFormModal({
               />
             )}
 
-            <div className={`cfm-right-properties ${isMobile && !showMobileProps && !selectedField ? "cfm-mobile-props-hidden" : ""}`}>
+            <div className={`cfm-right-properties ${isMobile && !showMobileProps && !activeSelectedField ? "cfm-mobile-props-hidden" : ""}`}>
               {activeSelectedField ? (
-                /* Field Properties View */
                 <>
                   <div className="cfm-properties-header">
                     <div className="cfm-properties-title">
@@ -6543,7 +5477,10 @@ export default function CustomizeFormModal({
                         type="button"
                         className="cfm-btn cfm-btn-ghost"
                         style={{ padding: "4px 8px", fontSize: "11.5px" }}
-                        onClick={() => setSelectedField(null)}
+                        onClick={() => {
+                          setSelectedField(null);
+                          setSelectedChildField(null);
+                        }}
                         title="Back to Section Properties"
                       >
                         <ArrowLeft size={12} /> Section
@@ -6554,6 +5491,7 @@ export default function CustomizeFormModal({
                           className="cfm-close-icon-btn cfm-mobile-only"
                           onClick={() => {
                             setSelectedField(null);
+                            setSelectedChildField(null);
                             setShowMobileProps(false);
                           }}
                           title="Close Properties"
@@ -6571,7 +5509,13 @@ export default function CustomizeFormModal({
                       <input
                         className="cfm-text-input"
                         value={activeSelectedField.label || ""}
-                        onChange={(e) => updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "label", e.target.value)}
+                        onChange={(e) => {
+                          if (activeSelectedField.isChildField) {
+                            updateChildFieldProp(activeSelectedField.tableFnNorm, activeSelectedField.childIdx, "label", e.target.value);
+                          } else {
+                            updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "label", e.target.value);
+                          }
+                        }}
                       />
                     </div>
 
@@ -6581,9 +5525,15 @@ export default function CustomizeFormModal({
                         className="cfm-select-input"
                         value={activeSelectedField.fieldtype || "Data"}
                         disabled={activeSelectedField.is_default}
-                        onChange={(e) => updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "fieldtype", e.target.value)}
+                        onChange={(e) => {
+                          if (activeSelectedField.isChildField) {
+                            updateChildFieldProp(activeSelectedField.tableFnNorm, activeSelectedField.childIdx, "fieldtype", e.target.value);
+                          } else {
+                            updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "fieldtype", e.target.value);
+                          }
+                        }}
                       >
-                        {FIELD_TYPES.map((t) => (
+                        {fieldTypeOptions.map((t) => (
                           <option key={t} value={t}>{t}</option>
                         ))}
                       </select>
@@ -6610,8 +5560,32 @@ export default function CustomizeFormModal({
                         <textarea
                           className="cfm-textarea-input"
                           value={activeSelectedField.options || ""}
-                          onChange={(e) => updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "options", e.target.value)}
+                          onChange={(e) => {
+                            if (activeSelectedField.isChildField) {
+                              updateChildFieldProp(activeSelectedField.tableFnNorm, activeSelectedField.childIdx, "options", e.target.value);
+                            } else {
+                              updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "options", e.target.value);
+                            }
+                          }}
                           placeholder={"Option A\nOption B\nOption C"}
+                        />
+                      </div>
+                    )}
+
+                    {activeSelectedField.fieldtype === "Link" && activeSelectedField.is_custom && (
+                      <div className="cfm-prop-field">
+                        <label className="cfm-prop-label">Link Target DocType</label>
+                        <input
+                          className="cfm-text-input"
+                          value={activeSelectedField.options || ""}
+                          placeholder="e.g. Target DocType"
+                          onChange={(e) => {
+                            if (activeSelectedField.isChildField) {
+                              updateChildFieldProp(activeSelectedField.tableFnNorm, activeSelectedField.childIdx, "options", e.target.value);
+                            } else {
+                              updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "options", e.target.value);
+                            }
+                          }}
                         />
                       </div>
                     )}
@@ -6622,7 +5596,13 @@ export default function CustomizeFormModal({
                         className="cfm-text-input"
                         value={activeSelectedField.placeholder || ""}
                         placeholder="e.g. Enter value..."
-                        onChange={(e) => updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "placeholder", e.target.value)}
+                        onChange={(e) => {
+                          if (activeSelectedField.isChildField) {
+                            updateChildFieldProp(activeSelectedField.tableFnNorm, activeSelectedField.childIdx, "placeholder", e.target.value);
+                          } else {
+                            updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "placeholder", e.target.value);
+                          }
+                        }}
                       />
                     </div>
 
@@ -6632,7 +5612,13 @@ export default function CustomizeFormModal({
                         className="cfm-text-input"
                         value={activeSelectedField.default_value || ""}
                         placeholder="e.g. Standard"
-                        onChange={(e) => updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "default_value", e.target.value)}
+                        onChange={(e) => {
+                          if (activeSelectedField.isChildField) {
+                            updateChildFieldProp(activeSelectedField.tableFnNorm, activeSelectedField.childIdx, "default_value", e.target.value);
+                          } else {
+                            updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "default_value", e.target.value);
+                          }
+                        }}
                       />
                     </div>
 
@@ -6646,7 +5632,13 @@ export default function CustomizeFormModal({
                         <input
                           type="checkbox"
                           checked={!!activeSelectedField.required}
-                          onChange={(e) => updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "required", e.target.checked)}
+                          onChange={(e) => {
+                            if (activeSelectedField.isChildField) {
+                              updateChildFieldProp(activeSelectedField.tableFnNorm, activeSelectedField.childIdx, "required", e.target.checked);
+                            } else {
+                              updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "required", e.target.checked);
+                            }
+                          }}
                         />
                       </label>
 
@@ -6655,7 +5647,13 @@ export default function CustomizeFormModal({
                         <input
                           type="checkbox"
                           checked={!!activeSelectedField.read_only}
-                          onChange={(e) => updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "read_only", e.target.checked)}
+                          onChange={(e) => {
+                            if (activeSelectedField.isChildField) {
+                              updateChildFieldProp(activeSelectedField.tableFnNorm, activeSelectedField.childIdx, "read_only", e.target.checked);
+                            } else {
+                              updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "read_only", e.target.checked);
+                            }
+                          }}
                         />
                       </label>
 
@@ -6664,14 +5662,26 @@ export default function CustomizeFormModal({
                         <input
                           type="checkbox"
                           checked={!!activeSelectedField.hidden}
-                          onChange={(e) => updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "hidden", e.target.checked)}
+                          onChange={(e) => {
+                            if (activeSelectedField.isChildField) {
+                              updateChildFieldProp(activeSelectedField.tableFnNorm, activeSelectedField.childIdx, "hidden", e.target.checked);
+                            } else {
+                              updateFieldProp(activeSelectedField.secIdx, activeSelectedField.fieldIdx, "hidden", e.target.checked);
+                            }
+                          }}
                         />
                       </label>
                     </div>
 
                     <div className="cfm-info-callout">
                       <Info size={14} style={{ flexShrink: 0, marginTop: 1 }} />
-                      <span>Changes to field properties will apply globally to this {doctype} form.</span>
+                      <span>
+                        Changes to field properties will apply globally to this{" "}
+                        {activeSelectedField.isChildField
+                          ? (childTableMetaRef.current[activeSelectedField.tableFnNorm]?.targetChildDt || "child table")
+                          : activeDocType}{" "}
+                        form.
+                      </span>
                     </div>
 
                     {activeSelectedField.is_custom && (
@@ -6679,7 +5689,13 @@ export default function CustomizeFormModal({
                         type="button"
                         className="cfm-btn"
                         style={{ background: "#fef2f2", color: "#ef4444", border: "1px solid #fecaca", width: "100%", justifyContent: "center", marginTop: "auto" }}
-                        onClick={() => handleDeleteField(activeSelectedField.secIdx, activeSelectedField.fieldIdx)}
+                        onClick={() => {
+                          if (activeSelectedField.isChildField) {
+                            handleDeleteChildField(activeSelectedField.tableFnNorm, activeSelectedField.childIdx);
+                          } else {
+                            handleDeleteField(activeSelectedField.secIdx, activeSelectedField.fieldIdx);
+                          }
+                        }}
                       >
                         <Trash2 size={13} /> Remove Custom Field
                       </button>
@@ -6687,7 +5703,6 @@ export default function CustomizeFormModal({
                   </div>
                 </>
               ) : currentSection ? (
-                /* Section Properties View */
                 <>
                   <div className="cfm-properties-header">
                     <div className="cfm-properties-title">
@@ -6713,26 +5728,36 @@ export default function CustomizeFormModal({
                         className="cfm-text-input"
                         value={currentSection.label || ""}
                         onChange={(e) => updateActiveSectionProp("label", e.target.value)}
-                        disabled={!isCustomSection(currentSection)}
-                        title={isCustomSection(currentSection) ? "Section Label" : "Default section names cannot be changed"}
+                        title="Section Label"
                       />
                     </div>
 
                     <div className="cfm-prop-field">
                       <label className="cfm-prop-label">Columns</label>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <select
-                          className="cfm-text-input"
-                          style={{ cursor: "pointer" }}
-                          value={currentSection.columns || 2}
-                          onChange={(e) => updateActiveSectionProp("columns", parseInt(e.target.value, 10))}
-                        >
-                          <option value={1}>1 Column (Full Width)</option>
-                          <option value={2}>2 Columns (Default)</option>
-                          <option value={3}>3 Columns (Compact)</option>
-                          <option value={4}>4 Columns (Wide)</option>
-                        </select>
-                      </div>
+                      <select
+                        className="cfm-text-input"
+                        title="Section Columns"
+                        style={{ cursor: "pointer" }}
+                        value={Math.max(1, parseInt(currentSection.columns, 10) || 2)}
+                        onChange={(e) => updateActiveSectionProp("columns", parseInt(e.target.value, 10))}
+                      >
+                        {Array.from(
+                          { length: Math.max(4, parseInt(currentSection.columns, 10) || 2) },
+                          (_, i) => i + 1
+                        ).map((colCount) => (
+                          <option key={colCount} value={colCount}>
+                            {colCount === 1
+                              ? "1 Column (Full Width)"
+                              : colCount === 2
+                                ? "2 Columns (Default)"
+                                : colCount === 3
+                                  ? "3 Columns (Compact)"
+                                  : colCount === 4
+                                    ? "4 Columns (Wide)"
+                                    : `${colCount} Columns`}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
                     <div className="cfm-property-card-box">
@@ -6793,51 +5818,13 @@ export default function CustomizeFormModal({
                 </>
               ) : null}
             </div>
-
           </div>
 
           {/* ── 5. Fixed Bottom Action Bar (~58px) ── */}
           <div className="cfm-bottom-bar">
             <div className="cfm-bottom-notice">
               <Info size={14} color="var(--cfm-text-muted)" />
-              <span>Changes apply globally to all {doctype} forms</span>
-            </div>
-
-            <div className="cfm-bottom-actions">
-              <button
-                type="button"
-                className="cfm-btn cfm-btn-ghost"
-                onClick={handleRestoreDefaults}
-                title="Restore Defaults"
-              >
-                {isMobile ? "⚠ Defaults" : "⚠ Restore Defaults"}
-              </button>
-              <button
-                type="button"
-                className="cfm-btn cfm-btn-ghost"
-                onClick={() => loadSections(false)}
-              >
-                ↺ Reset
-              </button>
-              <button
-                type="button"
-                className="primary-btn-3d"
-                onClick={handleSave}
-                disabled={saving}
-              >
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      {saving ? "Saving…" : (
-                        <>
-                          <Check size={15} strokeWidth={2.5} />
-                          {isMobile ? "Save" : "Save Changes"}
-                        </>
-                      )}
-                    </span>
-                  </div>
-                </div>
-              </button>
+              <span>Changes apply globally to all {activeDocType} forms</span>
             </div>
           </div>
         </div>
@@ -6845,7 +5832,7 @@ export default function CustomizeFormModal({
 
       {/* Toast */}
       {toast && (
-        <div className="cfm-toast-msg" style={{ background: toast.ok ? "var(--cfm-card-bg)" : "#dc2626", color: "#ffffff" }}>
+        <div className="cfm-toast-msg" style={{ background: toast.ok ? "var(--cfm-card-bg)" : "#dc2626", color: toast.ok ? "var(--cfm-text-primary)" : "#ffffff" }}>
           {toast.msg}
         </div>
       )}

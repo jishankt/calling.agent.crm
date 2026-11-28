@@ -436,11 +436,36 @@ const css = `
   .pl-body::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
 
   .pl-form-container {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .clp-section-card {
     background: var(--pl-card-bg);
     border: 1px solid var(--pl-card-border);
     border-radius: 12px;
-    padding: 24px 28px;
     box-shadow: var(--pl-card-shadow);
+    overflow: visible;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .clp-section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--pl-card-border);
+  }
+
+  .clp-section-body {
+    padding: 20px 24px 22px;
   }
 
   .card-header,
@@ -1533,12 +1558,12 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
       <div className="pl-body">
         <div className="pl-form-container">
           {/* SECTION 1: IDENTITY & LOCATION */}
-          <div className="card-header">
-            <div className="card-header-left">
+          <div className="clp-section-card">
+            <div className="clp-section-header">
               <div className="clp-section-number-badge">01</div>
-              <h3 className="pl-section-title">Company Identity & Location</h3>
+              <h3 className="pl-section-title" style={{ margin: 0 }}>Company Identity & Location</h3>
             </div>
-          </div>
+            <div className="clp-section-body">
           <div className="pl-grid-2">
             {/* Left Column: Company Name & Abbreviation */}
             <div className="pl-col">
@@ -1636,16 +1661,16 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
               />
             </div>
           </div>
-
-          <div className="pl-section-divider" />
-
-          {/* SECTION 2: STRUCTURE & TAX */}
-          <div className="card-header">
-            <div className="card-header-left">
-              <div className="clp-section-number-badge">02</div>
-              <h3 className="pl-section-title">Structure & Tax</h3>
             </div>
           </div>
+
+          {/* SECTION 2: STRUCTURE & TAX */}
+          <div className="clp-section-card">
+            <div className="clp-section-header">
+              <div className="clp-section-number-badge">02</div>
+              <h3 className="pl-section-title" style={{ margin: 0 }}>Structure & Tax</h3>
+            </div>
+            <div className="clp-section-body">
           <div className="pl-grid-2">
             {/* Left Column: Is Group & Parent Company */}
             <div className="pl-col">
@@ -1746,16 +1771,16 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
               </div>
             </div>
           </div>
-
-          <div className="pl-section-divider" />
-
-          {/* SECTION 3: DEFAULTS & REGISTRATION */}
-          <div className="card-header">
-            <div className="card-header-left">
-              <div className="clp-section-number-badge">03</div>
-              <h3 className="pl-section-title">Defaults & Registration Details</h3>
             </div>
           </div>
+
+          {/* SECTION 3: DEFAULTS & REGISTRATION */}
+          <div className="clp-section-card">
+            <div className="clp-section-header">
+              <div className="clp-section-number-badge">03</div>
+              <h3 className="pl-section-title" style={{ margin: 0 }}>Defaults & Registration Details</h3>
+            </div>
+            <div className="clp-section-body">
           <div className="pl-grid-2">
             {/* Left Column: Domain & Holiday List & Letter Head */}
             <div className="pl-col">
@@ -1807,16 +1832,16 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
               </div>
             </div>
           </div>
-
-          <div className="pl-section-divider" />
-
-          {/* SECTION 4: LEAD DISTRIBUTION & SETTINGS */}
-          <div className="card-header">
-            <div className="card-header-left">
-              <div className="clp-section-number-badge">04</div>
-              <h3 className="pl-section-title">Lead Distribution & Settings</h3>
             </div>
           </div>
+
+          {/* SECTION 4: LEAD DISTRIBUTION & SETTINGS */}
+          <div className="clp-section-card">
+            <div className="clp-section-header">
+              <div className="clp-section-number-badge">04</div>
+              <h3 className="pl-section-title" style={{ margin: 0 }}>Lead Distribution & Settings</h3>
+            </div>
+            <div className="clp-section-body">
           <div className="pl-grid-2">
             <div className="pl-col">
               <SearchableSelect
@@ -1851,6 +1876,8 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
                 />
                 <span className="pl-checkbox-text">Allow lead distribution</span>
               </label>
+            </div>
+          </div>
             </div>
           </div>
         </div>

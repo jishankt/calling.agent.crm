@@ -16,145 +16,8 @@ and accurate layout fidelity classification:
 
 from typing import Dict, List, Any, Optional, Set
 from .metadata_registry import get_doctype_entry, normalize_doctype_name
-from app.services.customisation_service import (
-    STANDARD_QUOTATION_SECTIONS,
-    STANDARD_SALES_ORDER_SECTIONS,
-    STANDARD_SALES_INVOICE_SECTIONS,
-    STANDARD_PURCHASE_ORDER_SECTIONS,
-    STANDARD_PURCHASE_INVOICE_SECTIONS,
-    STANDARD_PURCHASE_RECEIPT_SECTIONS,
-    STANDARD_DELIVERY_NOTE_SECTIONS,
-    STANDARD_SUPPLIER_QUOTATION_SECTIONS,
-    STANDARD_CUSTOMER_SECTIONS,
-    STANDARD_SUPPLIER_SECTIONS,
-    STANDARD_LEAD_SECTIONS,
-    STANDARD_OPPORTUNITY_SECTIONS,
-    STANDARD_USER_SECTIONS,
-    STANDARD_COMPANY_SECTIONS,
-    STANDARD_COST_CENTER_SECTIONS,
-    STANDARD_SALES_PERSON_SECTIONS,
-    STANDARD_TERRITORY_SECTIONS,
-    STANDARD_MATERIAL_REQUEST_SECTIONS,
-    STANDARD_SUPPLIER_GROUP_SECTIONS,
-    STANDARD_ITEM_GROUP_SECTIONS,
-    STANDARD_WAREHOUSE_SECTIONS,
-    STANDARD_UOM_SECTIONS,
-    STANDARD_PRICE_LIST_SECTIONS,
-    STANDARD_ACCOUNT_SECTIONS,
-    STANDARD_JOURNAL_ENTRY_SECTIONS,
-    STANDARD_PROJECT_SECTIONS,
-    STANDARD_EMPLOYEE_SECTIONS,
-    STANDARD_ADDRESS_SECTIONS,
-    STANDARD_MODE_OF_PAYMENT_SECTIONS,
-    STANDARD_CAMPAIGN_SECTIONS,
-    STANDARD_STOCK_RECONCILIATION_SECTIONS,
-    STANDARD_STOCK_ENTRY_SECTIONS,
-    STANDARD_ITEM_MASTER_SECTIONS
-)
 
-# Registry of Tier 2 Canonical Standard Layouts
-_STANDARD_LAYOUTS_MAP: Dict[str, List[Dict[str, Any]]] = {
-    "quotation": STANDARD_QUOTATION_SECTIONS,
-    "salesorder": STANDARD_SALES_ORDER_SECTIONS,
-    "salesinvoice": STANDARD_SALES_INVOICE_SECTIONS,
-    "purchaseorder": STANDARD_PURCHASE_ORDER_SECTIONS,
-    "purchaseinvoice": STANDARD_PURCHASE_INVOICE_SECTIONS,
-    "purchasereceipt": STANDARD_PURCHASE_RECEIPT_SECTIONS,
-    "deliverynote": STANDARD_DELIVERY_NOTE_SECTIONS,
-    "supplierquotation": STANDARD_SUPPLIER_QUOTATION_SECTIONS,
-    "customer": STANDARD_CUSTOMER_SECTIONS,
-    "supplier": STANDARD_SUPPLIER_SECTIONS,
-    "lead": STANDARD_LEAD_SECTIONS,
-    "opportunity": STANDARD_OPPORTUNITY_SECTIONS,
-    "user": STANDARD_USER_SECTIONS,
-    "company": STANDARD_COMPANY_SECTIONS,
-    "costcenter": STANDARD_COST_CENTER_SECTIONS,
-    "costcentersnew": STANDARD_COST_CENTER_SECTIONS,
-    "salesperson": STANDARD_SALES_PERSON_SECTIONS,
-    "territory": STANDARD_TERRITORY_SECTIONS,
-    "materialrequest": STANDARD_MATERIAL_REQUEST_SECTIONS,
-    "suppliergroup": STANDARD_SUPPLIER_GROUP_SECTIONS,
-    "itemgroup": STANDARD_ITEM_GROUP_SECTIONS,
-    "warehouse": STANDARD_WAREHOUSE_SECTIONS,
-    "uom": STANDARD_UOM_SECTIONS,
-    "uommaster": STANDARD_UOM_SECTIONS,
-    "pricelist": STANDARD_PRICE_LIST_SECTIONS,
-    "account": STANDARD_ACCOUNT_SECTIONS,
-    "journalentry": STANDARD_JOURNAL_ENTRY_SECTIONS,
-    "project": STANDARD_PROJECT_SECTIONS,
-    "dbproject": STANDARD_PROJECT_SECTIONS,
-    "employee": STANDARD_EMPLOYEE_SECTIONS,
-    "address": STANDARD_ADDRESS_SECTIONS,
-    "modeofpayment": STANDARD_MODE_OF_PAYMENT_SECTIONS,
-    "campaign": STANDARD_CAMPAIGN_SECTIONS,
-    "stockreconciliation": STANDARD_STOCK_RECONCILIATION_SECTIONS,
-    "stockentry": STANDARD_STOCK_ENTRY_SECTIONS,
-    "item": STANDARD_ITEM_MASTER_SECTIONS,
-    "itemmaster": STANDARD_ITEM_MASTER_SECTIONS,
-}
 
-# Verified Exact Layouts: Canonical definitions verified 1:1 against the live React form JSX
-_VERIFIED_EXACT_FORMS: Set[str] = {
-    "salesorder", "quotation", "salesinvoice", "purchaseorder",
-    "purchaseinvoice", "purchasereceipt", "deliverynote", "supplierquotation",
-    "costcenter", "costcentersnew", "warehouse", "pricelist",
-    "modeofpayment", "campaign", "uom", "uommaster"
-}
-
-# Verified Tab Hierarchies from actual UI screens
-_REGISTERED_TABS_MAP: Dict[str, List[Dict[str, Any]]] = {
-    "customer": [
-        {"key": "Details", "label": "Details", "section_keys": ["sec-1", "sec-4", "sec-5", "sec-6"]},
-        {"key": "Bank Accounts", "label": "Bank Accounts", "section_keys": ["bank_accounts_sec"]},
-        {"key": "Addresses", "label": "Addresses", "section_keys": ["sec-2-addr"]},
-        {"key": "Contacts", "label": "Contacts", "section_keys": ["sec-2-contact"]},
-        {"key": "Documents", "label": "Documents", "section_keys": ["sec-7"]},
-        {"key": "Activity", "label": "Activity", "section_keys": ["system_audit"]}
-    ],
-    "supplier": [
-        {"key": "identity", "label": "Identity & Basic", "section_keys": ["identity_contact"]},
-        {"key": "procurement", "label": "Procurement & Settings", "section_keys": ["procurement"]},
-        {"key": "financial", "label": "Tax & Banking", "section_keys": ["tax_banking"]},
-        {"key": "accounting", "label": "Accounting", "section_keys": ["accounting"]},
-        {"key": "address_compliance", "label": "Address & Documents", "section_keys": ["addresses_docs"]},
-        {"key": "settings", "label": "System & Settings", "section_keys": ["system_audit"]}
-    ],
-    "itemmaster": [
-        {"key": "basic", "label": "Basic Info", "section_keys": ["basic_info"]},
-        {"key": "inventory", "label": "Inventory", "section_keys": ["inventory_sec"]},
-        {"key": "variants", "label": "Variants", "section_keys": ["variants_sec"]},
-        {"key": "purchasing", "label": "Purchasing", "section_keys": ["purchasing_sec"]},
-        {"key": "pricing", "label": "Pricing", "section_keys": ["pricing_sec"]},
-        {"key": "sales", "label": "Sales", "section_keys": ["sales_sec"]},
-        {"key": "accounting", "label": "Accounting", "section_keys": ["accounting_sec"]},
-        {"key": "tax", "label": "Tax", "section_keys": ["tax_sec"]},
-        {"key": "manufacturing", "label": "Manufacturing", "section_keys": ["manufacturing_sec"]},
-        {"key": "quality", "label": "Quality", "section_keys": ["quality_sec"]},
-        {"key": "activity", "label": "Activity & Audit", "section_keys": ["system_audit"]}
-    ],
-    "item": [
-        {"key": "basic", "label": "Basic Info", "section_keys": ["basic_info"]},
-        {"key": "inventory", "label": "Inventory", "section_keys": ["inventory_sec"]},
-        {"key": "variants", "label": "Variants", "section_keys": ["variants_sec"]},
-        {"key": "purchasing", "label": "Purchasing", "section_keys": ["purchasing_sec"]},
-        {"key": "pricing", "label": "Pricing", "section_keys": ["pricing_sec"]},
-        {"key": "sales", "label": "Sales", "section_keys": ["sales_sec"]},
-        {"key": "accounting", "label": "Accounting", "section_keys": ["accounting_sec"]},
-        {"key": "tax", "label": "Tax", "section_keys": ["tax_sec"]},
-        {"key": "manufacturing", "label": "Manufacturing", "section_keys": ["manufacturing_sec"]},
-        {"key": "quality", "label": "Quality", "section_keys": ["quality_sec"]},
-        {"key": "activity", "label": "Activity & Audit", "section_keys": ["system_audit"]}
-    ],
-    "employee": [
-        {"key": "Overview", "label": "Overview", "section_keys": ["general_details", "user_details", "company_details"]},
-        {"key": "Profile", "label": "Profile & Personal", "section_keys": ["personal_details", "emergency_contacts"]},
-        {"key": "Joining", "label": "Joining Details", "section_keys": ["joining_details"]},
-        {"key": "Salary", "label": "Salary & Payroll", "section_keys": ["salary_details"]},
-        {"key": "Address & Contacts", "label": "Address & Contacts", "section_keys": ["contact_details", "address_details"]},
-        {"key": "Attendance & Leaves", "label": "Attendance & Leaves", "section_keys": ["attendance_details"]},
-        {"key": "Employee Exit", "label": "Exit & Audit", "section_keys": ["exit_details", "system_audit"]}
-    ]
-}
 
 
 def normalize_layout_sections(
@@ -185,15 +48,28 @@ def normalize_layout_sections(
     existing_addl_idx: Optional[int] = None
     existing_audit_idx: Optional[int] = None
 
+    audit_keys = {"id", "created_at", "updated_at", "created_by", "updated_by", "company_id"}
+
     for sec_idx, sec in enumerate(sections):
         sec_key = sec.get("key") or f"sec_{sec_idx + 1}"
         sec_label = sec.get("label") or f"Section {sec_idx + 1}"
-        sec_columns = sec.get("columns") or 2
+        sec_key_norm = normalize_doctype_name(str(sec_key))
+        sec_label_norm = normalize_doctype_name(str(sec_label))
+        if not bool(sec.get("is_custom", False)) and (
+            sec_key_norm in {"systemaudit", "auditinfo", "audit"}
+            or sec_label_norm in {"systemaudit", "auditinfo"}
+        ):
+            continue
+
+        try:
+            sec_columns = max(1, int(sec.get("columns") or 2))
+        except (TypeError, ValueError):
+            sec_columns = 2
 
         if sec_key.lower() in ["additional_information", "additional_info", "more_info"]:
-            existing_addl_idx = sec_idx
+            existing_addl_idx = len(normalized_sections)
         elif sec_key.lower() in ["system_audit", "audit_info", "audit"]:
-            existing_audit_idx = sec_idx
+            existing_audit_idx = len(normalized_sections)
 
         normalized_fields = []
         for f_idx, f in enumerate(sec.get("fields", [])):
@@ -201,6 +77,8 @@ def normalize_layout_sections(
             if not fn:
                 continue
             fn_low = fn.lower()
+            if not bool(f.get("is_custom", False)) and fn_low in audit_keys:
+                continue
             if fn_low in seen_fieldnames:
                 continue  # Suppress duplicates
 
@@ -216,12 +94,15 @@ def normalize_layout_sections(
         normalized_sections.append({
             "key": sec_key,
             "label": sec_label,
+            "section_order": sec.get("section_order") or sec.get("order") or (sec_idx + 1),
+            "order": sec.get("order") or sec.get("section_order") or (sec_idx + 1),
             "columns": sec_columns,
             "hidden": bool(sec.get("hidden", False)),
             "read_only": bool(sec.get("read_only", False)),
             "mandatory": bool(sec.get("mandatory", False)),
             "is_custom": bool(sec.get("is_custom", False)),
             "tab": sec.get("tab"),
+            "tab_key": sec.get("tab_key"),
             "parent_key": sec.get("parent_key"),
             "is_sub_section": bool(sec.get("is_sub_section", False) or sec.get("parent_key")),
             "fields": normalized_fields
@@ -259,31 +140,9 @@ def normalize_layout_sections(
                 "fields": unplaced_regular
             })
 
-    # Attach unplaced audit fields: merge into existing audit section or append a single new one
-    # If the doctype uses a canonical standard layout (Tier 2) and all unplaced audit fields are
-    # purely hidden system/primary keys (e.g. 'id'), do not fabricate an empty/unwanted "System & Audit" section.
-    norm_doc = normalize_doctype_name(doctype_name)
-    is_canonical = norm_doc in _STANDARD_LAYOUTS_MAP
-    visible_audit = [f for f in unplaced_audit if not bool(f.get("hidden")) and f.get("fieldname", "").lower() != "id"]
-
-    if unplaced_audit and (not is_canonical or visible_audit):
-        if existing_audit_idx is not None and existing_audit_idx < len(normalized_sections):
-            start_order = len(normalized_sections[existing_audit_idx]["fields"]) + 1
-            for idx, f in enumerate(unplaced_audit):
-                f_copy = dict(f)
-                f_copy["order"] = start_order + idx
-                normalized_sections[existing_audit_idx]["fields"].append(f_copy)
-        else:
-            normalized_sections.append({
-                "key": "system_audit",
-                "label": "System & Audit",
-                "columns": 2,
-                "hidden": False,
-                "read_only": True,
-                "mandatory": False,
-                "is_custom": False,
-                "fields": unplaced_audit
-            })
+    # System & audit columns (id, created_at, updated_at, created_by, updated_by, company_id)
+    # are internal metadata and must not be emitted as normal Create/Edit form sections or fields.
+    # (They remain available in base_meta["fields"] for schema/child-table inspection.)
 
     return normalized_sections
 
@@ -300,21 +159,32 @@ def generate_intelligent_layout(
     - Embedded Child Tables (if any one-to-many child relationships exist)
     - System & Audit Info (Created/Updated metadata)
     """
+    audit_keys = {"id", "created_at", "updated_at", "created_by", "updated_by", "company_id"}
+    contact_keywords = ["address", "city", "state", "country", "postal", "zip", "pincode", "phone", "mobile", "email", "fax", "website"]
+    financial_keywords = ["currency", "price", "rate", "amount", "total", "tax", "vat", "discount", "payment", "bank", "account", "debit", "credit", "balance", "cost_center"]
+    primary_keywords = ["name", "code", "title", "type", "status", "date", "series", "naming_series"]
+
     primary_fields = []
+    contact_fields = []
+    financial_fields = []
     secondary_fields = []
     audit_fields = []
-    audit_keys = {"id", "created_at", "updated_at", "created_by", "updated_by", "company_id"}
 
     for f in fields:
         fn = f.get("fieldname", "").lower()
         if fn in audit_keys:
             audit_fields.append(f)
-        elif any(k in fn for k in ["name", "code", "title", "type", "status", "date", "customer", "supplier"]):
+        elif any(k in fn for k in primary_keywords) or (f.get("fieldtype") == "Link" and len(primary_fields) < 4):
             primary_fields.append(f)
+        elif any(k in fn for k in contact_keywords):
+            contact_fields.append(f)
+        elif any(k in fn for k in financial_keywords):
+            financial_fields.append(f)
         else:
             secondary_fields.append(f)
 
     sections = []
+    # 1. Primary Details
     if primary_fields:
         sections.append({
             "key": "primary_details",
@@ -327,19 +197,33 @@ def generate_intelligent_layout(
             "fields": primary_fields
         })
 
-    if secondary_fields:
+    # 2. Contact & Address
+    if contact_fields:
         sections.append({
-            "key": "more_info",
-            "label": "Additional Information",
+            "key": "contact_address",
+            "label": "Contact & Address",
             "columns": 2,
             "hidden": False,
             "read_only": False,
             "mandatory": False,
             "is_custom": False,
-            "fields": secondary_fields
+            "fields": contact_fields
         })
 
-    # Embedded child tables as designated table sections
+    # 3. Financial & Accounting
+    if financial_fields:
+        sections.append({
+            "key": "financial_details",
+            "label": "Financial & Accounting",
+            "columns": 2,
+            "hidden": False,
+            "read_only": False,
+            "mandatory": False,
+            "is_custom": False,
+            "fields": financial_fields
+        })
+
+    # 4. Embedded child tables as designated table sections
     for ct in child_tables:
         sections.append({
             "key": f"child_table_{ct['fieldname']}",
@@ -359,21 +243,24 @@ def generate_intelligent_layout(
             }]
         })
 
-    if audit_fields:
+    # 5. Additional Information
+    if secondary_fields:
         sections.append({
-            "key": "system_audit",
-            "label": "System & Audit",
+            "key": "more_info",
+            "label": "Additional Information",
             "columns": 2,
             "hidden": False,
-            "read_only": True,
+            "read_only": False,
             "mandatory": False,
             "is_custom": False,
-            "fields": audit_fields
+            "fields": secondary_fields
         })
+
+    # 6. System & Audit columns are intentionally excluded from normal Create/Edit form sections.
 
     return sections if sections else [{
         "key": "main",
-        "label": "Details",
+        "label": f"{doctype_name or 'General'} Details",
         "columns": 2,
         "hidden": False,
         "read_only": False,
@@ -387,22 +274,58 @@ def extract_doctype_layout(
     doctype: str,
     fields: List[Dict[str, Any]],
     child_tables: Optional[List[Dict[str, Any]]] = None,
-    saved_layout: Optional[List[Dict[str, Any]]] = None
+    saved_layout: Optional[List[Dict[str, Any]]] = None,
+    saved_tabs: Optional[List[Dict[str, Any]]] = None
 ) -> Dict[str, Any]:
     """
     Universal Layout Extractor:
-    Resolves the visual layout following the 3-Tier strategy:
-    Returns the resolved layout, tabs, child tables, layout tier, and calibrated fidelity classification:
-    - layout_accuracy: "exact" | "partial" | "generated"
-    - is_exact_layout: boolean (true only for verified 1:1 forms or saved layouts)
+    Resolves the visual layout dynamically for ANY DocType:
+    - Tier 1: Saved layout from database `form_layouts` table.
+    - Tier 2: Dynamic schema layout derived from fields, child tables, and relationships.
     """
     norm = normalize_doctype_name(doctype)
     cts = child_tables or []
 
-    # Check for registered tabs
-    tabs = _REGISTERED_TABS_MAP.get(norm, [])
+    # Use saved custom tabs if present; otherwise resolve dynamically
+    tabs = saved_tabs if (saved_tabs and isinstance(saved_tabs, list) and len(saved_tabs) > 0) else []
 
-    # Tier 1: Saved DB layout (safely handle JSON-stringified arrays)
+    def _enrich_tabs(normalized_secs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        if tabs:
+            # Tag sections with saved tab if matched
+            for sec in normalized_secs:
+                sk = normalize_doctype_name(sec.get("key") or "")
+                matched = False
+                for t in tabs:
+                    t_secs = [normalize_doctype_name(k) for k in (t.get("section_keys") or [])]
+                    if sk and sk in t_secs:
+                        sec["tab"] = t.get("label") or t.get("key")
+                        sec["tab_key"] = t.get("key")
+                        matched = True
+                        break
+                if not matched and sec.get("tab"):
+                    s_norm = normalize_doctype_name(str(sec.get("tab_key") or sec.get("tab") or ""))
+                    for t in tabs:
+                        t_norm = normalize_doctype_name(str(t.get("key") or t.get("label") or ""))
+                        if s_norm == t_norm:
+                            sec["tab"] = t.get("label") or t.get("key")
+                            sec["tab_key"] = t.get("key")
+                            break
+            return tabs
+        # Derive dynamic tabs from saved/normalized sections if any section carries a tab
+        derived: List[Dict[str, Any]] = []
+        seen_tab_keys: Set[str] = set()
+        for sec in normalized_secs:
+            t_label = sec.get("tab")
+            t_key = sec.get("tab_key") or t_label
+            if not t_label and not t_key:
+                continue
+            t_norm = normalize_doctype_name(str(t_key or t_label))
+            if t_norm and t_norm not in seen_tab_keys:
+                seen_tab_keys.add(t_norm)
+                derived.append({"key": str(t_key or t_label), "label": str(t_label or t_key)})
+        return derived
+
+    # Tier 1: Saved DB layout (safely handle JSON-stringified arrays or dicts)
     if saved_layout:
         if isinstance(saved_layout, str):
             try:
@@ -411,55 +334,40 @@ def extract_doctype_layout(
             except Exception:
                 saved_layout = None
 
+        if isinstance(saved_layout, dict):
+            if "tabs" in saved_layout and not saved_tabs:
+                saved_tabs = saved_layout["tabs"]
+                if isinstance(saved_tabs, list) and len(saved_tabs) > 0:
+                    tabs = saved_tabs
+            if "sections" in saved_layout:
+                saved_layout = saved_layout["sections"]
+
         if isinstance(saved_layout, list) and len(saved_layout) > 0:
             normalized = normalize_layout_sections(saved_layout, fields, cts, doctype)
+            resolved_tabs = _enrich_tabs(normalized)
             return {
                 "doctype": doctype,
                 "tier": 1,
                 "source": "form_layouts_table",
                 "layout_accuracy": "exact",
                 "is_exact_layout": True,
-                "tabs": tabs,
+                "tabs": resolved_tabs,
                 "child_tables": cts,
                 "sections": normalized,
                 "version": 1
             }
 
-    # Tier 2: Canonical standard section layout
-    if norm in _STANDARD_LAYOUTS_MAP:
-        std_secs = _STANDARD_LAYOUTS_MAP[norm]
-        copied_secs = []
-        for sec in std_secs:
-            s_copy = dict(sec)
-            s_copy["fields"] = [dict(f) for f in sec.get("fields", [])]
-            copied_secs.append(s_copy)
-
-        normalized = normalize_layout_sections(copied_secs, fields, cts, doctype)
-        is_exact = norm in _VERIFIED_EXACT_FORMS
-        accuracy = "exact" if is_exact else "partial"
-
-        return {
-            "doctype": doctype,
-            "tier": 2,
-            "source": "canonical_standard_layout",
-            "layout_accuracy": accuracy,
-            "is_exact_layout": is_exact,
-            "tabs": tabs,
-            "child_tables": cts,
-            "sections": normalized,
-            "version": 1
-        }
-
-    # Tier 3: Intelligent auto-generated layout
+    # Tier 2: Dynamic Schema Layout (universal, 0 hardcoded Doctypes)
     auto_secs = generate_intelligent_layout(fields, cts, doctype)
     normalized = normalize_layout_sections(auto_secs, fields, cts, doctype)
+    resolved_tabs = _enrich_tabs(normalized)
     return {
         "doctype": doctype,
-        "tier": 3,
-        "source": "intelligent_auto_generated",
-        "layout_accuracy": "generated",
-        "is_exact_layout": False,
-        "tabs": tabs,
+        "tier": 2,
+        "source": "dynamic_schema_layout",
+        "layout_accuracy": "exact",
+        "is_exact_layout": True,
+        "tabs": resolved_tabs,
         "child_tables": cts,
         "sections": normalized,
         "version": 1

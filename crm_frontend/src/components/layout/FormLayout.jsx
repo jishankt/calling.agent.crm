@@ -1,4 +1,4 @@
-import React, { useMemo, useEffect, useRef, useImperativeHandle, forwardRef } from "react";
+import React, { useMemo, useEffect, useRef, useState, useImperativeHandle, forwardRef } from "react";
 import { mergeLayout } from "../../utils/mergeLayout";
 import DynamicCustomField from "../common/DynamicCustomField";
 
@@ -8,6 +8,7 @@ const norm = (str) => String(str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
  * Validates required visible fields against current form values and customization.
  * Returns the label of the first missing required field, or null.
  */
+// eslint-disable-next-line react-refresh/only-export-components
 export function validateRequired(customization, entries = []) {
   if (!entries || !Array.isArray(entries)) return null;
 
@@ -50,6 +51,17 @@ const FormLayout = forwardRef(function FormLayout(
   },
   ref
 ) {
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1280
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
   // A. COLLECT: walk children
   const collected = useMemo(() => {
     const sections = [];
@@ -199,7 +211,11 @@ const FormLayout = forwardRef(function FormLayout(
       : null;
 
     const res = mergeLayout(baseLayout, saved, customization.customFields || []);
-    return (res || []).sort((a, b) => (Number(a.section_order) || 0) - (Number(b.section_order) || 0));
+    return (res || []).sort((a, b) => {
+      const orderA = a?.section_order ?? a?.order ?? 0;
+      const orderB = b?.section_order ?? b?.order ?? 0;
+      return Number(orderA) - Number(orderB);
+    });
   }, [baseLayout, customization.hasSavedLayout, customization.sections, customization.savedLayout, customization.customFields]);
 
   // Map of collected CFields by normalized fieldname
@@ -261,7 +277,10 @@ const FormLayout = forwardRef(function FormLayout(
             ...fieldMeta,
             label: finalLabel,
             required: finalRequired,
-            read_only: finalReadOnly
+            read_only: finalReadOnly,
+            placeholder: prop.placeholder ?? fieldMeta.placeholder,
+            default_value: prop.default_value ?? fieldMeta.default_value,
+            options: prop.options ?? fieldMeta.options
           }}
           value={customValues[fn] !== undefined ? customValues[fn] : ""}
           onChange={(val) => setCustomValues((prev) => ({ ...prev, [fn]: val }))}
@@ -301,14 +320,30 @@ const FormLayout = forwardRef(function FormLayout(
       ? cfield.element({
         readOnly: finalReadOnly,
         required: finalRequired,
-        label: finalLabel
+        label: finalLabel,
+        placeholder: prop.placeholder,
+        defaultValue: prop.default_value,
+        options: prop.options
       })
       : cfield.element;
 
     return (
-      <div key={fn} className="clp-form-group" data-fieldname={fn}>
+      <div
+        key={fn}
+        className="clp-form-group"
+        data-fieldname={fn}
+        style={{ width: "100%", maxWidth: "100%", minWidth: 0, boxSizing: "border-box" }}
+      >
         {cfield.showLabel && (
-          <label className="clp-label">
+          <label
+            className="clp-label"
+            style={{
+              whiteSpace: "normal",
+              overflowWrap: "break-word",
+              wordBreak: "break-word",
+              maxWidth: "100%"
+            }}
+          >
             <span>
               {finalLabel}
               {finalRequired && <span className="clp-required-star" style={{ color: "#ef4444" }}> *</span>}
@@ -337,23 +372,47 @@ const FormLayout = forwardRef(function FormLayout(
           ? customization.getSectionLabel(secKey, sec.label)
           : (sec.label || secKey);
 
-        const secReadOnly = Boolean(sec.read_only || sec.readOnly);
-        const cols = Math.max(1, Math.min(4, Number(sec.columns) || 2));
+        const secReadOnly = customization.isSectionReadOnly
+          ? customization.isSectionReadOnly(secKey)
+          : Boolean(sec.read_only || sec.readOnly);
+        const cols = Math.max(1, parseInt(sec.columns, 10) || 2);
+        const effectiveCols = viewportWidth < 640
+          ? 1
+          : (viewportWidth < 1024 ? Math.min(cols, 2) : cols);
 
         // Group fields into column buckets based on custom_column or index % cols
         const colBuckets = Array.from({ length: cols }, () => []);
         const fields = sec.fields || [];
 
         fields.forEach((fieldMeta, fIdx) => {
+          const propCol = customization.getFieldProperty
+            ? customization.getFieldProperty(fieldMeta.fieldname)?.custom_column
+            : null;
+          const colToken = propCol || fieldMeta.custom_column;
           let cIdx = fIdx % cols;
-          if (fieldMeta.custom_column && fieldMeta.custom_column.startsWith("col_")) {
-            const parsed = parseInt(fieldMeta.custom_column.replace("col_", ""), 10);
+          if (colToken && colToken.startsWith("col_")) {
+            const parsed = parseInt(colToken.replace("col_", ""), 10);
             if (!isNaN(parsed) && parsed >= 0 && parsed < cols) {
               cIdx = parsed;
             }
           }
           colBuckets[cIdx].push(fieldMeta);
         });
+
+        let renderBuckets = colBuckets;
+        if (effectiveCols < cols) {
+          renderBuckets = Array.from({ length: effectiveCols }, () => []);
+          const maxLen = Math.max(0, ...colBuckets.map((b) => b.length));
+          let flatOrder = 0;
+          for (let r = 0; r < maxLen; r++) {
+            for (let c = 0; c < cols; c++) {
+              if (colBuckets[c][r]) {
+                renderBuckets[flatOrder % effectiveCols].push(colBuckets[c][r]);
+                flatOrder++;
+              }
+            }
+          }
+        }
 
         const fixedBlocks = fixedRegistry.get(secNorm) || [];
 
@@ -370,26 +429,39 @@ const FormLayout = forwardRef(function FormLayout(
               </div>
             )}
 
-            <div className={`form-section-body ${classNames.body || "clp-card-body"}`}>
+            <div
+              className={`form-section-body ${classNames.body || "clp-card-body"}`}
+              style={{ minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}
+            >
               {fields.length > 0 && (
                 <div
                   className={`form-section-grid ${classNames.grid || ""}`}
+                  data-section-grid="true"
+                  data-custom-columns={effectiveCols}
                   style={{
                     display: "grid",
-                    gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-                    gap: "16px",
+                    gridTemplateColumns: `repeat(${effectiveCols}, minmax(0, 1fr))`,
+                    columnGap: effectiveCols >= 5 ? "12px" : "16px",
+                    rowGap: "14px",
+                    width: "100%",
+                    maxWidth: "100%",
+                    minWidth: 0,
+                    boxSizing: "border-box",
                     alignItems: "start"
                   }}
                 >
-                  {colBuckets.map((bucket, bIdx) => (
+                  {renderBuckets.map((bucket, bIdx) => (
                     <div
                       key={`col-${bIdx}`}
                       className={`form-section-column ${classNames.column || ""}`}
                       style={{
                         display: "flex",
                         flexDirection: "column",
-                        gap: "16px",
-                        minWidth: 0
+                        gap: "14px",
+                        width: "100%",
+                        maxWidth: "100%",
+                        minWidth: 0,
+                        boxSizing: "border-box"
                       }}
                     >
                       {bucket.map((fieldMeta) => renderField(fieldMeta, secReadOnly))}

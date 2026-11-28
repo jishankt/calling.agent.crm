@@ -1,0 +1,49 @@
+/* Realistic Exact Brand Logo Styling */
+.octopus-logo-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  position: relative;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.octopus-logo-container:hover {
+  transform: scale(1.02);
+}
+
+.octopus-exact-brand-img {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+/* Sizing variants */
+.octopus-logo-container.size-sm {
+  max-width: 155px;
+}
+.octopus-logo-container.size-md {
+  max-width: 200px;
+}
+.octopus-logo-container.size-lg {
+  max-width: 260px;
+}
+.octopus-logo-container.size-xl {
+  max-width: 330px;
+}
+
+.octopus-logo-container.variant-icon-only.size-sm {
+  max-width: 36px;
+}
+.octopus-logo-container.variant-icon-only.size-md {
+  max-width: 48px;
+}
+.octopus-logo-container.variant-icon-only.size-lg {
+  max-width: 68px;
+}
+
+.octopus-tracker-wrapper {
+  flex-shrink: 0;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}

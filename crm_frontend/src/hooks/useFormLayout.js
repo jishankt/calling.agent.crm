@@ -18,7 +18,7 @@ export function useFormLayout(doctype) {
   const fetchLayout = useCallback(async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const headers = { 'Authorization': `Bearer ${token}` };
 
       // 1. Fetch Dynamic Base Schema from the backend
@@ -53,7 +53,7 @@ export function useFormLayout(doctype) {
             savedLayout = typeof flData === "string" ? JSON.parse(flData) : flData;
           }
         }
-      } catch (e) {
+      } catch {
         // Fallback
       }
 
@@ -65,7 +65,7 @@ export function useFormLayout(doctype) {
           if (layoutRecord && layoutRecord.options) {
             try {
               savedLayout = JSON.parse(layoutRecord.options);
-            } catch (e) {
+            } catch {
               console.error("Failed to parse saved layout JSON");
             }
           }
@@ -113,11 +113,20 @@ export function useFormLayout(doctype) {
 
   useEffect(() => {
     fetchLayout();
-  }, [fetchLayout]);
+    const handleLayoutUpdated = (e) => {
+      const targetDt = String(e.detail?.doctype || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const currentDt = String(doctype || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (!targetDt || targetDt === currentDt) {
+        fetchLayout();
+      }
+    };
+    window.addEventListener('crm:layout_updated', handleLayoutUpdated);
+    return () => window.removeEventListener('crm:layout_updated', handleLayoutUpdated);
+  }, [fetchLayout, doctype]);
 
   const saveLayout = async (layoutToSave) => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       // 1. Post to ERPNext FormLayout API
       try {
         await fetch(`${API_BASE_URL}/form-layouts`, {
@@ -128,7 +137,7 @@ export function useFormLayout(doctype) {
             layout_json: JSON.stringify(layoutToSave)
           })
         });
-      } catch (e) {
+      } catch {
         // Continue
       }
 

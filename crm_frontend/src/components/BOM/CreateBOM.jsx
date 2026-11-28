@@ -598,6 +598,12 @@ const css = `
     .pl-form-container {
       padding: 20px 22px;
     }
+    .pl-form-shell .clp-section-header {
+      padding: 12px 18px;
+    }
+    .pl-form-shell .clp-section-body {
+      padding: 16px 18px;
+    }
     .pl-grid-2 {
       column-gap: 24px;
     }
@@ -619,7 +625,7 @@ const css = `
     }
   }
 
-  /* Form Body & Unified Container */
+  /* Form Body & Section Cards */
   .pl-body {
     flex: 1;
     overflow-y: auto;
@@ -644,6 +650,111 @@ const css = `
     box-sizing: border-box;
     width: 100%;
     max-width: 100%;
+  }
+
+  .pl-form-shell .clp-section-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .pl-form-shell .clp-section-card {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    box-shadow: var(--pl-card-shadow);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    overflow: visible;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .pl-form-shell .clp-section-card.is-collapsed {
+    overflow: hidden;
+  }
+
+  .pl-form-shell .clp-section-header {
+    padding: 13px 22px;
+    background: var(--pl-card-bg);
+    border-bottom: 1px solid var(--pl-card-border);
+    border-radius: 12px 12px 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    user-select: none;
+  }
+
+  .pl-form-shell .clp-section-card.is-collapsed .clp-section-header {
+    border-bottom: none;
+    border-radius: 12px;
+  }
+
+  .pl-form-shell .clp-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+
+  .pl-form-shell .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid rgba(37, 99, 235, 0.25);
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  html[data-theme="dark"] .pl-form-shell .clp-section-number-badge,
+  [data-theme="dark"] .pl-form-shell .clp-section-number-badge {
+    background: rgba(0, 168, 120, 0.15);
+    color: #34d399;
+    border-color: rgba(0, 168, 120, 0.32);
+  }
+
+  .pl-form-shell .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .pl-form-shell .clp-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    font-family: 'DM Sans', sans-serif;
+    letter-spacing: -0.01em;
+    margin: 0;
+    line-height: 1.3;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pl-form-shell .clp-section-desc {
+    font-size: 11.5px;
+    color: var(--pl-text-muted);
+    margin: 0;
+    line-height: 1.35;
+  }
+
+  .pl-form-shell .clp-section-body {
+    padding: 18px 22px;
+    box-sizing: border-box;
+    width: 100%;
   }
 
   .pl-section-divider {
@@ -727,6 +838,28 @@ const css = `
     .pl-form-container {
       padding: 16px 12px !important;
       border-radius: 10px;
+    }
+    .pl-form-shell .clp-section-stack {
+      gap: 12px;
+    }
+    .pl-form-shell .clp-section-card {
+      border-radius: 10px;
+    }
+    .pl-form-shell .clp-section-header {
+      padding: 11px 14px;
+      border-radius: 10px 10px 0 0;
+    }
+    .pl-form-shell .clp-section-card.is-collapsed .clp-section-header {
+      border-radius: 10px;
+    }
+    .pl-form-shell .clp-section-body {
+      padding: 14px 12px;
+    }
+    .pl-form-shell .clp-section-title {
+      font-size: 12.5px;
+    }
+    .pl-form-shell .clp-section-desc {
+      font-size: 11px;
     }
     .pl-section-divider {
       margin: 16px 0;
@@ -862,6 +995,22 @@ const css = `
     }
     .pl-form-container {
       padding: 14px 8px !important;
+    }
+    .pl-form-shell .clp-section-stack {
+      gap: 10px;
+    }
+    .pl-form-shell .clp-section-card {
+      border-radius: 8px;
+    }
+    .pl-form-shell .clp-section-header {
+      padding: 10px 12px;
+      border-radius: 8px 8px 0 0;
+    }
+    .pl-form-shell .clp-section-card.is-collapsed .clp-section-header {
+      border-radius: 8px;
+    }
+    .pl-form-shell .clp-section-body {
+      padding: 12px 10px;
     }
     .clp-title, .pl-title {
       font-size: 12px;
@@ -3193,11 +3342,23 @@ export default function CreateBOM() {
                         ))}
                     </div>
 
-                    {/* Single Unified Form Container */}
-                    <div className="pl-form-container">
+                    {/* Section Cards Stack */}
+                    <div className="clp-section-stack">
                         {/* TAB 1: PRODUCTION ITEM */}
                         {activeTab === "Production Item" && (
                             <>
+                                {/* Section 01: Production Item */}
+                                <div className="clp-section-card">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">01</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">Production Item</h3>
+                                                <p className="clp-section-desc">Target manufacturing item, output quantity, and BOM configuration</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="clp-section-body">
                                 <div className="pl-grid-2">
                                     {/* Left Column */}
                                     <div className="pl-col">
@@ -3326,31 +3487,31 @@ export default function CreateBOM() {
                                         </div>
                                     </div>
                                 </div>
-
-                                <div className="pl-section-divider" style={{ margin: "24px 0 16px" }} />
-
-                                {/* Cost Configuration (Collapsible) */}
-                                <div
-                                    style={{
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: "8px",
-                                        cursor: "pointer",
-                                        userSelect: "none",
-                                        marginBottom: costConfigExpanded ? "16px" : "8px",
-                                    }}
-                                    onClick={() => setCostConfigExpanded(!costConfigExpanded)}
-                                >
-                                    <span style={{ fontSize: "13.5px", fontWeight: 700, color: "var(--pl-card-title-color)", fontFamily: "'DM Sans', sans-serif" }}>
-                                        Cost Configuration
-                                    </span>
-                                    <span style={{ fontSize: "12px", color: "var(--pl-text-muted)" }}>
-                                        {costConfigExpanded ? "⌃" : "⌄"}
-                                    </span>
+                                    </div>
                                 </div>
 
-                                {costConfigExpanded && (
-                                    <div className="pl-grid-2" style={{ marginBottom: "16px" }}>
+                                {/* Section 02: Cost Configuration (Collapsible) */}
+                                <div className={`clp-section-card ${!costConfigExpanded ? "is-collapsed" : ""}`}>
+                                    <div
+                                        className="clp-section-header"
+                                        onClick={() => setCostConfigExpanded(!costConfigExpanded)}
+                                        style={{ cursor: "pointer" }}
+                                    >
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">02</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">Cost Configuration</h3>
+                                                <p className="clp-section-desc">Material valuation rate basis, currency, and exchange rate</p>
+                                            </div>
+                                        </div>
+                                        <span style={{ color: "var(--pl-text-muted)", display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
+                                            {costConfigExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                                        </span>
+                                    </div>
+
+                                    {costConfigExpanded && (
+                                        <div className="clp-section-body">
+                                            <div className="pl-grid-2">
                                         <div className="pl-col">
                                             <div className="pl-field-group">
                                                 <label className="pl-field-label">Rate Of Materials Based On</label>
@@ -3427,21 +3588,27 @@ export default function CreateBOM() {
                                             )}
                                         </div>
                                     </div>
-                                )}
-
-                                <div className="pl-section-divider" style={{ margin: "16px 0 20px" }} />
-
-                                {/* Raw Materials Section */}
-                                <div style={{ marginBottom: "12px" }}>
-                                    <div style={{ fontSize: "14px", fontWeight: 700, color: "var(--pl-card-title-color)", fontFamily: "'DM Sans', sans-serif" }}>
-                                        Raw Materials
-                                    </div>
-                                    <div style={{ fontSize: "12px", color: "var(--pl-text-muted)", marginTop: "8px" }}>
-                                        Items
-                                    </div>
+                                        </div>
+                                    )}
                                 </div>
 
-                                <div className="pl-table-wrapper" style={{ borderRadius: "8px", overflow: "visible" }}>
+                                {/* Section 03: Raw Materials */}
+                                <div className="clp-section-card">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">03</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">Raw Materials</h3>
+                                                <p className="clp-section-desc">Items and component quantities required to manufacture this BOM</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="clp-section-body">
+                                        <div style={{ fontSize: "12px", color: "var(--pl-text-muted)", marginBottom: "10px" }}>
+                                            Items
+                                        </div>
+
+                                        <div className="pl-table-wrapper" style={{ borderRadius: "8px", overflow: "visible" }}>
                                     <table className="pl-table">
                                         <thead>
                                             <tr>
@@ -3654,13 +3821,26 @@ export default function CreateBOM() {
                                         />
                                     </div>
                                 </div>
+                                    </div>
+                                </div>
                             </>
                         )}
 
                         {/* TAB 2: OPERATIONS */}
                         {activeTab === "Operations" && (
                             <>
-                                <div className="pl-section-title">Operations</div>
+                                {/* Section 01: Operations Settings */}
+                                <div className="clp-section-card">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">01</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">Operations Settings</h3>
+                                                <p className="clp-section-desc">Routing configuration, material transfer mode, and operating cost basis</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="clp-section-body">
                                 <div className="pl-grid-2">
                                     <div className="pl-col">
                                         {!form.fg_based_operating_cost && (
@@ -3733,12 +3913,21 @@ export default function CreateBOM() {
                                         )}
                                     </div>
                                 </div>
+                                    </div>
+                                </div>
 
                                 {form.with_operations && (
-                                    <>
-                                        <div className="pl-section-divider" />
-
-                                        <div className="pl-section-title">Operations</div>
+                                    <div className="clp-section-card">
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">02</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Operations</h3>
+                                                    <p className="clp-section-desc">Manufacturing operations, workstation types, and operation costs</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="clp-section-body">
                                         <div className="pl-table-wrapper">
                                             <table className="pl-table">
                                                 <thead>
@@ -3907,13 +4096,22 @@ export default function CreateBOM() {
                                                 </button>
                                             )}
                                         </div>
-                                    </>
+                                        </div>
+                                    </div>
                                 )}
 
                                 {!form.with_operations && form.fg_based_operating_cost && (
-                                    <>
-                                        <div className="pl-section-divider" />
-                                        <div className="pl-section-title">Finished Goods Based Operating Cost</div>
+                                    <div className="clp-section-card">
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">02</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Finished Goods Based Operating Cost</h3>
+                                                    <p className="clp-section-desc">Flat operating cost applied per BOM output quantity</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="clp-section-body">
                                         <div className="pl-grid-2">
                                             <div className="pl-col">
                                                 <div className="pl-field-group">
@@ -3928,7 +4126,8 @@ export default function CreateBOM() {
                                                 </div>
                                             </div>
                                         </div>
-                                    </>
+                                        </div>
+                                    </div>
                                 )}
                             </>
                         )}
@@ -3936,7 +4135,18 @@ export default function CreateBOM() {
                         {/* TAB 3: SCRAP & PROCESS LOSS */}
                         {activeTab === "Scrap & Process Loss" && (
                             <>
-                                <div className="pl-section-title">Scrap Items ({scrapItems.length})</div>
+                                {/* Section 01: Scrap Items */}
+                                <div className="clp-section-card">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">01</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">Scrap Items ({scrapItems.length})</h3>
+                                                <p className="clp-section-desc">Recoverable scrap items and by-product valuation</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="clp-section-body">
                                 <div className="pl-table-wrapper">
                                     <table className="pl-table">
                                         <thead>
@@ -4106,10 +4316,21 @@ export default function CreateBOM() {
                                         </span>
                                     </div>
                                 </div>
+                                    </div>
+                                </div>
 
-                                <div className="pl-section-divider" />
-
-                                <div className="pl-section-title">Process Loss Settings</div>
+                                {/* Section 02: Process Loss Settings */}
+                                <div className="clp-section-card">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">02</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">Process Loss Settings</h3>
+                                                <p className="clp-section-desc">Expected raw material loss percentage during production</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="clp-section-body">
                                 <div className="pl-grid-2">
                                     <div className="pl-col">
                                         <div className="pl-field-group">
@@ -4127,11 +4348,24 @@ export default function CreateBOM() {
                                         </div>
                                     </div>
                                 </div>
+                                    </div>
+                                </div>
                             </>
                         )}
 
                         {/* TAB 4: COSTING */}
                         {activeTab === "Costing" && (
+                            <div className="clp-section-card">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-number-badge">01</div>
+                                        <div className="clp-section-title-wrap">
+                                            <h3 className="clp-section-title">Costing Summary</h3>
+                                            <p className="clp-section-desc">Calculated operating, raw material, scrap, and total BOM cost</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="clp-section-body">
                             <div className="pl-grid-2">
                                 <div className="pl-col">
                                     <div className="pl-field-group">
@@ -4185,12 +4419,25 @@ export default function CreateBOM() {
                                     </div>
                                 </div>
                             </div>
+                                </div>
+                            </div>
                         )}
 
                         {/* TAB 5: MORE INFO */}
                         {activeTab === "More Info" && (
                             <>
-                                <div className="pl-section-title">Item Details & Company</div>
+                                {/* Section 01: Item Details & Company */}
+                                <div className="clp-section-card">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">01</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">Item Details &amp; Company</h3>
+                                                <p className="clp-section-desc">Item metadata, description, and company association</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="clp-section-body">
                                 <div className="pl-grid-2">
                                     <div className="pl-col">
                                         <div className="pl-field-group">
@@ -4231,10 +4478,21 @@ export default function CreateBOM() {
                                         </div>
                                     </div>
                                 </div>
+                                    </div>
+                                </div>
 
-                                <div className="pl-section-divider" />
-
-                                <div className="pl-section-title">Quality & Inspection</div>
+                                {/* Section 02: Quality & Inspection */}
+                                <div className="clp-section-card">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">02</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">Quality &amp; Inspection</h3>
+                                                <p className="clp-section-desc">Inspection requirements and amendment traceability</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="clp-section-body">
                                 <div className="pl-grid-2">
                                     <div className="pl-col">
                                         <div className="pl-checkbox-group">
@@ -4278,12 +4536,26 @@ export default function CreateBOM() {
                                         )}
                                     </div>
                                 </div>
+                                    </div>
+                                </div>
                             </>
                         )}
 
                         {/* TAB 6: WEBSITE */}
                         {activeTab === "Website" && (
-                            <div style={{ padding: "4px 0" }}>
+                            <>
+                                {/* Section 01: Website Publishing */}
+                                <div className="clp-section-card">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">01</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">Website Publishing</h3>
+                                                <p className="clp-section-desc">Storefront visibility, route slug, and website image</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="clp-section-body">
                                 {!form.show_in_website ? (
                                     <div style={{ maxWidth: "560px" }}>
                                         <div className="pl-checkbox-group" style={{ marginBottom: "14px" }}>
@@ -4309,8 +4581,7 @@ export default function CreateBOM() {
                                         </div>
                                     </div>
                                 ) : (
-                                    <>
-                                        <div className="pl-grid-2">
+                                    <div className="pl-grid-2">
                                             <div className="pl-col">
                                                 <div className="pl-checkbox-group" style={{ marginBottom: "14px" }}>
                                                     <label className="pl-checkbox-label">
@@ -4387,29 +4658,31 @@ export default function CreateBOM() {
                                                 </div>
                                             </div>
                                         </div>
+                                    )}
+                                    </div>
+                                </div>
 
-                                        <div className="pl-section-divider" style={{ margin: "24px 0 14px 0" }} />
-
+                                {form.show_in_website && (
+                                    <div className={`clp-section-card ${!websiteSpecsOpen ? "is-collapsed" : ""}`}>
                                         <div
-                                            style={{
-                                                display: "flex",
-                                                alignItems: "center",
-                                                gap: "6px",
-                                                cursor: "pointer",
-                                                padding: "6px 0",
-                                                userSelect: "none",
-                                                width: "fit-content",
-                                            }}
+                                            className="clp-section-header"
                                             onClick={() => setWebsiteSpecsOpen((prev) => !prev)}
+                                            style={{ cursor: "pointer" }}
                                         >
-                                            <span style={{ fontSize: "13px", fontWeight: 700, color: "var(--pl-card-title-color, #0f172a)" }}>
-                                                Website Specifications
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">02</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Website Specifications</h3>
+                                                    <p className="clp-section-desc">Storefront item display and rich product description</p>
+                                                </div>
+                                            </div>
+                                            <span style={{ color: "var(--pl-text-muted)", display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
+                                                {websiteSpecsOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                                             </span>
-                                            {websiteSpecsOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                                         </div>
 
                                         {websiteSpecsOpen && (
-                                            <div style={{ marginTop: "12px" }}>
+                                            <div className="clp-section-body">
                                                 <div className="pl-checkbox-group" style={{ marginBottom: "16px" }}>
                                                     <label className="pl-checkbox-label">
                                                         <input
@@ -4473,9 +4746,9 @@ export default function CreateBOM() {
                                                 </div>
                                             </div>
                                         )}
-                                    </>
+                                    </div>
                                 )}
-                            </div>
+                            </>
                         )}
                     </div>
                 </div>

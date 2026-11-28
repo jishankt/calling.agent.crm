@@ -414,6 +414,85 @@ const css = `
     box-shadow: var(--pl-card-shadow);
   }
 
+  .clp-section-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+  }
+
+  .clp-section-card {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    box-shadow: var(--pl-card-shadow);
+    overflow: visible;
+  }
+
+  .clp-section-header {
+    padding: 12px 22px;
+    border-bottom: 1px solid var(--pl-card-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--pl-card-bg);
+    border-radius: 11px 11px 0 0;
+  }
+
+  .clp-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(37, 99, 235, 0.25);
+    flex-shrink: 0;
+  }
+
+  html[data-theme="dark"] .clp-section-number-badge,
+  [data-theme="dark"] .clp-section-number-badge {
+    background: rgba(0, 168, 120, 0.15);
+    color: #34d399;
+    border-color: rgba(0, 168, 120, 0.3);
+  }
+
+  .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .clp-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    margin: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .clp-section-body {
+    padding: 20px 24px;
+  }
+
+  @media (max-width: 768px) {
+    .clp-section-header { padding: 10px 14px; }
+    .clp-section-body { padding: 14px; }
+  }
+
   .pl-section-divider {
     border-top: 1px solid var(--pl-card-border);
     margin: 22px 0;
@@ -673,76 +752,93 @@ const CreateIncoterm = () => {
 
                 {/* Form Body */}
                 <div className="pl-body">
-                    {/* Single Unified Form Container (Matching CreateShippingRule) */}
-                    <div className="pl-form-container">
-                        <div className="pl-section-title">Incoterm Information</div>
-
-                        {/* SECTION 1: BASIC INFORMATION (2-column grid) */}
-                        <div className="pl-grid-2">
-                            {/* Left Column: Code * */}
-                            <div className="pl-col">
-                                <div className="pl-field-group">
-                                    <label className="pl-field-label">
-                                        Incoterm Code <span className="req">*</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        className="pl-input"
-                                        placeholder="e.g. EXW, FOB, CIF, DDP"
-                                        maxLength={50}
-                                        value={formData.code}
-                                        onChange={(e) => handleFieldChange("code", e.target.value)}
-                                        autoFocus={!isEditMode}
-                                        disabled={saving}
-                                    />
-                                    <span className="pl-field-hint">
-                                        Official abbreviation or code (e.g. EXW, FOB, CIF).
-                                    </span>
+                    <div className="clp-section-stack">
+                        {/* SECTION 1: INCOTERM INFORMATION */}
+                        <div className="clp-section-card">
+                            <div className="clp-section-header">
+                                <div className="clp-section-header-left">
+                                    <div className="clp-section-number-badge">01</div>
+                                    <div className="clp-section-title-wrap">
+                                        <h3 className="clp-section-title">Incoterm Information</h3>
+                                    </div>
                                 </div>
                             </div>
+                            <div className="clp-section-body">
+                                <div className="pl-grid-2">
+                                    {/* Left Column: Code * */}
+                                    <div className="pl-col">
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">
+                                                Incoterm Code <span className="req">*</span>
+                                            </label>
+                                            <input
+                                                type="text"
+                                                className="pl-input"
+                                                placeholder="e.g. EXW, FOB, CIF, DDP"
+                                                maxLength={50}
+                                                value={formData.code}
+                                                onChange={(e) => handleFieldChange("code", e.target.value)}
+                                                autoFocus={!isEditMode}
+                                                disabled={saving}
+                                            />
+                                            <span className="pl-field-hint">
+                                                Official abbreviation or code (e.g. EXW, FOB, CIF).
+                                            </span>
+                                        </div>
+                                    </div>
 
-                            {/* Right Column: Title * */}
-                            <div className="pl-col">
-                                <div className="pl-field-group">
-                                    <label className="pl-field-label">
-                                        Title <span className="req">*</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        className="pl-input"
-                                        placeholder="e.g. Ex Works, Free On Board, Delivered at Place"
-                                        maxLength={255}
-                                        value={formData.title}
-                                        onChange={(e) => handleFieldChange("title", e.target.value)}
-                                        disabled={saving}
-                                    />
-                                    <span className="pl-field-hint">
-                                        Full official title of the commercial term.
-                                    </span>
+                                    {/* Right Column: Title * */}
+                                    <div className="pl-col">
+                                        <div className="pl-field-group">
+                                            <label className="pl-field-label">
+                                                Title <span className="req">*</span>
+                                            </label>
+                                            <input
+                                                type="text"
+                                                className="pl-input"
+                                                placeholder="e.g. Ex Works, Free On Board, Delivered at Place"
+                                                maxLength={255}
+                                                value={formData.title}
+                                                onChange={(e) => handleFieldChange("title", e.target.value)}
+                                                disabled={saving}
+                                            />
+                                            <span className="pl-field-hint">
+                                                Full official title of the commercial term.
+                                            </span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
-                        {/* Divider */}
-                        <div className="pl-section-divider" />
-
                         {/* SECTION 2: TERMS & DESCRIPTION */}
-                        <div className="pl-section-title">Terms &amp; Description</div>
-                        <div className="pl-field-group">
-                            <label className="pl-field-label">
-                                Description
-                            </label>
-                            <textarea
-                                className="pl-textarea"
-                                rows={4}
-                                placeholder="Optional description, transfer of risk, freight responsibility, or quotation terms..."
-                                value={formData.description}
-                                onChange={(e) => handleFieldChange("description", e.target.value)}
-                                disabled={saving}
-                            />
-                            <span className="pl-field-hint">
-                                Multiline explanation for quotation printing or contract reference.
-                            </span>
+                        <div className="clp-section-card">
+                            <div className="clp-section-header">
+                                <div className="clp-section-header-left">
+                                    <div className="clp-section-number-badge">02</div>
+                                    <div className="clp-section-title-wrap">
+                                        <h3 className="clp-section-title">Terms &amp; Description</h3>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="clp-section-body">
+                                <div className="pl-field-group">
+                                    <label className="pl-field-label">
+                                        Description
+                                    </label>
+                                    <textarea
+                                        className="pl-textarea"
+                                        rows={4}
+                                        placeholder="Optional description, transfer of risk, freight responsibility, or quotation terms..."
+                                        value={formData.description}
+                                        onChange={(e) => handleFieldChange("description", e.target.value)}
+                                        disabled={saving}
+                                    />
+                                    <span className="pl-field-hint">
+                                        Multiline explanation for quotation printing or contract reference.
+                                    </span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

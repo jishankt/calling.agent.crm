@@ -12,7 +12,7 @@ from sqlalchemy import inspect
 from sqlalchemy.types import (
     String, Text, Integer, Float, Numeric, Boolean, Date, DateTime, JSON
 )
-from .metadata_registry import get_doctype_entry, find_model_for_doctype, DocTypeMetadataEntry
+from .metadata_registry import get_doctype_entry, find_model_for_doctype, normalize_doctype_name, DocTypeMetadataEntry
 
 
 def format_field_label(fieldname: str) -> str:
@@ -82,15 +82,80 @@ def map_sqlalchemy_type_to_fieldtype(col, fieldname: str = "") -> str:
     return "Data"
 
 
-def extract_doctype_metadata(doctype: str) -> Dict[str, Any]:
+def _extract_dynamic_db_doctype_metadata(doctype: str, db: Any) -> Optional[Dict[str, Any]]:
     """
-    Introspects a registered DocType or SQLAlchemy model and produces a
+    Extracts metadata dynamically from the DocType / DocField tables for custom or DB-defined DocTypes.
+    """
+    if not db or not hasattr(db, "query"):
+        return None
+    try:
+        from app.meta_models.doctype import DocType as MetaDocType
+        from app.meta_models.docfield import DocField as MetaDocField
+
+        target_norm = normalize_doctype_name(doctype)
+        all_dts = db.query(MetaDocType).all()
+        matched_dt = next(
+            (dt for dt in all_dts if normalize_doctype_name(getattr(dt, "name", "") or "") == target_norm),
+            None
+        )
+        if not matched_dt:
+            return None
+
+        docfields = (
+            db.query(MetaDocField)
+            .filter(MetaDocField.doctype_id == matched_dt.id)
+            .order_by(MetaDocField.sequence.asc())
+            .all()
+        )
+        fields: List[Dict[str, Any]] = []
+        seen = set()
+        for df in docfields:
+            fn = (df.fieldname or "").strip()
+            if not fn or fn.lower() in seen:
+                continue
+            seen.add(fn.lower())
+            fields.append({
+                "fieldname": fn,
+                "label": df.label or format_field_label(fn),
+                "fieldtype": df.fieldtype or "Data",
+                "options": df.options,
+                "required": bool(df.reqd),
+                "read_only": bool(df.read_only),
+                "hidden": bool(df.hidden),
+                "default_value": df.default_value,
+                "is_custom": False,
+                "primary_key": False,
+                "unique": False
+            })
+
+        return {
+            "doctype": matched_dt.name or doctype,
+            "model_name": matched_dt.backend_model or matched_dt.name or doctype,
+            "table_name": matched_dt.table_name or "",
+            "category": "dynamic_doctype",
+            "primary_key": "id",
+            "is_child_table": False,
+            "has_custom_fields_column": True,
+            "fields": fields,
+            "relationships": [],
+            "child_tables": []
+        }
+    except Exception:
+        return None
+
+
+def extract_doctype_metadata(doctype: str, db: Optional[Any] = None) -> Dict[str, Any]:
+    """
+    Introspects a registered DocType, SQLAlchemy model, or dynamic DB DocType and produces a
     complete standardized metadata definition.
     """
     entry: Optional[DocTypeMetadataEntry] = get_doctype_entry(doctype)
     model_class = entry.model_class if entry else find_model_for_doctype(doctype)
 
     if not model_class:
+        dynamic_meta = _extract_dynamic_db_doctype_metadata(doctype, db)
+        if dynamic_meta is not None:
+            return dynamic_meta
         raise ValueError(f"DocType '{doctype}' could not be resolved to any SQLAlchemy model.")
 
     mapper = inspect(model_class)
@@ -118,14 +183,12 @@ def extract_doctype_metadata(doctype: str) -> Dict[str, Any]:
                 target_table = fk.column.table.name
                 options = target_table
 
-        # Default value extraction
+        # Default value extraction (only JSON-serializable scalar defaults)
         def_val = None
-        if col.default is not None:
-            if hasattr(col.default, "arg"):
-                if callable(col.default.arg):
-                    def_val = None
-                else:
-                    def_val = col.default.arg
+        if col.default is not None and getattr(col.default, "is_scalar", False):
+            raw_arg = getattr(col.default, "arg", None)
+            if isinstance(raw_arg, (str, int, float, bool)):
+                def_val = raw_arg
 
         # UI Mandatory vs Database Nullable
         # Database nullable=False for primary key or auto-managed fields does not mean UI required

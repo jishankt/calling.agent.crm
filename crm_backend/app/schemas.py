@@ -827,7 +827,7 @@ class CustomFieldCreate(BaseModel):
     fieldtype: str
     options: Optional[str] = None
     idx: Optional[int] = 0
-    company_id: Optional[int] = None
+    company_id: Optional[str] = None
 
     @field_validator("doctype")
     @classmethod
@@ -877,7 +877,7 @@ class CustomFieldCreate(BaseModel):
 class FormLayoutCreate(BaseModel):
     doctype: str
     layout_json: Any
-    company_id: Optional[int] = None
+    company_id: Optional[str] = None
 
 class ClientScriptBase(BaseModel):
     name: str
@@ -888,7 +888,7 @@ class ClientScriptBase(BaseModel):
     view: Optional[str] = "Form"
     description: Optional[str] = None
     idx: Optional[int] = 0
-    company_id: Optional[int] = None
+    company_id: Optional[str] = None
 
 class ClientScriptCreate(ClientScriptBase):
     pass
@@ -4404,7 +4404,7 @@ class PropertySetterBase(BaseModel):
     fieldname: str
     property: str
     value: Optional[str] = None
-    company_id: Optional[int] = None
+    company_id: Optional[str] = None
 
     @model_validator(mode='before')
     @classmethod

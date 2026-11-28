@@ -779,13 +779,18 @@ const css = `
       align-items: center;
       justify-content: center;
       height: 26px;
-      padding: 0 10px;
-      border-radius: 9999px;
+      width: 80px;
+      min-width: 80px;
+      max-width: 80px;
+      padding: 0 6px;
+      border-radius: 6px;
       font-size: 10px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       white-space: nowrap;
+      box-sizing: border-box;
+      text-align: center;
     }
 
     .status-submitted {

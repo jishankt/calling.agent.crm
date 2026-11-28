@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -143,19 +143,29 @@ const CreateUserGroup = () => {
 
             {/* Main Content */}
             <main className="so-main" style={{ padding: '24px', flex: 1, overflowY: 'auto' }}>
-                <form onSubmit={handleSubmit}>
-                    <div className="so-card" style={{
-                        backgroundColor: '#fff', borderRadius: '8px', padding: '24px',
-                        boxShadow: '0 1px 3px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0',
-                        maxWidth: '100%', margin: '0',
-                        display: 'flex', gap: '32px', flexWrap: 'wrap'
-                    }}>
-                        {/* LEFT COLUMN: Name */}
-                        <div style={{ flex: '1', minWidth: '350px' }}>
-                            <div className="so-fg" style={{ marginBottom: '20px' }}>
+                <style>{`
+                    .ug-section-stack { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+                    .ug-section-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); overflow: visible; }
+                    .ug-section-header { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid #f1f5f9; }
+                    .ug-section-badge { width: 24px; height: 24px; border-radius: 6px; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+                    .ug-section-title { font-size: 13.5px; font-weight: 700; color: #0f172a; margin: 0; }
+                    .ug-section-body { padding: 18px 20px 20px; }
+                    html[data-theme="dark"] .ug-section-card, [data-theme="dark"] .ug-section-card { background: #111726; border-color: #1e293b; }
+                    html[data-theme="dark"] .ug-section-header, [data-theme="dark"] .ug-section-header { border-bottom-color: #1e293b; }
+                    html[data-theme="dark"] .ug-section-badge, [data-theme="dark"] .ug-section-badge { background: rgba(0, 168, 120, 0.14); color: #34d399; border-color: rgba(0, 168, 120, 0.35); }
+                    html[data-theme="dark"] .ug-section-title, [data-theme="dark"] .ug-section-title { color: #f1f5f9; }
+                `}</style>
+                <form onSubmit={handleSubmit} className="ug-section-stack">
+                    <div className="ug-section-card">
+                        <div className="ug-section-header">
+                            <span className="ug-section-badge">01</span>
+                            <h3 className="ug-section-title">Group Details</h3>
+                        </div>
+                        <div className="ug-section-body">
+                            <div className="so-fg" style={{ marginBottom: 0 }}>
                                 <label className="so-label" style={{
                                     display: 'block', marginBottom: '8px', fontSize: '14px',
-                                    fontWeight: 500, color: '#475569'
+                                    fontWeight: 500, color: '#474569'
                                 }}>
                                     Name <span style={{ color: '#ef4444' }}>*</span>
                                 </label>
@@ -173,9 +183,14 @@ const CreateUserGroup = () => {
                                 />
                             </div>
                         </div>
+                    </div>
 
-                        {/* RIGHT COLUMN: User Group Members */}
-                        <div style={{ flex: '1', minWidth: '350px' }}>
+                    <div className="ug-section-card">
+                        <div className="ug-section-header">
+                            <span className="ug-section-badge">02</span>
+                            <h3 className="ug-section-title">User Group Members</h3>
+                        </div>
+                        <div className="ug-section-body">
                             <div className="so-fg">
                                 <label className="so-label" style={{
                                     display: 'block', marginBottom: '8px', fontSize: '14px',

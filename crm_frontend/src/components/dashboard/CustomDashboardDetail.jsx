@@ -177,6 +177,10 @@ const CustomDashboardDetail = () => {
         
         {/* Basic Info Section */}
         <div className="cd-section">
+          <div className="cd-section-header">
+            <span className="cd-section-badge">01</span>
+            <h3 className="cd-section-title">Dashboard Details</h3>
+          </div>
           <div className="cd-form-group">
             <label className="cd-label">Dashboard Name <span className="text-danger">*</span></label>
             <input 
@@ -213,7 +217,10 @@ const CustomDashboardDetail = () => {
 
         {/* Charts Section */}
         <div className="cd-section">
-          <h3 className="cd-section-title">Charts</h3>
+          <div className="cd-section-header">
+            <span className="cd-section-badge">02</span>
+            <h3 className="cd-section-title">Charts</h3>
+          </div>
           <div className="cd-table-container">
             <table className="cd-table">
               <thead>
@@ -275,7 +282,10 @@ const CustomDashboardDetail = () => {
 
         {/* Chart Options Section */}
         <div className="cd-section">
-          <h3 className="cd-section-title">Chart Options</h3>
+          <div className="cd-section-header">
+            <span className="cd-section-badge">03</span>
+            <h3 className="cd-section-title">Chart Options</h3>
+          </div>
           <div className="cd-code-editor">
             <div className="cd-code-lines">
               <span>1</span>
@@ -292,7 +302,10 @@ const CustomDashboardDetail = () => {
 
         {/* Cards Section */}
         <div className="cd-section">
-          <h3 className="cd-section-title">Cards</h3>
+          <div className="cd-section-header">
+            <span className="cd-section-badge">04</span>
+            <h3 className="cd-section-title">Cards</h3>
+          </div>
           <div className="cd-table-container">
             <table className="cd-table">
               <thead>

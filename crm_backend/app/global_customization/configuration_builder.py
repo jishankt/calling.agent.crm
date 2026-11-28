@@ -24,12 +24,14 @@ from .customization_manager import (
     fetch_custom_fields_for_doctype,
     fetch_property_setters_for_doctype,
     fetch_saved_layout_for_doctype,
+    fetch_saved_tabs_for_doctype,
     fetch_role_field_permissions,
     fetch_user_field_permissions,
     fetch_user_section_permissions
 )
 from .validation_engine import validate_final_configuration
 from .cache_manager import metadata_cache
+from .company_context import resolve_validated_company_context
 
 
 def get_final_doctype_configuration(
@@ -40,11 +42,13 @@ def get_final_doctype_configuration(
 ) -> Dict[str, Any]:
     """
     Central Configuration Compiler:
-    Produces the unified customization payload for any DocType under the current tenant.
+    Produces the unified customization payload for any DocType under the current company.
     Output is strictly compatible with existing frontend hook expectations.
     """
     clean_dt = normalize_doctype_name(doctype)
-    active_schema = getattr(db, "active_schema", "public")
+    company_ctx = resolve_validated_company_context(db, current_user)
+    company_id = company_ctx["company_id"]
+    tenant_cache_key = company_ctx["tenant_key"]
 
     # Extract user identity and role context
     user_id: Optional[int] = None
@@ -60,14 +64,14 @@ def get_final_doctype_configuration(
         if raw_role and str(raw_role) not in user_roles:
             user_roles.append(str(raw_role))
 
-    # Context key for tenant-role-user cache isolation
+    # Context key for tenant-company-role-user cache isolation
     roles_str = ",".join(sorted([r.lower() for r in user_roles]))
     user_context = f"{roles_str}:uid_{user_id or 0}"
 
-    # 1. Check tenant cache
+    # 1. Check company-scoped tenant cache
     if use_cache:
         cached_conf = metadata_cache.get_tenant_configuration(
-            tenant_key=active_schema,
+            tenant_key=tenant_cache_key,
             doctype=clean_dt,
             user_context=user_context
         )
@@ -77,14 +81,29 @@ def get_final_doctype_configuration(
     # 2. Base metadata extraction (with immutable base cache)
     base_meta = metadata_cache.get_base_metadata(clean_dt) if use_cache else None
     if not base_meta:
-        base_meta = extract_doctype_metadata(doctype)
-        if use_cache:
-            metadata_cache.set_base_metadata(clean_dt, base_meta)
+        try:
+            base_meta = extract_doctype_metadata(doctype, db=db)
+            if use_cache and base_meta.get("category") != "dynamic_empty":
+                metadata_cache.set_base_metadata(clean_dt, base_meta)
+        except ValueError:
+            base_meta = {
+                "doctype": doctype,
+                "model_name": doctype,
+                "table_name": "",
+                "category": "dynamic_empty",
+                "primary_key": "id",
+                "is_child_table": False,
+                "has_custom_fields_column": False,
+                "fields": [],
+                "relationships": [],
+                "child_tables": []
+            }
 
-    # 3. Retrieve tenant customization entities
-    custom_fields = fetch_custom_fields_for_doctype(doctype, db)
-    property_overrides = fetch_property_setters_for_doctype(doctype, db)
-    saved_layout = fetch_saved_layout_for_doctype(doctype, db)
+    # 3. Retrieve company-isolated customization entities
+    custom_fields = fetch_custom_fields_for_doctype(doctype, db, company_id=company_id)
+    property_overrides = fetch_property_setters_for_doctype(doctype, db, company_id=company_id)
+    saved_layout = fetch_saved_layout_for_doctype(doctype, db, company_id=company_id)
+    saved_tabs = fetch_saved_tabs_for_doctype(doctype, db, company_id=company_id)
 
     # 4. Retrieve role and user field/section permissions
     role_perms = fetch_role_field_permissions(doctype, user_roles, db) if user_roles else {}
@@ -96,7 +115,8 @@ def get_final_doctype_configuration(
         doctype=doctype,
         fields=base_meta["fields"],
         child_tables=base_meta.get("child_tables", []),
-        saved_layout=saved_layout
+        saved_layout=saved_layout,
+        saved_tabs=saved_tabs
     )
     resolved_sections = layout_resolution["sections"]
 
@@ -176,15 +196,21 @@ def get_final_doctype_configuration(
             fn = f.get("fieldname")
             if not fn:
                 continue
-            base_def = base_fields_map.get(fn.lower()) or dict(f)
+            fn_low = fn.lower()
+            # Never resurrect a deleted custom field lingering inside saved FormLayout JSON
+            if f.get("is_custom") and fn_low not in base_fields_map:
+                continue
+            base_def = base_fields_map.get(fn_low) or dict(f)
             merged = {**base_def, **f}
+            if not f.get("is_custom") and (f.get("options") in (None, "")) and base_def.get("options"):
+                merged["options"] = base_def["options"]
             resolved_field = apply_overrides_and_permissions(merged)
             sec_fields.append(resolved_field)
-            seen_fieldnames.add(fn.lower())
+            seen_fieldnames.add(fn_low)
         sec_copy["fields"] = sec_fields
         final_sections.append(sec_copy)
 
-    # 8. Append any unplaced custom fields to the last section (or create one)
+    # 8. Append any unplaced custom fields to their matching section or the last section (or create one)
     unplaced_custom = [
         cf for cf in custom_fields
         if cf.get("fieldname", "").lower() not in seen_fieldnames
@@ -201,8 +227,18 @@ def get_final_doctype_configuration(
                 "is_custom": True,
                 "fields": []
             })
-        target_sec = final_sections[-1]
         for cf in unplaced_custom:
+            cf_sec_norm = normalize_doctype_name(cf.get("section") or "")
+            target_sec = next(
+                (
+                    s for s in final_sections
+                    if cf_sec_norm and (
+                        normalize_doctype_name(s.get("key") or "") == cf_sec_norm
+                        or normalize_doctype_name(s.get("label") or "") == cf_sec_norm
+                    )
+                ),
+                final_sections[-1]
+            )
             cf_resolved = apply_overrides_and_permissions(dict(cf))
             cf_resolved["is_custom"] = True
             target_sec.setdefault("fields", []).append(cf_resolved)
@@ -245,7 +281,8 @@ def get_final_doctype_configuration(
         "capabilities": {
             "supports_custom_fields_persistence": has_column,
             "has_custom_fields_column": has_column,
-            "is_item_master": clean_dt in ["itemmaster", "item"]
+            "is_item_master": bool(base_meta.get("is_item_master", False)),
+            "is_child_table": bool(base_meta.get("is_child_table", False))
         }
     }
 
@@ -254,10 +291,10 @@ def get_final_doctype_configuration(
     if not validation_res["valid"]:
         final_payload["configuration_warnings"] = validation_res.get("errors", [])
 
-    # 11. Cache per tenant and user context
+    # 11. Cache per tenant, company, and user context
     if use_cache:
         metadata_cache.set_tenant_configuration(
-            tenant_key=active_schema,
+            tenant_key=tenant_cache_key,
             doctype=clean_dt,
             data=final_payload,
             user_context=user_context

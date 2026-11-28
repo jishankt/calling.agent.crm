@@ -7,6 +7,7 @@ from app import models
 from app.meta_models.doctype import DocType
 from app.meta_models.doctype_alias import DocTypeAlias
 from app.auth import get_current_user
+from app.global_customization.company_context import resolve_validated_company_context, apply_company_filter
 
 router = APIRouter(tags=["System Schema"])
 from typing import Optional
@@ -67,11 +68,13 @@ def _format_label(name: str) -> str:
     return " ".join(word.capitalize() for word in name.split("_"))
 
 @router.get("/api/system/schema/{doctype}")
-def get_doctype_schema(doctype: str, db: Session = Depends(get_db)):
+def get_doctype_schema(doctype: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """
     Dynamically reflects a SQLAlchemy model and returns a UI-friendly list of fields.
     This replaces hardcoded INITIAL_LAYOUT arrays in the frontend.
     """
+    company_ctx = resolve_validated_company_context(db, current_user)
+    company_id = company_ctx["company_id"]
     # 1. Find the SQLAlchemy model dynamically by class name
     model_class = None
     for name, obj in models.__dict__.items():
@@ -163,10 +166,14 @@ def get_doctype_schema(doctype: str, db: Session = Depends(get_db)):
     saved_sections = None
     import json
     try:
-        fl_record = db.query(models.FormLayout).filter(models.FormLayout.doctype == doctype).first()
+        fl_record = apply_company_filter(
+            db.query(models.FormLayout).filter(models.FormLayout.doctype == doctype),
+            models.FormLayout,
+            company_id
+        ).first()
         if fl_record and fl_record.layout_json:
             try:
-                saved_sections = json.loads(fl_record.layout_json)
+                saved_sections = json.loads(fl_record.layout_json) if isinstance(fl_record.layout_json, str) else fl_record.layout_json
             except Exception:
                 pass
     except Exception:
@@ -175,9 +182,13 @@ def get_doctype_schema(doctype: str, db: Session = Depends(get_db)):
     if not saved_sections:
         try:
             layout_name = f"{doctype.lower()}_form_layout"
-            layout_record = db.query(models.CustomField).filter(
-                models.CustomField.doctype == f"{doctype}_form_layout",
-                models.CustomField.fieldname == layout_name
+            layout_record = apply_company_filter(
+                db.query(models.CustomField).filter(
+                    models.CustomField.doctype == f"{doctype}_form_layout",
+                    models.CustomField.fieldname == layout_name
+                ),
+                models.CustomField,
+                company_id
             ).first()
             if layout_record and layout_record.options:
                 try:
@@ -212,13 +223,17 @@ def get_doctype_schema(doctype: str, db: Session = Depends(get_db)):
     # 5. Fetch custom fields for this DocType safely
     custom_field_records = []
     try:
-        custom_field_records = db.query(models.CustomField).filter(
-            models.CustomField.doctype == doctype
+        custom_field_records = apply_company_filter(
+            db.query(models.CustomField).filter(models.CustomField.doctype == doctype),
+            models.CustomField,
+            company_id
         ).order_by(models.CustomField.idx).all()
     except Exception:
         try:
-            custom_field_records = db.query(models.CustomField).filter(
-                models.CustomField.doctype == doctype
+            custom_field_records = apply_company_filter(
+                db.query(models.CustomField).filter(models.CustomField.doctype == doctype),
+                models.CustomField,
+                company_id
             ).all()
         except Exception:
             custom_field_records = []
@@ -240,8 +255,10 @@ def get_doctype_schema(doctype: str, db: Session = Depends(get_db)):
     # Fetch property setters for this DocType (Frappe-style property overrides)
     property_setter_records = []
     try:
-        property_setter_records = db.query(models.PropertySetter).filter(
-            models.PropertySetter.doctype == doctype
+        property_setter_records = apply_company_filter(
+            db.query(models.PropertySetter).filter(models.PropertySetter.doctype == doctype),
+            models.PropertySetter,
+            company_id
         ).all()
     except Exception:
         pass
