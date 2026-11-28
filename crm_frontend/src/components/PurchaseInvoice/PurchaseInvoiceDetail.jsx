@@ -901,7 +901,7 @@ const PurchaseInvoiceDetail = () => {
                                 }}>
 
                                     <div
-                                        onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
+                                        onClick={() => { setIsMoreMenuOpen(false); navigate(`/print/Purchase%20Invoice/${id}`); }}
                                         style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}
                                         onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
                                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}

@@ -70,6 +70,7 @@ from app.api import purchase_tax_template
 from app.api import project_template
 from app.api import terms
 from app.api import print_format_router
+from app.api import letter_head_router
 from app.api import project_type
 from app.api import department
 from app.api import leave_block_list
@@ -692,6 +693,7 @@ app.include_router(cost_center.router)
 app.include_router(project_template.router)
 app.include_router(terms.router)
 app.include_router(print_format_router.router)
+app.include_router(letter_head_router.router)
 app.include_router(project_type.router)
 app.include_router(department.router)
 app.include_router(leave_block_list.router)

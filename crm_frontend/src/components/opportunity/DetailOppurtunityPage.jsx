@@ -4383,7 +4383,7 @@ export default function DetailOpportunityPage() {
                   <div style={{ height: '1px', background: 'var(--lp-border-subtle, #202C39)', margin: '4px 0' }} />
 
                   <div
-                    onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
+                    onClick={() => { setIsMoreMenuOpen(false); navigate(`/print/Opportunity/${id}`); }}
                     style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
                     onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
                     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}

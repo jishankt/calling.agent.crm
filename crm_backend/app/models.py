@@ -2679,6 +2679,40 @@ class PurchaseTaxesTemplateDetail(Base):
 
 
 
+class LetterHead(Base):
+    """
+    Reusable Letter Head templates (Image or HTML header/footer) for Print Formats.
+    Tenant-scoped via schema-per-tenant PostgreSQL isolation.
+    """
+    __tablename__ = "tabLetter_Head"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    letter_head_name = Column(String(150), nullable=False, unique=True, index=True)
+    company_id = Column(String, ForeignKey("companies.id", ondelete="SET NULL"), nullable=True, index=True)
+
+    # ─── HEADER CONFIGURATION ───
+    header_type = Column(String(20), nullable=False, default="image")  # "image" | "html"
+    header_image = Column(Text, nullable=True)
+    header_html = Column(Text, nullable=True)
+    image_height = Column(Float, nullable=True)
+    image_width = Column(Float, nullable=True)
+    image_alignment = Column(String(20), nullable=False, default="left")  # "left" | "center" | "right"
+
+    # ─── FOOTER CONFIGURATION ───
+    footer_type = Column(String(20), nullable=False, default="none")  # "none" | "html" | "image"
+    footer_image = Column(Text, nullable=True)
+    footer_html = Column(Text, nullable=True)
+    footer_height = Column(Float, nullable=True)
+    footer_width = Column(Float, nullable=True)
+    footer_alignment = Column(String(20), nullable=False, default="left")  # "left" | "center" | "right"
+
+    # ─── STATUS & TIMESTAMPS ───
+    is_default = Column(Boolean, nullable=False, default=False)
+    is_disabled = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
 class PrintFormat(Base):
     """
     Core metadata registry managing document layouts.
@@ -2694,9 +2728,43 @@ class PrintFormat(Base):
     is_enabled = Column(Boolean, default=True)
     is_default = Column(Boolean, default=False)
     
-    # ─── CUSTOM CODE CONTENT ───
+    # ─── CUSTOM CODE & VISUAL DESIGNER CONTENT ───
+    design_json = Column(JSON, nullable=True)
     custom_html = Column(Text, nullable=True) # Stores the raw HTML layout framework with variable placeholders
+    custom_css = Column(Text, nullable=True)
+
+    # ─── HEADER & FOOTER ───
+    header_html = Column(Text, nullable=True)
+    footer_html = Column(Text, nullable=True)
+    letter_head_id = Column(Integer, ForeignKey("tabLetter_Head.id", ondelete="SET NULL"), nullable=True, index=True)
+
+    # ─── PAGE SETTINGS ───
+    page_size = Column(String(20), nullable=True, default="A4")
+    orientation = Column(String(20), nullable=True, default="portrait")
+    margin_top = Column(Float, nullable=True, default=10.0)
+    margin_bottom = Column(Float, nullable=True, default=10.0)
+    margin_left = Column(Float, nullable=True, default=10.0)
+    margin_right = Column(Float, nullable=True, default=10.0)
+
+    # ─── TYPOGRAPHY ───
+    google_font = Column(String(100), nullable=True)
+    font_family = Column(String(100), nullable=True, default="Inter, sans-serif")
+    font_size = Column(Integer, nullable=True, default=12)
+
+    # ─── DISPLAY SETTINGS ───
+    show_page_number = Column(Boolean, nullable=True, default=True)
+    show_section_headings = Column(Boolean, nullable=True, default=True)
+    align_labels_right = Column(Boolean, nullable=True, default=False)
+    show_line_breaks_after_sections = Column(Boolean, nullable=True, default=False)
+
+    # ─── TEMPLATE INFORMATION ───
+    template_category = Column(String(50), nullable=True, default="Custom")
+    description = Column(Text, nullable=True)
+    preview_image = Column(String(500), nullable=True)
+
+    # ─── TIMESTAMPS ───
     created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
 

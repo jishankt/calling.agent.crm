@@ -4,10 +4,12 @@ import { API_BASE_URL } from "../../config";
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import CustomizeFormModal from "../CustomizeFormModal";
 import PermissionGuard from "../PermissionGuard";
+import ExportReportModal from "../common/ExportReportModal";
 
 const ListSalesOrder = () => {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
+  const [showExportModal, setShowExportModal] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedOrders, setSelectedOrders] = useState([]);
@@ -1578,6 +1580,9 @@ const ListSalesOrder = () => {
                 <button className="icon-btn" onClick={() => setShowMoreMenu(!showMoreMenu)} title="More Options"><MoreIcon /></button>
                 {showMoreMenu && (
                   <div className="more-menu-dropdown" style={{ position: 'absolute', top: '100%', right: 0, marginTop: 6, background: '#131827', border: '1px solid #263044', borderRadius: 12, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.5)', zIndex: 100, minWidth: 140, overflow: 'hidden' }}>
+                    {viewMode === 'report' && (
+                      <button className="more-menu-item" onClick={() => { setShowExportModal(true); setShowMoreMenu(false); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#f8fafc', fontWeight: 600 }}>↓ Export</button>
+                    )}
                     <button className="more-menu-item" onClick={() => { setShowCustomizeModal(true); setShowMoreMenu(false); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#f8fafc', fontWeight: 600 }}>⚙ Customize</button>
                   </div>
                 )}
@@ -2012,6 +2017,13 @@ const ListSalesOrder = () => {
           }}
         />
       )}
+      <ExportReportModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        doctype="Sales Order"
+        data={filteredOrders}
+        totalCount={orders.length}
+      />
     </>
   );
 };

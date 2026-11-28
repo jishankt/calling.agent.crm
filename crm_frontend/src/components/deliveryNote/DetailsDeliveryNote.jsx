@@ -2567,7 +2567,7 @@ const DetailsDeliveryNote = () => {
 
 
                                     <div
-                                        onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
+                                        onClick={() => { setIsMoreMenuOpen(false); navigate(`/print/Delivery%20Note/${id}`); }}
                                         style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
                                         onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover, #f8fafc)'}
                                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}

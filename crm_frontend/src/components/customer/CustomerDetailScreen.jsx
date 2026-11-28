@@ -3128,7 +3128,7 @@ export default function CustomerDetailScreen() {
           <button
             type="button"
             className="pl-btn-secondary"
-            onClick={() => window.print()}
+            onClick={() => navigate(`/print/Customer/${id}`)}
             title="Print Customer Details"
             style={{ width: '28px', height: '27px', padding: 0, justifyContent: 'center' }}
           >

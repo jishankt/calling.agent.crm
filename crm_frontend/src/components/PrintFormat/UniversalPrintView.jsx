@@ -1,16 +1,20 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Printer, ArrowLeft, Loader2, Download } from 'lucide-react';
 
 import { API_BASE_URL } from '../../config';
+import { fetchLetterHeads } from '../../services/letterHeadService';
 
 export default function UniversalPrintView() {
   const { doctype, id } = useParams();
   const navigate = useNavigate();
   const [formats, setFormats] = useState([]);
   const [selectedFormat, setSelectedFormat] = useState('');
+  const [letterHeads, setLetterHeads] = useState([]);
+  const [selectedLetterHead, setSelectedLetterHead] = useState('');
   const [compiledHtml, setCompiledHtml] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pdfPreviewUrl, setPdfPreviewUrl] = useState('');
 
   // Load all available format choices for this specific DocType
   useEffect(() => {
@@ -22,22 +26,35 @@ export default function UniversalPrintView() {
         }
       });
       const data = await res.json();
-      setFormats(data);
-      if (data.length > 0) setSelectedFormat(data[0].id); // Default to the first layout variant row
+      const list = Array.isArray(data) ? data : [];
+      setFormats(list);
+      if (list.length > 0) {
+        const def = list.find((f) => f.is_default) || list[0];
+        setSelectedFormat(def.id);
+      } else {
+        setCompiledHtml(
+          `<div style="padding:40px;text-align:center;color:#475569;font-family:Inter,sans-serif;">
+            <h3 style="margin:0 0 8px;color:#0f172a;">No Print Format Configured for ${doctype}</h3>
+            <p style="margin:0 0 16px;font-size:13px;">Create a template in Print Format Gallery or use Browser Print.</p>
+          </div>`
+        );
+      }
     };
     loadFormatsList();
+    fetchLetterHeads({ enabledOnly: true }).then((lhs) => setLetterHeads(Array.isArray(lhs) ? lhs : [])).catch(() => { });
   }, [doctype]);
 
-  // Fetch the custom HTML render whenever the format selection changes
+  // Fetch the custom HTML render whenever the format or letter head selection changes
   useEffect(() => {
     if (selectedFormat) fetchRenderedCanvas();
-  }, [selectedFormat, id]);
+  }, [selectedFormat, selectedLetterHead, id]);
 
   const fetchRenderedCanvas = async () => {
     setLoading(true);
     try {
       const token = localStorage.getItem("token") || localStorage.getItem("access_token");
-      const res = await fetch(`${API_BASE_URL}/print-format/render/${selectedFormat}/${id}`, {
+      const lhParam = selectedLetterHead ? `?letter_head_id=${encodeURIComponent(selectedLetterHead)}` : '';
+      const res = await fetch(`${API_BASE_URL}/print-format/render/${selectedFormat}/${id}${lhParam}`, {
         headers: {
           "Authorization": `Bearer ${token}`
         }
@@ -56,61 +73,59 @@ export default function UniversalPrintView() {
     }
   };
 
-  const generatePDF = () => {
-    const element = document.getElementById('printable-document');
-    const opt = {
-      margin:       [10, 10, 10, 10], // top, left, bottom, right
-      filename:     `${doctype}_${id}.pdf`,
-      image:        { type: 'jpeg', quality: 0.98 },
-      html2canvas:  { scale: 2, useCORS: true, logging: false },
-      jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    };
-    window.html2pdf().set(opt).from(element).save();
-  };
-
-  const handleDownloadPDF = () => {
-    if (window.html2pdf) {
-      generatePDF();
-      return;
+  const handleDownloadPDF = async () => {
+    if (!selectedFormat) return;
+    setLoading(true);
+    try {
+      const { generatePrintFormatPdfBlobUrl } = await import('../../services/printFormatService');
+      const url = await generatePrintFormatPdfBlobUrl(selectedFormat, id, selectedLetterHead || null);
+      setPdfPreviewUrl(url);
+    } catch (err) {
+      console.error('Server PDF failed:', err);
+      alert(err.message || 'Failed to generate PDF');
+    } finally {
+      setLoading(false);
     }
-    // Load script via CDN if not present
-    const script = document.createElement('script');
-    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
-    script.onload = () => {
-      generatePDF();
-    };
-    document.body.appendChild(script);
   };
 
   return (
     <div style={{ display: 'flex', backgroundColor: '#f1f5f9', minHeight: 'calc(100vh - 70px)' }}>
-      
+
       {/* Sidebar Controls - hidden during print */}
-      <div className="no-print" style={{ 
-        width: '300px', 
-        backgroundColor: '#fff', 
-        borderRight: '1px solid #e2e8f0', 
-        padding: '24px', 
-        display: 'flex', 
-        flexDirection: 'column', 
+      <div className="no-print" style={{
+        width: '300px',
+        backgroundColor: '#fff',
+        borderRight: '1px solid #e2e8f0',
+        padding: '24px',
+        display: 'flex',
+        flexDirection: 'column',
         gap: '24px',
         height: 'calc(100vh - 70px)',
         position: 'sticky',
         top: 0,
         boxShadow: '1px 0 10px rgba(0,0,0,0.03)'
       }}>
-        
+
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <button onClick={() => navigate(-1)} style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid #e2e8f0', background: '#f8fafc', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 500, color: '#475569', transition: 'all 0.2s' }}>
+          <button onClick={() => { if (window.history.length > 1) { navigate(-1); } else { window.close(); navigate('/print-format-list'); } }} style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid #e2e8f0', background: '#f8fafc', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 500, color: '#475569', transition: 'all 0.2s' }}>
             <ArrowLeft size={16} /> Back
           </button>
         </div>
 
         <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '24px' }}>
           <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#64748b', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Select Layout</label>
-          <select value={selectedFormat} onChange={(e) => setSelectedFormat(e.target.value)} style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px', color: '#1e293b', outline: 'none', backgroundColor: '#f8fafc', cursor: 'pointer' }}>
+          <select value={selectedFormat} onChange={(e) => setSelectedFormat(e.target.value)} style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px', color: '#1e293b', outline: 'none', backgroundColor: '#f8fafc', cursor: 'pointer', marginBottom: '16px' }}>
             {formats.map(fmt => (
               <option key={fmt.id} value={fmt.id}>{fmt.format_name}</option>
+            ))}
+          </select>
+
+          <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#64748b', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Letter Head</label>
+          <select value={selectedLetterHead} onChange={(e) => setSelectedLetterHead(e.target.value)} style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px', color: '#1e293b', outline: 'none', backgroundColor: '#f8fafc', cursor: 'pointer' }}>
+            <option value="">Default / Format Letter Head</option>
+            <option value="none">No Letter Head</option>
+            {letterHeads.map(lh => (
+              <option key={lh.id} value={String(lh.id)}>{lh.letter_head_name}{lh.is_default ? ' (Default)' : ''}</option>
             ))}
           </select>
         </div>
@@ -138,6 +153,37 @@ export default function UniversalPrintView() {
           )}
         </div>
       </div>
+
+      {/* PDF Preview Modal */}
+      {pdfPreviewUrl && (
+        <div className="no-print" style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+          <div style={{ background: '#fff', borderRadius: '12px', width: '100%', maxWidth: '960px', height: '90vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div style={{ padding: '12px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700 }}>PDF Preview — {doctype} #{id}</h3>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <a
+                  href={pdfPreviewUrl}
+                  download={`${doctype}_${id}.pdf`}
+                  style={{ padding: '7px 14px', borderRadius: '8px', background: '#2563eb', color: '#fff', textDecoration: 'none', fontSize: '12.5px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <Download size={14} /> Download PDF
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.URL.revokeObjectURL(pdfPreviewUrl);
+                    setPdfPreviewUrl('');
+                  }}
+                  style={{ padding: '7px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600 }}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+            <iframe src={pdfPreviewUrl} title="PDF Preview" style={{ flex: 1, width: '100%', border: 'none' }} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import PermissionGuard from "../PermissionGuard";
+import ExportReportModal from "../common/ExportReportModal";
 
 const css = `
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -1617,797 +1618,832 @@ const css = `
 `;
 
 function FilterDropdown({ value, options, onChange, minWidth = "120px", align = "left", className = "" }) {
-    const [open, setOpen] = useState(false);
-    const ref = useRef(null);
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
 
-    useEffect(() => {
-        const handler = (e) => {
-            if (ref.current && !ref.current.contains(e.target)) {
-                setOpen(false);
-            }
-        };
-        document.addEventListener("mousedown", handler);
-        return () => document.removeEventListener("mousedown", handler);
-    }, []);
+  useEffect(() => {
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
 
-    const selected = options.find((o) => o.value === value) || options[0] || { label: value, value };
+  const selected = options.find((o) => o.value === value) || options[0] || { label: value, value };
 
-    return (
-        <div ref={ref} className={`filter-dropdown-wrapper ${className}`} style={{ position: "relative", minWidth }}>
+  return (
+    <div ref={ref} className={`filter-dropdown-wrapper ${className}`} style={{ position: "relative", minWidth }}>
+      <div
+        onClick={() => setOpen((v) => !v)}
+        className={`status-dropdown-trigger ${open ? "open" : ""}`}
+      >
+        <span className="status-dropdown-text">{selected.label}</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </div>
+      {open && (
+        <div
+          className="status-dropdown-menu"
+          style={align === "right" ? { right: 0, left: "auto" } : { left: 0, right: "auto" }}
+        >
+          {options.map((o) => (
             <div
-                onClick={() => setOpen((v) => !v)}
-                className={`status-dropdown-trigger ${open ? "open" : ""}`}
+              key={o.value}
+              onClick={() => {
+                onChange(o.value);
+                setOpen(false);
+              }}
+              className={`status-dropdown-option ${o.value === value ? "selected" : ""}`}
             >
-                <span className="status-dropdown-text">{selected.label}</span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="m6 9 6 6 6-6" />
-                </svg>
+              {o.label}
             </div>
-            {open && (
-                <div
-                    className="status-dropdown-menu"
-                    style={align === "right" ? { right: 0, left: "auto" } : { left: 0, right: "auto" }}
-                >
-                    {options.map((o) => (
-                        <div
-                            key={o.value}
-                            onClick={() => {
-                                onChange(o.value);
-                                setOpen(false);
-                            }}
-                            className={`status-dropdown-option ${o.value === value ? "selected" : ""}`}
-                        >
-                            {o.label}
-                        </div>
-                    ))}
-                </div>
-            )}
+          ))}
         </div>
-    );
+      )}
+    </div>
+  );
 }
 
 const ListPurchaseOrder = () => {
-    const navigate = useNavigate();
-    const [orders, setOrders] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [viewMode, setViewMode] = useState("table"); // "table", "card", "kanban", "report"
-    const [selectedOrders, setSelectedOrders] = useState([]);
+  const navigate = useNavigate();
+  const [orders, setOrders] = useState([]);
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [viewMode, setViewMode] = useState("table"); // "table", "card", "kanban", "report"
+  const [selectedOrders, setSelectedOrders] = useState([]);
 
-    // Filters: ID, Supplier, Status
-    const [idFilter, setIdFilter] = useState("");
-    const [supplierFilter, setSupplierFilter] = useState("");
-    const [statusFilter, setStatusFilter] = useState("All Status");
+  // Filters: ID, Supplier, Status
+  const [idFilter, setIdFilter] = useState("");
+  const [supplierFilter, setSupplierFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All Status");
 
-    // Pagination
-    const [page, setPage] = useState(0);
-    const pageSize = 25;
+  // Pagination
+  const [page, setPage] = useState(0);
+  const pageSize = 25;
 
-    // Fetch Orders from API
-    const fetchOrders = useCallback(async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            const headers = {
-                "Content-Type": "application/json",
-                ...(token ? { "Authorization": `Bearer ${token}` } : {})
-            };
+  // Fetch Orders from API
+  const fetchOrders = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const headers = {
+        "Content-Type": "application/json",
+        ...(token ? { "Authorization": `Bearer ${token}` } : {})
+      };
 
-            const response = await fetch(`${API_BASE_URL}/purchase-orders/`, {
-                method: "GET",
-                headers: headers
-            });
+      const response = await fetch(`${API_BASE_URL}/purchase-orders/`, {
+        method: "GET",
+        headers: headers
+      });
 
-            if (response.ok) {
-                const data = await response.json();
-                const list = Array.isArray(data) ? data : data.data || [];
+      if (response.ok) {
+        const data = await response.json();
+        const list = Array.isArray(data) ? data : data.data || [];
 
-                // Deduplicate records: filter out older superseded documents that were amended into newer ones
-                const superseded = new Set();
-                list.forEach((o) => {
-                    if (o && o.amended_from) {
-                        const fromStr = String(o.amended_from).trim();
-                        const fromNum = parseInt(fromStr, 10);
-                        if (String(o.id) !== fromStr && o.series !== fromStr) {
-                            superseded.add(fromStr);
-                            if (!isNaN(fromNum) && o.id !== fromNum) {
-                                superseded.add(fromNum);
-                            }
-                        }
-                    }
-                });
-
-                const seenIds = new Set();
-                const uniqueOrders = [];
-                const sorted = [...list].sort((a, b) => (b.id || 0) - (a.id || 0));
-
-                for (const item of sorted) {
-                    if (!item || item.id == null) continue;
-                    if (seenIds.has(item.id)) continue;
-                    if (superseded.has(item.id) || (item.series && superseded.has(item.series))) continue;
-                    seenIds.add(item.id);
-                    uniqueOrders.push(item);
-                }
-
-                setOrders(uniqueOrders);
-                setSelectedOrders([]);
-            } else {
-                setError("Failed to fetch orders from server.");
+        // Deduplicate records: filter out older superseded documents that were amended into newer ones
+        const superseded = new Set();
+        list.forEach((o) => {
+          if (o && o.amended_from) {
+            const fromStr = String(o.amended_from).trim();
+            const fromNum = parseInt(fromStr, 10);
+            if (String(o.id) !== fromStr && o.series !== fromStr) {
+              superseded.add(fromStr);
+              if (!isNaN(fromNum) && o.id !== fromNum) {
+                superseded.add(fromNum);
+              }
             }
-        } catch (err) {
-            setError("Network error. Please check if backend is running.");
-            console.error(err);
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
-    useEffect(() => {
-        fetchOrders();
-    }, [fetchOrders]);
-
-    // Checkbox selection
-    const handleSelectRow = (orderId, e) => {
-        e.stopPropagation();
-        setSelectedOrders((prev) =>
-            prev.includes(orderId) ? prev.filter((id) => id !== orderId) : [...prev, orderId]
-        );
-    };
-
-    const handleSelectAll = (e) => {
-        if (e.target.checked) {
-            const pageIds = paginatedOrders.map((o) => o.id);
-            setSelectedOrders(Array.from(new Set([...selectedOrders, ...pageIds])));
-        } else {
-            const pageIds = new Set(paginatedOrders.map((o) => o.id));
-            setSelectedOrders(selectedOrders.filter((id) => !pageIds.has(id)));
-        }
-    };
-
-    // Delete single order
-    const deleteOrder = async (e, id, docStatus) => {
-        e.stopPropagation();
-        if (docStatus === "Submitted") {
-            alert("Cannot delete a submitted document. Please cancel it first before deleting.");
-            return;
-        }
-        if (!window.confirm(" Are you sure you want to delete this order ")) return;
-
-        try {
-            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            const response = await fetch(`${API_BASE_URL}/purchase-orders/${id}`, {
-                method: "DELETE",
-                headers: {
-                    ...(token ? { "Authorization": `Bearer ${token}` } : {})
-                }
-            });
-
-            if (response.ok) {
-                setOrders((prev) => prev.filter((order) => order.id !== id));
-                setSelectedOrders((prev) => prev.filter((orderId) => orderId !== id));
-            } else {
-                alert("Failed to delete the order");
-            }
-        } catch (err) {
-            console.error(err);
-            alert("Network error.");
-        }
-    };
-
-    // Bulk delete selected
-    const handleDeleteSelected = async () => {
-        if (selectedOrders.length === 0) return;
-
-        const selectedOrderObjs = orders.filter((o) => selectedOrders.includes(o.id));
-        if (selectedOrderObjs.some((o) => o.status === "Submitted")) {
-            alert("Cannot delete a submitted document. Please deselect any submitted orders or cancel them first.");
-            return;
-        }
-
-        if (!window.confirm(`Are you sure you want to delete ${selectedOrders.length} selected orders?`)) return;
-
-        try {
-            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            const deletePromises = selectedOrders.map((id) =>
-                fetch(`${API_BASE_URL}/purchase-orders/${id}`, {
-                    method: "DELETE",
-                    headers: {
-                        ...(token ? { "Authorization": `Bearer ${token}` } : {})
-                    }
-                })
-            );
-
-            const responses = await Promise.all(deletePromises);
-            const failed = responses.filter((r) => !r.ok);
-            if (failed.length > 0) {
-                alert(`Failed to delete ${failed.length} orders.`);
-            }
-
-            setOrders((prev) => prev.filter((order) => !selectedOrders.includes(order.id)));
-            setSelectedOrders([]);
-        } catch (err) {
-            console.error(err);
-            alert("Network error while deleting.");
-        }
-    };
-
-    const handleNavigate = (order) => {
-        navigate(`/purchase-orders/${order.id}`);
-    };
-
-    const handleCreateNew = () => {
-        sessionStorage.removeItem("poFormData");
-        sessionStorage.removeItem("poItemsData");
-        navigate("/purchase-orders/new");
-    };
-
-    const getStatusClass = (status) => {
-        switch (status) {
-            case "Submitted":
-                return "status-submitted";
-            case "Completed":
-                return "status-completed";
-            case "To Bill":
-            case "To Receive and Bill":
-                return "status-tobill";
-            case "To Receive":
-                return "status-toreceive";
-            case "Cancelled":
-                return "status-cancelled";
-            default:
-                return "status-draft";
-        }
-    };
-
-    // Status Filter Options
-    const statusOptions = [
-        { label: "All Status", value: "All Status" },
-        { label: "Draft", value: "Draft" },
-        { label: "Submitted", value: "Submitted" },
-        { label: "Cancelled", value: "Cancelled" },
-    ];
-
-    // Filter handlers
-    const handleIdChange = (e) => {
-        setIdFilter(e.target.value);
-        setPage(0);
-    };
-
-    const handleSupplierChange = (e) => {
-        setSupplierFilter(e.target.value);
-        setPage(0);
-    };
-
-    const handleStatusChange = (val) => {
-        setStatusFilter(val);
-        setPage(0);
-    };
-
-    // Filtered result set
-    const filteredOrders = useMemo(() => {
-        return orders.filter((order) => {
-            // 1. ID / Series Filter
-            if (idFilter.trim()) {
-                const term = idFilter.trim().toLowerCase();
-                const idStr = String(order.id || "").toLowerCase();
-                const seriesStr = String(order.series || "").toLowerCase();
-                if (!idStr.includes(term) && !seriesStr.includes(term)) {
-                    return false;
-                }
-            }
-
-            // 2. Supplier Filter (matches supplier or supplier_name)
-            if (supplierFilter.trim()) {
-                const term = supplierFilter.trim().toLowerCase();
-                const supplierStr = String(order.supplier || "").toLowerCase();
-                const supplierNameStr = String(order.supplier_name || "").toLowerCase();
-                if (!supplierStr.includes(term) && !supplierNameStr.includes(term)) {
-                    return false;
-                }
-            }
-
-            // 3. Status Filter
-            if (statusFilter && statusFilter !== "All Status") {
-                const currentStatus = String(order.status || "Draft").trim().toLowerCase();
-                if (currentStatus !== statusFilter.trim().toLowerCase()) {
-                    return false;
-                }
-            }
-
-            return true;
+          }
         });
-    }, [orders, idFilter, supplierFilter, statusFilter]);
 
-    // Kanban columns grouped by lifecycle status (Draft, Submitted, Cancelled)
-    const kanbanColumns = useMemo(
-        () => ({
-            Draft: filteredOrders.filter((r) => (r.status || "Draft") === "Draft"),
-            Submitted: filteredOrders.filter((r) => r.status === "Submitted"),
-            Cancelled: filteredOrders.filter((r) => r.status === "Cancelled"),
-        }),
-        [filteredOrders]
+        const seenIds = new Set();
+        const uniqueOrders = [];
+        const sorted = [...list].sort((a, b) => (b.id || 0) - (a.id || 0));
+
+        for (const item of sorted) {
+          if (!item || item.id == null) continue;
+          if (seenIds.has(item.id)) continue;
+          if (superseded.has(item.id) || (item.series && superseded.has(item.series))) continue;
+          seenIds.add(item.id);
+          uniqueOrders.push(item);
+        }
+
+        setOrders(uniqueOrders);
+        setSelectedOrders([]);
+      } else {
+        setError("Failed to fetch orders from server.");
+      }
+    } catch (err) {
+      setError("Network error. Please check if backend is running.");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchOrders();
+  }, [fetchOrders]);
+
+  // Checkbox selection
+  const handleSelectRow = (orderId, e) => {
+    e.stopPropagation();
+    setSelectedOrders((prev) =>
+      prev.includes(orderId) ? prev.filter((id) => id !== orderId) : [...prev, orderId]
     );
+  };
 
-    // Paginated subset
-    const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
-    const paginatedOrders = useMemo(() => {
-        const start = page * pageSize;
-        return filteredOrders.slice(start, start + pageSize);
-    }, [filteredOrders, page, pageSize]);
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      const pageIds = paginatedOrders.map((o) => o.id);
+      setSelectedOrders(Array.from(new Set([...selectedOrders, ...pageIds])));
+    } else {
+      const pageIds = new Set(paginatedOrders.map((o) => o.id));
+      setSelectedOrders(selectedOrders.filter((id) => !pageIds.has(id)));
+    }
+  };
 
-    return (
-        <div className="app-container">
-            <style dangerouslySetInnerHTML={{ __html: css }} />
-            <div className="main-content">
-                {/* Header */}
-                <div className="page-action-bar">
-                    <div className="header-titles">
-                        <h1 className="page-title">Purchase Order</h1>
-                        <span className="page-subtitle">Track vendor purchase orders, material procurement, commitments &amp; status</span>
-                    </div>
+  // Delete single order
+  const deleteOrder = async (e, id, docStatus) => {
+    e.stopPropagation();
+    if (docStatus === "Submitted") {
+      alert("Cannot delete a submitted document. Please cancel it first before deleting.");
+      return;
+    }
+    if (!window.confirm(" Are you sure you want to delete this order ")) return;
 
-                    <div className="action-group">
-                        <button className="icon-btn" onClick={fetchOrders} title="Refresh">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
-                                <path d="M21 3v5h-5" />
-                            </svg>
-                        </button>
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const response = await fetch(`${API_BASE_URL}/purchase-orders/${id}`, {
+        method: "DELETE",
+        headers: {
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        }
+      });
 
-                        {/* View selector with 4 options matching CRM module standards */}
-                        <select
-                            className="view-dropdown desktop-only"
-                            value={viewMode}
-                            onChange={(e) => setViewMode(e.target.value)}
-                        >
-                            <option value="table">List View</option>
-                            <option value="card">Card View</option>
-                            <option value="kanban">Kanban View</option>
-                            <option value="report">Report View</option>
-                        </select>
+      if (response.ok) {
+        setOrders((prev) => prev.filter((order) => order.id !== id));
+        setSelectedOrders((prev) => prev.filter((orderId) => orderId !== id));
+      } else {
+        alert("Failed to delete the order");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Network error.");
+    }
+  };
 
-                        {selectedOrders.length > 0 && (
-                            <PermissionGuard doctype="Purchase Order" action="delete">
-                                <button
-                                    title="Delete Selected"
-                                    onClick={handleDeleteSelected}
-                                    className="bulk-delete-btn"
-                                >
-                                    Delete ({selectedOrders.length})
-                                </button>
-                            </PermissionGuard>
-                        )}
+  // Bulk delete selected
+  const handleDeleteSelected = async () => {
+    if (selectedOrders.length === 0) return;
 
-                        <PermissionGuard doctype="Purchase Order" action="create">
-                        <button className="primary-btn-3d" onClick={handleCreateNew}>
-                            <div className="button-outer">
-                                <div className="button-inner">
-                                    <span>
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                                            <line x1="12" y1="5" x2="12" y2="19" />
-                                            <line x1="5" y1="12" x2="19" y2="12" />
-                                        </svg>
-                                        Add Purchase Order
-                                    </span>
-                                </div>
-                            </div>
-                        </button>
-                        </PermissionGuard>
-                    </div>
+    const selectedOrderObjs = orders.filter((o) => selectedOrders.includes(o.id));
+    if (selectedOrderObjs.some((o) => o.status === "Submitted")) {
+      alert("Cannot delete a submitted document. Please deselect any submitted orders or cancel them first.");
+      return;
+    }
+
+    if (!window.confirm(`Are you sure you want to delete ${selectedOrders.length} selected orders?`)) return;
+
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const deletePromises = selectedOrders.map((id) =>
+        fetch(`${API_BASE_URL}/purchase-orders/${id}`, {
+          method: "DELETE",
+          headers: {
+            ...(token ? { "Authorization": `Bearer ${token}` } : {})
+          }
+        })
+      );
+
+      const responses = await Promise.all(deletePromises);
+      const failed = responses.filter((r) => !r.ok);
+      if (failed.length > 0) {
+        alert(`Failed to delete ${failed.length} orders.`);
+      }
+
+      setOrders((prev) => prev.filter((order) => !selectedOrders.includes(order.id)));
+      setSelectedOrders([]);
+    } catch (err) {
+      console.error(err);
+      alert("Network error while deleting.");
+    }
+  };
+
+  const handleNavigate = (order) => {
+    navigate(`/purchase-orders/${order.id}`);
+  };
+
+  const handleCreateNew = () => {
+    sessionStorage.removeItem("poFormData");
+    sessionStorage.removeItem("poItemsData");
+    navigate("/purchase-orders/new");
+  };
+
+  const getStatusClass = (status) => {
+    switch (status) {
+      case "Submitted":
+        return "status-submitted";
+      case "Completed":
+        return "status-completed";
+      case "To Bill":
+      case "To Receive and Bill":
+        return "status-tobill";
+      case "To Receive":
+        return "status-toreceive";
+      case "Cancelled":
+        return "status-cancelled";
+      default:
+        return "status-draft";
+    }
+  };
+
+  // Status Filter Options
+  const statusOptions = [
+    { label: "All Status", value: "All Status" },
+    { label: "Draft", value: "Draft" },
+    { label: "Submitted", value: "Submitted" },
+    { label: "Cancelled", value: "Cancelled" },
+  ];
+
+  // Filter handlers
+  const handleIdChange = (e) => {
+    setIdFilter(e.target.value);
+    setPage(0);
+  };
+
+  const handleSupplierChange = (e) => {
+    setSupplierFilter(e.target.value);
+    setPage(0);
+  };
+
+  const handleStatusChange = (val) => {
+    setStatusFilter(val);
+    setPage(0);
+  };
+
+  // Filtered result set
+  const filteredOrders = useMemo(() => {
+    return orders.filter((order) => {
+      // 1. ID / Series Filter
+      if (idFilter.trim()) {
+        const term = idFilter.trim().toLowerCase();
+        const idStr = String(order.id || "").toLowerCase();
+        const seriesStr = String(order.series || "").toLowerCase();
+        if (!idStr.includes(term) && !seriesStr.includes(term)) {
+          return false;
+        }
+      }
+
+      // 2. Supplier Filter (matches supplier or supplier_name)
+      if (supplierFilter.trim()) {
+        const term = supplierFilter.trim().toLowerCase();
+        const supplierStr = String(order.supplier || "").toLowerCase();
+        const supplierNameStr = String(order.supplier_name || "").toLowerCase();
+        if (!supplierStr.includes(term) && !supplierNameStr.includes(term)) {
+          return false;
+        }
+      }
+
+      // 3. Status Filter
+      if (statusFilter && statusFilter !== "All Status") {
+        const currentStatus = String(order.status || "Draft").trim().toLowerCase();
+        if (currentStatus !== statusFilter.trim().toLowerCase()) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [orders, idFilter, supplierFilter, statusFilter]);
+
+  // Kanban columns grouped by lifecycle status (Draft, Submitted, Cancelled)
+  const kanbanColumns = useMemo(
+    () => ({
+      Draft: filteredOrders.filter((r) => (r.status || "Draft") === "Draft"),
+      Submitted: filteredOrders.filter((r) => r.status === "Submitted"),
+      Cancelled: filteredOrders.filter((r) => r.status === "Cancelled"),
+    }),
+    [filteredOrders]
+  );
+
+  // Paginated subset
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
+  const paginatedOrders = useMemo(() => {
+    const start = page * pageSize;
+    return filteredOrders.slice(start, start + pageSize);
+  }, [filteredOrders, page, pageSize]);
+
+  return (
+    <div className="app-container">
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+      <div className="main-content">
+        {/* Header */}
+        <div className="page-action-bar">
+          <div className="header-titles">
+            <h1 className="page-title">Purchase Order</h1>
+            <span className="page-subtitle">Track vendor purchase orders, material procurement, commitments &amp; status</span>
+          </div>
+
+          <div className="action-group">
+            <button className="icon-btn" onClick={fetchOrders} title="Refresh">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+            </button>
+
+            {/* View selector with 4 options matching CRM module standards */}
+            <select
+              className="view-dropdown desktop-only"
+              value={viewMode}
+              onChange={(e) => setViewMode(e.target.value)}
+            >
+              <option value="table">List View</option>
+              <option value="card">Card View</option>
+              <option value="kanban">Kanban View</option>
+              <option value="report">Report View</option>
+            </select>
+
+            <div style={{ position: 'relative' }}>
+              <button className="icon-btn" onClick={() => setShowMoreMenu(!showMoreMenu)} title="More Options">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                  <circle cx="12" cy="5" r="2" />
+                  <circle cx="12" cy="12" r="2" />
+                  <circle cx="12" cy="19" r="2" />
+                </svg>
+              </button>
+              {showMoreMenu && (
+                <div className="more-menu-dropdown" style={{ position: 'absolute', top: '100%', right: 0, marginTop: 6, background: '#131827', border: '1px solid #263044', borderRadius: 12, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.5)', zIndex: 100, minWidth: 140, overflow: 'hidden' }}>
+                  {viewMode === 'report' && (
+                    <button className="more-menu-item" onClick={() => { setShowExportModal(true); setShowMoreMenu(false); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#f8fafc', fontWeight: 600 }}>↓ Export</button>
+                  )}
                 </div>
-
-                {/* Filter Bar: ID, Supplier on Left; Status on Far Right */}
-                <div className="filter-bar">
-                    <div className="filter-group-left">
-                        {/* 1. ID Filter */}
-                        <input
-                            type="text"
-                            placeholder="ID..."
-                            className="filter-input id"
-                            value={idFilter}
-                            onChange={handleIdChange}
-                        />
-
-                        {/* 2. Supplier Filter */}
-                        <input
-                            type="text"
-                            placeholder="Supplier..."
-                            className="filter-input supplier"
-                            value={supplierFilter}
-                            onChange={handleSupplierChange}
-                        />
-                    </div>
-
-                    {/* 3. Status Filter — custom dropdown aligned to far right */}
-                    <div className="filter-group-right">
-                        <FilterDropdown
-                            value={statusFilter}
-                            options={statusOptions}
-                            onChange={handleStatusChange}
-                            minWidth="130px"
-                            align="right"
-                            className="status-dropdown"
-                        />
-                    </div>
-                </div>
-
-                {/* Error Banner */}
-                {error && (
-                    <div style={{ background: "rgba(239, 68, 68, 0.15)", border: "1px solid rgba(239, 68, 68, 0.3)", borderRadius: "8px", padding: "10px 14px", color: "#f87171", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "13px" }}>
-                        <span>{error}</span>
-                        <button onClick={fetchOrders} style={{ background: "#ef4444", color: "#fff", border: "none", borderRadius: "4px", padding: "3px 8px", cursor: "pointer", fontSize: "11px", fontWeight: 600 }}>Retry</button>
-                    </div>
-                )}
-
-                {/* Table Container */}
-                <div className="table-wrapper">
-                    <div className="table-card">
-                        <div className="table-scroll-container">
-                            {loading ? (
-                                <div className="loading-container">
-                                    <div className="spinner" />
-                                </div>
-                            ) : (
-                                <>
-                                    {/* 1. LIST VIEW */}
-                                    {viewMode === "table" && (
-                                        <table className="data-table">
-                                            <thead>
-                                                <tr>
-                                                    <th className="col-checkbox">
-                                                        <input
-                                                            type="checkbox"
-                                                            className="row-checkbox"
-                                                            onChange={handleSelectAll}
-                                                            checked={paginatedOrders.length > 0 && paginatedOrders.every((o) => selectedOrders.includes(o.id))}
-                                                        />
-                                                    </th>
-                                                    <th style={{ width: "22%" }}>ID</th>
-                                                    <th style={{ width: "26%" }}>Supplier</th>
-                                                    <th style={{ width: "16%" }}>Status</th>
-                                                    <th style={{ width: "16%" }}>Date</th>
-                                                    <th style={{ width: "16%" }}>Grand Total</th>
-                                                    <th className="col-actions">Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {paginatedOrders.length === 0 ? (
-                                                    <tr>
-                                                        <td colSpan="7">
-                                                            <div className="empty-state">
-                                                                <svg className="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                                                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-                                                                    <path d="m3.3 7 8.7 5 8.7-5" />
-                                                                    <path d="M12 22V12" />
-                                                                </svg>
-                                                                <span className="empty-title">No Purchase Orders found</span>
-                                                                <span className="empty-subtitle">
-                                                                    {idFilter || supplierFilter || (statusFilter && statusFilter !== "All Status")
-                                                                        ? "No matching purchase order records found for the current filters."
-                                                                        : 'Click "Add Purchase Order" to create your first purchase order.'}
-                                                                </span>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ) : (
-                                                    paginatedOrders.map((order) => {
-                                                        return (
-                                                            <tr
-                                                                key={order.id}
-                                                                onClick={() => handleNavigate(order)}
-                                                            >
-                                                                <td className="col-checkbox" onClick={(e) => e.stopPropagation()}>
-                                                                    <input
-                                                                        type="checkbox"
-                                                                        className="row-checkbox"
-                                                                        checked={selectedOrders.includes(order.id)}
-                                                                        onChange={(e) => handleSelectRow(order.id, e)}
-                                                                    />
-                                                                </td>
-
-                                                                {/* 1. ID / Series */}
-                                                                <td>
-                                                                    <span className="lead-id-code" title={order.series || `PO-${order.id}`}>
-                                                                        {order.series || `PO-${order.id}`}
-                                                                    </span>
-                                                                </td>
-
-                                                                {/* 2. Supplier */}
-                                                                <td>
-                                                                    <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "nowrap" }}>
-                                                                        <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                                                            {order.supplier || order.supplier_name || "Unknown Supplier"}
-                                                                        </span>
-                                                                    </div>
-                                                                </td>
-
-                                                                {/* 3. Status */}
-                                                                <td>
-                                                                    <span className={`status-badge ${getStatusClass(order.status)}`}>
-                                                                        {order.status || "Draft"}
-                                                                    </span>
-                                                                </td>
-
-                                                                {/* 4. Date */}
-                                                                <td style={{ color: "#94a3b8" }}>
-                                                                    {order.date || order.current_date || "—"}
-                                                                </td>
-
-                                                                {/* 5. Grand Total */}
-                                                                <td>
-                                                                    <span className="grand-total-val">
-                                                                        {order.currency || "AED"} {Number(order.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                                    </span>
-                                                                </td>
-
-                                                                {/* Actions */}
-                                                                <td className="col-actions" onClick={(e) => e.stopPropagation()}>
-                                                                    <button
-                                                                        className="trash-btn"
-                                                                        title="Delete Purchase Order"
-                                                                        onClick={(e) => deleteOrder(e, order.id, order.status)}
-                                                                    >
-                                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                                            <polyline points="3 6 5 6 21 6" />
-                                                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                                                        </svg>
-                                                                    </button>
-                                                                </td>
-                                                            </tr>
-                                                        );
-                                                    })
-                                                )}
-                                            </tbody>
-                                        </table>
-                                    )}
-
-                                    {/* 2. CARD VIEW */}
-                                    {viewMode === "card" && (
-                                        filteredOrders.length === 0 ? (
-                                            <div className="empty-state" style={{ flex: 1, minHeight: "320px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
-                                                <svg className="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-                                                    <path d="m3.3 7 8.7 5 8.7-5" />
-                                                    <path d="M12 22V12" />
-                                                </svg>
-                                                <span className="empty-title">No Purchase Orders found</span>
-                                                <span className="empty-subtitle">
-                                                    {idFilter || supplierFilter || (statusFilter && statusFilter !== "All Status")
-                                                        ? "No matching purchase order records found for the current filters."
-                                                        : 'Click "Add Purchase Order" to create your first purchase order.'}
-                                                </span>
-                                            </div>
-                                        ) : (
-                                            <div className="card-view-grid">
-                                                {filteredOrders.map((order) => {
-                                                    return (
-                                                        <div
-                                                            key={order.id}
-                                                            className="order-card"
-                                                            onClick={() => handleNavigate(order)}
-                                                        >
-                                                            <div className="order-card-header">
-                                                                <div>
-                                                                    <div className="order-card-id">{order.series || `PO-${order.id}`}</div>
-                                                                    <div className="order-card-customer">
-                                                                        {order.supplier || order.supplier_name || "Unknown Supplier"}
-                                                                    </div>
-                                                                </div>
-                                                                <span className={`status-badge ${getStatusClass(order.status)}`}>
-                                                                    {order.status || "Draft"}
-                                                                </span>
-                                                            </div>
-
-                                                            <div className="order-card-detail">
-                                                                <span>Date:</span>
-                                                                <span style={{ fontWeight: 500 }}>{order.date || order.current_date || "—"}</span>
-                                                            </div>
-
-                                                            {order.required_by && (
-                                                                <div className="order-card-detail">
-                                                                    <span>Required By:</span>
-                                                                    <span style={{ fontWeight: 500 }}>{order.required_by}</span>
-                                                                </div>
-                                                            )}
-
-                                                            {order.items && order.items.length > 0 && (
-                                                                <div className="order-card-detail">
-                                                                    <span>Items:</span>
-                                                                    <span>{order.items.length} item(s)</span>
-                                                                </div>
-                                                            )}
-
-                                                            <div className="order-card-footer">
-                                                                <span className="order-card-total">
-                                                                    Total: {order.currency || "AED"} {Number(order.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                                </span>
-                                                                <button
-                                                                    className="trash-btn"
-                                                                    title="Delete Purchase Order"
-                                                                    onClick={(e) => deleteOrder(e, order.id, order.status)}
-                                                                >
-                                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                                        <polyline points="3 6 5 6 21 6" />
-                                                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                                                    </svg>
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        )
-                                    )}
-
-                                    {/* 3. KANBAN VIEW */}
-                                    {viewMode === "kanban" && (
-                                        filteredOrders.length === 0 ? (
-                                            <div className="empty-state" style={{ flex: 1, minHeight: "320px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
-                                                <svg className="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-                                                    <path d="m3.3 7 8.7 5 8.7-5" />
-                                                    <path d="M12 22V12" />
-                                                </svg>
-                                                <span className="empty-title">No Purchase Orders found</span>
-                                                <span className="empty-subtitle">
-                                                    {idFilter || supplierFilter || (statusFilter && statusFilter !== "All Status")
-                                                        ? "No matching purchase order records found for the current filters."
-                                                        : 'Click "Add Purchase Order" to create your first purchase order.'}
-                                                </span>
-                                            </div>
-                                        ) : (
-                                            <div className="kanban-board">
-                                                {Object.entries(kanbanColumns).map(([statusName, statusList]) => (
-                                                    <div key={statusName} className="kanban-column">
-                                                        <div className="column-header">
-                                                            <span>{statusName}</span>
-                                                            <span className="column-count">{statusList.length}</span>
-                                                        </div>
-                                                        <div className="column-cards">
-                                                            {statusList.length === 0 ? (
-                                                                <div style={{ padding: "24px 12px", textAlign: "center", color: "#64748b", fontSize: "12px" }}>
-                                                                    No {statusName.toLowerCase()} orders
-                                                                </div>
-                                                            ) : (
-                                                                statusList.map((order) => {
-                                                                    return (
-                                                                        <div
-                                                                            key={order.id}
-                                                                            className="kanban-card"
-                                                                            onClick={() => handleNavigate(order)}
-                                                                        >
-                                                                            <div className="kanban-card-header">
-                                                                                <div className="kanban-card-content">
-                                                                                    <div className="order-card-id" style={{ marginBottom: "4px" }}>
-                                                                                        {order.series || `PO-${order.id}`}
-                                                                                    </div>
-                                                                                    <div className="kanban-card-title">
-                                                                                        {order.supplier || order.supplier_name || "Unknown Supplier"}
-                                                                                    </div>
-                                                                                    <div className="kanban-card-company">
-                                                                                        {order.date || order.current_date || "—"}
-                                                                                    </div>
-                                                                                    <div className="kanban-card-value grand-total-val">
-                                                                                        {order.currency || "AED"} {Number(order.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                                                    </div>
-                                                                                </div>
-                                                                                <button
-                                                                                    className="delete-btn-small"
-                                                                                    title="Delete Purchase Order"
-                                                                                    onClick={(e) => deleteOrder(e, order.id, order.status)}
-                                                                                >
-                                                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                                                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                                                                    </svg>
-                                                                                </button>
-                                                                            </div>
-                                                                        </div>
-                                                                    );
-                                                                })
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        )
-                                    )}
-
-                                    {/* 4. REPORT VIEW */}
-                                    {viewMode === "report" && (
-                                        filteredOrders.length === 0 ? (
-                                            <div className="empty-state" style={{ flex: 1, minHeight: "320px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
-                                                <svg className="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-                                                    <path d="m3.3 7 8.7 5 8.7-5" />
-                                                    <path d="M12 22V12" />
-                                                </svg>
-                                                <span className="empty-title">No Purchase Orders found</span>
-                                                <span className="empty-subtitle">
-                                                    {idFilter || supplierFilter || (statusFilter && statusFilter !== "All Status")
-                                                        ? "No matching purchase order records found for the current filters."
-                                                        : 'Click "Add Purchase Order" to create your first purchase order.'}
-                                                </span>
-                                            </div>
-                                        ) : (
-                                            <div className="report-view-container">
-                                                <table className="report-table">
-                                                    <thead>
-                                                        <tr>
-                                                            <th>ID</th>
-                                                            <th>Series</th>
-                                                            <th>Supplier</th>
-                                                            <th>Status</th>
-                                                            <th>Date</th>
-                                                            <th>Grand Total</th>
-                                                            <th>Created Date</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {filteredOrders.map((order) => {
-                                                            return (
-                                                                <tr
-                                                                    key={order.id}
-                                                                    onClick={() => handleNavigate(order)}
-                                                                    style={{ cursor: "pointer" }}
-                                                                >
-                                                                    <td><span className="lead-id-code">{order.id}</span></td>
-                                                                    <td style={{ fontWeight: 600 }}>{order.series || `PO-${order.id}`}</td>
-                                                                    <td>{order.supplier || order.supplier_name || "—"}</td>
-                                                                    <td>
-                                                                        <span className={`status-badge ${getStatusClass(order.status)}`}>
-                                                                            {order.status || "Draft"}
-                                                                        </span>
-                                                                    </td>
-                                                                    <td>{order.date || order.current_date || "—"}</td>
-                                                                    <td className="grand-total-val" style={{ fontWeight: 700 }}>
-                                                                        {order.currency || "AED"} {Number(order.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                                    </td>
-                                                                    <td style={{ color: "#94a3b8", fontSize: "11px" }}>
-                                                                        {order.created_at ? new Date(order.created_at).toLocaleDateString() : "—"}
-                                                                    </td>
-                                                                </tr>
-                                                            );
-                                                        })}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        )
-                                    )}
-                                </>
-                            )}
-                        </div>
-
-                        {/* Pagination Bar (only in table view) */}
-                        {viewMode === "table" && (
-                            <div className="pagination">
-                                <span>
-                                    Showing {paginatedOrders.length > 0 ? page * pageSize + 1 : 0} -{" "}
-                                    {Math.min((page + 1) * pageSize, filteredOrders.length)} of {filteredOrders.length} entries (Page {page + 1} of {totalPages})
-                                </span>
-                                <div style={{ display: "flex", gap: "8px" }}>
-                                    <button
-                                        className="page-btn"
-                                        disabled={page === 0}
-                                        onClick={() => setPage((p) => Math.max(0, p - 1))}
-                                    >
-                                        Previous
-                                    </button>
-                                    <button
-                                        className="page-btn"
-                                        disabled={page + 1 >= totalPages}
-                                        onClick={() => setPage((p) => p + 1)}
-                                    >
-                                        Next
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </div>
+              )}
             </div>
+
+            {selectedOrders.length > 0 && (
+              <PermissionGuard doctype="Purchase Order" action="delete">
+                <button
+                  title="Delete Selected"
+                  onClick={handleDeleteSelected}
+                  className="bulk-delete-btn"
+                >
+                  Delete ({selectedOrders.length})
+                </button>
+              </PermissionGuard>
+            )}
+
+            <PermissionGuard doctype="Purchase Order" action="create">
+              <button className="primary-btn-3d" onClick={handleCreateNew}>
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                      </svg>
+                      Add Purchase Order
+                    </span>
+                  </div>
+                </div>
+              </button>
+            </PermissionGuard>
+          </div>
         </div>
-    );
+
+        {/* Filter Bar: ID, Supplier on Left; Status on Far Right */}
+        <div className="filter-bar">
+          <div className="filter-group-left">
+            {/* 1. ID Filter */}
+            <input
+              type="text"
+              placeholder="ID..."
+              className="filter-input id"
+              value={idFilter}
+              onChange={handleIdChange}
+            />
+
+            {/* 2. Supplier Filter */}
+            <input
+              type="text"
+              placeholder="Supplier..."
+              className="filter-input supplier"
+              value={supplierFilter}
+              onChange={handleSupplierChange}
+            />
+          </div>
+
+          {/* 3. Status Filter — custom dropdown aligned to far right */}
+          <div className="filter-group-right">
+            <FilterDropdown
+              value={statusFilter}
+              options={statusOptions}
+              onChange={handleStatusChange}
+              minWidth="130px"
+              align="right"
+              className="status-dropdown"
+            />
+          </div>
+        </div>
+
+        {/* Error Banner */}
+        {error && (
+          <div style={{ background: "rgba(239, 68, 68, 0.15)", border: "1px solid rgba(239, 68, 68, 0.3)", borderRadius: "8px", padding: "10px 14px", color: "#f87171", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "13px" }}>
+            <span>{error}</span>
+            <button onClick={fetchOrders} style={{ background: "#ef4444", color: "#fff", border: "none", borderRadius: "4px", padding: "3px 8px", cursor: "pointer", fontSize: "11px", fontWeight: 600 }}>Retry</button>
+          </div>
+        )}
+
+        {/* Table Container */}
+        <div className="table-wrapper">
+          <div className="table-card">
+            <div className="table-scroll-container">
+              {loading ? (
+                <div className="loading-container">
+                  <div className="spinner" />
+                </div>
+              ) : (
+                <>
+                  {/* 1. LIST VIEW */}
+                  {viewMode === "table" && (
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th className="col-checkbox">
+                            <input
+                              type="checkbox"
+                              className="row-checkbox"
+                              onChange={handleSelectAll}
+                              checked={paginatedOrders.length > 0 && paginatedOrders.every((o) => selectedOrders.includes(o.id))}
+                            />
+                          </th>
+                          <th style={{ width: "22%" }}>ID</th>
+                          <th style={{ width: "26%" }}>Supplier</th>
+                          <th style={{ width: "16%" }}>Status</th>
+                          <th style={{ width: "16%" }}>Date</th>
+                          <th style={{ width: "16%" }}>Grand Total</th>
+                          <th className="col-actions">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paginatedOrders.length === 0 ? (
+                          <tr>
+                            <td colSpan="7">
+                              <div className="empty-state">
+                                <svg className="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                                  <path d="m3.3 7 8.7 5 8.7-5" />
+                                  <path d="M12 22V12" />
+                                </svg>
+                                <span className="empty-title">No Purchase Orders found</span>
+                                <span className="empty-subtitle">
+                                  {idFilter || supplierFilter || (statusFilter && statusFilter !== "All Status")
+                                    ? "No matching purchase order records found for the current filters."
+                                    : 'Click "Add Purchase Order" to create your first purchase order.'}
+                                </span>
+                              </div>
+                            </td>
+                          </tr>
+                        ) : (
+                          paginatedOrders.map((order) => {
+                            return (
+                              <tr
+                                key={order.id}
+                                onClick={() => handleNavigate(order)}
+                              >
+                                <td className="col-checkbox" onClick={(e) => e.stopPropagation()}>
+                                  <input
+                                    type="checkbox"
+                                    className="row-checkbox"
+                                    checked={selectedOrders.includes(order.id)}
+                                    onChange={(e) => handleSelectRow(order.id, e)}
+                                  />
+                                </td>
+
+                                {/* 1. ID / Series */}
+                                <td>
+                                  <span className="lead-id-code" title={order.series || `PO-${order.id}`}>
+                                    {order.series || `PO-${order.id}`}
+                                  </span>
+                                </td>
+
+                                {/* 2. Supplier */}
+                                <td>
+                                  <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "nowrap" }}>
+                                    <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                      {order.supplier || order.supplier_name || "Unknown Supplier"}
+                                    </span>
+                                  </div>
+                                </td>
+
+                                {/* 3. Status */}
+                                <td>
+                                  <span className={`status-badge ${getStatusClass(order.status)}`}>
+                                    {order.status || "Draft"}
+                                  </span>
+                                </td>
+
+                                {/* 4. Date */}
+                                <td style={{ color: "#94a3b8" }}>
+                                  {order.date || order.current_date || "—"}
+                                </td>
+
+                                {/* 5. Grand Total */}
+                                <td>
+                                  <span className="grand-total-val">
+                                    {order.currency || "AED"} {Number(order.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                  </span>
+                                </td>
+
+                                {/* Actions */}
+                                <td className="col-actions" onClick={(e) => e.stopPropagation()}>
+                                  <button
+                                    className="trash-btn"
+                                    title="Delete Purchase Order"
+                                    onClick={(e) => deleteOrder(e, order.id, order.status)}
+                                  >
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                      <polyline points="3 6 5 6 21 6" />
+                                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                    </svg>
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  )}
+
+                  {/* 2. CARD VIEW */}
+                  {viewMode === "card" && (
+                    filteredOrders.length === 0 ? (
+                      <div className="empty-state" style={{ flex: 1, minHeight: "320px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+                        <svg className="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                          <path d="m3.3 7 8.7 5 8.7-5" />
+                          <path d="M12 22V12" />
+                        </svg>
+                        <span className="empty-title">No Purchase Orders found</span>
+                        <span className="empty-subtitle">
+                          {idFilter || supplierFilter || (statusFilter && statusFilter !== "All Status")
+                            ? "No matching purchase order records found for the current filters."
+                            : 'Click "Add Purchase Order" to create your first purchase order.'}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="card-view-grid">
+                        {filteredOrders.map((order) => {
+                          return (
+                            <div
+                              key={order.id}
+                              className="order-card"
+                              onClick={() => handleNavigate(order)}
+                            >
+                              <div className="order-card-header">
+                                <div>
+                                  <div className="order-card-id">{order.series || `PO-${order.id}`}</div>
+                                  <div className="order-card-customer">
+                                    {order.supplier || order.supplier_name || "Unknown Supplier"}
+                                  </div>
+                                </div>
+                                <span className={`status-badge ${getStatusClass(order.status)}`}>
+                                  {order.status || "Draft"}
+                                </span>
+                              </div>
+
+                              <div className="order-card-detail">
+                                <span>Date:</span>
+                                <span style={{ fontWeight: 500 }}>{order.date || order.current_date || "—"}</span>
+                              </div>
+
+                              {order.required_by && (
+                                <div className="order-card-detail">
+                                  <span>Required By:</span>
+                                  <span style={{ fontWeight: 500 }}>{order.required_by}</span>
+                                </div>
+                              )}
+
+                              {order.items && order.items.length > 0 && (
+                                <div className="order-card-detail">
+                                  <span>Items:</span>
+                                  <span>{order.items.length} item(s)</span>
+                                </div>
+                              )}
+
+                              <div className="order-card-footer">
+                                <span className="order-card-total">
+                                  Total: {order.currency || "AED"} {Number(order.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </span>
+                                <button
+                                  className="trash-btn"
+                                  title="Delete Purchase Order"
+                                  onClick={(e) => deleteOrder(e, order.id, order.status)}
+                                >
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                  </svg>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )
+                  )}
+
+                  {/* 3. KANBAN VIEW */}
+                  {viewMode === "kanban" && (
+                    filteredOrders.length === 0 ? (
+                      <div className="empty-state" style={{ flex: 1, minHeight: "320px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+                        <svg className="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                          <path d="m3.3 7 8.7 5 8.7-5" />
+                          <path d="M12 22V12" />
+                        </svg>
+                        <span className="empty-title">No Purchase Orders found</span>
+                        <span className="empty-subtitle">
+                          {idFilter || supplierFilter || (statusFilter && statusFilter !== "All Status")
+                            ? "No matching purchase order records found for the current filters."
+                            : 'Click "Add Purchase Order" to create your first purchase order.'}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="kanban-board">
+                        {Object.entries(kanbanColumns).map(([statusName, statusList]) => (
+                          <div key={statusName} className="kanban-column">
+                            <div className="column-header">
+                              <span>{statusName}</span>
+                              <span className="column-count">{statusList.length}</span>
+                            </div>
+                            <div className="column-cards">
+                              {statusList.length === 0 ? (
+                                <div style={{ padding: "24px 12px", textAlign: "center", color: "#64748b", fontSize: "12px" }}>
+                                  No {statusName.toLowerCase()} orders
+                                </div>
+                              ) : (
+                                statusList.map((order) => {
+                                  return (
+                                    <div
+                                      key={order.id}
+                                      className="kanban-card"
+                                      onClick={() => handleNavigate(order)}
+                                    >
+                                      <div className="kanban-card-header">
+                                        <div className="kanban-card-content">
+                                          <div className="order-card-id" style={{ marginBottom: "4px" }}>
+                                            {order.series || `PO-${order.id}`}
+                                          </div>
+                                          <div className="kanban-card-title">
+                                            {order.supplier || order.supplier_name || "Unknown Supplier"}
+                                          </div>
+                                          <div className="kanban-card-company">
+                                            {order.date || order.current_date || "—"}
+                                          </div>
+                                          <div className="kanban-card-value grand-total-val">
+                                            {order.currency || "AED"} {Number(order.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                          </div>
+                                        </div>
+                                        <button
+                                          className="delete-btn-small"
+                                          title="Delete Purchase Order"
+                                          onClick={(e) => deleteOrder(e, order.id, order.status)}
+                                        >
+                                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                          </svg>
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  )}
+
+                  {/* 4. REPORT VIEW */}
+                  {viewMode === "report" && (
+                    filteredOrders.length === 0 ? (
+                      <div className="empty-state" style={{ flex: 1, minHeight: "320px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+                        <svg className="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                          <path d="m3.3 7 8.7 5 8.7-5" />
+                          <path d="M12 22V12" />
+                        </svg>
+                        <span className="empty-title">No Purchase Orders found</span>
+                        <span className="empty-subtitle">
+                          {idFilter || supplierFilter || (statusFilter && statusFilter !== "All Status")
+                            ? "No matching purchase order records found for the current filters."
+                            : 'Click "Add Purchase Order" to create your first purchase order.'}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="report-view-container">
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '10px' }}>
+                          <button
+                            type="button"
+                            onClick={() => setShowExportModal(true)}
+                            style={{ padding: '6px 14px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontSize: '12px', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                          >
+                            Export Report
+                          </button>
+                        </div>
+                        <table className="report-table">
+                          <thead>
+                            <tr>
+                              <th>ID</th>
+                              <th>Series</th>
+                              <th>Supplier</th>
+                              <th>Status</th>
+                              <th>Date</th>
+                              <th>Grand Total</th>
+                              <th>Created Date</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filteredOrders.map((order) => {
+                              return (
+                                <tr
+                                  key={order.id}
+                                  onClick={() => handleNavigate(order)}
+                                  style={{ cursor: "pointer" }}
+                                >
+                                  <td><span className="lead-id-code">{order.id}</span></td>
+                                  <td style={{ fontWeight: 600 }}>{order.series || `PO-${order.id}`}</td>
+                                  <td>{order.supplier || order.supplier_name || "—"}</td>
+                                  <td>
+                                    <span className={`status-badge ${getStatusClass(order.status)}`}>
+                                      {order.status || "Draft"}
+                                    </span>
+                                  </td>
+                                  <td>{order.date || order.current_date || "—"}</td>
+                                  <td className="grand-total-val" style={{ fontWeight: 700 }}>
+                                    {order.currency || "AED"} {Number(order.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                  </td>
+                                  <td style={{ color: "#94a3b8", fontSize: "11px" }}>
+                                    {order.created_at ? new Date(order.created_at).toLocaleDateString() : "—"}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Pagination Bar (only in table view) */}
+            {viewMode === "table" && (
+              <div className="pagination">
+                <span>
+                  Showing {paginatedOrders.length > 0 ? page * pageSize + 1 : 0} -{" "}
+                  {Math.min((page + 1) * pageSize, filteredOrders.length)} of {filteredOrders.length} entries (Page {page + 1} of {totalPages})
+                </span>
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <button
+                    className="page-btn"
+                    disabled={page === 0}
+                    onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    className="page-btn"
+                    disabled={page + 1 >= totalPages}
+                    onClick={() => setPage((p) => p + 1)}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      <ExportReportModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        doctype="Purchase Order"
+        data={orders}
+        totalCount={orders.length}
+      />
+    </div>
+  );
 };
 
-export default ListPurchaseOrder;
+export default ListPurchaseOrder;

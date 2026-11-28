@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
+import ExportReportModal from "../common/ExportReportModal";
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 
 const css = `
@@ -1351,6 +1352,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
 
   const [successMessage, setSuccessMessage] = useState("");
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
 
   const [selectedOpportunities, setSelectedOpportunities] = useState([]);
@@ -1696,6 +1698,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                 <option value="table">List View</option>
                 <option value="card">Card View</option>
                 <option value="kanban">Kanban View</option>
+                <option value="report">Report View</option>
               </select>
 
               <button className="icon-btn" onClick={fetchOpportunities} title="Refresh">
@@ -1720,8 +1723,8 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                     />
                     <div style={{
                       position: 'absolute', top: '100%', right: 0, marginTop: 6,
-                      background: '#131827', border: '1px solid #263044', borderRadius: 12,
-                      boxShadow: '0 20px 25px -5px rgba(0,0,0,0.5)', zIndex: 99999, minWidth: 160,
+                      background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12,
+                      boxShadow: '0 10px 25px -5px rgba(15,23,42,0.12)', zIndex: 99999, minWidth: 160,
                       overflow: 'hidden'
                     }}>
                       <div className="mobile-view-options">
@@ -1731,7 +1734,8 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                         {[
                           { val: 'table', label: 'List View' },
                           { val: 'card', label: 'Card View' },
-                          { val: 'kanban', label: 'Kanban View' }
+                          { val: 'kanban', label: 'Kanban View' },
+                          { val: 'report', label: 'Report View' }
                         ].map(opt => (
                           <button
                             key={opt.val}
@@ -1749,6 +1753,23 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                         <div style={{ height: '1px', background: '#263044', margin: '4px 0' }} />
                       </div>
 
+                      {viewMode === 'report' && (
+                        <button
+                          onClick={() => {
+                            setIsMoreMenuOpen(false);
+                            setShowExportModal(true);
+                          }}
+                          style={{
+                            display: 'flex', alignItems: 'center', gap: '8px', width: '100%',
+                            padding: '10px 16px', background: 'none', border: 'none',
+                            textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#0f172a',
+                            fontWeight: 600
+                          }}
+                        >
+                          <span>↓</span> Export
+                        </button>
+                      )}
+
                       <button
                         onClick={() => {
                           setIsMoreMenuOpen(false);
@@ -1757,7 +1778,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                         style={{
                           display: 'flex', alignItems: 'center', gap: '8px', width: '100%',
                           padding: '10px 16px', background: 'none', border: 'none',
-                          textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#f8fafc',
+                          textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#0f172a',
                           fontWeight: 600
                         }}
                       >
@@ -2091,6 +2112,37 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
               ))}
             </div>
           )}
+
+          {viewMode === 'report' && (
+            <div className="table-scroll-container" style={{ background: '#fff', borderRadius: '10px', border: '1px solid #e2e8f0', overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #e2e8f0', background: '#f8fafc', color: '#64748b', fontSize: '11.5px', textTransform: 'uppercase' }}>
+                    <th style={{ padding: '12px 16px' }}>ID</th>
+                    <th style={{ padding: '12px 16px' }}>Opportunity / Company</th>
+                    <th style={{ padding: '12px 16px' }}>Stage</th>
+                    <th style={{ padding: '12px 16px' }}>Amount</th>
+                    <th style={{ padding: '12px 16px' }}>Probability</th>
+                    <th style={{ padding: '12px 16px' }}>Priority</th>
+                    <th style={{ padding: '12px 16px' }}>Assigned To</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredOpportunities.map(opp => (
+                    <tr key={opp.id} onClick={() => handleOpportunityClick(opp)} style={{ borderBottom: '1px solid #f1f5f9', cursor: 'pointer' }}>
+                      <td style={{ padding: '12px 16px', fontWeight: 600, color: '#2563eb' }}>{opp.series || opp.id}</td>
+                      <td style={{ padding: '12px 16px', fontWeight: 600, color: '#0f172a' }}>{opp.name || opp.company || '—'}</td>
+                      <td style={{ padding: '12px 16px' }}>{opp.stage || '—'}</td>
+                      <td style={{ padding: '12px 16px', fontWeight: 600 }}>{opp.amount || '₹0'}</td>
+                      <td style={{ padding: '12px 16px' }}>{opp.probability != null ? `${opp.probability}%` : '—'}</td>
+                      <td style={{ padding: '12px 16px' }}>{opp.priority || '—'}</td>
+                      <td style={{ padding: '12px 16px', color: '#64748b' }}>{opp.assignedTo || 'Unassigned'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
 
@@ -2101,6 +2153,14 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
         onSave={() => {
           console.log("Opportunity List layout saved");
         }}
+      />
+
+      <ExportReportModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        doctype="Opportunity"
+        data={filteredOpportunities}
+        totalCount={opportunities.length}
       />
 
       {successMessage && (
