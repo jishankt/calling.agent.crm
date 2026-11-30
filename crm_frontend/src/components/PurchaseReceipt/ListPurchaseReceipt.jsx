@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import PermissionGuard from "../PermissionGuard";
+import ExportReportModal from "../common/ExportReportModal";
 
 const css = `
     /* --- KyleCRM Dark Theme Default --- */
@@ -1684,6 +1685,7 @@ function FilterDropdown({ value, options, onChange, minWidth = "120px", align = 
 export default function ListPurchaseReceipt() {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
+  const [showExportModal, setShowExportModal] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [viewMode, setViewMode] = useState("table"); // "table", "card", "kanban", "report"
@@ -2365,6 +2367,15 @@ export default function ListPurchaseReceipt() {
                       </div>
                     ) : (
                       <div className="report-view-container">
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '10px' }}>
+                          <button
+                            type="button"
+                            onClick={() => setShowExportModal(true)}
+                            style={{ padding: '6px 14px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontSize: '12px', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                          >
+                            Export Report
+                          </button>
+                        </div>
                         <table className="report-table">
                           <thead>
                             <tr>
@@ -2451,6 +2462,13 @@ export default function ListPurchaseReceipt() {
           </div>
         </div>
       </div>
+      <ExportReportModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        doctype="Purchase Receipt"
+        data={orders}
+        totalCount={orders.length}
+      />
     </div>
   );
 }

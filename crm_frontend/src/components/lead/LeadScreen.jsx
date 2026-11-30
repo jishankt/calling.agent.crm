@@ -14182,7 +14182,7 @@ export default function LeadScreen() {
                     <Phone size={14} color="var(--lp-accent-primary)" /> Call Log
                   </div>
                   <div
-                    onClick={() => { setShowActionDropdown(false); window.print(); }}
+                    onClick={() => { setShowActionDropdown(false); navigate(`/print/Lead/${id}`); }}
                     style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
                   >
                     <Printer size={14} /> Print

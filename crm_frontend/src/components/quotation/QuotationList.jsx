@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
+import ExportReportModal from "../common/ExportReportModal";
 import { usePermissions } from "../../hooks/usePermissions";
 import PermissionGuard from "../PermissionGuard";
 
@@ -1282,6 +1283,7 @@ const QuotationList = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [selectedQuotations, setSelectedQuotations] = useState([]);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
 
   const tableScrollContainerRef = useRef(null);
@@ -1617,6 +1619,7 @@ const QuotationList = () => {
                 <option value="table">List View</option>
                 <option value="card">Card View</option>
                 <option value="kanban">Kanban View</option>
+                <option value="report">Report View</option>
               </select>
 
               <button className="icon-btn" onClick={fetchQuotations} title="Refresh">
@@ -1641,8 +1644,8 @@ const QuotationList = () => {
                     />
                     <div style={{
                       position: 'absolute', top: '100%', right: 0, marginTop: 6,
-                      background: '#131827', border: '1px solid #263044', borderRadius: 12,
-                      boxShadow: '0 20px 25px -5px rgba(0,0,0,0.5)', zIndex: 99999, minWidth: 160,
+                      background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12,
+                      boxShadow: '0 10px 25px -5px rgba(15,23,42,0.12)', zIndex: 99999, minWidth: 160,
                       overflow: 'hidden'
                     }}>
                       <div className="mobile-view-options">
@@ -1652,7 +1655,8 @@ const QuotationList = () => {
                         {[
                           { val: 'table', label: 'List View' },
                           { val: 'card', label: 'Card View' },
-                          { val: 'kanban', label: 'Kanban View' }
+                          { val: 'kanban', label: 'Kanban View' },
+                          { val: 'report', label: 'Report View' }
                         ].map(opt => (
                           <button
                             key={opt.val}
@@ -1670,6 +1674,23 @@ const QuotationList = () => {
                         <div style={{ height: '1px', background: '#263044', margin: '4px 0' }} />
                       </div>
 
+                      {viewMode === 'report' && (
+                        <button
+                          onClick={() => {
+                            setIsMoreMenuOpen(false);
+                            setShowExportModal(true);
+                          }}
+                          style={{
+                            display: 'flex', alignItems: 'center', gap: '8px', width: '100%',
+                            padding: '10px 16px', background: 'none', border: 'none',
+                            textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#0f172a',
+                            fontWeight: 600
+                          }}
+                        >
+                          <span>↓</span> Export
+                        </button>
+                      )}
+
                       <button
                         onClick={() => {
                           setIsMoreMenuOpen(false);
@@ -1678,7 +1699,7 @@ const QuotationList = () => {
                         style={{
                           display: 'flex', alignItems: 'center', gap: '8px', width: '100%',
                           padding: '10px 16px', background: 'none', border: 'none',
-                          textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#f8fafc',
+                          textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#0f172a',
                           fontWeight: 600
                         }}
                       >
@@ -2064,6 +2085,35 @@ const QuotationList = () => {
               ))}
             </div>
           )}
+
+          {viewMode === 'report' && (
+            <div className="table-scroll-container" style={{ background: '#fff', borderRadius: '10px', border: '1px solid #e2e8f0', overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #e2e8f0', background: '#f8fafc', color: '#64748b', fontSize: '11.5px', textTransform: 'uppercase' }}>
+                    <th style={{ padding: '12px 16px' }}>ID</th>
+                    <th style={{ padding: '12px 16px' }}>Customer / Party</th>
+                    <th style={{ padding: '12px 16px' }}>Company</th>
+                    <th style={{ padding: '12px 16px' }}>Status</th>
+                    <th style={{ padding: '12px 16px' }}>Date</th>
+                    <th style={{ padding: '12px 16px', textAlign: 'right' }}>Grand Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredQuotations.map(q => (
+                    <tr key={q.id} onClick={() => handleQuotationClick(q)} style={{ borderBottom: '1px solid #f1f5f9', cursor: 'pointer' }}>
+                      <td style={{ padding: '12px 16px', fontWeight: 600, color: '#2563eb' }}>{q.series || q.id}</td>
+                      <td style={{ padding: '12px 16px', fontWeight: 600, color: '#0f172a' }}>{q.customer || '—'}</td>
+                      <td style={{ padding: '12px 16px', color: '#475569' }}>{q.company || '—'}</td>
+                      <td style={{ padding: '12px 16px' }}>{q.status || 'Draft'}</td>
+                      <td style={{ padding: '12px 16px', color: '#64748b' }}>{q.date || '—'}</td>
+                      <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 600 }}>{q.grandTotal || '₹0.00'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
 
@@ -2077,6 +2127,14 @@ const QuotationList = () => {
           setShowSuccess(true);
           setTimeout(() => setShowSuccess(false), 3000);
         }}
+      />
+
+      <ExportReportModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        doctype="Quotation"
+        data={filteredQuotations}
+        totalCount={quotations.length}
       />
 
       {showSuccess && (

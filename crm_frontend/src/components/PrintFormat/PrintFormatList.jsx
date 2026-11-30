@@ -1,7 +1,7 @@
 // src/pages/PrintFormatList.jsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, FileText, CheckCircle2, XCircle, Edit, Loader2, Search } from 'lucide-react';
+import { Plus, FileText, CheckCircle2, XCircle, Edit, Trash2, Loader2, Search } from 'lucide-react';
 import './PrintFormatList.css';
 
 import { API_BASE_URL } from '../../config';
@@ -31,6 +31,25 @@ export default function PrintFormatList() {
       console.error("Failed to retrieve print format matrices:", err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeleteFormat = async (fmt) => {
+    if (!window.confirm(`Are you sure you want to delete "${fmt.format_name}"?`)) return;
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${API_BASE_URL}/print-format/delete/${fmt.id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.detail || 'Failed to delete print format');
+      }
+      setFormats((prev) => prev.filter((item) => item.id !== fmt.id));
+    } catch (err) {
+      console.error("Failed to delete print format:", err);
+      alert(err.message || 'Failed to delete print format');
     }
   };
 
@@ -109,7 +128,7 @@ export default function PrintFormatList() {
             </thead>
             <tbody>
               {filteredFormats.map((fmt) => (
-                <tr key={fmt.id}>
+                <tr key={fmt.id} onClick={() => navigate(`/print-format/edit/${fmt.id}`)} style={{ cursor: 'pointer' }}>
                   <td className="cell-format-name">
                     <FileText size={16} color="#64748b" />
                     <span 
@@ -136,14 +155,23 @@ export default function PrintFormatList() {
                       <span className="state-badge disabled"><XCircle size={14} /> Suspended</span>
                     )}
                   </td>
-                  <td style={{ textAlign: 'right' }}>
-                    <button 
-                      onClick={() => navigate(`/print-format/edit/${fmt.id}`)}
-                      className="btn-edit-action"
-                      title="Edit source template configuration"
-                    >
-                      <Edit size={14} /> Edit
-                    </button>
+                  <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                      <button 
+                        onClick={() => navigate(`/print-format/edit/${fmt.id}`)}
+                        className="btn-edit-action"
+                        title="Edit source template configuration"
+                      >
+                        <Edit size={14} /> Edit
+                      </button>
+                      <button
+                        onClick={() => handleDeleteFormat(fmt)}
+                        className="btn-delete-action"
+                        title="Delete print format"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

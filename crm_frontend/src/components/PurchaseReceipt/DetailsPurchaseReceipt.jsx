@@ -2820,7 +2820,7 @@ const DetailsPurchaseReceipt = () => {
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
+                                        onClick={() => { setIsMoreMenuOpen(false); navigate(`/print/Purchase%20Receipt/${id}`); }}
                                         style={{
                                             width: "100%",
                                             padding: "8px 14px",

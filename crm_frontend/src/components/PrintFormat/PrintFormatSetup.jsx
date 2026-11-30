@@ -1,199 +1,444 @@
-// src/pages/PrintFormatSetup.jsx
-import React, { useState } from 'react';
-import { Save, Code, CheckCircle } from 'lucide-react';
-
+// src/components/PrintFormat/PrintFormatSetup.jsx
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Search, Eye, Check, ArrowLeft, Sparkles, Loader2, X, FileText, Layers
+} from 'lucide-react';
+import {
+  fetchAvailablePrintDocTypes,
+  fetchPrintTemplates,
+  previewPrintTemplate,
+  createPrintFormatFromTemplate,
+} from '../../services/printFormatService';
 import { API_BASE_URL } from '../../config';
 
-function PrintFormatSwitch({ checked, onChange, label }) {
-  return (
-    <div
-      onClick={() => onChange(!checked)}
-      style={{
-        marginBottom: '24px',
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '12px',
-        cursor: 'pointer',
-        userSelect: 'none'
-      }}
-    >
-      <div
-        style={{
-          position: 'relative',
-          display: 'inline-block',
-          width: '38px',
-          height: '20px',
-          backgroundColor: checked ? '#16a34a' : '#e2e8f0',
-          border: `1.2px solid ${checked ? '#15803d' : '#cbd5e1'}`,
-          borderRadius: '6px',
-          boxShadow: checked ? '0 1.5px 5px rgba(22, 163, 74, 0.28)' : 'inset 0 1px 2px rgba(0, 0, 0, 0.05)',
-          transition: 'all 0.22s ease',
-          flexShrink: 0,
-          boxSizing: 'border-box'
-        }}
-      >
-        <span
-          style={{
-            position: 'absolute',
-            top: '50%',
-            left: '4.5px',
-            transform: `translateY(-50%) scale(${checked ? 1 : 0.65})`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: checked ? 1 : 0,
-            transition: 'opacity 0.18s ease, transform 0.18s ease',
-            pointerEvents: 'none'
-          }}
-        >
-          <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-        </span>
-        <span
-          style={{
-            position: 'absolute',
-            top: '50%',
-            right: '4.5px',
-            transform: `translateY(-50%) scale(${!checked ? 1 : 0.65})`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: checked ? 0 : 1,
-            transition: 'opacity 0.18s ease, transform 0.18s ease',
-            pointerEvents: 'none'
-          }}
-        >
-          <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </span>
-        <span
-          style={{
-            position: 'absolute',
-            top: '1px',
-            left: '1.5px',
-            width: '16px',
-            height: '16px',
-            backgroundColor: '#ffffff',
-            borderRadius: '4.5px',
-            boxShadow: '0 1px 2px rgba(0, 0, 0, 0.18), 0 0.5px 1px rgba(0, 0, 0, 0.08)',
-            transform: checked ? 'translateX(17.5px)' : 'translateX(0)',
-            transition: 'transform 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxSizing: 'border-box'
-          }}
-        >
-          <span style={{ display: 'flex', alignItems: 'center', gap: '1.5px', pointerEvents: 'none' }}>
-            <span style={{ display: 'block', width: '1.2px', height: '7.5px', backgroundColor: '#cbd5e1', borderRadius: '1px' }} />
-            <span style={{ display: 'block', width: '1.2px', height: '7.5px', backgroundColor: '#cbd5e1', borderRadius: '1px' }} />
-            <span style={{ display: 'block', width: '1.2px', height: '7.5px', backgroundColor: '#cbd5e1', borderRadius: '1px' }} />
-          </span>
-        </span>
-      </div>
-      <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>
-        {label}
-      </span>
-      <span
-        style={{
-          fontSize: '10px',
-          fontWeight: '700',
-          padding: '2px 7px',
-          borderRadius: '4px',
-          letterSpacing: '0.03em',
-          textTransform: 'uppercase',
-          backgroundColor: checked ? '#DCFCE7' : '#F1F5F9',
-          color: checked ? '#15803D' : '#64748B',
-          border: `1px solid ${checked ? '#BBF7D0' : '#E2E8F0'}`,
-          transition: 'all 0.2s ease'
-        }}
-      >
-        {checked ? 'ON' : 'OFF'}
-      </span>
-    </div>
-  );
-}
-
 export default function PrintFormatSetup() {
-  const [formatName, setFormatName] = useState('');
-  const [targetDocType, setTargetDocType] = useState('Supplier');
-  const [isEnabled, setIsEnabled] = useState(true);
-  const [customHtml, setCustomHtml] = useState(`<div style="padding: 20px; border: 2px solid #000;">
-  <h1 style="color: #00897b;">CUSTOM PRINT: {supplier_name}</h1>
-  <p><b>Registration Registry No:</b> {company_reg_no}</p>
-  <p><b>Tax Ledger Reference TRN:</b> {trn_vat_number}</p>
-</div>`);
+  const navigate = useNavigate();
+  const [doctypes, setDoctypes] = useState([]);
+  const [templateCounts, setTemplateCounts] = useState({});
+  const [selectedDocType, setSelectedDocType] = useState('Quotation');
+  const [categories, setCategories] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [docTypeDropdownOpen, setDocTypeDropdownOpen] = useState(false);
+  const [docTypeSearch, setDocTypeSearch] = useState('');
+  const [templates, setTemplates] = useState([]);
+  const [loadingDocTypes, setLoadingDocTypes] = useState(true);
+  const [loadingTemplates, setLoadingTemplates] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSaveConfig = async () => {
-    if (!formatName.trim()) return alert("Format Name is required.");
-    
+  // Preview Modal State
+  const [previewData, setPreviewData] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+
+  // Use Template Modal State
+  const [useModalTemplate, setUseModalTemplate] = useState(null);
+  const [formatName, setFormatName] = useState('');
+  const [isDefault, setIsDefault] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const loadDocTypes = async () => {
+      try {
+        setLoadingDocTypes(true);
+        const data = await fetchAvailablePrintDocTypes();
+        const list = Array.isArray(data?.doctypes) ? data.doctypes : [];
+        setDoctypes(list);
+        setTemplateCounts(data?.template_counts || {});
+        if (list.length > 0 && !list.includes('Quotation')) {
+          setSelectedDocType(list[0]);
+        }
+      } catch (err) {
+        setError(err.message || 'Failed to load Document Types');
+      } finally {
+        setLoadingDocTypes(false);
+      }
+    };
+    loadDocTypes();
+  }, []);
+
+  useEffect(() => {
+    if (!selectedDocType) return;
+    const loadTemplates = async () => {
+      try {
+        setLoadingTemplates(true);
+        setError('');
+        const data = await fetchPrintTemplates({
+          doctype: selectedDocType,
+          category: selectedCategory,
+          search: searchQuery,
+        });
+        setCategories(['All', ...(data.categories || [])]);
+        setTemplates(data.templates || []);
+      } catch (err) {
+        setError(err.message || 'Failed to load templates');
+      } finally {
+        setLoadingTemplates(false);
+      }
+    };
+    loadTemplates();
+  }, [selectedDocType, selectedCategory, searchQuery]);
+
+  const handlePreview = async (tpl) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/print-format/setup-create`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          format_name: formatName,
-          doc_type: targetDocType,
-          is_enabled: isEnabled,
-          custom_html: customHtml
-        })
-      });
-      if (response.ok) alert("Custom HTML Template saved successfully!");
+      setPreviewLoading(true);
+      const data = await previewPrintTemplate(tpl.template_id, selectedDocType);
+      setPreviewData(data);
     } catch (err) {
-      console.error(err);
+      setError(err.message || 'Preview failed');
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const openUseModal = (tpl) => {
+    setUseModalTemplate(tpl);
+    setFormatName(`${tpl.name} (${selectedDocType})`);
+    setIsDefault(false);
+    setError('');
+  };
+
+  const handleConfirmUseTemplate = async (e) => {
+    e.preventDefault();
+    if (!formatName.trim() || !useModalTemplate) return;
+    try {
+      setSaving(true);
+      const created = await createPrintFormatFromTemplate({
+        template_id: useModalTemplate.template_id,
+        doc_type: selectedDocType,
+        format_name: formatName.trim(),
+        is_default: isDefault,
+      });
+      navigate(`/print-format/edit/${created.id}`);
+    } catch (err) {
+      setError(err.message || 'Failed to create Print Format');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCreateBlank = async () => {
+    const name = window.prompt(`Enter name for blank ${selectedDocType} print format:`, `Custom ${selectedDocType}`);
+    if (!name || !name.trim()) return;
+    try {
+      setSaving(true);
+      const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/print-format/setup-create`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          format_name: name.trim(),
+          doc_type: selectedDocType,
+          is_enabled: true,
+          is_default: false,
+          custom_html: '',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Failed to create blank format');
+      navigate(`/print-format/edit/${data.id}`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
-    <div style={{ padding: '40px 24px', backgroundColor: '#f4f6f8', minHeight: '100vh', fontFamily: 'sans-serif' }}>
-      <div style={{ maxWidth: '900px', margin: '0 auto', backgroundColor: '#fff', borderRadius: '8px', border: '1px solid #e5e7eb', padding: '32px' }}>
-        <h2 style={{ fontSize: '22px', fontWeight: '700', color: '#1f2937', margin: '0 0 4px 0' }}>Custom Print Format Setup</h2>
-        <p style={{ color: '#6b7280', fontSize: '14px', margin: '0 0 32px 0' }}>Write raw HTML layouts and inject field tokens using brackets (e.g. <code>{"{supplier_name}"}</code>).</p>
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
+    <div style={{ padding: '24px 28px', width: '100%', boxSizing: 'border-box', fontFamily: 'Inter, sans-serif' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <button
+            type="button"
+            onClick={() => navigate('/print-format-list')}
+            style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 500 }}
+          >
+            <ArrowLeft size={15} /> Back
+          </button>
           <div>
-            <label style={{ fontSize: '13px', display: 'block', marginBottom: '6px', fontWeight: '600' }}>Template Variant Name *</label>
-            <input type="text" value={formatName} onChange={(e) => setFormatName(e.target.value)} placeholder="e.g., Tax Invoice Format" style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }} />
-          </div>
-          <div>
-            <label style={{ fontSize: '13px', display: 'block', marginBottom: '6px', fontWeight: '600' }}>Bind to DocType Module *</label>
-            <select value={targetDocType} onChange={(e) => setTargetDocType(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #cbd5e1', backgroundColor: '#fff' }}>
-              <option value="Supplier">Supplier</option>
-              <option value="Lead">Lead</option>
-              <option value="Opportunity">Opportunity</option>
-              <option value="Quotation">Quotation</option>
-              <option value="SalesOrder">Sales Order</option>
-              <option value="Customer">Customer</option>
-              <option value="Project">Project</option>
-              <option value="Company">Company</option>
-              <option value="Item">Item</option>
-            </select>
+            <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Sparkles size={20} color="#2563eb" /> Print Format Template Gallery
+            </h1>
+            <p style={{ margin: '2px 0 0', fontSize: '13px', color: '#64748b' }}>
+              Select a document type, preview ready-made designs, and customize your own copy.
+            </p>
           </div>
         </div>
-
-        {/* Toggle Execution Handle Switcher (Stock Settings Design) */}
-        <PrintFormatSwitch
-          checked={isEnabled}
-          onChange={setIsEnabled}
-          label="Enable this print format layout for active workspace routing"
-        />
-
-        {/* Live Code area View Editor */}
-        <div style={{ marginBottom: '32px' }}>
-          <label style={{ fontSize: '13px', display: 'block', marginBottom: '6px', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px' }}><Code size={16} /> Custom HTML Code Interface Layout</label>
-          <textarea rows={12} value={customHtml} onChange={(e) => setCustomHtml(e.target.value)} style={{ width: '100%', fontFamily: 'monospace', fontSize: '14px', padding: '16px', borderRadius: '6px', border: '1px solid #cbd5e1', backgroundColor: '#1e293b', color: '#f8fafc', lineHeight: '1.5', boxSizing: 'border-box' }} />
-        </div>
-
-        <button onClick={handleSaveConfig} style={{ padding: '12px 28px', backgroundColor: '#00897b', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', marginLeft: 'auto' }}>
-          <Save size={16} /> Save Format Configuration
+        <button
+          type="button"
+          onClick={handleCreateBlank}
+          disabled={saving || !selectedDocType}
+          style={{ padding: '9px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#f8fafc', color: '#334155', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+        >
+          + Start Blank
         </button>
       </div>
+
+      {error && (
+        <div style={{ padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', color: '#b91c1c', marginBottom: '16px', fontSize: '13px' }}>
+          {error}
+        </div>
+      )}
+
+      {/* Step 1 & Filters */}
+      <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '18px 20px', marginBottom: '24px', display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>Document Type:</label>
+          {loadingDocTypes ? (
+            <span style={{ fontSize: '13px', color: '#64748b' }}>Loading...</span>
+          ) : (
+            <div style={{ position: 'relative', minWidth: '240px' }}>
+              <button
+                type="button"
+                onClick={() => setDocTypeDropdownOpen((o) => !o)}
+                style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13.5px', fontWeight: 500, background: '#fff', textAlign: 'left', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
+                <span>{selectedDocType ? `${selectedDocType}${templateCounts[selectedDocType] ? ` (${templateCounts[selectedDocType]})` : ''}` : 'Select Document Type...'}</span>
+                <span style={{ fontSize: '10px', color: '#64748b' }}>▼</span>
+              </button>
+              {docTypeDropdownOpen && (
+                <>
+                  <div onClick={() => setDocTypeDropdownOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 99 }} />
+                  <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: '4px', background: '#fff', border: '1px solid #cbd5e1', borderRadius: '8px', boxShadow: '0 10px 25px rgba(15,23,42,0.12)', zIndex: 100, overflow: 'hidden' }}>
+                    <div style={{ padding: '8px', borderBottom: '1px solid #e2e8f0' }}>
+                      <input
+                        type="text"
+                        autoFocus
+                        placeholder="Search DocType..."
+                        value={docTypeSearch}
+                        onChange={(e) => setDocTypeSearch(e.target.value)}
+                        style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box', outline: 'none' }}
+                      />
+                    </div>
+                    <div style={{ maxHeight: '260px', overflowY: 'auto' }}>
+                      {doctypes
+                        .filter((dt) => dt.toLowerCase().includes(docTypeSearch.toLowerCase()))
+                        .map((dt) => (
+                          <div
+                            key={dt}
+                            onClick={() => {
+                              setSelectedDocType(dt);
+                              setDocTypeDropdownOpen(false);
+                              setDocTypeSearch('');
+                            }}
+                            style={{
+                              padding: '8px 12px',
+                              fontSize: '13px',
+                              cursor: 'pointer',
+                              background: dt === selectedDocType ? '#eff6ff' : '#fff',
+                              color: dt === selectedDocType ? '#2563eb' : '#0f172a',
+                              fontWeight: dt === selectedDocType ? 600 : 400,
+                            }}
+                          >
+                            {dt}{templateCounts[dt] ? ` (${templateCounts[dt]})` : ''}
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div style={{ position: 'relative', minWidth: '260px', flex: '0 1 320px' }}>
+          <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+          <input
+            type="text"
+            placeholder="Search templates..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            style={{ width: '100%', padding: '8px 12px 8px 34px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+          />
+        </div>
+      </div>
+
+      {/* Category Pills */}
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '20px' }}>
+        {categories.map((cat) => {
+          const active = selectedCategory === cat;
+          return (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setSelectedCategory(cat)}
+              style={{
+                padding: '6px 14px',
+                borderRadius: '8px',
+                border: active ? '1px solid #2563eb' : '1px solid #e2e8f0',
+                background: active ? '#2563eb' : '#ffffff',
+                color: active ? '#ffffff' : '#475569',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              {cat}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Template Grid */}
+      {loadingTemplates ? (
+        <div style={{ padding: '60px', textAlign: 'center', color: '#64748b' }}>
+          <Loader2 className="animate-spin" size={26} style={{ marginBottom: '8px' }} />
+          <div>Loading templates for {selectedDocType}...</div>
+        </div>
+      ) : templates.length === 0 ? (
+        <div style={{ padding: '56px 24px', textAlign: 'center', background: '#ffffff', border: '1px dashed #cbd5e1', borderRadius: '12px' }}>
+          <Layers size={36} color="#94a3b8" style={{ marginBottom: '10px' }} />
+          <h3 style={{ margin: '0 0 6px', fontSize: '16px', color: '#1e293b' }}>No predefined templates for {selectedDocType}</h3>
+          <p style={{ margin: '0 0 16px', fontSize: '13px', color: '#64748b' }}>
+            You can start with a blank format and use dynamic fields in the editor.
+          </p>
+          <button
+            type="button"
+            onClick={handleCreateBlank}
+            style={{ padding: '9px 18px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+          >
+            + Create Blank {selectedDocType} Format
+          </button>
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: '20px' }}>
+          {templates.map((tpl) => (
+            <div
+              key={tpl.template_id}
+              style={{
+                background: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: '12px',
+                overflow: 'hidden',
+                display: 'flex',
+                flexDirection: 'column',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+              }}
+            >
+              {/* Visual Mini-Document Thumbnail */}
+              <div style={{ background: '#f1f5f9', padding: '16px', display: 'flex', justifyContent: 'center' }}>
+                <div style={{ width: '100%', maxWidth: '210px', height: '140px', background: '#ffffff', borderRadius: '6px', border: '1px solid #cbd5e1', padding: '10px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                  <div>
+                    <div style={{ height: '14px', width: '55%', background: tpl.accent_color || '#099268', borderRadius: '3px', marginBottom: '6px' }} />
+                    <div style={{ height: '6px', width: '80%', background: '#e2e8f0', borderRadius: '2px', marginBottom: '4px' }} />
+                    <div style={{ height: '6px', width: '65%', background: '#e2e8f0', borderRadius: '2px', marginBottom: '10px' }} />
+                    <div style={{ borderTop: `2px solid ${tpl.accent_color || '#099268'}`, paddingTop: '6px' }}>
+                      <div style={{ height: '6px', width: '100%', background: '#f1f5f9', marginBottom: '4px' }} />
+                      <div style={{ height: '6px', width: '100%', background: '#f1f5f9', marginBottom: '4px' }} />
+                      <div style={{ height: '6px', width: '90%', background: '#f1f5f9' }} />
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                    <div style={{ height: '10px', width: '40%', background: tpl.accent_color || '#099268', opacity: 0.25, borderRadius: '2px' }} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Card Body */}
+              <div style={{ padding: '16px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', gap: '8px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, padding: '3px 8px', borderRadius: '999px', background: '#ecfdf5', color: '#047857' }}>
+                      {tpl.category}
+                    </span>
+                    <span style={{ fontSize: '11px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <FileText size={12} /> {tpl.doc_type}
+                    </span>
+                  </div>
+                  <h3 style={{ margin: '0 0 6px', fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>{tpl.name}</h3>
+                  <p style={{ margin: '0 0 14px', fontSize: '12.5px', color: '#64748b', lineHeight: 1.45 }}>{tpl.description}</p>
+                </div>
+
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => handlePreview(tpl)}
+                    disabled={previewLoading}
+                    style={{ flex: 1, padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#334155', fontSize: '12.5px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                  >
+                    <Eye size={14} /> Preview
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openUseModal(tpl)}
+                    style={{ flex: 1, padding: '8px 10px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#ffffff', fontSize: '12px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                  >
+                    <Check size={14} /> Use Template
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Full Preview Modal */}
+      {previewData && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+          <div style={{ background: '#ffffff', borderRadius: '12px', width: '100%', maxWidth: '860px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div style={{ padding: '14px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>{previewData.template?.name} — Live Sample Preview</h3>
+                <span style={{ fontSize: '12px', color: '#64748b' }}>DocType: {previewData.doc_type}</span>
+              </div>
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => { const t = previewData.template; setPreviewData(null); openUseModal(t); }}
+                  style={{ padding: '7px 14px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Use This Template
+                </button>
+                <button type="button" onClick={() => setPreviewData(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}>
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+            <div style={{ padding: '24px', overflowY: 'auto', background: '#f8fafc', flex: 1 }}>
+              <div
+                style={{ background: '#ffffff', padding: '28px', borderRadius: '8px', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', maxWidth: '794px', margin: '0 auto' }}
+                dangerouslySetInnerHTML={{ __html: previewData.html }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Use Template Modal */}
+      {useModalTemplate && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+          <form onSubmit={handleConfirmUseTemplate} style={{ background: '#ffffff', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '22px' }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: '17px', fontWeight: 700 }}>Save New Print Format</h3>
+            <p style={{ margin: '0 0 16px', fontSize: '12.5px', color: '#64748b' }}>
+              Creates an independent editable copy of <strong>{useModalTemplate.name}</strong> for <strong>{selectedDocType}</strong>.
+            </p>
+            <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '6px' }}>Format Name *</label>
+            <input
+              type="text"
+              required
+              value={formatName}
+              onChange={(e) => setFormatName(e.target.value)}
+              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13.5px', marginBottom: '14px', boxSizing: 'border-box' }}
+            />
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer', marginBottom: '18px' }}>
+              <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} />
+              Set as default print format for {selectedDocType}
+            </label>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button type="button" onClick={() => setUseModalTemplate(null)} style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontSize: '13px' }}>
+                Cancel
+              </button>
+              <button type="submit" disabled={saving} style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontWeight: 600, cursor: 'pointer', fontSize: '12px' }}>
+                {saving ? 'Creating...' : 'Create & Open Editor'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
-
-
-

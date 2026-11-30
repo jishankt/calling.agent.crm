@@ -3705,7 +3705,7 @@ const DetailPurchaseOrder = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => { setActionMenuOpen(false); window.print(); }}
+                    onClick={() => { setActionMenuOpen(false); navigate(`/print/Purchase%20Order/${id}`); }}
                     style={{
                       width: "100%",
                       padding: "8px 14px",

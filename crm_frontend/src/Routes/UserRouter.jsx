@@ -162,6 +162,8 @@ import DetailPurchaseChargeTemplate from '../components/PurchaseTaxTemplate/Deta
 import UniversalPrintView from '../components/PrintFormat/UniversalPrintView'
 import PrintFormatSetup from '../components/PrintFormat/PrintFormatSetup'
 import PrintFormatList from '../components/PrintFormat/PrintFormatList'
+import LetterHeadList from '../components/LetterHead/LetterHeadList'
+import LetterHeadForm from '../components/LetterHead/LetterHeadForm'
 import Estimation from '../components/quotation/Estimation'
 import ListEstimation from '../components/quotation/ListEstimation'
 import EstimationDetail from '../components/quotation/EstimationDetail'
@@ -1082,6 +1084,10 @@ function UserRouter() {
         <Route path="/print-format" element={<PrintFormatSetup />} />
         <Route path="/print-format-list" element={<PrintFormatList />} />
         <Route path="/print-format/edit/:id" element={<PrintFormatEdit />} />
+        <Route path="/letter-head" element={<LetterHeadList />} />
+        <Route path="/app/Dynamic/letterhead" element={<LetterHeadList />} />
+        <Route path="/letter-head/new" element={<LetterHeadForm />} />
+        <Route path="/letter-head/edit/:id" element={<LetterHeadForm />} />
 
         {/* Project Type Routes */}
         <Route path="/project-types/new" element={<CreateProjectType />} />

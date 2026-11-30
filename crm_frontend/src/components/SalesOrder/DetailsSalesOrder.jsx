@@ -2409,7 +2409,7 @@ const DetailsSalesOrder = () => {
                     <Settings size={14} /> Customize Form
                   </div>
                   <div
-                    onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
+                    onClick={() => { setIsMoreMenuOpen(false); navigate(`/print/Sales%20Order/${id}`); }}
                     style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text, #1e293b)' }}
                     onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover, #f8fafc)'}
                     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
