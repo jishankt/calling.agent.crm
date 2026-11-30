@@ -5,6 +5,8 @@ import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { SALES_INVOICE_DEFAULT_SECTIONS } from "./SalesInvoiceDefaults";
 import PermissionGuard from "../PermissionGuard";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
   /* --- KyleCRM Dark / Light Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1288,7 +1290,7 @@ const ListSalesInvoice = () => {
     const [sortField, setSortField] = useState('date');
     const [sortDirection, setSortDirection] = useState('desc');
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(10);
+    const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
     const [showSuccess, setShowSuccess] = useState(false);
     const [successMessage, setSuccessMessage] = useState('');
     const [deleteLoading, setDeleteLoading] = useState(false);
@@ -1302,7 +1304,7 @@ const ListSalesInvoice = () => {
     // Dynamic responsive itemsPerPage calculation
     const updateItemsPerPage = useCallback(() => {
         if (typeof window !== 'undefined' && window.innerWidth > 1024) {
-            setItemsPerPage(prev => (prev !== 10 ? 10 : prev));
+            // Global page size controlled by PageSizeSelector
             return;
         }
         const container = tableScrollContainerRef.current;
@@ -1319,7 +1321,7 @@ const ListSalesInvoice = () => {
         const availableHeight = containerHeight - theadHeight;
         if (availableHeight > 0) {
             const calculated = Math.floor(availableHeight / rowHeight);
-            setItemsPerPage(prev => (prev !== Math.max(1, calculated) ? Math.max(1, calculated) : prev));
+            // Global page size controlled by PageSizeSelector
         }
     }, []);
 
@@ -1861,6 +1863,7 @@ const ListSalesInvoice = () => {
                                 {/* Table Pagination */}
                                 {totalPages > 1 && (
                                     <div className="pagination">
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                                         <button
                                             className="page-btn"
                                             disabled={currentPage === 1}
@@ -1954,6 +1957,7 @@ const ListSalesInvoice = () => {
                             {/* Card View Pagination */}
                             {totalPages > 1 && (
                                 <div className="pagination" style={{ marginTop: '12px' }}>
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                                     <button
                                         className="page-btn"
                                         disabled={currentPage === 1}

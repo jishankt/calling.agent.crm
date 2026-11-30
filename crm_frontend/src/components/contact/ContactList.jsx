@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Plus,
@@ -19,6 +19,8 @@ import {
   HelpCircle
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 export default function ContactList({ currentModule = "contacts", onModuleChange }) {
   const navigate = useNavigate();
@@ -33,7 +35,7 @@ export default function ContactList({ currentModule = "contacts", onModuleChange
   // Pagination State
   const [totalRecords, setTotalRecords] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const recordsPerPage = 10;
+  const [recordsPerPage, setRecordsPerPage] = useGlobalPageSize();
 
   // 1. Fetch live database contacts rows on mount & page index shifting
   const fetchContactsRegistry = async () => {
@@ -66,7 +68,7 @@ export default function ContactList({ currentModule = "contacts", onModuleChange
 
   useEffect(() => {
     fetchContactsRegistry();
-  }, [currentPage]);
+  }, [currentPage, recordsPerPage]);
 
   // 2. Filter data arrays locally matching real-time search inputs strings
   const filteredContacts = contacts.filter(contact => {
@@ -782,6 +784,7 @@ export default function ContactList({ currentModule = "contacts", onModuleChange
                   {/* Foot Pagination Bar */}
                   {totalPages > 1 && (
                     <div className="pagination">
+                  <PageSizeSelector value={recordsPerPage} onChange={setRecordsPerPage} onPageReset={() => setCurrentPage(1)} />
                       <button 
                         className="page-btn"
                         disabled={currentPage === 1}

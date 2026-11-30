@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../common/PageSizeSelector";
 import {
   Plus,
   Search,
@@ -1400,7 +1402,7 @@ export default function SupplierGroupList() {
 
   // Pagination state (25 items per page standard)
   const [skip, setSkip] = useState(0);
-  const [limit, setLimit] = useState(25);
+  const [limit, setLimit] = useGlobalPageSize();
 
   // Fetch Supplier Groups from backend
   const fetchSupplierGroups = useCallback(async () => {
@@ -1933,6 +1935,7 @@ export default function SupplierGroupList() {
             {/* Pagination Bar (only in table view) */}
             {viewMode === "table" && (
               <div className="pagination">
+                <PageSizeSelector value={limit} onChange={setLimit} onPageReset={() => setSkip(0)} />
                 <span>
                   Showing {filteredSupplierGroups.length > 0 ? skip + 1 : 0} -{" "}
                   {Math.min(skip + limit, totalRecords || filteredSupplierGroups.length)} of {totalRecords || filteredSupplierGroups.length} entries (Page {currentPage} of {totalPages})

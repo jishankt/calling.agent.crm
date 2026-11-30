@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import CreateUserModal from "./CreateUserModal";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -1575,7 +1577,7 @@ export default function UserListScreen({ currentModule }) {
     const [currentUser, setCurrentUser] = useState(null);
     const [isAdmin, setIsAdmin] = useState(false);
 
-    const itemsPerPage = 20;
+    const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
     const navigate = useNavigate();
 
     // Get current user info
@@ -2257,6 +2259,7 @@ export default function UserListScreen({ currentModule }) {
 
                                 {totalPages > 1 && (
                                     <div className="pagination">
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                                         <button
                                             type="button"
                                             className="page-btn"
@@ -2355,6 +2358,7 @@ export default function UserListScreen({ currentModule }) {
 
                             {totalPages > 1 && (
                                 <div className="pagination" style={{ gridColumn: '1 / -1', borderRadius: '10px' }}>
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                                     <button
                                         type="button"
                                         className="page-btn"
@@ -2488,6 +2492,7 @@ export default function UserListScreen({ currentModule }) {
                                 </div>
                                 {totalPages > 1 && (
                                     <div className="pagination">
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                                         <span>Page {currentPage} of {totalPages}</span>
                                         <div style={{ display: 'flex', gap: '4px' }}>
                                             <button

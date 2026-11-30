@@ -9,6 +9,8 @@ import {
 import { API_BASE_URL } from "../../config";
 import ItemModal from "./ItemModal";
 import PermissionGuard from "../PermissionGuard";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../common/PageSizeSelector";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -1414,7 +1416,7 @@ export default function ItemList({ currentModule, onModuleChange }) {
     const [groupFilter, setGroupFilter] = useState("");
     const [typeFilter, setTypeFilter] = useState("all");
     const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(50);
+    const [pageSize, setPageSize] = useGlobalPageSize();
     const [totalItems, setTotalItems] = useState(0);
 
     // Sorting
@@ -1774,11 +1776,20 @@ export default function ItemList({ currentModule, onModuleChange }) {
                                             </div>
                                         )}
                                     </div>
-                                    {totalItems > pageSize && (
+                                    {totalItems > 0 && (
                                         <div className="pagination">
+                                            <PageSizeSelector
+                                                value={pageSize}
+                                                onChange={(next) => {
+                                                    setPageSize(next);
+                                                    setCurrentPage(1);
+                                                    fetchItems(1, next);
+                                                }}
+                                            />
                                             <span>
                                                 Showing {Math.min((currentPage - 1) * pageSize + 1, totalItems)} - {Math.min(currentPage * pageSize, totalItems)} of {totalItems} items
                                             </span>
+                                            {totalItems > pageSize && (
                                             <div style={{ display: 'flex', gap: '6px' }}>
                                                 <button
                                                     className="page-btn"
@@ -1795,6 +1806,7 @@ export default function ItemList({ currentModule, onModuleChange }) {
                                                     Next
                                                 </button>
                                             </div>
+                                            )}
                                         </div>
                                     )}
                                 </div>

@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import CustomerModal from "./CustomerModal";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&family=JetBrains+Mono:wght@500;600&display=swap');
@@ -1642,7 +1644,7 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
   const [idFilter, setIdFilter] = useState("");
   const [nameFilter, setNameFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 12;
+  const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -2536,6 +2538,7 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
             {/* Pagination Bar (only in list and card views) */}
             {filteredCustomers.length > 0 && viewMode !== "kanban" && viewMode !== "report" && (
               <div className="pagination">
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                 <span>
                   Showing {startIndex + 1} -{" "}
                   {Math.min(startIndex + itemsPerPage, filteredCustomers.length)} of{" "}

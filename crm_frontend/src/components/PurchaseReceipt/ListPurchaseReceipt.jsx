@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import PermissionGuard from "../PermissionGuard";
 import ExportReportModal from "../common/ExportReportModal";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
     /* --- KyleCRM Dark Theme Default --- */
@@ -1698,7 +1700,7 @@ export default function ListPurchaseReceipt() {
 
   // Pagination
   const [page, setPage] = useState(0);
-  const pageSize = 25;
+  const [pageSize, setPageSize] = useGlobalPageSize();
 
   // Fetch Orders from API
   const fetchOrders = useCallback(async () => {
@@ -2437,6 +2439,7 @@ export default function ListPurchaseReceipt() {
             {/* Pagination Bar (only in table view) */}
             {viewMode === "table" && (
               <div className="pagination">
+                  <PageSizeSelector value={pageSize} onChange={setPageSize} onPageReset={() => setPage(0)} />
                 <span>
                   Showing {paginatedOrders.length > 0 ? page * pageSize + 1 : 0} -{" "}
                   {Math.min((page + 1) * pageSize, filteredOrders.length)} of {filteredOrders.length} entries (Page {page + 1} of {totalPages})
@@ -2471,4 +2474,4 @@ export default function ListPurchaseReceipt() {
       />
     </div>
   );
-}
+}

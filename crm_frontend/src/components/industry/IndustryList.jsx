@@ -3,6 +3,8 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import IndustryModal from "./IndustryModal";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1074,7 +1076,7 @@ export default function IndustryList() {
     const [currentPage, setCurrentPage] = useState(1);
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [showCreateModal, setShowCreateModal] = useState(false);
-    const itemsPerPage = 20;
+    const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
 
     const [canCreate, setCanCreate] = useState(true);
     const [canDelete, setCanDelete] = useState(true);
@@ -1692,6 +1694,7 @@ export default function IndustryList() {
 
                                 {/* Pagination */}
                                 <div className="pagination">
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                                     <button
                                         type="button"
                                         className="page-btn"

@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
     /* --- KyleCRM Dark Theme Default --- */
@@ -1739,7 +1741,7 @@ export default function ListEmployee() {
 
   // Pagination
   const [page, setPage] = useState(0);
-  const pageSize = 25;
+  const [pageSize, setPageSize] = useGlobalPageSize();
 
   // Fetch Employees
   const fetchEmployees = useCallback(async () => {
@@ -2420,6 +2422,7 @@ export default function ListEmployee() {
             {/* Pagination Bar (only in table view) */}
             {viewMode === "table" && (
               <div className="pagination">
+                  <PageSizeSelector value={pageSize} onChange={setPageSize} onPageReset={() => setPage(0)} />
                 <span>
                   Showing {paginatedEmployees.length > 0 ? page * pageSize + 1 : 0} -{" "}
                   {Math.min((page + 1) * pageSize, filteredEmployees.length)} of {filteredEmployees.length} entries (Page {page + 1} of {totalPages})

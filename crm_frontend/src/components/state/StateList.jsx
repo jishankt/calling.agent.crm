@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import StateCreatePage from "./StateCreatePage";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -787,7 +789,7 @@ export default function StatesList() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCountry, setSelectedCountry] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState(null);
@@ -1042,6 +1044,7 @@ export default function StatesList() {
               {/* Pagination */}
               {filteredStates.length > itemsPerPage && (
                 <div className="pagination">
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                   <span>
                     Showing {startIndex + 1} - {Math.min(startIndex + itemsPerPage, filteredStates.length)} of {filteredStates.length} states
                   </span>

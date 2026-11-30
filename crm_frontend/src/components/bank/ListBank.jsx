@@ -2,6 +2,8 @@ import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -1316,7 +1318,7 @@ const ListBank = () => {
 
     // Pagination
     const [page, setPage] = useState(0);
-    const pageSize = 25;
+    const [pageSize, setPageSize] = useGlobalPageSize();
 
     // Fetch Banks
     const fetchBanks = useCallback(async () => {
@@ -1796,6 +1798,7 @@ const ListBank = () => {
                         {/* Pagination Bar (only in table view) */}
                         {viewMode === "table" && (
                             <div className="pagination">
+                  <PageSizeSelector value={pageSize} onChange={setPageSize} onPageReset={() => setPage(0)} />
                                 <span>
                                     Showing {paginatedBanks.length > 0 ? page * pageSize + 1 : 0} -{" "}
                                     {Math.min((page + 1) * pageSize, filteredBanks.length)} of {filteredBanks.length} entries (Page {page + 1} of {totalPages})

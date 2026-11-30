@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { getIncoterms, deleteIncoterm } from "../../services/incotermService";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -775,7 +777,7 @@ const IncotermList = () => {
 
     // Pagination
     const [page, setPage] = useState(1);
-    const pageSize = 20;
+    const [pageSize, setPageSize] = useGlobalPageSize();
 
     const fetchIncoterms = useCallback(async () => {
         setLoading(true);
@@ -1094,6 +1096,7 @@ const IncotermList = () => {
 
                         {/* Pagination footer */}
                         <div className="pagination">
+                  <PageSizeSelector value={pageSize} onChange={setPageSize} onPageReset={() => setPage(0)} />
                             <span>
                                 Showing {paginatedIncoterms.length > 0 ? (page - 1) * pageSize + 1 : 0} -{" "}
                                 {Math.min(page * pageSize, filteredIncoterms.length)} of {filteredIncoterms.length} entries (Page {page} of {Math.ceil(filteredIncoterms.length / pageSize) || 1})

@@ -4,6 +4,8 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import WarehouseModal from "./WarehouseModal";
 import { usePermissions } from "../../hooks/usePermissions";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1279,7 +1281,7 @@ export default function WarehouseList({ currentModule, onModuleChange }) {
     const [sortField, setSortField] = useState('warehouse_name');
     const [sortDirection, setSortDirection] = useState('asc');
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(10);
+    const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
     const [showSuccess, setShowSuccess] = useState(false);
     const [successMessage, setSuccessMessage] = useState('');
     const [deleteLoading, setDeleteLoading] = useState(false);
@@ -1300,7 +1302,7 @@ export default function WarehouseList({ currentModule, onModuleChange }) {
     // Dynamic responsive itemsPerPage calculation
     const updateItemsPerPage = useCallback(() => {
         if (typeof window !== 'undefined' && window.innerWidth > 1024) {
-            setItemsPerPage(prev => (prev !== 10 ? 10 : prev));
+            // Global page size controlled by PageSizeSelector
             return;
         }
         const container = tableScrollContainerRef.current;
@@ -1317,7 +1319,7 @@ export default function WarehouseList({ currentModule, onModuleChange }) {
         const availableHeight = containerHeight - theadHeight;
         if (availableHeight > 0) {
             const calculated = Math.floor(availableHeight / rowHeight);
-            setItemsPerPage(prev => (prev !== Math.max(1, calculated) ? Math.max(1, calculated) : prev));
+            // Global page size controlled by PageSizeSelector
         }
     }, []);
 
@@ -1885,6 +1887,7 @@ export default function WarehouseList({ currentModule, onModuleChange }) {
                                 {/* Table Pagination */}
                                 {totalPages > 1 && (
                                     <div className="pagination">
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                                         <button
                                             className="page-btn"
                                             disabled={currentPage === 1}
@@ -1996,6 +1999,7 @@ export default function WarehouseList({ currentModule, onModuleChange }) {
                             {/* Card View Pagination */}
                             {totalPages > 1 && (
                                 <div className="pagination" style={{ marginTop: '12px' }}>
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                                     <button
                                         className="page-btn"
                                         disabled={currentPage === 1}

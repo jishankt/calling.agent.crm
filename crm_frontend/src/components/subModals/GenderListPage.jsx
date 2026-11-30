@@ -3,6 +3,8 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import NewGenderPage from "./NewGenderPage";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1266,7 +1268,7 @@ export default function GenderListPage() {
   const [viewMode, setViewMode] = useState("table");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
   const [selectedGenders, setSelectedGenders] = useState([]);
   const [canCreate, setCanCreate] = useState(true);
   const [canDelete, setCanDelete] = useState(true);
@@ -1279,7 +1281,7 @@ export default function GenderListPage() {
   // Dynamic responsive itemsPerPage calculation
   const updateItemsPerPage = useCallback(() => {
     if (typeof window !== 'undefined' && window.innerWidth > 1024) {
-      setItemsPerPage(prev => (prev !== 10 ? 10 : prev));
+      // Global page size controlled by PageSizeSelector
       return;
     }
     const container = tableScrollContainerRef.current;
@@ -1296,7 +1298,7 @@ export default function GenderListPage() {
     const availableHeight = containerHeight - theadHeight;
     if (availableHeight > 0) {
       const calculated = Math.floor(availableHeight / rowHeight);
-      setItemsPerPage(prev => (prev !== Math.max(1, calculated) ? Math.max(1, calculated) : prev));
+      // Global page size controlled by PageSizeSelector
     }
   }, []);
 
@@ -1766,6 +1768,7 @@ export default function GenderListPage() {
                 {/* Table Pagination */}
                 {totalPages > 1 && (
                   <div className="pagination">
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                     <button
                       className="page-btn"
                       disabled={currentPage === 1}
@@ -1868,6 +1871,7 @@ export default function GenderListPage() {
 
               {totalPages > 1 && (
                 <div className="pagination" style={{ borderRadius: '12px', marginTop: 'auto' }}>
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                   <button
                     className="page-btn"
                     disabled={currentPage === 1}

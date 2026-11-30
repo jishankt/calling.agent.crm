@@ -860,19 +860,22 @@ def generate_print_format_pdf(
             ftr_px = float(active_lh.footer_height or 50) if active_lh.footer_type == "image" else 40.0
             m_bottom = max(m_bottom, round(ftr_px * 0.2646 + 14.0, 1))
 
-    pdf_bytes = generate_pdf_bytes(
-        body_html=body_html,
-        custom_css=template.custom_css or "",
-        header_html=header_html,
-        footer_html=footer_html,
-        page_size=template.page_size or "A4",
-        orientation=template.orientation or "portrait",
-        margin_top=m_top,
-        margin_right=template.margin_right if template.margin_right is not None else 10.0,
-        margin_bottom=m_bottom,
-        margin_left=template.margin_left if template.margin_left is not None else 10.0,
-        show_page_number=template.show_page_number if template.show_page_number is not None else True,
-    )
+    try:
+        pdf_bytes = generate_pdf_bytes(
+            body_html=body_html,
+            custom_css=template.custom_css or "",
+            header_html=header_html,
+            footer_html=footer_html,
+            page_size=template.page_size or "A4",
+            orientation=template.orientation or "portrait",
+            margin_top=m_top,
+            margin_right=template.margin_right if template.margin_right is not None else 10.0,
+            margin_bottom=m_bottom,
+            margin_left=template.margin_left if template.margin_left is not None else 10.0,
+            show_page_number=template.show_page_number if template.show_page_number is not None else True,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"PDF generation failed: {str(e)}")
 
     filename = f"{template.doc_type.replace(' ', '_')}_{record_id}.pdf"
     return Response(

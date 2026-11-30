@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
     Plus,
@@ -16,6 +16,8 @@ import {
     Briefcase
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 export default function CostCenterList() {
     const navigate = useNavigate();
@@ -694,12 +696,14 @@ export default function CostCenterList() {
                         </table>
 
                         {/* Pagination footer matching Territory Registry */}
-                        {totalPages > 1 && (
+                        {filteredCostCenters.length > 0 && (
                             <div className="pagination-container-p">
+                                <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                                 <span style={{ fontSize: "14px", color: "#64748b", fontWeight: 600 }}>
                                     Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredCostCenters.length)} of{" "}
                                     {filteredCostCenters.length} entries
                                 </span>
+                                {totalPages > 1 && (
                                 <div style={{ display: "flex", gap: "10px" }}>
                                     <button
                                         className="pagination-btn-p"
@@ -716,6 +720,7 @@ export default function CostCenterList() {
                                         Next
                                     </button>
                                 </div>
+                                )}
                             </div>
                         )}
                     </>

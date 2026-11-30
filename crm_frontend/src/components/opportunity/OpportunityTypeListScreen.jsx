@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import OpportunityTypeModal from "./OpportunityTypeModal";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 export default function OpportunityTypeListScreen() {
   const navigate = useNavigate();
@@ -20,7 +22,7 @@ export default function OpportunityTypeListScreen() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState(null);
@@ -464,6 +466,7 @@ export default function OpportunityTypeListScreen() {
 
             {filteredTypes.length > itemsPerPage && (
               <div className="pagination">
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                 <span style={{ fontSize: '13px', color: '#64748b', fontWeight: 600 }}>
                   Showing {startIndex + 1} - {Math.min(startIndex + itemsPerPage, filteredTypes.length)} of {filteredTypes.length} records
                 </span>

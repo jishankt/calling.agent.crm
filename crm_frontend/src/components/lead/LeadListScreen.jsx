@@ -5,6 +5,8 @@ import CustomizeFormModal from "../CustomizeFormModal";
 import { usePermissions, canViewLead } from "../../hooks/usePermissions";
 import LeadReportView from "./LeadReportView";
 import ExportReportModal from "../common/ExportReportModal";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1812,13 +1814,13 @@ export default function LeadListScreen({ currentModule }) {
 
   const tableScrollContainerRef = useRef(null);
   const theadRef = useRef(null);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
 
   const updateItemsPerPage = useCallback(() => {
     // Only apply this rule to small and medium screens (Mobile & Tablet, <= 1024px)
     // Larger screens (desktop/laptop) remain as before (default 10 items)
     if (typeof window !== 'undefined' && window.innerWidth > 1024) {
-      setItemsPerPage(prev => (prev !== 10 ? 10 : prev));
+      // Global page size controlled by PageSizeSelector
       return;
     }
 
@@ -1843,7 +1845,7 @@ export default function LeadListScreen({ currentModule }) {
     if (availableHeight > 0) {
       const calculated = Math.floor(availableHeight / rowHeight);
       const rows = Math.max(1, calculated);
-      setItemsPerPage(prev => (prev !== rows ? rows : prev));
+      // Global page size controlled by PageSizeSelector
     }
   }, []);
 
@@ -2414,6 +2416,7 @@ export default function LeadListScreen({ currentModule }) {
 
                 {totalPages > 1 && (
                   <div className="pagination" style={{ gridColumn: '1 / -1' }}>
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                     <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={safeCurrentPage === 1}>Previous</button>
                     {Array.from({ length: totalPages }, (_, i) => i + 1)
                       .filter(page => {

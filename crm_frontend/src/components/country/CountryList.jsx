@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CountryCreateForm from "./CountryCreateForm";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -1394,7 +1396,7 @@ export default function CountryList() {
 
     // Pagination
     const [page, setPage] = useState(0);
-    const pageSize = 25;
+    const [pageSize, setPageSize] = useGlobalPageSize();
 
     // Fetch Countries from API
     const fetchCountries = useCallback(async () => {
@@ -2045,6 +2047,7 @@ export default function CountryList() {
                         {/* Pagination Bar (only in table view) */}
                         {viewMode === "table" && (
                             <div className="pagination">
+                  <PageSizeSelector value={pageSize} onChange={setPageSize} onPageReset={() => setPage(0)} />
                                 <span>
                                     Showing {paginatedCountries.length > 0 ? page * pageSize + 1 : 0} -{" "}
                                     {Math.min((page + 1) * pageSize, filteredCountries.length)} of {filteredCountries.length} entries (Page {page + 1} of {totalPages})

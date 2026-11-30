@@ -3,6 +3,8 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import ItemAttributeModal from "./ItemAttributeModal";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
   /* Modern Design System - Frappe Inspired */
@@ -179,7 +181,7 @@ export default function ItemAttributeList({ currentModule }) {
   const [sortField, setSortField] = useState('created_at');
   const [sortDirection, setSortDirection] = useState('desc');
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
 
   // Modal & Actions State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -474,6 +476,7 @@ export default function ItemAttributeList({ currentModule }) {
             {/* Pagination */}
             {totalPages > 1 && (
               <div className="pagination">
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                 <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>Previous</button>
                 {[...Array(totalPages)].map((_, i) => (
                   <button key={i} className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`} onClick={() => setCurrentPage(i + 1)}>{i + 1}</button>

@@ -14,6 +14,8 @@ import {
   Edit2
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1099,7 +1101,7 @@ export default function RoleList() {
   const [sortField, setSortField] = useState("role_name");
   const [sortDirection, setSortDirection] = useState("asc");
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
   const tableScrollContainerRef = useRef(null);
 
   const token = localStorage.getItem("access_token") || localStorage.getItem("token");
@@ -1598,6 +1600,7 @@ export default function RoleList() {
                 {/* Pagination */}
                 {totalPages > 1 && (
                   <div className="pagination">
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                     <button
                       className="page-btn"
                       disabled={currentPage === 1}

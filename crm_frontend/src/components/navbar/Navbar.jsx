@@ -1951,6 +1951,7 @@ export const PAGES = [
   { title: "Sales Taxes and Charges Template", path: "/sales-taxes-templates", icon: "S", keywords: ["tax template", "sales tax", "charges template", "accounting taxes"] },
   { title: "Purchase Taxes and Charges Template", path: "/purchase-taxes-templates", icon: "P", keywords: ["tax template", "purchase tax", "charges template", "accounting taxes"] },
   { title: "Print Format", path: "/print-format-list", icon: "P", keywords: ["print", "print format"] },
+  { title: "Letter Head", path: "/letter-head", icon: "LH", keywords: ["letter head", "letterhead", "header", "footer", "print"] },
   { title: "Project Type", path: "/project-types", icon: "PT", keywords: ["project", "type", "pt", "projecttype"] },
   { title: "Departments", path: "/departments", icon: "DP", keywords: ["department", "departments", "dept", "dp"] },
   { title: "Leave Block List", path: "/leave-block-lists", icon: "LBL", keywords: ["leave", "block", "list", "lbl", "leaveblocklist"] },
@@ -2058,6 +2059,7 @@ const getPages = () => [
   { title: "Sales Taxes and Charges Template", path: "/sales-taxes-templates", icon: "S", keywords: ["tax template", "sales tax"] },
   { title: "Purchase Taxes and Charges Template", path: "/purchase-taxes-templates", icon: "P", keywords: ["tax template", "purchase tax"] },
   { title: "Print Format", path: "/print-format-list", icon: "P", keywords: ["print", "print format"] },
+  { title: "Letter Head", path: "/letter-head", icon: "LH", keywords: ["letter head", "letterhead", "header", "footer", "print"] },
   { title: "Project Type", path: "/project-types", icon: "PT", keywords: ["project type"] },
   { title: "Departments", path: "/departments", icon: "DP", keywords: ["department"] },
   { title: "Leave Block List", path: "/leave-block-lists", icon: "LBL", keywords: ["leave block"] },
@@ -2211,6 +2213,9 @@ const getPageTitle = (pathname) => {
   if (pathname === "/sales-taxes-templates") return "Sales Taxes and Charges Template";
   if (pathname === "/purchase-taxes-templates") return "Purchase Taxes and Charges Template";
   if (pathname === "/print-format-list") return "Print Format";
+  if (pathname === "/letter-head") return "Letter Head";
+  if (pathname === "/letter-head/new") return "Create Letter Head";
+  if (pathname.startsWith("/letter-head/edit/")) return "Edit Letter Head";
   if (pathname === "/delivery-trips") return "Delivery Trips";
   if (pathname === "/delivery-trips/new") return "Create Delivery Trip";
   if (pathname === "/drivers") return "Drivers";

@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import SalesStageModal from "./SalesStageModal";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -1427,7 +1429,7 @@ export default function SalesStageListScreen() {
 
     // Pagination
     const [page, setPage] = useState(0);
-    const pageSize = 25;
+    const [pageSize, setPageSize] = useGlobalPageSize();
 
     const fetchSalesStages = useCallback(async () => {
         setLoading(true);
@@ -1932,6 +1934,7 @@ export default function SalesStageListScreen() {
                         {/* Pagination */}
                         {!loading && filteredStages.length > 0 && viewMode === "table" && (
                             <div className="pagination">
+                  <PageSizeSelector value={pageSize} onChange={setPageSize} onPageReset={() => setPage(0)} />
                                 <span>
                                     Showing {startIndex + 1} - {Math.min(startIndex + pageSize, filteredStages.length)} of {filteredStages.length} sales stages
                                 </span>

@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import "./SupplierList.css";
 import CustomizeFormModal from '../CustomizeFormModal';
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 /**
  * FilterDropdown component matching the exact Pick List pattern
@@ -81,7 +83,7 @@ export default function SupplierList() {
   // Pagination States
   const [currentPage, setCurrentPage] = useState(1);
   const [totalRecords, setTotalRecords] = useState(0);
-  const recordsPerPage = 10;
+  const [recordsPerPage, setRecordsPerPage] = useGlobalPageSize();
 
   const fetchSuppliers = async () => {
     setLoading(true);
@@ -117,7 +119,7 @@ export default function SupplierList() {
 
   useEffect(() => {
     fetchSuppliers();
-  }, [currentPage]);
+  }, [currentPage, recordsPerPage]);
 
   const handleDelete = async (id, code) => {
     if (!window.confirm(`Are you absolutely sure you want to delete supplier record ${code}?`)) return;
@@ -692,6 +694,7 @@ export default function SupplierList() {
             {/* ==================== 4. PAGINATION FOOTER ==================== */}
             {viewMode === "table" && (
               <div className="pagination">
+                  <PageSizeSelector value={recordsPerPage} onChange={setRecordsPerPage} onPageReset={() => setCurrentPage(1)} />
                 <span>
                   Showing {totalRecords > 0 ? (currentPage - 1) * recordsPerPage + 1 : 0} -{" "}
                   {Math.min(currentPage * recordsPerPage, totalRecords)} of {totalRecords} entries (Page {currentPage} of {totalPages})

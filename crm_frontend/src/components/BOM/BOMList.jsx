@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { useNavigate } from "react-router-dom";
 import { getBOMs, deleteBOM, cancelBOM } from "../../services/bomService";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
     /* --- KyleCRM Dark Theme Default --- */
@@ -1661,7 +1663,7 @@ export default function BOMList() {
 
     // Pagination
     const [page, setPage] = useState(0);
-    const pageSize = 25;
+    const [pageSize, setPageSize] = useGlobalPageSize();
 
     // Fetch BOMs
     const fetchBOMs = useCallback(async () => {
@@ -2295,6 +2297,7 @@ export default function BOMList() {
                         {/* Pagination Bar (only in table view) */}
                         {viewMode === "table" && (
                             <div className="pagination">
+                  <PageSizeSelector value={pageSize} onChange={setPageSize} onPageReset={() => setPage(0)} />
                                 <span>
                                     Showing {paginatedBOMs.length > 0 ? page * pageSize + 1 : 0} -{" "}
                                     {Math.min((page + 1) * pageSize, filteredBOMs.length)} of {filteredBOMs.length} entries (Page {page + 1} of {totalPages})

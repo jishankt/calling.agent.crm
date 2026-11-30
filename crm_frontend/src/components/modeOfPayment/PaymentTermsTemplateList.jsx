@@ -14,6 +14,8 @@ import {
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import { API_BASE_URL } from "../../config";
 import PaymentTermsTemplateModal from "./PaymentTermsTemplateModal";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -1368,7 +1370,7 @@ export default function PaymentTermsTemplateList({ currentModule, onModuleChange
 
   // Pagination
   const [page, setPage] = useState(0);
-  const pageSize = 25;
+  const [pageSize, setPageSize] = useGlobalPageSize();
 
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
@@ -2054,6 +2056,7 @@ export default function PaymentTermsTemplateList({ currentModule, onModuleChange
             {/* Pagination Controls */}
             {viewMode === "table" && filteredTemplates.length > pageSize && (
               <div className="pagination">
+                  <PageSizeSelector value={pageSize} onChange={setPageSize} onPageReset={() => setPage(0)} />
                 <span>
                   Showing {page * pageSize + 1} - {Math.min((page + 1) * pageSize, filteredTemplates.length)} of {filteredTemplates.length} templates
                 </span>

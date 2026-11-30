@@ -4,6 +4,8 @@ import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import ExportReportModal from "../common/ExportReportModal";
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1348,7 +1350,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
   const [sortField, setSortField] = useState('createdAt');
   const [sortDirection, setSortDirection] = useState('desc');
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
 
   const [successMessage, setSuccessMessage] = useState("");
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
@@ -1368,7 +1370,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
   // Dynamic responsive itemsPerPage calculation (matches LeadListScreen)
   const updateItemsPerPage = useCallback(() => {
     if (typeof window !== 'undefined' && window.innerWidth > 1024) {
-      setItemsPerPage(prev => (prev !== 10 ? 10 : prev));
+      // Global page size controlled by PageSizeSelector
       return;
     }
     const container = tableScrollContainerRef.current;
@@ -1385,7 +1387,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
     const availableHeight = containerHeight - theadHeight;
     if (availableHeight > 0) {
       const calculated = Math.floor(availableHeight / rowHeight);
-      setItemsPerPage(prev => (prev !== Math.max(1, calculated) ? Math.max(1, calculated) : prev));
+      // Global page size controlled by PageSizeSelector
     }
   }, []);
 
@@ -2018,6 +2020,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
 
                 {totalPages > 1 && (
                   <div className="pagination">
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                     <button
                       className="page-btn"
                       disabled={currentPage === 1}

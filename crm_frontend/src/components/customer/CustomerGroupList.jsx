@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { MoreVertical, RotateCcw, FileSpreadsheet } from "lucide-react";
 import ExportReportModal from "../common/ExportReportModal";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../common/PageSizeSelector";
 
 const css = `
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -1397,7 +1399,7 @@ export default function CustomerGroupList({ currentModule, onModuleChange }) {
   // Selection & Pagination
   const [selectedGroups, setSelectedGroups] = useState([]);
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useGlobalPageSize();
 
   // 3-Dots Action Menu
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -2216,20 +2218,7 @@ export default function CustomerGroupList({ currentModule, onModuleChange }) {
                   {Math.min((page + 1) * pageSize, filteredGroups.length)} of {filteredGroups.length} entries (Page {page + 1} of {totalPages})
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <select
-                    className="page-size-select"
-                    value={pageSize}
-                    onChange={(e) => {
-                      setPageSize(Number(e.target.value));
-                      setPage(0);
-                    }}
-                    title="Rows per page"
-                  >
-                    <option value={10}>10 per page</option>
-                    <option value={25}>25 per page</option>
-                    <option value={50}>50 per page</option>
-                    <option value={100}>100 per page</option>
-                  </select>
+                  <PageSizeSelector value={pageSize} onChange={setPageSize} onPageReset={() => setPage(0)} />
                   <button
                     type="button"
                     className="page-btn"

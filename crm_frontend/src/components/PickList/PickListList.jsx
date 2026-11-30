@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { useNavigate } from "react-router-dom";
 import { getPickLists, deletePickList, cancelPickList } from "../../services/pickListService";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 const css = `
     /* --- KyleCRM Dark Theme Default --- */
@@ -1361,7 +1363,7 @@ export default function PickListList() {
 
     // Pagination
     const [page, setPage] = useState(0);
-    const pageSize = 25;
+    const [pageSize, setPageSize] = useGlobalPageSize();
 
     // Fetch pick lists
     const fetchPickLists = useCallback(async () => {
@@ -1991,6 +1993,7 @@ export default function PickListList() {
                         {/* Pagination Bar (only in table view) */}
                         {viewMode === "table" && (
                             <div className="pagination">
+                  <PageSizeSelector value={pageSize} onChange={setPageSize} onPageReset={() => setPage(0)} />
                                 <span>
                                     Showing {paginatedPickLists.length > 0 ? page * pageSize + 1 : 0} -{" "}
                                     {Math.min((page + 1) * pageSize, filteredPickLists.length)} of {filteredPickLists.length} entries (Page {page + 1} of {totalPages})

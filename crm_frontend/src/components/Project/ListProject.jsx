@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -18,6 +18,8 @@ import {
   Briefcase
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
 
 export default function ListProject() {
   const navigate = useNavigate();
@@ -747,13 +749,15 @@ export default function ListProject() {
               </tbody>
             </table>
 
-            {filteredProjects.length > itemsPerPage && (
+            {filteredProjects.length > 0 && (
               <div className="pagination-container-p">
+                <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
                 <span style={{ fontSize: "14px", color: "#64748b", fontWeight: 700 }}>
                   Displaying {startIndex + 1} -{" "}
                   {Math.min(startIndex + itemsPerPage, filteredProjects.length)} of{" "}
                   {filteredProjects.length} projects
                 </span>
+                {filteredProjects.length > itemsPerPage && (
                 <div style={{ display: "flex", gap: "10px" }}>
                   <button
                     className="pagination-btn-p"
@@ -770,6 +774,7 @@ export default function ListProject() {
                     Next
                   </button>
                 </div>
+                )}
               </div>
             )}
           </>
