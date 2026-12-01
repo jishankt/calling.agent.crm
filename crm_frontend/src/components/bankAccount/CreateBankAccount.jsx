@@ -153,8 +153,9 @@ const CreateBankAccount = () => {
             if (res.ok) {
                 const responseData = await res.json();
                 alert("Bank Account Created Successfully!");
-                if (location.state?.returnTo) {
-                    navigate(location.state.returnTo, {
+                const returnTarget = location.state?.returnTo || location.state?.returnUrl;
+                if (returnTarget) {
+                    navigate(returnTarget, {
                         state: {
                             newBankAccount: responseData.account_name || responseData.name,
                             targetField: location.state.targetField

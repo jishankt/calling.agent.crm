@@ -14,6 +14,7 @@ import GlobalAddressSection from "../common/GlobalAddressSection";
 import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
+import ToggleSwitch from "../common/ToggleSwitch";
 import ClickToCopy from "../common/ClickToCopy";
 import RecordSidebar from "../common/RecordSidebar";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -2171,18 +2172,17 @@ const DetailsDeliveryNote = () => {
             order: 5,
             render: () => (
                 <div key="is_return" className="clp-form-group">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: '32px' }}>
-                        <input
-                            type="checkbox"
+                    <div style={{ display: 'flex', alignItems: 'center', minHeight: '32px' }}>
+                        <ToggleSwitch
                             id="is_return"
                             name="is_return"
                             checked={formData.is_return || false}
                             onChange={handleChange}
                             disabled={isReadOnly || isFieldReadOnly('is_return')}
+                            label={getFieldProperty('is_return', { label: 'Is Return' }).label}
+                            labelClassName=""
+                            labelStyle={{ fontSize: '13px', color: 'var(--lp-text-primary, #1e293b)', fontWeight: '500' }}
                         />
-                        <label htmlFor="is_return" style={{ fontSize: '13px', color: 'var(--lp-text-primary, #1e293b)', fontWeight: '500', cursor: 'pointer' }}>
-                            {getFieldProperty('is_return', { label: 'Is Return' }).label}
-                        </label>
                     </div>
                 </div>
             )
@@ -2193,18 +2193,17 @@ const DetailsDeliveryNote = () => {
             order: 6,
             render: () => (
                 <div key="edit_posting_date" className="clp-form-group">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: '32px' }}>
-                        <input
-                            type="checkbox"
+                    <div style={{ display: 'flex', alignItems: 'center', minHeight: '32px' }}>
+                        <ToggleSwitch
                             id="edit_posting_date"
                             name="edit_posting_date"
                             checked={formData.edit_posting_date || false}
                             onChange={handleChange}
                             disabled={isReadOnly || isFieldReadOnly('edit_posting_date')}
+                            label={getFieldProperty('edit_posting_date', { label: 'Edit Posting Date & Time' }).label}
+                            labelClassName=""
+                            labelStyle={{ fontSize: '13px', color: 'var(--lp-text-secondary, #64748b)' }}
                         />
-                        <label htmlFor="edit_posting_date" style={{ fontSize: '13px', color: 'var(--lp-text-secondary, #64748b)', cursor: 'pointer' }}>
-                            {getFieldProperty('edit_posting_date', { label: 'Edit Posting Date & Time' }).label}
-                        </label>
                     </div>
                 </div>
             )
@@ -3295,16 +3294,16 @@ const DetailsDeliveryNote = () => {
                                                     </CustomFormField>
                                                     <CustomFormField fieldname="group_same_items" label="Group same items" section="print_settings" customization={deliveryNoteCustom} showLabel={false}>
                                                         <div className="clp-form-group" style={{ display: 'flex', alignItems: 'center', marginTop: '26px' }}>
-                                                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                                                                <input
-                                                                    type="checkbox"
-                                                                    name="group_same_items"
-                                                                    checked={formData.group_same_items || false}
-                                                                    onChange={handleChange}
-                                                                    disabled={isReadOnly}
-                                                                />
-                                                                <span style={{ fontSize: '13.5px', color: 'var(--lp-text-primary, #1e293b)' }}>Group same items</span>
-                                                            </label>
+                                                            <ToggleSwitch
+                                                                id="group_same_items"
+                                                                name="group_same_items"
+                                                                checked={formData.group_same_items || false}
+                                                                onChange={handleChange}
+                                                                disabled={isReadOnly}
+                                                                label="Group same items"
+                                                                labelClassName=""
+                                                                labelStyle={{ fontSize: '13.5px', color: 'var(--lp-text-primary, #1e293b)' }}
+                                                            />
                                                         </div>
                                                     </CustomFormField>
                                                 </div>

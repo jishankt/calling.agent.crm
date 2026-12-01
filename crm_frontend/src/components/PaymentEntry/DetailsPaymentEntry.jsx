@@ -2,7 +2,7 @@ import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { Settings, MoreVertical, Printer } from "lucide-react";
+import { Settings, MoreVertical, Printer, FileText, DollarSign, Calendar, User, Activity, ChevronDown, ChevronRight } from "lucide-react";
 import SearchableSelect from "../common/SearchableSelect";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
@@ -29,6 +29,13 @@ const DetailsPaymentEntry = () => {
     const [loading, setLoading] = useState(false);
 
     const isReadOnly = docStatus === "Submitted" || docStatus === "Cancelled";
+    const [openSummarySections, setOpenSummarySections] = useState({
+        financial: false,
+        details: true,
+        accounts: false,
+    });
+    const toggleSummarySection = (key) =>
+        setOpenSummarySections((prev) => ({ ...prev, [key]: !prev[key] }));
 
     // --- Form State ---
     const [formData, setFormData] = useState({
@@ -776,6 +783,8 @@ const DetailsPaymentEntry = () => {
             if (res.ok) {
                 alert("Payment Entry amended. Status reverted to Draft.");
                 setDocStatus("Draft");
+                setIsSaved(false);
+                setIsDirty(true);
             } else {
                 const err = await res.json();
                 alert(`Failed to amend: ${err.detail || JSON.stringify(err)}`);
@@ -811,12 +820,12 @@ const DetailsPaymentEntry = () => {
 
     .so-card {
         background: var(--clp-card-bg, #ffffff);
-        border: 1px solid var(--clp-card-border, #e2e8f0);
-        border-radius: 12px;
-        box-shadow: var(--clp-card-shadow, 0 1px 3px rgba(15, 23, 42, 0.04));
-        margin-bottom: 16px;
-        padding: 20px 24px;
-        transition: border-color 0.2s, box-shadow 0.2s;
+        border: 1px solid var(--clp-border, #e2e8f0);
+        border-radius: 10px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+        margin-bottom: 12px;
+        padding: 13px 18px;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
         width: 100%;
         box-sizing: border-box;
         overflow: visible;
@@ -825,9 +834,9 @@ const DetailsPaymentEntry = () => {
     .so-card-header {
         display: flex;
         align-items: center;
-        gap: 12px;
-        margin-bottom: 20px;
-        padding-bottom: 14px;
+        gap: 10px;
+        margin-bottom: 12px;
+        padding-bottom: 8px;
         border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
     }
 
@@ -835,10 +844,10 @@ const DetailsPaymentEntry = () => {
         background: #eff6ff;
         color: #2563eb;
         border: 1px solid #dbeafe;
-        width: 28px;
-        height: 28px;
-        border-radius: 8px;
-        font-size: 12px;
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        font-size: 11px;
         font-weight: 700;
         display: flex;
         align-items: center;
@@ -847,7 +856,7 @@ const DetailsPaymentEntry = () => {
     }
 
     .so-card-title {
-        font-size: 14px;
+        font-size: 12.5px;
         font-weight: 700;
         color: var(--clp-text-primary, #0f172a);
         letter-spacing: -0.01em;
@@ -856,7 +865,7 @@ const DetailsPaymentEntry = () => {
     .so-two-col {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px 24px;
+        gap: 12px 18px;
     }
 
     @media (max-width: 900px) {
@@ -864,26 +873,30 @@ const DetailsPaymentEntry = () => {
             padding: 12px 14px 24px;
         }
         .so-card {
-            padding: 16px;
+            padding: 13px 14px;
         }
         .so-two-col {
             grid-template-columns: 1fr;
-            gap: 14px;
+            gap: 12px;
         }
     }
 
     .so-fg {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 5px;
     }
 
     .so-label {
-        font-size: 11px;
-        font-weight: 700;
-        color: var(--clp-text-muted, #64748b);
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--clp-text-secondary, #475569);
+        text-transform: none;
+        letter-spacing: 0.01em;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        margin-bottom: 0;
     }
 
     .so-star {
@@ -891,11 +904,11 @@ const DetailsPaymentEntry = () => {
     }
 
     .so-input, .so-select {
-        height: 36px;
-        padding: 0 12px;
+        height: 30px;
+        padding: 0 10px;
         border: 1px solid var(--clp-input-border, #cbd5e1);
-        border-radius: 8px;
-        font-size: 13px;
+        border-radius: 6px;
+        font-size: 12px;
         font-family: inherit;
         color: var(--clp-text-primary, #1e293b);
         background: var(--clp-input-bg, #ffffff);
@@ -1013,6 +1026,147 @@ const DetailsPaymentEntry = () => {
         border-color: var(--clp-input-border, #cbd5e1);
     }
 
+    .clp-metric-strip {
+        padding: 10px 24px;
+        background: var(--clp-header-bg, #ffffff);
+        border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 12px;
+        flex-shrink: 0;
+    }
+
+    .clp-metric-card {
+        background: var(--clp-card-bg, #ffffff);
+        border: 1px solid var(--clp-border, #e2e8f0);
+        border-radius: 10px;
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .clp-metric-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .clp-metric-label {
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--clp-text-muted, #64748b);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+
+    .clp-metric-value {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--clp-text-primary, #0f172a);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .pe-detail-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 18px;
+        align-items: start;
+        width: 100%;
+    }
+
+    .pe-summary-card {
+        background: var(--clp-card-bg, #ffffff);
+        border: 1px solid var(--clp-border, #e2e8f0);
+        border-radius: 10px;
+        padding: 14px 16px;
+        position: sticky;
+        top: 12px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    .pe-summary-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 10px;
+        margin-bottom: 12px;
+        border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--clp-text-primary, #0f172a);
+    }
+
+    .pe-summary-pill {
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: #eff6ff;
+        color: #2563eb;
+        border: 1px solid #dbeafe;
+    }
+
+    .pe-summary-acc {
+        border: 1px solid var(--clp-border-subtle, #f1f5f9);
+        border-radius: 8px;
+        margin-bottom: 8px;
+        overflow: hidden;
+    }
+
+    .pe-summary-acc-btn {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 12px;
+        background: var(--clp-card-header-bg, #f8fafc);
+        border: none;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--clp-text-primary, #0f172a);
+        text-align: left;
+    }
+
+    .pe-summary-kv {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 5px 12px;
+        font-size: 11.5px;
+    }
+
+    .pe-summary-k {
+        color: var(--clp-text-muted, #64748b);
+    }
+
+    .pe-summary-v {
+        color: var(--clp-text-primary, #0f172a);
+        font-weight: 600;
+        text-align: right;
+        word-break: break-word;
+    }
+
+    @media (max-width: 1100px) {
+        .clp-metric-strip {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .pe-detail-grid {
+            grid-template-columns: 1fr;
+        }
+        .pe-summary-card {
+            position: static;
+        }
+    }
+
     .so-divider {
         border: 0;
         border-top: 1px solid var(--clp-border-subtle, #e9ecf2);
@@ -1072,7 +1226,7 @@ const DetailsPaymentEntry = () => {
 
     return (
         <>
-            <div className="clp-page pe-page">
+            <div className="clp-page clp-page--detail pe-page">
             <style>{css}</style>
 
             {/* TOP BAR */}
@@ -1110,31 +1264,22 @@ const DetailsPaymentEntry = () => {
                     <button
                         type="button"
                         className="clp-btn clp-btn-secondary"
-                        onClick={handleOpenCustomize}
-                        style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-                    >
-                        <Settings size={14} /> Customize Form
-                    </button>
-
-                    <button
-                        type="button"
-                        className="clp-btn clp-btn-secondary"
                         onClick={() => window.print()}
                         style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
                     >
                         <Printer size={14} /> Print
                     </button>
 
-                    {docStatus === "Draft" && (
+                    {docStatus === "Draft" && (!isSaved || isDirty) && (
                         <PermissionGuard doctype="Payment Entry" action="write">
-                            <button type="button" className="primary-btn-3d" onClick={handleSave} disabled={loading || isReadOnly}>
+                            <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSave} disabled={loading || isReadOnly}>
                                 <div className="button-outer">
                                     <div className="button-inner">
                                         <span>
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
                                                 <polyline points="20 6 9 17 4 12" />
                                             </svg>
-                                            {loading ? "Saving..." : "Update Payment Entry"}
+                                            {loading ? "Saving..." : "Save"}
                                         </span>
                                     </div>
                                 </div>
@@ -1142,7 +1287,7 @@ const DetailsPaymentEntry = () => {
                         </PermissionGuard>
                     )}
 
-                    {docStatus === "Draft" && (
+                    {docStatus === "Draft" && isSaved && !isDirty && (
                         <PermissionGuard doctype="Payment Entry" action="submit">
                             <button
                                 type="button"
@@ -1159,26 +1304,87 @@ const DetailsPaymentEntry = () => {
                         </PermissionGuard>
                     )}
 
+                    <button
+                        type="button"
+                        className="clp-btn clp-btn-secondary"
+                        onClick={handleOpenCustomize}
+                        style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                    >
+                        <Settings size={14} /> Customize Form
+                    </button>
+
                     {docStatus === "Submitted" && (
                         <PermissionGuard doctype="Payment Entry" action="cancel">
-                            <button type="button" className="clp-btn clp-btn-primary" style={{ background: "#dc2626" }} onClick={handleCancelDocument} disabled={loading}>
-                                {loading ? "Cancelling..." : "Cancel"}
+                            <button type="button" className="clp-btn-action clp-btn-cancel" onClick={handleCancelDocument} disabled={loading}>
+                                <span>{loading ? "Cancelling..." : "Cancel"}</span>
                             </button>
                         </PermissionGuard>
                     )}
 
                     {docStatus === "Cancelled" && (
                         <PermissionGuard doctype="Payment Entry" action="amend">
-                            <button type="button" className="clp-btn clp-btn-primary" onClick={handleAmendDocument} disabled={loading}>
-                                {loading ? "Amending..." : "Amend"}
+                            <button type="button" className="clp-btn-action clp-btn-amend" onClick={handleAmendDocument} disabled={loading}>
+                                <span>{loading ? "Amending..." : "Amend"}</span>
                             </button>
                         </PermissionGuard>
                     )}
                 </div>
             </header>
 
+            {/* METRIC STRIP (Matching Quotation Detail) */}
+            <div className="clp-metric-strip">
+                <div className="clp-metric-card">
+                    <div className="clp-metric-icon" style={{ background: "#eff6ff", color: "#2563eb" }}>
+                        <FileText size={16} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                        <div className="clp-metric-label">Payment ID</div>
+                        <div className="clp-metric-value">{formData.series || `PE-${entryId}`}</div>
+                    </div>
+                </div>
+                <div className="clp-metric-card">
+                    <div className="clp-metric-icon" style={{ background: "#ecfdf5", color: "#059669" }}>
+                        <DollarSign size={16} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                        <div className="clp-metric-label">Paid Amount</div>
+                        <div className="clp-metric-value">
+                            {(formData.account_currency || companyCurrency || "INR")} {Number(formData.paid_amount || 0).toFixed(2)}
+                        </div>
+                    </div>
+                </div>
+                <div className="clp-metric-card">
+                    <div className="clp-metric-icon" style={{ background: "#eef2ff", color: "#4f46e5" }}>
+                        <Calendar size={16} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                        <div className="clp-metric-label">Posting Date</div>
+                        <div className="clp-metric-value">{formData.posting_date || "Not Set"}</div>
+                    </div>
+                </div>
+                <div className="clp-metric-card">
+                    <div className="clp-metric-icon" style={{ background: "#f0f9ff", color: "#0284c7" }}>
+                        <User size={16} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                        <div className="clp-metric-label">Party</div>
+                        <div className="clp-metric-value">{formData.party_name || formData.party || "—"}</div>
+                    </div>
+                </div>
+                <div className="clp-metric-card">
+                    <div className="clp-metric-icon" style={{ background: "#f8fafc", color: "#475569" }}>
+                        <Activity size={16} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                        <div className="clp-metric-label">Status &amp; Type</div>
+                        <div className="clp-metric-value">{docStatus} · {formData.payment_type}</div>
+                    </div>
+                </div>
+            </div>
+
             {/* WORKSPACE */}
             <div className="pe-workspace">
+                <div className="pe-detail-grid">
                 <main style={{ width: '100%' }}>
                     <form id="payment-entry-details-form" style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
 
@@ -1279,10 +1485,9 @@ const DetailsPaymentEntry = () => {
                                                 </div>
                                             </div>
                                         )}
-                                        {!paymentEntryCustom?.isFieldHidden('company_bank_account') && (
+                                        {!paymentEntryCustom?.isFieldHidden('company_bank_account') && formData.party && (
                                             <div className="so-fg" data-fieldname="company_bank_account" data-fieldtype="Link" data-original-label="Company Bank Account">
-                                                {formData.party && (
-                                                    <div style={{ marginBottom: '16px' }}>
+                                                <div style={{ marginBottom: '16px' }}>
                                                         <label className="so-label">
                                                             {paymentEntryCustom?.getFieldProperty('company_bank_account', { label: 'Company Bank Account' })?.label || 'Company Bank Account'}
                                                             {paymentEntryCustom?.isFieldRequired('company_bank_account', false) && <span className="so-star"> *</span>}
@@ -1300,7 +1505,6 @@ const DetailsPaymentEntry = () => {
                                                             <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Bank Account</option>
                                                         </select>
                                                     </div>
-                                                )}
                                             </div>
                                         )}
                                         {!paymentEntryCustom?.isFieldHidden('party') && (
@@ -1725,6 +1929,78 @@ const DetailsPaymentEntry = () => {
 
                         </form>
                 </main>
+
+                <aside className="pe-summary-card">
+                    <div className="pe-summary-header">
+                        <span>Live Summary</span>
+                        <span className="pe-summary-pill">Payment Entry</span>
+                    </div>
+
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
+                        <div style={{ width: 34, height: 34, borderRadius: "50%", background: "#d1fae5", color: "#059669", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
+                            {(formData.party_name || formData.party || "P").charAt(0).toUpperCase()}
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: 12.5, fontWeight: 700, color: "var(--clp-text-primary, #0f172a)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                {formData.party_name || formData.party || "No Party Selected"}
+                            </div>
+                            <div style={{ fontSize: 11, color: "var(--clp-text-muted, #64748b)" }}>
+                                {(formData.series || `PE-${entryId}`)} · {formData.payment_type}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="pe-summary-acc">
+                        <button type="button" className="pe-summary-acc-btn" onClick={() => toggleSummarySection("financial")}>
+                            <span>Financial &amp; Totals</span>
+                            {openSummarySections.financial ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                        </button>
+                        {openSummarySections.financial && (
+                            <div style={{ padding: "6px 0" }}>
+                                <div className="pe-summary-kv">
+                                    <span className="pe-summary-k">Paid Amount</span>
+                                    <span className="pe-summary-v">{(formData.account_currency || companyCurrency || "INR")} {Number(formData.paid_amount || 0).toFixed(2)}</span>
+                                </div>
+                                <div className="pe-summary-kv">
+                                    <span className="pe-summary-k">Mode</span>
+                                    <span className="pe-summary-v">{formData.mode_of_payment || "—"}</span>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="pe-summary-acc">
+                        <button type="button" className="pe-summary-acc-btn" onClick={() => toggleSummarySection("details")}>
+                            <span>Payment &amp; Party Details</span>
+                            {openSummarySections.details ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                        </button>
+                        {openSummarySections.details && (
+                            <div style={{ padding: "6px 0" }}>
+                                <div className="pe-summary-kv"><span className="pe-summary-k">Series</span><span className="pe-summary-v">{formData.series || "—"}</span></div>
+                                <div className="pe-summary-kv"><span className="pe-summary-k">Posting Date</span><span className="pe-summary-v">{formData.posting_date || "—"}</span></div>
+                                <div className="pe-summary-kv"><span className="pe-summary-k">Payment Type</span><span className="pe-summary-v">{formData.payment_type || "—"}</span></div>
+                                <div className="pe-summary-kv"><span className="pe-summary-k">Party Type</span><span className="pe-summary-v">{formData.party_type || "—"}</span></div>
+                                <div className="pe-summary-kv"><span className="pe-summary-k">Party</span><span className="pe-summary-v">{formData.party_name || formData.party || "—"}</span></div>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="pe-summary-acc">
+                        <button type="button" className="pe-summary-acc-btn" onClick={() => toggleSummarySection("accounts")}>
+                            <span>Accounts &amp; Dimensions</span>
+                            {openSummarySections.accounts ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                        </button>
+                        {openSummarySections.accounts && (
+                            <div style={{ padding: "6px 0" }}>
+                                <div className="pe-summary-kv"><span className="pe-summary-k">Paid From</span><span className="pe-summary-v">{formData.account_paid_from || "—"}</span></div>
+                                <div className="pe-summary-kv"><span className="pe-summary-k">Paid To</span><span className="pe-summary-v">{formData.account_paid_to || "—"}</span></div>
+                                <div className="pe-summary-kv"><span className="pe-summary-k">Project</span><span className="pe-summary-v">{formData.project || "—"}</span></div>
+                                <div className="pe-summary-kv"><span className="pe-summary-k">Cost Center</span><span className="pe-summary-v">{formData.cost_center || "—"}</span></div>
+                            </div>
+                        )}
+                    </div>
+                </aside>
+                </div>
             </div>
             </div>
 

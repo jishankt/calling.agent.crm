@@ -740,8 +740,12 @@ export default function AccountModal({
             return;
         }
 
-        const customValErr = accountCustom?.validateRequiredFields?.();
-        if (customValErr) {
+        const customValErr = accountCustom?.validateRequiredFields?.(formData);
+        if (Array.isArray(customValErr) && customValErr.length > 0) {
+            alert(customValErr.join("\n"));
+            return;
+        }
+        if (customValErr && !Array.isArray(customValErr)) {
             alert(customValErr);
             return;
         }

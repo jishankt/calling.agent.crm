@@ -577,10 +577,15 @@ const css = `
     font-size: 10.5px;
     color: #38bdf8;
     background: #0b0e17;
-    padding: 2px 6px;
+    height: 26px;
+    min-width: 155px;
+    padding: 0 10px;
     border-radius: 5px;
     border: 1px solid #1e2638;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
     font-weight: 600;
     white-space: nowrap;
   }
@@ -591,7 +596,7 @@ const css = `
     align-items: center;
     justify-content: center;
     height: 26px;
-    min-width: 90px;
+    min-width: 155px;
     padding: 0 10px;
     border-radius: 9999px;
     font-size: 10px;
@@ -1465,7 +1470,12 @@ const ListDeliveryNote = () => {
             let dnData = [];
             let srData = [];
 
-            if (dnResponse.ok) dnData = await dnResponse.json();
+            if (dnResponse.ok) {
+                dnData = await dnResponse.json();
+            } else {
+                const errBody = await dnResponse.json().catch(() => ({}));
+                setError(errBody.detail || `Failed to load delivery notes (HTTP ${dnResponse.status})`);
+            }
             if (srResponse.ok) srData = await srResponse.json();
 
             const combined = [
@@ -1868,7 +1878,7 @@ const ListDeliveryNote = () => {
                                                 <th onClick={() => handleSort('customer')}>Customer / Party</th>
                                                 <th onClick={() => handleSort('status')}>Status</th>
                                                 <th className="col-qtn-date" onClick={() => handleSort('date')}>Date</th>
-                                                <th onClick={() => handleSort('grandTotal')}>Grand Total</th>
+                                                <th style={{ textAlign: 'right' }} onClick={() => handleSort('grandTotal')}>Grand Total</th>
                                                 <th onClick={() => handleSort('series')}>ID</th>
                                                 <th style={{ width: 44, textAlign: 'center' }}>Action</th>
                                             </tr>
@@ -1928,7 +1938,7 @@ const ListDeliveryNote = () => {
                                                         <td className="col-qtn-date" style={{ color: '#94a3b8' }}>
                                                             {note.date}
                                                         </td>
-                                                        <td style={{ fontWeight: 700, color: 'inherit' }}>
+                                                        <td style={{ textAlign: 'right', fontWeight: 700, color: 'inherit' }}>
                                                             {note.grandTotal}
                                                         </td>
                                                         <td>

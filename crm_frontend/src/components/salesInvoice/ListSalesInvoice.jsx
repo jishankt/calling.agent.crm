@@ -569,10 +569,15 @@ const css = `
     font-size: 10.5px;
     color: #38bdf8;
     background: #0b0e17;
-    padding: 2px 6px;
+    height: 26px;
+    min-width: 155px;
+    padding: 0 10px;
     border-radius: 5px;
     border: 1px solid #1e2638;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
     font-weight: 600;
     white-space: nowrap;
   }
@@ -583,7 +588,7 @@ const css = `
     align-items: center;
     justify-content: center;
     height: 26px;
-    min-width: 90px;
+    min-width: 155px;
     padding: 0 10px;
     border-radius: 6px;
     font-size: 10px;

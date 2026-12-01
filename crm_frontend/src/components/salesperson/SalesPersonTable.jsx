@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
@@ -196,7 +196,7 @@ export default function SalesPersonTable({
       sessionStorage.removeItem("savedSalesTeam");
     }
 
-    const newSalesPerson = sessionStorage.getItem("newlyCreatedSalesPerson");
+    const newSalesPerson = sessionStorage.getItem("newlyCreatedSalesPerson") || location.state?.newSalesPerson;
     if (newSalesPerson) {
       const pendingRowId = sessionStorage.getItem("pendingSalesPersonRowId");
       if (pendingRowId) {

@@ -5,9 +5,11 @@ import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import CustomizeFormModal from "../CustomizeFormModal";
 import PermissionGuard from "../PermissionGuard";
 import ExportReportModal from "../common/ExportReportModal";
+import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 
 const ListSalesOrder = () => {
   const navigate = useNavigate();
+  const companyCurrency = useCompanyCurrency();
   const [orders, setOrders] = useState([]);
   const [showExportModal, setShowExportModal] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -18,6 +20,11 @@ const ListSalesOrder = () => {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+
+  const formatGrandTotal = (order) => {
+    const currencyPrefix = order.currency || companyCurrency || "INR";
+    return `${currencyPrefix} ${Number(order.grand_total || 0).toFixed(2)}`;
+  };
 
   // --- Icons ---
   const RefreshIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>;
@@ -1849,7 +1856,7 @@ const ListSalesOrder = () => {
                                     </div>
                                   </td>
                                   <td style={{ textAlign: "right", fontWeight: 600 }}>
-                                    {order.currency} {Number(order.grand_total || 0).toFixed(2)}
+                                    {formatGrandTotal(order)}
                                   </td>
                                   <td>
                                     <PermissionGuard doctype="Sales Order" action="delete">
@@ -1888,7 +1895,7 @@ const ListSalesOrder = () => {
                                       <div className="order-card-id" style={{ marginBottom: '4px' }}>{order.series || `SO-${order.id}`}</div>
                                       <div className="kanban-card-title">{order.customer || "N/A"}</div>
                                       <div className="kanban-card-company">{order.order_type || "N/A"}</div>
-                                      <div className="kanban-card-value">{order.currency} {Number(order.grand_total || 0).toFixed(2)}</div>
+                                      <div className="kanban-card-value">{formatGrandTotal(order)}</div>
                                     </div>
                                     <PermissionGuard doctype="Sales Order" action="delete">
                                       <button className="delete-btn-small" onClick={(e) => deleteOrder(e, order.id, order.doc_status)}>
@@ -1943,7 +1950,7 @@ const ListSalesOrder = () => {
                               <span>{order.order_type || "N/A"}</span>
                             </div>
                             <div className="order-card-footer">
-                              <span className="order-card-total">{order.currency} {Number(order.grand_total || 0).toFixed(2)}</span>
+                              <span className="order-card-total">{formatGrandTotal(order)}</span>
                               <PermissionGuard doctype="Sales Order" action="delete">
                                 <button className="trash-btn" onClick={(e) => deleteOrder(e, order.id, order.doc_status)}>
                                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1980,7 +1987,7 @@ const ListSalesOrder = () => {
                                 <td>{order.current_date || "N/A"}</td>
                                 <td>{order.order_type || "N/A"}</td>
                                 <td>{order.doc_status || 'Draft'}</td>
-                                <td style={{ color: '#10b981', fontWeight: 600 }}>{order.currency} {Number(order.grand_total || 0).toFixed(2)}</td>
+                                <td style={{ color: '#10b981', fontWeight: 600 }}>{formatGrandTotal(order)}</td>
                               </tr>
                             ))}
                           </tbody>

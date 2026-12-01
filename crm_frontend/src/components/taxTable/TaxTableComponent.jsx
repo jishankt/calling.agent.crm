@@ -181,6 +181,11 @@ const TaxTableComponent = ({
         }
     }, [propAccounts]);
 
+    const normalizeNumericInput = (val) => {
+        if (val === "" || val === null || val === undefined) return "";
+        return String(val).replace(/^(-?)0+(?=\d)/, "$1");
+    };
+
     const handleFieldChange = (id, field, value) => {
         if (isControlled && onTableChange) {
             onTableChange(id, field, value);
@@ -314,8 +319,8 @@ const TaxTableComponent = ({
                                             className="tx-ti num"
                                             type="number"
                                             step="any"
-                                            value={row.tax_rate ?? ""}
-                                            onChange={(e) => handleFieldChange(row.id, 'tax_rate', e.target.value)}
+                                            value={row.tax_rate === 0 || row.tax_rate === "0" ? "" : (row.tax_rate ?? "")}
+                                            onChange={(e) => handleFieldChange(row.id, 'tax_rate', normalizeNumericInput(e.target.value))}
                                             disabled={isReadOnly}
                                             placeholder="0"
                                         />
@@ -325,8 +330,8 @@ const TaxTableComponent = ({
                                             className="tx-ti num"
                                             type="number"
                                             step="any"
-                                            value={row.amount ?? ""}
-                                            onChange={(e) => handleFieldChange(row.id, 'amount', e.target.value)}
+                                            value={row.amount === 0 || row.amount === "0" ? "" : (row.amount ?? "")}
+                                            onChange={(e) => handleFieldChange(row.id, 'amount', normalizeNumericInput(e.target.value))}
                                             disabled={isReadOnly}
                                             placeholder="0.00"
                                         />
@@ -336,8 +341,8 @@ const TaxTableComponent = ({
                                             className="tx-ti num"
                                             type="number"
                                             step="any"
-                                            value={row.total ?? ""}
-                                            onChange={(e) => handleFieldChange(row.id, 'total', e.target.value)}
+                                            value={row.total === 0 || row.total === "0" ? "" : (row.total ?? "")}
+                                            onChange={(e) => handleFieldChange(row.id, 'total', normalizeNumericInput(e.target.value))}
                                             disabled={isReadOnly}
                                             placeholder="0.00"
                                         />

@@ -17,6 +17,7 @@ import AddToDoModal from '../lead/AddToDoModal';
 import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { getExchangeRate } from "../../services/exchangeRateService";
 import "../../styles/clp-theme.css";
@@ -1390,18 +1391,17 @@ const deliveryNoteCustom = useDocTypeCustomization("DeliveryNote", {
             custom_column: 'col_1',
             render: () => (
                 <div key="edit_posting_date" className="clp-form-group">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: '32px' }}>
-                        <input
-                            type="checkbox"
+                    <div style={{ display: 'flex', alignItems: 'center', minHeight: '32px' }}>
+                        <ToggleSwitch
                             id="edit_posting_date"
                             name="edit_posting_date"
                             checked={formData.edit_posting_date || false}
                             onChange={handleChange}
                             disabled={isReadOnly || isFieldReadOnly('edit_posting_date')}
+                            label={getFieldProperty('edit_posting_date', { label: 'Edit Posting Date & Time' }).label}
+                            labelClassName=""
+                            labelStyle={{ fontSize: '12.5px', color: 'var(--clp-text-secondary)' }}
                         />
-                        <label htmlFor="edit_posting_date" style={{ fontSize: '12.5px', color: 'var(--clp-text-secondary)', cursor: 'pointer' }}>
-                            {getFieldProperty('edit_posting_date', { label: 'Edit Posting Date & Time' }).label}
-                        </label>
                     </div>
                 </div>
             )
@@ -1413,18 +1413,17 @@ const deliveryNoteCustom = useDocTypeCustomization("DeliveryNote", {
             custom_column: 'col_1',
             render: () => (
                 <div key="is_return" className="clp-form-group">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: '32px' }}>
-                        <input
-                            type="checkbox"
+                    <div style={{ display: 'flex', alignItems: 'center', minHeight: '32px' }}>
+                        <ToggleSwitch
                             id="is_return"
                             name="is_return"
                             checked={formData.is_return || false}
                             onChange={handleChange}
                             disabled={isReadOnly || isFieldReadOnly('is_return')}
+                            label={getFieldProperty('is_return', { label: 'Is Return (Sales Return)' }).label}
+                            labelClassName=""
+                            labelStyle={{ fontSize: '12.5px', color: 'var(--clp-text-primary)', fontWeight: '600' }}
                         />
-                        <label htmlFor="is_return" style={{ fontSize: '12.5px', color: 'var(--clp-text-primary)', fontWeight: '600', cursor: 'pointer' }}>
-                            {getFieldProperty('is_return', { label: 'Is Return (Sales Return)' }).label}
-                        </label>
                     </div>
                 </div>
             )

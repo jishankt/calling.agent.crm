@@ -149,6 +149,8 @@ def create_supplier(
         db.commit()
         return db_supplier
 
+    except HTTPException:
+        raise
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=400, detail="Database constraints violation context encountered on staging pipeline rows.")

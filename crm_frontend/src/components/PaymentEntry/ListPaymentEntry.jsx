@@ -921,7 +921,7 @@ const ListPaymentEntry = () => {
                   <div className="button-inner">
                     <span>
                       <Plus size={14} strokeWidth={2.5} />
-                      + Add Payment Entry
+                      Add Payment Entry
                     </span>
                   </div>
                 </div>
@@ -990,12 +990,12 @@ const ListPaymentEntry = () => {
                         checked={filteredEntries.length > 0 && selectedEntries.length === filteredEntries.length}
                       />
                     </th>
-                    <th style={{ width: "160px" }}>Series / ID</th>
-                    <th>Party</th>
-                    <th style={{ width: "130px" }}>Posting Date</th>
-                    <th style={{ width: "130px" }}>Payment Type</th>
-                    <th style={{ width: "160px" }}>Mode of Payment</th>
-                    <th style={{ width: "120px" }}>Status</th>
+                    <th style={{ width: "17%" }}>Series / ID</th>
+                    <th style={{ width: "21%" }}>Party</th>
+                    <th style={{ width: "14%" }}>Posting Date</th>
+                    <th style={{ width: "14%" }}>Payment Type</th>
+                    <th style={{ width: "16%" }}>Mode of Payment</th>
+                    <th style={{ width: "12%" }}>Status</th>
                     <th className="col-actions">Actions</th>
                   </tr>
                 </thead>

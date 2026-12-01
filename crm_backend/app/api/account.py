@@ -58,6 +58,7 @@ def _propagate_root_type(account: Account, db: Session):
 
 # ── Endpoints ─────────────────────────────────────────────────
 
+@router.post("", response_model=AccountResponse, status_code=201)
 @router.post("/", response_model=AccountResponse, status_code=201)
 def create_account(
     payload: AccountCreate,
@@ -98,6 +99,7 @@ def create_account(
     return account
 
 
+@router.get("", response_model=List[AccountResponse])
 @router.get("/", response_model=List[AccountResponse])
 def list_accounts(
     company:      Optional[str]  = Query(None),

@@ -1014,7 +1014,12 @@ const DetailsSalesOrder = () => {
           if (data.payment_schedule && data.payment_schedule.length > 0) {
             setPaymentSchedule(data.payment_schedule.map(p => ({ ...p, id: p.id || Date.now() + Math.random() })));
           }
-          if (data.sales_team && data.sales_team.length > 0) {
+          const hasPendingSalesPerson = Boolean(
+            sessionStorage.getItem("newlyCreatedSalesPerson") ||
+            sessionStorage.getItem("savedSalesTeam") ||
+            location.state?.newSalesPerson
+          );
+          if (!hasPendingSalesPerson && data.sales_team && data.sales_team.length > 0) {
             setSalesTeam(data.sales_team.map(st => ({ ...st, id: st.id || Date.now() + Math.random() })));
           }
           if (data.tc_details) setTcDetails(data.tc_details);
