@@ -22,6 +22,112 @@ const SUPPLIER_TABS = [
   { id: 'settings', badge: '06', label: 'Settings' },
 ];
 
+export const SUPPLIER_DEFAULT_SECTIONS = [
+  {
+    key: "identity",
+    label: "Identity & Contact",
+    tab: "Identity & Contact",
+    tab_key: "identity",
+    columns: 2,
+    fields: [
+      { fieldname: "naming_series", label: "Supplier Naming Series", fieldtype: "Select", required: true },
+      { fieldname: "supplier_name", label: "Supplier Name", fieldtype: "Data", required: true },
+      { fieldname: "legal_name", label: "Legal Registered Name", fieldtype: "Data", required: true },
+      { fieldname: "supplier_type", label: "Business Profile Type", fieldtype: "Select", required: true },
+      { fieldname: "supplier_group", label: "Procurement Core Group", fieldtype: "Link", required: true },
+      { fieldname: "territory", label: "Operating Territory Matrix", fieldtype: "Link", required: true },
+      { fieldname: "supplier_since", label: "Supplier Since", fieldtype: "Date" },
+      { fieldname: "primary_contact", label: "Primary Contact Person Full Name", fieldtype: "Data", required: true },
+      { fieldname: "designation", label: "Agent Job Title / Designation", fieldtype: "Data" },
+      { fieldname: "mobile_number", label: "Mobile Number (E.164 Standard)", fieldtype: "Data", required: true },
+      { fieldname: "alt_number", label: "Alternative Desk Phone", fieldtype: "Data" },
+      { fieldname: "email", label: "Corporate Email Anchor", fieldtype: "Data", required: true },
+      { fieldname: "whatsapp", label: "WhatsApp Business String", fieldtype: "Data" },
+      { fieldname: "website", label: "Official Website URL", fieldtype: "Data" },
+      { fieldname: "pref_communication", label: "Preferred Communication Channel", fieldtype: "Select" },
+    ],
+  },
+  {
+    key: "financial",
+    label: "Tax & Banking",
+    tab: "Tax & Banking",
+    tab_key: "financial",
+    columns: 2,
+    fields: [
+      { fieldname: "trn_vat_number", label: "TRN / VAT Identification Number", fieldtype: "Data" },
+      { fieldname: "trade_license_no", label: "Trade License ID Code", fieldtype: "Data" },
+      { fieldname: "trade_license_expiry", label: "Trade License Expiry Date", fieldtype: "Date" },
+      { fieldname: "company_reg_no", label: "Company Registration Index Number", fieldtype: "Data" },
+      { fieldname: "tax_category", label: "Tax Category Model", fieldtype: "Data" },
+      { fieldname: "customs_code", label: "Global Customs Handling Code", fieldtype: "Data" },
+      { fieldname: "currency", label: "Operating Base Currency", fieldtype: "Link", required: true },
+      { fieldname: "payment_terms", label: "Payment Terms Template Mapping", fieldtype: "Data" },
+      { fieldname: "credit_days", label: "Allowed Credit Days Limit", fieldtype: "Int" },
+      { fieldname: "credit_limit", label: "Assigned Credit Value Cap Amount", fieldtype: "Currency" },
+      { fieldname: "default_payable_account", label: "System Auto Payable Account Route", fieldtype: "Data" },
+      { fieldname: "tax_template", label: "Tax Accounting Template Map", fieldtype: "Data" },
+      { fieldname: "status", label: "Initial Workflow State", fieldtype: "Select", required: true },
+      { fieldname: "iban", label: "IBAN String", fieldtype: "Data" },
+      { fieldname: "swift_code", label: "SWIFT / BIC Code Routing", fieldtype: "Data" },
+      { fieldname: "bank_details", label: "Comprehensive Bank Settlement Account Specifications", fieldtype: "Small Text" },
+    ],
+  },
+  {
+    key: "procurement",
+    label: "Procurement",
+    tab: "Procurement",
+    tab_key: "procurement",
+    columns: 2,
+    fields: [
+      { fieldname: "purchase_category", label: "Material Purchase Category", fieldtype: "Data" },
+      { fieldname: "lead_time_days", label: "Fulfillment Lead Time (Days)", fieldtype: "Int" },
+      { fieldname: "pref_delivery_method", label: "Preferred Logistics Delivery Method", fieldtype: "Select" },
+      { fieldname: "supplier_rating", label: "Initial Supplier Assessment Rating (0-5)", fieldtype: "Float" },
+      { fieldname: "moq", label: "Minimum Order Quantity Threshold (MOQ)", fieldtype: "Float" },
+      { fieldname: "incoterms", label: "Global Commerce Incoterms Selection", fieldtype: "Data" },
+      { fieldname: "assigned_buyer", label: "Assigned Strategic Buyer Email", fieldtype: "Data" },
+      { fieldname: "is_preferred", label: "Flag as Preferred Anchor Vendor", fieldtype: "Check" },
+      { fieldname: "approved_by", label: "Onboarding Approving Executive", fieldtype: "Data" },
+      { fieldname: "approval_date", label: "Formal Approval Timestamp Date", fieldtype: "Date" },
+      { fieldname: "is_frozen", label: "Enforce Immediate Administrative Suspension", fieldtype: "Check" },
+      { fieldname: "freeze_reason", label: "Suspension Justification Reason Narrative", fieldtype: "Data", required: true },
+      { fieldname: "internal_notes", label: "Internal Procurement Notes Memo", fieldtype: "Small Text" },
+    ],
+  },
+  {
+    key: "address_compliance",
+    label: "Addresses & Docs",
+    tab: "Addresses & Docs",
+    tab_key: "address_compliance",
+    columns: 1,
+    fields: [],
+  },
+  {
+    key: "accounting",
+    label: "Accounting",
+    tab: "Accounting",
+    tab_key: "accounting",
+    columns: 2,
+    fields: [
+      { fieldname: "payment_terms_template", label: "Payment Terms Template", fieldtype: "Link" },
+    ],
+  },
+  {
+    key: "settings",
+    label: "Settings",
+    tab: "Settings",
+    tab_key: "settings",
+    columns: 2,
+    fields: [
+      { fieldname: "allow_purchase_invoice_without_po", label: "Allow Purchase Invoice Without Purchase Order", fieldtype: "Check" },
+      { fieldname: "allow_purchase_invoice_without_pr", label: "Allow Purchase Invoice Without Purchase Receipt", fieldtype: "Check" },
+      { fieldname: "settings_is_frozen", label: "Is Frozen", fieldtype: "Check" },
+      { fieldname: "is_disabled", label: "Disabled", fieldtype: "Check" },
+      { fieldname: "block_supplier", label: "Block Supplier", fieldtype: "Check" },
+    ],
+  },
+];
+
 export default function SupplierPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -2237,7 +2343,11 @@ export default function SupplierPage() {
           {/* DYNAMIC USER-DEFINED CUSTOM SECTIONS */}
           {supplierCustom?.getCustomSections?.()?.map((cSec, idx) => {
             if (cSec.hidden) return null;
-            const isCurrentActive = activeTab === cSec.key || activeTab === cSec.id;
+            const activeTabObj = tabsList.find(t => t.id === activeTab);
+            const isCurrentActive =
+              activeTab === cSec.key ||
+              activeTab === cSec.id ||
+              Boolean(supplierCustom?.doesSectionBelongToTab?.(cSec, activeTabObj || activeTab));
             const numCols = cSec.columns || 2;
             const fields = cSec.fields || [];
             return (

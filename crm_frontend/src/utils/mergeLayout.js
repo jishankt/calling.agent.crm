@@ -117,10 +117,18 @@ export function mergeLayout(base, saved, customFields) {
         const knownDef = knownFieldsMap.get(normFn);
         // Canonical in-code fieldname takes precedence so form state handlers (e.g. firstName) match
         const canonicalFieldname = knownDef?.fieldname || fn;
+        const resolvedIsCustom = Boolean(f.is_custom || f.isCustom || knownDef?.is_custom);
+        const keepSavedColumn = Boolean(
+          savedSec?.is_columns_customized ||
+          savedSec?.is_layout_customized ||
+          savedSec?.is_custom ||
+          resolvedIsCustom
+        );
         filteredFields.push({
           ...f,
           fieldname: canonicalFieldname,
-          custom_column: f.custom_column || knownDef?.custom_column || null
+          is_custom: resolvedIsCustom,
+          custom_column: keepSavedColumn ? (f.custom_column || knownDef?.custom_column || null) : (knownDef?.custom_column || null)
         });
       }
     });
@@ -216,6 +224,87 @@ export function mergeLayout(base, saved, customFields) {
     section_order: sec.section_order ?? (idx + 1),
     order: sec.order ?? sec.section_order ?? (idx + 1)
   }));
+}
+
+export function sanitizeLeadSavedLayout(savedSections, baseSections = []) {
+  if (!Array.isArray(savedSections) || savedSections.length === 0) return savedSections;
+  const syntheticAlias = {
+    primary_details: 'main_info',
+    lead_details: 'main_info',
+    contact_address: 'contact_info',
+    more_info: 'additional_info',
+    additional_information: 'additional_info',
+    financial_details: 'main_info'
+  };
+  const baseKeys = new Set((baseSections || []).map(s => String(s?.key || '').toLowerCase()).filter(Boolean));
+  const hasAnyBase = savedSections.some(s => baseKeys.has(String(s?.key || '').toLowerCase()));
+  const mergedByTarget = new Map();
+  const rescuedFromSynthetic = [];
+
+  savedSections.forEach(s => {
+    if (!s || typeof s !== 'object') return;
+    const kLow = String(s.key || '').toLowerCase();
+    const isSynthetic = Boolean(syntheticAlias[kLow]);
+
+    if (hasAnyBase && isSynthetic) {
+      const targetKey = syntheticAlias[kLow];
+      const customOnlyFields = (s.fields || []).filter(f => Boolean(f?.is_custom || f?.isCustom));
+      if (customOnlyFields.length > 0) {
+        rescuedFromSynthetic.push({ targetKey, s, customOnlyFields });
+      }
+      return;
+    }
+
+    const targetKey = (!hasAnyBase && isSynthetic)
+      ? syntheticAlias[kLow]
+      : (baseKeys.has(kLow) || s.is_custom || !isSynthetic ? s.key : null);
+    if (!targetKey) return;
+    if (!mergedByTarget.has(targetKey)) {
+      const baseMatch = (baseSections || []).find(b => b.key === targetKey);
+      mergedByTarget.set(targetKey, {
+        ...s,
+        key: targetKey,
+        label: baseMatch ? (isSynthetic ? baseMatch.label : (s.label || baseMatch.label)) : s.label,
+        fields: [...(s.fields || [])]
+      });
+    } else {
+      const existing = mergedByTarget.get(targetKey);
+      const seen = new Set(existing.fields.map(f => String(f?.fieldname || '').toLowerCase()));
+      (s.fields || []).forEach(f => {
+        const fn = String(f?.fieldname || '').toLowerCase();
+        if (fn && !seen.has(fn)) {
+          seen.add(fn);
+          existing.fields.push(f);
+        }
+      });
+    }
+  });
+
+  if (rescuedFromSynthetic.length > 0) {
+    // Ensure canonical base sections exist in baseSections order before attaching rescued custom fields
+    (baseSections || []).forEach(b => {
+      if (b?.key && !mergedByTarget.has(b.key)) {
+        mergedByTarget.set(b.key, { ...b, fields: [...(b.fields || [])] });
+      }
+    });
+    rescuedFromSynthetic.forEach(({ targetKey, s, customOnlyFields }) => {
+      if (!mergedByTarget.has(targetKey)) {
+        mergedByTarget.set(targetKey, { ...s, key: targetKey, fields: [...customOnlyFields] });
+        return;
+      }
+      const existing = mergedByTarget.get(targetKey);
+      const seen = new Set(existing.fields.map(f => String(f?.fieldname || '').toLowerCase()));
+      customOnlyFields.forEach(f => {
+        const fn = String(f?.fieldname || '').toLowerCase();
+        if (fn && !seen.has(fn)) {
+          seen.add(fn);
+          existing.fields.push(f);
+        }
+      });
+    });
+  }
+
+  return Array.from(mergedByTarget.values());
 }
 
 export default mergeLayout;

@@ -555,6 +555,24 @@ const CreateMaterialRequest = () => {
         custom_fields: formData.custom_fields || {},
     });
 
+    const baseTabs = React.useMemo(() => ([
+        { id: "details", label: materialRequestCustom?.getSectionLabel?.("details", "Details") || "Details", badge: "1" },
+        { id: "terms", label: materialRequestCustom?.getSectionLabel?.("terms", "Terms and Conditions") || "Terms and Conditions", badge: "2" },
+    ]), [materialRequestCustom]);
+
+    const resolvedTabs = React.useMemo(() => {
+        if (materialRequestCustom?.getDynamicStepConfig) {
+            return materialRequestCustom.getDynamicStepConfig(baseTabs, { includeReview: false });
+        }
+        return baseTabs;
+    }, [materialRequestCustom, baseTabs]);
+
+    React.useEffect(() => {
+        if (resolvedTabs.length > 0 && !resolvedTabs.some((t) => t.id === activeSection)) {
+            setActiveSection(resolvedTabs[0].id);
+        }
+    }, [resolvedTabs, activeSection]);
+
     const handleOpenCustomize = () => {
         const formEl = document.getElementById("material-request-form");
         if (formEl) {
@@ -937,14 +955,12 @@ const CreateMaterialRequest = () => {
 
             <div className="so-main" id="material-request-form">
                 <div className="clp-stepper-bar">
-                    <div className={`clp-step-item ${activeSection === "details" ? "active" : ""}`} onClick={() => setActiveSection("details")}>
-                        <div className="clp-step-badge">{activeSection === "details" ? "✓" : "1"}</div>
-                        <div className="clp-step-info"><span className="clp-step-title">{materialRequestCustom?.getSectionLabel?.("details", "Details") || "Details"}</span></div>
-                    </div>
-                    <div className={`clp-step-item ${activeSection === "terms" ? "active" : ""}`} onClick={() => setActiveSection("terms")}>
-                        <div className="clp-step-badge">{activeSection === "terms" ? "✓" : "2"}</div>
-                        <div className="clp-step-info"><span className="clp-step-title">{materialRequestCustom?.getSectionLabel?.("terms", "Terms and Conditions") || "Terms and Conditions"}</span></div>
-                    </div>
+                    {resolvedTabs.map((tab) => (
+                        <div key={tab.id} className={`clp-step-item ${activeSection === tab.id ? "active" : ""}`} onClick={() => setActiveSection(tab.id)}>
+                            <div className="clp-step-badge">{activeSection === tab.id ? "✓" : (tab.badge || "")}</div>
+                            <div className="clp-step-info"><span className="clp-step-title">{tab.label}</span></div>
+                        </div>
+                    ))}
                 </div>
 
                 {activeSection === "details" && !materialRequestCustom?.isSectionHidden?.("details") && (
@@ -1222,13 +1238,21 @@ const CreateMaterialRequest = () => {
                 )}
 
                 {/* Dynamic Custom Sections */}
-                {materialRequestCustom?.getCustomSections()?.map((sec, idx) => (
-                    <div key={sec.name} className="clp-section-card fade-in" style={{ margin: '0 20px' }} data-section={sec.name}>
+                {materialRequestCustom?.getCustomSections()
+                    ?.filter((sec) =>
+                        materialRequestCustom?.doesSectionBelongToTab
+                            ? materialRequestCustom.doesSectionBelongToTab(sec, activeSection, { defaultTabId: "details" })
+                            : activeSection === "details"
+                    )
+                    ?.map((sec, idx) => {
+                        const secKey = sec.key || sec.name || `custom_${idx}`;
+                        return (
+                    <div key={secKey} className="clp-section-card fade-in" style={{ margin: '0 20px' }} data-section={secKey}>
                         <div className="clp-section-header">
                             <div className="clp-section-header-left">
                                 <div className="clp-section-number-badge">{String(4 + idx).padStart(2, '0')}</div>
                                 <div className="clp-section-title-wrap">
-                                    <h3 className="clp-section-title">{sec.label || sec.name}</h3>
+                                    <h3 className="clp-section-title">{sec.label || sec.name || secKey}</h3>
                                     {sec.description && <p className="clp-section-desc">{sec.description}</p>}
                                 </div>
                             </div>
@@ -1248,7 +1272,8 @@ const CreateMaterialRequest = () => {
                             </div>
                         </div>
                     </div>
-                ))}
+                        );
+                    })}
 
                 {showSOModal && (
                     <SelectSalesOrderModal

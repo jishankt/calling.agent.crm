@@ -53,8 +53,11 @@ export function discoverFormTabsFromDOM(rootElement = document) {
 
     const tabs = [];
     const seenKeys = new Set();
+    const seenLabels = new Set();
     items.forEach((item) => {
-      const titleEl = item.querySelector('.clp-step-title, .so-step-title, .po-step-title, .step-title, .nav-link, .tab-title, span:not(.clp-step-badge):not(.so-step-num):not(.badge):not(.step-number)');
+      const titleEl =
+        item.querySelector('.clp-step-title, .so-step-title, .po-step-title, .step-title, .nav-link, .tab-title') ||
+        item.querySelector('span:not(.clp-step-badge):not(.so-step-num):not(.po-step-badge):not(.badge):not(.step-number):not(.clp-step-desc):not(.so-step-desc):not(.step-desc):not(.desc)');
       let label = (
         item.getAttribute('data-tab-label') ||
         item.getAttribute('data-step-title') ||
@@ -63,9 +66,9 @@ export function discoverFormTabsFromDOM(rootElement = document) {
       ).trim();
 
       if (!label) {
-        // Fallback: clone and remove badge element if present
+        // Fallback: clone and remove badge/subtitle elements if present
         const clone = item.cloneNode(true);
-        clone.querySelectorAll('.clp-step-badge, .so-step-num, .po-step-badge, .step-badge, .badge, .step-number').forEach((b) => b.remove());
+        clone.querySelectorAll('.clp-step-badge, .so-step-num, .po-step-badge, .step-badge, .badge, .step-number, .clp-step-desc, .so-step-desc, .step-desc, .desc').forEach((b) => b.remove());
         label = (clone.textContent || '').trim();
       }
       label = label.replace(/^\d+[\s.:\-_]*/, '').trim();
@@ -80,8 +83,12 @@ export function discoverFormTabsFromDOM(rootElement = document) {
       ).trim();
 
       const norm = rawKey.toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (!norm || seenKeys.has(norm)) return;
+      const labelNorm = label.toLowerCase().replace(/[^a-z0-9]/g, '');
+      // Skip wizard summary step (Review & Save) — not an editable form section tab
+      if (norm === 'reviewsave' || labelNorm === 'reviewsave' || norm === 'reviewandsave' || labelNorm === 'reviewandsave') return;
+      if (!norm || seenKeys.has(norm) || (labelNorm && seenLabels.has(labelNorm))) return;
       seenKeys.add(norm);
+      if (labelNorm) seenLabels.add(labelNorm);
 
       const isActive = Boolean(
         item.classList.contains('active') ||

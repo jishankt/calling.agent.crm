@@ -304,8 +304,8 @@ const Onboarding = () => {
             if (response.data.status === 'success') {
                 localStorage.setItem('token', response.data.access_token);
                 localStorage.setItem('access_token', response.data.access_token);
-
                 localStorage.setItem('setup_company_name', formData.companyName);
+                window.dispatchEvent(new Event('auth-changed'));
 
                 // If Google OAuth code was passed during signup onboarding, persist Calendar token
                 const gcalCode = location.state?.gcalCode;

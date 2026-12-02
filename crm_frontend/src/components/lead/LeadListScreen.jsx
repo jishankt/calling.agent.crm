@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
+import { LEAD_DEFAULT_SECTIONS } from "./CreateLeadPage";
 import { usePermissions, canViewLead } from "../../hooks/usePermissions";
 import LeadReportView from "./LeadReportView";
 import ExportReportModal from "../common/ExportReportModal";
@@ -2586,7 +2587,7 @@ export default function LeadListScreen({ currentModule }) {
       </div>
 
       {/* Modals & Toasts */}
-      <CustomizeFormModal isOpen={showCustomizeModal} onClose={() => setShowCustomizeModal(false)} doctype="Lead" onSave={() => { setSuccessMessage("Form layout saved"); setShowSuccess(true); setTimeout(() => setShowSuccess(false), 3000); }} />
+      <CustomizeFormModal isOpen={showCustomizeModal} onClose={() => setShowCustomizeModal(false)} doctype="Lead" defaultSections={LEAD_DEFAULT_SECTIONS} onSave={() => { setSuccessMessage("Form layout saved"); setShowSuccess(true); setTimeout(() => setShowSuccess(false), 3000); }} />
 
       <ExportReportModal
         isOpen={showExportModal}

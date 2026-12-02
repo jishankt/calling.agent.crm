@@ -29,6 +29,74 @@ import { getExchangeRate } from "../../services/exchangeRateService";
 import { toSnake } from "../../utils/metaEngine";
 import PermissionGuard from "../PermissionGuard";
 
+export const SALES_ORDER_DEFAULT_SECTIONS = [
+  {
+    key: "general_details",
+    label: "General Details",
+    tab: "Details",
+    tab_key: "details",
+    columns: 2,
+    fields: [
+      { fieldname: "customer", label: "Customer", fieldtype: "Link", required: true },
+      { fieldname: "current_date", label: "Current Date", fieldtype: "Date", required: true },
+      { fieldname: "delivery_date", label: "Delivery Date", fieldtype: "Date", required: true },
+    ],
+  },
+  {
+    key: "accounting_links",
+    label: "Accounting & Links",
+    tab: "Details",
+    tab_key: "details",
+    columns: 2,
+    fields: [
+      { fieldname: "project", label: "Project", fieldtype: "Link" },
+      { fieldname: "cost_center", label: "Cost Center", fieldtype: "Link" },
+      { fieldname: "currency", label: "Currency", fieldtype: "Link", required: true },
+      { fieldname: "price_list", label: "Price List", fieldtype: "Link" },
+      { fieldname: "mode_of_payment", label: "Mode of Payment", fieldtype: "Link" },
+      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data" },
+    ],
+  },
+  { key: "items_section", label: "Items", tab: "Details", tab_key: "details", columns: 1, fields: [] },
+  {
+    key: "tax_settings",
+    label: "Tax Settings",
+    tab: "Details",
+    tab_key: "details",
+    columns: 2,
+    fields: [
+      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Link" },
+      { fieldname: "sales_taxes_template", label: "Sales Taxes Template", fieldtype: "Link" },
+    ],
+  },
+  { key: "sales_taxes_charges", label: "Sales Taxes and Charges", tab: "Details", tab_key: "details", columns: 1, fields: [] },
+  {
+    key: "discounts_net_total",
+    label: "Discounts & Net Total",
+    tab: "Details",
+    tab_key: "details",
+    columns: 2,
+    fields: [
+      { fieldname: "additional_discount_on", label: "Apply Additional Discount On", fieldtype: "Select" },
+      { fieldname: "additional_discount_percent", label: "Discount Percentage", fieldtype: "Percent" },
+      { fieldname: "coupon_code", label: "Coupon Code", fieldtype: "Link" },
+      { fieldname: "additional_discount_amount", label: "Discount Amount", fieldtype: "Currency" },
+    ],
+  },
+  { key: "address", label: "Address & Contact", tab: "Address & Contact", tab_key: "Address & Contact", columns: 1, fields: [] },
+  {
+    key: "terms",
+    label: "Terms & Conditions",
+    tab: "Terms",
+    tab_key: "Terms",
+    columns: 1,
+    fields: [
+      { fieldname: "payment_terms", label: "Payment Terms Template", fieldtype: "Link" },
+    ],
+  },
+  { key: "sales_team", label: "Sales Team", tab: "More Info", tab_key: "More Info", columns: 1, fields: [] },
+];
+
 const CreateSalesOrder = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -96,6 +164,8 @@ const CreateSalesOrder = () => {
     getSectionNumber = (k, def) => def,
     getSectionOrder = (k, def) => def,
     getSectionGridProps = () => ({ numCols: 2, columnBuckets: [[], []], allItems: [] }),
+    getDynamicStepConfig,
+    doesSectionBelongToTab,
     registerStandardFields,
     validateForm,
     prepareCustomFieldsForSave,
@@ -1687,12 +1757,25 @@ const CreateSalesOrder = () => {
 
   const getInitials = (name) => { if (!name) return "SO"; return name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2); };
 
-  const STEP_CONFIG = [
-    { id: "details", num: "01", title: "Details" },
-    { id: "Address & Contact", num: "02", title: "Address" },
-    { id: "terms", num: "03", title: "Terms" },
-    { id: "More Info", num: "04", title: "More Info" }
+  const BASE_STEP_CONFIG = [
+    { id: "details", num: "01", title: "Details", label: "Details", badge: "01" },
+    { id: "Address & Contact", num: "02", title: "Address", label: "Address", badge: "02" },
+    { id: "terms", num: "03", title: "Terms", label: "Terms", badge: "03" },
+    { id: "More Info", num: "04", title: "More Info", label: "More Info", badge: "04" }
   ];
+
+  const STEP_CONFIG = useMemo(() => {
+    const resolved = getDynamicStepConfig
+      ? getDynamicStepConfig(BASE_STEP_CONFIG, { includeReview: false })
+      : BASE_STEP_CONFIG;
+    return resolved.map((t) => ({ id: t.id, num: t.badge || t.num, title: t.label || t.title }));
+  }, [getDynamicStepConfig]);
+
+  useEffect(() => {
+    if (STEP_CONFIG.length > 0 && !STEP_CONFIG.some((s) => s.id === activeSection)) {
+      setActiveSection(STEP_CONFIG[0].id);
+    }
+  }, [STEP_CONFIG, activeSection]);
 
   const metaItems = [
     {
@@ -3044,7 +3127,10 @@ const CreateSalesOrder = () => {
 
                           {/* Any unanchored custom sections */}
                           {getCustomSections()
-                            .filter(sec => !renderedCustomSectionKeys.has(sec.key))
+                            .filter((sec) =>
+                              !renderedCustomSectionKeys.has(sec.key) &&
+                              (doesSectionBelongToTab ? doesSectionBelongToTab(sec, "details", { defaultTabId: "details" }) : true)
+                            )
                             .map(renderCustomSectionTracked)}
 
                           {renderNavButtons()}
@@ -3214,6 +3300,17 @@ const CreateSalesOrder = () => {
                           {renderNavButtons()}
                         </>
                       </div>
+
+                      {STEP_CONFIG
+                        .filter((step) => !BASE_STEP_CONFIG.some((b) => b.id === step.id))
+                        .map((customTab) => (
+                          <div key={customTab.id} style={{ display: activeSection === customTab.id ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
+                            {getCustomSections()
+                              .filter((sec) => doesSectionBelongToTab ? doesSectionBelongToTab(sec, customTab.id, { defaultTabId: "details" }) : false)
+                              .map(renderCustomSectionTracked)}
+                            {renderNavButtons()}
+                          </div>
+                        ))}
 
 
                       {/* Hidden file input for Attachments */}

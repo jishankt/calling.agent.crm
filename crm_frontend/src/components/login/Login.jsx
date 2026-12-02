@@ -691,7 +691,7 @@ export default function Login() {
           </button>
 
           <div className="signup-row">
-            Don't have an account? <a href="#" onClick={(e) => { e.preventDefault(); navigate('/'); }}>Register Now</a>
+            Don't have an account? <a href="/signup" onClick={(e) => { e.preventDefault(); navigate('/signup'); }}>Register Now</a>
           </div>
         </div>
       </div>

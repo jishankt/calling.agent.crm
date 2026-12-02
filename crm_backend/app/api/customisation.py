@@ -59,6 +59,68 @@ def _normalized_sql_expr(column):
     return func.lower(func.replace(func.replace(func.replace(column, " ", ""), "_", ""), "-", ""))
 
 
+def _deduplicate_tabs(raw_tabs: Optional[List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
+    """
+    Deduplicates tab definitions by normalized key and normalized label while
+    preserving order and merging unique section_keys.
+    """
+    if not isinstance(raw_tabs, list):
+        return []
+    deduped: List[Dict[str, Any]] = []
+    by_key: Dict[str, Dict[str, Any]] = {}
+    by_label: Dict[str, Dict[str, Any]] = {}
+
+    for tab in raw_tabs:
+        if not isinstance(tab, dict):
+            continue
+        raw_label = str(tab.get("label") or tab.get("title") or tab.get("key") or "").strip()
+        raw_key = str(tab.get("key") or tab.get("id") or raw_label).strip()
+        norm_k = normalize_doctype_name(raw_key)
+        norm_l = normalize_doctype_name(raw_label)
+        if not norm_k and not norm_l:
+            continue
+        if norm_k in {"reviewsave", "reviewandsave"} or norm_l in {"reviewsave", "reviewandsave"}:
+            continue
+
+        existing = by_key.get(norm_k) or by_label.get(norm_l) or by_key.get(norm_l) or by_label.get(norm_k)
+        incoming_sec_keys = tab.get("section_keys") if isinstance(tab.get("section_keys"), list) else []
+
+        if existing is not None:
+            if incoming_sec_keys:
+                cur_keys = existing.setdefault("section_keys", [])
+                seen_sk = {normalize_doctype_name(str(s)) for s in cur_keys}
+                for sk in incoming_sec_keys:
+                    sk_norm = normalize_doctype_name(str(sk))
+                    if sk_norm and sk_norm not in seen_sk:
+                        cur_keys.append(sk)
+                        seen_sk.add(sk_norm)
+            continue
+
+        clean_tab: Dict[str, Any] = {
+            "key": raw_key or raw_label,
+            "label": raw_label or raw_key,
+        }
+        if tab.get("is_custom"):
+            clean_tab["is_custom"] = True
+        if incoming_sec_keys:
+            seen_sk = set()
+            clean_sk = []
+            for sk in incoming_sec_keys:
+                sk_norm = normalize_doctype_name(str(sk))
+                if sk_norm and sk_norm not in seen_sk:
+                    seen_sk.add(sk_norm)
+                    clean_sk.append(sk)
+            clean_tab["section_keys"] = clean_sk
+
+        deduped.append(clean_tab)
+        if norm_k:
+            by_key[norm_k] = clean_tab
+        if norm_l:
+            by_label[norm_l] = clean_tab
+
+    return deduped
+
+
 def _is_legacy_layout_record(doctype_val: Optional[str], fieldname_val: Optional[str] = None) -> bool:
     dt_low = (doctype_val or "").strip().lower()
     fn_low = (fieldname_val or "").strip().lower()
@@ -245,9 +307,30 @@ def save_doctype_customization(
     try:
         # 2. Save / Update Form Layout (strictly scoped to current company)
         if payload.sections is not None:
+            clean_tabs = _deduplicate_tabs(payload.tabs)
+            tab_lookup: Dict[str, Dict[str, Any]] = {}
+            for t in clean_tabs:
+                tk_norm = normalize_doctype_name(t["key"])
+                tl_norm = normalize_doctype_name(t["label"])
+                if tk_norm:
+                    tab_lookup[tk_norm] = t
+                if tl_norm:
+                    tab_lookup[tl_norm] = t
+
+            normalized_sections: List[Dict[str, Any]] = []
+            for sec in payload.sections:
+                sec_copy = dict(sec)
+                if clean_tabs:
+                    raw_t = sec_copy.get("tab_key") or sec_copy.get("tab")
+                    t_match = tab_lookup.get(normalize_doctype_name(str(raw_t or "")))
+                    if t_match:
+                        sec_copy["tab"] = t_match["label"]
+                        sec_copy["tab_key"] = t_match["key"]
+                normalized_sections.append(sec_copy)
+
             fl_data = {
-                "sections": payload.sections,
-                "tabs": payload.tabs if payload.tabs is not None else []
+                "sections": normalized_sections,
+                "tabs": clean_tabs
             }
             all_layout_variants = list(target_variants | legacy_variants)
             matching_layouts = apply_company_filter(

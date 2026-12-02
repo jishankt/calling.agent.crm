@@ -2777,6 +2777,23 @@ const DetailPurchaseOrder = () => {
     return rendered.length > 0 ? rendered : null;
   };
 
+  const resolvedTabs = React.useMemo(() => {
+    const formTabs = TABS.filter((t) => t.id !== "Connections");
+    const dynamicTabs = purchaseOrderCustom?.getDynamicStepConfig
+      ? purchaseOrderCustom.getDynamicStepConfig(formTabs, { includeReview: false })
+      : formTabs;
+    const connTab = TABS.find((t) => t.id === "Connections");
+    return connTab
+      ? [...dynamicTabs, { ...connTab, badge: String(dynamicTabs.length + 1).padStart(2, "0") }]
+      : dynamicTabs;
+  }, [purchaseOrderCustom]);
+
+  React.useEffect(() => {
+    if (resolvedTabs.length > 0 && !resolvedTabs.some((t) => t.id === activeTab)) {
+      setActiveTab(resolvedTabs[0].id);
+    }
+  }, [resolvedTabs, activeTab]);
+
   const getCustomSections = () => {
     if (!purchaseOrderCustom?.sections || purchaseOrderCustom.sections.length === 0) return [];
     const STANDARD_KEYS = new Set([
@@ -2792,6 +2809,13 @@ const DetailPurchaseOrder = () => {
       return !STANDARD_KEYS.has(k) && !STANDARD_KEYS.has(lbl);
     });
   };
+
+  const getTabCustomSections = (tabId, isDefaultTab = false) =>
+    getCustomSections().filter((sec) =>
+      purchaseOrderCustom?.doesSectionBelongToTab
+        ? purchaseOrderCustom.doesSectionBelongToTab(sec, tabId, { defaultTabId: "Details" })
+        : isDefaultTab
+    );
 
   const renderCustomSection = (sec, idx = 0) => {
     const secKey = sec?.key || sec?.name || `custom_section_${idx + 1}`;
@@ -3732,7 +3756,7 @@ const DetailPurchaseOrder = () => {
         <div className="pl-body">
           {/* Horizontal Stepper Bar */}
           <div className="clp-stepper-bar po-stepper-bar" role="tablist">
-            {TABS.map((tab) => (
+            {resolvedTabs.map((tab) => (
               <div
                 key={tab.id}
                 className={`clp-step-item po-step-item ${activeTab === tab.id ? "active" : ""}`}
@@ -4374,7 +4398,7 @@ const DetailPurchaseOrder = () => {
                         </div>
                       </div>
                     )}
-                    {getCustomSections().map((sec, idx) => renderCustomSection(sec, idx))}
+                    {getTabCustomSections("Details", true).map((sec, idx) => renderCustomSection(sec, idx))}
                   </div>
 
                     {/* TAB 2: ADDRESS & CONTACT */}
@@ -4413,6 +4437,7 @@ const DetailPurchaseOrder = () => {
                           </div>
                         </div>
                       )}
+                      {getTabCustomSections("Address & Contact").map((sec, idx) => renderCustomSection(sec, idx))}
                     </div>
 
                     {/* TAB 3: TERMS */}
@@ -4497,6 +4522,7 @@ const DetailPurchaseOrder = () => {
                           </div>
                         </div>
                       )}
+                      {getTabCustomSections("Terms").map((sec, idx) => renderCustomSection(sec, idx))}
                     </div>
 
                     {/* TAB 4: MORE INFO */}
@@ -4709,7 +4735,19 @@ const DetailPurchaseOrder = () => {
                           </div>
                         </div>
                       )}
+                      {getTabCustomSections("More Info").map((sec, idx) => renderCustomSection(sec, idx))}
                     </div>
+                    {resolvedTabs
+                      .filter((t) => !TABS.some((bt) => bt.id === t.id))
+                      .map((customTab) => (
+                        <div
+                          key={customTab.id}
+                          className="clp-form-column"
+                          style={{ display: activeTab === customTab.id ? "flex" : "none" }}
+                        >
+                          {getTabCustomSections(customTab.id).map((sec, idx) => renderCustomSection(sec, idx))}
+                        </div>
+                      ))}
                   </fieldset>
                 </div>
               {activeTab === "Connections" && (

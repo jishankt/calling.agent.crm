@@ -1932,6 +1932,14 @@ const DetailsPurchaseReceipt = () => {
         });
     };
 
+    const getTabCustomSections = (tabName, includeUntabbed = false) => {
+        return getCustomSections().filter((sec) => {
+            const hasExplicitTab = Boolean(sec?.tab_key || sec?.tab);
+            if (!hasExplicitTab) return includeUntabbed;
+            return Boolean(purchaseReceiptCustom?.doesSectionBelongToTab?.(sec, tabName));
+        });
+    };
+
     const renderCustomSection = (sec, idx = 0) => {
         const secKey = sec?.key || sec?.name || `custom_section_${idx + 1}`;
         if (!sec || sec.hidden || purchaseReceiptCustom?.isSectionHidden?.(secKey)) return null;
@@ -2627,7 +2635,23 @@ const DetailsPurchaseReceipt = () => {
         }
     };
 
-    const tabs = ["Details", "Address & Contact", "Terms", "More Info", "Connections"];
+    const BASE_TABS = React.useMemo(() => ["Details", "Address & Contact", "Terms", "More Info"], []);
+    const tabs = React.useMemo(() => {
+        if (typeof purchaseReceiptCustom?.getDynamicStepConfig === "function") {
+            const dynamic = purchaseReceiptCustom.getDynamicStepConfig(BASE_TABS, { includeReview: false });
+            if (Array.isArray(dynamic) && dynamic.length > 0) {
+                const resolved = dynamic.map((s) => s.label || s.title || s.id || s.key).filter(Boolean);
+                return resolved.includes("Connections") ? resolved : [...resolved, "Connections"];
+            }
+        }
+        return [...BASE_TABS, "Connections"];
+    }, [purchaseReceiptCustom, BASE_TABS]);
+
+    useEffect(() => {
+        if (tabs.length > 0 && !tabs.includes(activeTab)) {
+            setActiveTab(tabs[0]);
+        }
+    }, [tabs, activeTab]);
 
     return (
         <>
@@ -2740,18 +2764,18 @@ const DetailsPurchaseReceipt = () => {
                                     )}
                                 </div>
                                 <PermissionGuard doctype="Purchase Receipt" action="cancel">
-                                <button
-                                    type="button"
-                                    className="pl-btn-secondary"
-                                    onClick={() => handleSave("Cancelled")}
-                                    style={{
-                                        color: "#dc2626",
-                                        borderColor: "rgba(239, 68, 68, 0.3)",
-                                        background: "rgba(239, 68, 68, 0.08)"
-                                    }}
-                                >
-                                    Cancel
-                                </button>
+                                    <button
+                                        type="button"
+                                        className="pl-btn-secondary"
+                                        onClick={() => handleSave("Cancelled")}
+                                        style={{
+                                            color: "#dc2626",
+                                            borderColor: "rgba(239, 68, 68, 0.3)",
+                                            background: "rgba(239, 68, 68, 0.08)"
+                                        }}
+                                    >
+                                        Cancel
+                                    </button>
                                 </PermissionGuard>
                             </div>
                         )}
@@ -4093,519 +4117,532 @@ const DetailsPurchaseReceipt = () => {
                                         </div>
                                     )}
 
-                                    {getCustomSections().map((sec, idx) => renderCustomSection(sec, idx))}
+                                    {getTabCustomSections("Details", true).map((sec, idx) => renderCustomSection(sec, idx))}
                                 </div>
 
-                                    {/* TAB 2: ADDRESS & CONTACT */}
-                                    <div
-                                        className="clp-form-column"
-                                        style={{ display: activeTab === "Address & Contact" ? "flex" : "none" }}
-                                    >
-                                        {!purchaseReceiptCustom?.isSectionHidden?.("address_and_contact") && (
-                                            <div
-                                                className="clp-section-card"
-                                                data-section="address_and_contact"
-                                                data-section-key="address_and_contact"
-                                                data-section-label={"Address and Contact Information"}
-                                            >
-                                                <div id="slot-section-address_and_contact" className="section-dynamic-slot" style={{ display: "contents" }}></div>
-                                                <div className="clp-section-header">
-                                                    <div className="clp-section-header-left">
-                                                        <div className="clp-section-number-badge">01</div>
-                                                        <div className="clp-section-title-wrap">
-                                                            <h3 className="clp-section-title">
-                                                                {purchaseReceiptCustom?.getSectionLabel?.("address_and_contact", "Address and Contact Information") || "Address and Contact Information"}
-                                                            </h3>
-                                                            <p className="clp-section-desc">
-                                                                Dynamic mapped office locations, billing, and shipping addresses
-                                                            </p>
-                                                        </div>
+                                {/* TAB 2: ADDRESS & CONTACT */}
+                                <div
+                                    className="clp-form-column"
+                                    style={{ display: activeTab === "Address & Contact" ? "flex" : "none" }}
+                                >
+                                    {!purchaseReceiptCustom?.isSectionHidden?.("address_and_contact") && (
+                                        <div
+                                            className="clp-section-card"
+                                            data-section="address_and_contact"
+                                            data-section-key="address_and_contact"
+                                            data-section-label={"Address and Contact Information"}
+                                        >
+                                            <div id="slot-section-address_and_contact" className="section-dynamic-slot" style={{ display: "contents" }}></div>
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">01</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">
+                                                            {purchaseReceiptCustom?.getSectionLabel?.("address_and_contact", "Address and Contact Information") || "Address and Contact Information"}
+                                                        </h3>
+                                                        <p className="clp-section-desc">
+                                                            Dynamic mapped office locations, billing, and shipping addresses
+                                                        </p>
                                                     </div>
-                                                </div>
-                                                <div className="clp-section-body">
-                                                    <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
-                                                    {renderCustomFieldsForSection("address_and_contact") && (
-                                                        <div
-                                                            className="clp-grid-2 clp-section-fields-grid"
-                                                            data-section-grid="true"
-                                                            style={{ marginTop: "14px", width: "100%" }}
-                                                        >
-                                                            {renderCustomFieldsForSection("address_and_contact")}
-                                                        </div>
-                                                    )}
                                                 </div>
                                             </div>
-                                        )}
-                                    </div>
+                                            <div className="clp-section-body">
+                                                <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                                                {renderCustomFieldsForSection("address_and_contact") && (
+                                                    <div
+                                                        className="clp-grid-2 clp-section-fields-grid"
+                                                        data-section-grid="true"
+                                                        style={{ marginTop: "14px", width: "100%" }}
+                                                    >
+                                                        {renderCustomFieldsForSection("address_and_contact")}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                    {getTabCustomSections("Address & Contact").map((sec, idx) => renderCustomSection(sec, idx))}
+                                </div>
 
-                                    {/* TAB 3: TERMS */}
-                                    <div
-                                        className="clp-form-column"
-                                        style={{ display: activeTab === "Terms" ? "flex" : "none" }}
-                                    >
-                                        {!purchaseReceiptCustom?.isSectionHidden?.("terms") && (
-                                            <div
-                                                className="clp-section-card"
-                                                data-section="terms"
-                                                data-section-key="terms"
-                                                data-section-label={"Payment Terms"}
-                                            >
-                                                <div id="slot-section-terms" className="section-dynamic-slot" style={{ display: "contents" }}></div>
-                                                <div className="clp-section-header">
-                                                    <div className="clp-section-header-left">
-                                                        <div className="clp-section-number-badge">01</div>
-                                                        <div className="clp-section-title-wrap">
-                                                            <h3 className="clp-section-title">
-                                                                {purchaseReceiptCustom?.getSectionLabel?.("terms", "Payment Terms") || "Payment Terms"}
-                                                            </h3>
-                                                            <p className="clp-section-desc">
-                                                                Payment terms template, installment schedule, and terms & conditions
-                                                            </p>
-                                                        </div>
+                                {/* TAB 3: TERMS */}
+                                <div
+                                    className="clp-form-column"
+                                    style={{ display: activeTab === "Terms" ? "flex" : "none" }}
+                                >
+                                    {!purchaseReceiptCustom?.isSectionHidden?.("terms") && (
+                                        <div
+                                            className="clp-section-card"
+                                            data-section="terms"
+                                            data-section-key="terms"
+                                            data-section-label={"Payment Terms"}
+                                        >
+                                            <div id="slot-section-terms" className="section-dynamic-slot" style={{ display: "contents" }}></div>
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">01</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">
+                                                            {purchaseReceiptCustom?.getSectionLabel?.("terms", "Payment Terms") || "Payment Terms"}
+                                                        </h3>
+                                                        <p className="clp-section-desc">
+                                                            Payment terms template, installment schedule, and terms & conditions
+                                                        </p>
                                                     </div>
                                                 </div>
-                                                <div className="clp-section-body">
-                                                    <div className="clp-grid-2 clp-section-fields-grid" data-section-grid="true" style={{ marginBottom: "16px", width: "100%" }}>
-                                                        <CustomFormField fieldname="payment_terms" section="terms" customization={purchaseReceiptCustom} label={"Payment Terms Template"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                            </div>
+                                            <div className="clp-section-body">
+                                                <div className="clp-grid-2 clp-section-fields-grid" data-section-grid="true" style={{ marginBottom: "16px", width: "100%" }}>
+                                                    <CustomFormField fieldname="payment_terms" section="terms" customization={purchaseReceiptCustom} label={"Payment Terms Template"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                                        <label className="pl-field-label clp-label">
+                                                            {purchaseReceiptCustom?.getFieldLabel?.("payment_terms", "Payment Terms Template") || "Payment Terms Template"}
+                                                            {purchaseReceiptCustom?.isFieldRequired?.("payment_terms", false) && <span className="req clp-required-star">*</span>}
+                                                        </label>
+                                                        <SearchableSelect
+                                                            className="pl-input"
+                                                            value={form.payment_terms}
+                                                            onChange={(val) => handleChange("payment_terms", val)}
+                                                            options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
+                                                            placeholder="Select Template..."
+                                                            isReadOnly={isReadOnly}
+                                                            onCreateNew={() => navigate("/create-payment-terms-template", {
+                                                                state: {
+                                                                    returnUrl: location.pathname,
+                                                                    preservedForm: form,
+                                                                    preservedItems: items,
+                                                                    preservedTaxes: taxes
+                                                                }
+                                                            })}
+                                                            createNewText="+ Create a new Template"
+                                                        />
+                                                    </CustomFormField>
+                                                </div>
+
+                                                <div className="pl-table-wrapper">
+                                                    <table className="pl-table">
+                                                        <thead>
+                                                            <tr>
+                                                                <th style={{ width: "36px", textAlign: "center" }}>
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={payment_schedule.length > 0 && selectedPaymentRows.length === payment_schedule.length}
+                                                                        onChange={(e) => setSelectedPaymentRows(e.target.checked ? payment_schedule.map((_, i) => i) : [])}
+                                                                        disabled={isReadOnly}
+                                                                    />
+                                                                </th>
+                                                                <th style={{ width: "40px" }}>No.</th>
+                                                                <th style={{ minWidth: "160px" }}>Payment Term</th>
+                                                                <th style={{ minWidth: "160px" }}>Description</th>
+                                                                <th style={{ width: "130px" }}>Due Date</th>
+                                                                <th style={{ width: "110px" }}>Invoice Portion (%)</th>
+                                                                <th style={{ width: "130px" }}>Payment Amount ({currentCurrency})</th>
+                                                                <th style={{ width: "40px", textAlign: "center" }}>
+                                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                                    </svg>
+                                                                </th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {payment_schedule.length === 0 ? (
+                                                                <tr>
+                                                                    <td colSpan={8} className="pl-empty-table">
+                                                                        No payment schedule rows. Click &quot;+ Add Row&quot; below.
+                                                                    </td>
+                                                                </tr>
+                                                            ) : (
+                                                                payment_schedule.map((row, index) => (
+                                                                    <tr key={row.id || index}>
+                                                                        <td style={{ textAlign: "center" }}>
+                                                                            <input
+                                                                                type="checkbox"
+                                                                                checked={selectedPaymentRows.includes(index)}
+                                                                                onChange={(e) => {
+                                                                                    if (e.target.checked) setSelectedPaymentRows(prev => [...prev, index]);
+                                                                                    else setSelectedPaymentRows(prev => prev.filter(i => i !== index));
+                                                                                }}
+                                                                                disabled={isReadOnly}
+                                                                            />
+                                                                        </td>
+                                                                        <td style={{ color: "var(--pl-text-muted)", fontSize: "11px" }}>{index + 1}</td>
+                                                                        <td>
+                                                                            <TableDropdownSelect
+                                                                                value={row.payment_term}
+                                                                                onChange={(val) => handlePaymentRowChange(index, "payment_term", val)}
+                                                                                options={paymentTermsList.map(p => ({
+                                                                                    value: p.term_name || p.name || p.id,
+                                                                                    label: p.term_name || p.name
+                                                                                }))}
+                                                                                placeholder="Payment Term..."
+                                                                                readOnly={isReadOnly}
+                                                                            />
+                                                                        </td>
+                                                                        <td>
+                                                                            <input
+                                                                                type="text"
+                                                                                className="pl-table-input"
+                                                                                placeholder="Description"
+                                                                                value={row.description || ""}
+                                                                                onChange={(e) => handlePaymentRowChange(index, "description", e.target.value)}
+                                                                                disabled={isReadOnly}
+                                                                            />
+                                                                        </td>
+                                                                        <td>
+                                                                            <input
+                                                                                type="date"
+                                                                                className="pl-table-input"
+                                                                                value={row.due_date || ""}
+                                                                                onChange={(e) => handlePaymentRowChange(index, "due_date", e.target.value)}
+                                                                                disabled={isReadOnly}
+                                                                                onClick={(e) => { if (!isReadOnly && e.target.showPicker) e.target.showPicker(); }}
+                                                                            />
+                                                                        </td>
+                                                                        <td>
+                                                                            <input
+                                                                                type="number"
+                                                                                step="any"
+                                                                                className="pl-table-input"
+                                                                                style={{ textAlign: "right" }}
+                                                                                placeholder="0"
+                                                                                value={row.invoice_portion ?? ""}
+                                                                                onChange={(e) => handlePaymentRowChange(index, "invoice_portion", e.target.value)}
+                                                                                disabled={isReadOnly}
+                                                                            />
+                                                                        </td>
+                                                                        <td>
+                                                                            <input
+                                                                                type="number"
+                                                                                step="any"
+                                                                                className="pl-table-input"
+                                                                                style={{ textAlign: "right" }}
+                                                                                placeholder="0.00"
+                                                                                value={row.payment_amount ?? ""}
+                                                                                onChange={(e) => handlePaymentRowChange(index, "payment_amount", e.target.value)}
+                                                                                disabled={isReadOnly}
+                                                                            />
+                                                                        </td>
+                                                                        <td style={{ textAlign: "center" }}>
+                                                                            {!isReadOnly && (
+                                                                                <button
+                                                                                    type="button"
+                                                                                    className="pl-row-action-btn"
+                                                                                    onClick={() => removePaymentRow(index)}
+                                                                                    title="Delete row"
+                                                                                >
+                                                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                                                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                                                    </svg>
+                                                                                </button>
+                                                                            )}
+                                                                        </td>
+                                                                    </tr>
+                                                                ))
+                                                            )}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                                {!isReadOnly && (
+                                                    <div className="pl-table-footer">
+                                                        <button
+                                                            type="button"
+                                                            className="pl-btn-secondary"
+                                                            onClick={addPaymentRow}
+                                                        >
+                                                            + Add Row
+                                                        </button>
+                                                    </div>
+                                                )}
+
+                                                <div className="pl-section-divider" />
+
+                                                {/* Terms & Conditions */}
+                                                <div style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)", marginBottom: "12px" }}>
+                                                    Terms and Conditions
+                                                </div>
+                                                <TermsandCondition
+                                                    tcName={form.tc_name}
+                                                    onTcNameChange={(val) => handleChange('tc_name', val)}
+                                                    tcDetails={tcDetails}
+                                                    onTcDetailsChange={setTcDetails}
+                                                    termsList={termsList}
+                                                    isReadOnly={isReadOnly}
+                                                />
+
+                                                {renderCustomFieldsForSection("terms") && (
+                                                    <div className="clp-grid-2 clp-section-fields-grid" style={{ marginTop: "14px", width: "100%" }}>
+                                                        {renderCustomFieldsForSection("terms")}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                    {getTabCustomSections("Terms").map((sec, idx) => renderCustomSection(sec, idx))}
+                                </div>
+
+                                {/* TAB 4: MORE INFO */}
+                                <div
+                                    className="clp-form-column"
+                                    style={{ display: activeTab === "More Info" ? "flex" : "none" }}
+                                >
+                                    {!purchaseReceiptCustom?.isSectionHidden?.("more_info") && (
+                                        <div
+                                            className="clp-section-card"
+                                            data-section="more_info"
+                                            data-section-key="more_info"
+                                            data-section-label={"Status"}
+                                        >
+                                            <div id="slot-section-more_info" className="section-dynamic-slot" style={{ display: "contents" }}></div>
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">01</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">
+                                                            {purchaseReceiptCustom?.getSectionLabel?.("more_info", "Status") || "Status"}
+                                                        </h3>
+                                                        <p className="clp-section-desc">
+                                                            Receipt status, VAT compliance details, transporter, and additional remarks
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="clp-section-body">
+                                                {/* Status */}
+                                                <div style={{ marginBottom: "18px" }}>
+                                                    <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
+                                                        <span style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)" }}>Status</span>
+                                                    </div>
+                                                    <div className="clp-grid-2" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "12px" }}>
+                                                        <CustomFormField fieldname="status" section="more_info" customization={purchaseReceiptCustom} label={"Status"} required={true} showLabel={false} className="pl-field-group clp-form-group">
                                                             <label className="pl-field-label clp-label">
-                                                                {purchaseReceiptCustom?.getFieldLabel?.("payment_terms", "Payment Terms Template") || "Payment Terms Template"}
-                                                                {purchaseReceiptCustom?.isFieldRequired?.("payment_terms", false) && <span className="req clp-required-star">*</span>}
+                                                                {purchaseReceiptCustom?.getFieldLabel?.("status", "Status") || "Status"}
+                                                                {purchaseReceiptCustom?.isFieldRequired?.("status", true) && <span className="req clp-required-star">*</span>}
                                                             </label>
-                                                            <SearchableSelect
-                                                                className="pl-input"
-                                                                value={form.payment_terms}
-                                                                onChange={(val) => handleChange("payment_terms", val)}
-                                                                options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
-                                                                placeholder="Select Template..."
-                                                                isReadOnly={isReadOnly}
-                                                                onCreateNew={() => navigate("/create-payment-terms-template", {
-                                                                    state: {
-                                                                        returnUrl: location.pathname,
-                                                                        preservedForm: form,
-                                                                        preservedItems: items,
-                                                                        preservedTaxes: taxes
-                                                                    }
-                                                                })}
-                                                                createNewText="+ Create a new Template"
+                                                            <input
+                                                                type="text"
+                                                                className="pl-input clp-input"
+                                                                value={form.status}
+                                                                onChange={(e) => handleChange("status", e.target.value)}
+                                                                disabled={isReadOnly}
                                                             />
                                                         </CustomFormField>
                                                     </div>
+                                                </div>
 
-                                                    <div className="pl-table-wrapper">
-                                                        <table className="pl-table">
-                                                            <thead>
-                                                                <tr>
-                                                                    <th style={{ width: "36px", textAlign: "center" }}>
-                                                                        <input
-                                                                            type="checkbox"
-                                                                            checked={payment_schedule.length > 0 && selectedPaymentRows.length === payment_schedule.length}
-                                                                            onChange={(e) => setSelectedPaymentRows(e.target.checked ? payment_schedule.map((_, i) => i) : [])}
-                                                                            disabled={isReadOnly}
-                                                                        />
-                                                                    </th>
-                                                                    <th style={{ width: "40px" }}>No.</th>
-                                                                    <th style={{ minWidth: "160px" }}>Payment Term</th>
-                                                                    <th style={{ minWidth: "160px" }}>Description</th>
-                                                                    <th style={{ width: "130px" }}>Due Date</th>
-                                                                    <th style={{ width: "110px" }}>Invoice Portion (%)</th>
-                                                                    <th style={{ width: "130px" }}>Payment Amount ({currentCurrency})</th>
-                                                                    <th style={{ width: "40px", textAlign: "center" }}>
-                                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                                            <polyline points="3 6 5 6 21 6"></polyline>
-                                                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                                                        </svg>
-                                                                    </th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody>
-                                                                {payment_schedule.length === 0 ? (
-                                                                    <tr>
-                                                                        <td colSpan={8} className="pl-empty-table">
-                                                                            No payment schedule rows. Click &quot;+ Add Row&quot; below.
-                                                                        </td>
-                                                                    </tr>
-                                                                ) : (
-                                                                    payment_schedule.map((row, index) => (
-                                                                        <tr key={row.id || index}>
-                                                                            <td style={{ textAlign: "center" }}>
-                                                                                <input
-                                                                                    type="checkbox"
-                                                                                    checked={selectedPaymentRows.includes(index)}
-                                                                                    onChange={(e) => {
-                                                                                        if (e.target.checked) setSelectedPaymentRows(prev => [...prev, index]);
-                                                                                        else setSelectedPaymentRows(prev => prev.filter(i => i !== index));
-                                                                                    }}
-                                                                                    disabled={isReadOnly}
-                                                                                />
-                                                                            </td>
-                                                                            <td style={{ color: "var(--pl-text-muted)", fontSize: "11px" }}>{index + 1}</td>
-                                                                            <td>
-                                                                                <TableDropdownSelect
-                                                                                    value={row.payment_term}
-                                                                                    onChange={(val) => handlePaymentRowChange(index, "payment_term", val)}
-                                                                                    options={paymentTermsList.map(p => ({
-                                                                                        value: p.term_name || p.name || p.id,
-                                                                                        label: p.term_name || p.name
-                                                                                    }))}
-                                                                                    placeholder="Payment Term..."
-                                                                                    readOnly={isReadOnly}
-                                                                                />
-                                                                            </td>
-                                                                            <td>
-                                                                                <input
-                                                                                    type="text"
-                                                                                    className="pl-table-input"
-                                                                                    placeholder="Description"
-                                                                                    value={row.description || ""}
-                                                                                    onChange={(e) => handlePaymentRowChange(index, "description", e.target.value)}
-                                                                                    disabled={isReadOnly}
-                                                                                />
-                                                                            </td>
-                                                                            <td>
-                                                                                <input
-                                                                                    type="date"
-                                                                                    className="pl-table-input"
-                                                                                    value={row.due_date || ""}
-                                                                                    onChange={(e) => handlePaymentRowChange(index, "due_date", e.target.value)}
-                                                                                    disabled={isReadOnly}
-                                                                                    onClick={(e) => { if (!isReadOnly && e.target.showPicker) e.target.showPicker(); }}
-                                                                                />
-                                                                            </td>
-                                                                            <td>
-                                                                                <input
-                                                                                    type="number"
-                                                                                    step="any"
-                                                                                    className="pl-table-input"
-                                                                                    style={{ textAlign: "right" }}
-                                                                                    placeholder="0"
-                                                                                    value={row.invoice_portion ?? ""}
-                                                                                    onChange={(e) => handlePaymentRowChange(index, "invoice_portion", e.target.value)}
-                                                                                    disabled={isReadOnly}
-                                                                                />
-                                                                            </td>
-                                                                            <td>
-                                                                                <input
-                                                                                    type="number"
-                                                                                    step="any"
-                                                                                    className="pl-table-input"
-                                                                                    style={{ textAlign: "right" }}
-                                                                                    placeholder="0.00"
-                                                                                    value={row.payment_amount ?? ""}
-                                                                                    onChange={(e) => handlePaymentRowChange(index, "payment_amount", e.target.value)}
-                                                                                    disabled={isReadOnly}
-                                                                                />
-                                                                            </td>
-                                                                            <td style={{ textAlign: "center" }}>
-                                                                                {!isReadOnly && (
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        className="pl-row-action-btn"
-                                                                                        onClick={() => removePaymentRow(index)}
-                                                                                        title="Delete row"
-                                                                                    >
-                                                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                                                            <polyline points="3 6 5 6 21 6"></polyline>
-                                                                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                                                                        </svg>
-                                                                                    </button>
-                                                                                )}
-                                                                            </td>
-                                                                        </tr>
-                                                                    ))
-                                                                )}
-                                                            </tbody>
-                                                        </table>
+                                                <div className="pl-section-divider" />
+
+                                                {/* VAT Details */}
+                                                <div style={{ marginBottom: "18px" }}>
+                                                    <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
+                                                        <span style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)" }}>{getDoctypeAlias('VAT')} Details</span>
                                                     </div>
-                                                    {!isReadOnly && (
-                                                        <div className="pl-table-footer">
-                                                            <button
-                                                                type="button"
-                                                                className="pl-btn-secondary"
-                                                                onClick={addPaymentRow}
+                                                    <div className="clp-grid-2" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "12px" }}>
+                                                        <CustomFormField fieldname="permit_number" section="more_info" customization={purchaseReceiptCustom} label={"Permit Number"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                                            <label className="pl-field-label clp-label">
+                                                                {purchaseReceiptCustom?.getFieldLabel?.("permit_number", "Permit Number") || "Permit Number"}
+                                                                {purchaseReceiptCustom?.isFieldRequired?.("permit_number", false) && <span className="req clp-required-star">*</span>}
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                className="pl-input clp-input"
+                                                                value={form.permit_number}
+                                                                onChange={(e) => handleChange("permit_number", e.target.value)}
+                                                                disabled={isReadOnly}
+                                                            />
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="reverse_charge_applicable_vat1" section="more_info" customization={purchaseReceiptCustom} label={"Reverse Charge Applicable"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                                            <label className="pl-field-label clp-label">
+                                                                {purchaseReceiptCustom?.getFieldLabel?.("reverse_charge_applicable_vat1", "Reverse Charge Applicable") || "Reverse Charge Applicable"}
+                                                                {purchaseReceiptCustom?.isFieldRequired?.("reverse_charge_applicable_vat1", false) && <span className="req clp-required-star">*</span>}
+                                                            </label>
+                                                            <select
+                                                                className="pl-select clp-select"
+                                                                value={form.reverse_charge_applicable_vat1}
+                                                                onChange={(e) => handleChange("reverse_charge_applicable_vat1", e.target.value)}
+                                                                disabled={isReadOnly}
                                                             >
-                                                                + Add Row
-                                                            </button>
-                                                        </div>
-                                                    )}
-
-                                                    <div className="pl-section-divider" />
-
-                                                    {/* Terms & Conditions */}
-                                                    <div style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)", marginBottom: "12px" }}>
-                                                        Terms and Conditions
+                                                                <option value="N">N</option>
+                                                                <option value="Y">Y</option>
+                                                            </select>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="recoverable_standard_rated_expenses" section="more_info" customization={purchaseReceiptCustom} label={"Recoverable Standard Rated Expenses (AED)"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                                            <label className="pl-field-label clp-label">
+                                                                {purchaseReceiptCustom?.getFieldLabel?.("recoverable_standard_rated_expenses", "Recoverable Standard Rated Expenses (AED)") || "Recoverable Standard Rated Expenses (AED)"}
+                                                                {purchaseReceiptCustom?.isFieldRequired?.("recoverable_standard_rated_expenses", false) && <span className="req clp-required-star">*</span>}
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                className="pl-input clp-input"
+                                                                value={form.recoverable_standard_rated_expenses}
+                                                                onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)}
+                                                                disabled={isReadOnly}
+                                                            />
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="reverse_charge_applicable_vat2" section="more_info" customization={purchaseReceiptCustom} label={"Reverse Charge Applicable"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                                            <label className="pl-field-label clp-label">
+                                                                {purchaseReceiptCustom?.getFieldLabel?.("reverse_charge_applicable_vat2", "Reverse Charge Applicable") || "Reverse Charge Applicable"}
+                                                                {purchaseReceiptCustom?.isFieldRequired?.("reverse_charge_applicable_vat2", false) && <span className="req clp-required-star">*</span>}
+                                                            </label>
+                                                            <select
+                                                                className="pl-select clp-select"
+                                                                value={form.reverse_charge_applicable_vat2}
+                                                                onChange={(e) => handleChange("reverse_charge_applicable_vat2", e.target.value)}
+                                                                disabled={isReadOnly}
+                                                            >
+                                                                <option value="N">N</option>
+                                                                <option value="Y">Y</option>
+                                                            </select>
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="print_heading" section="more_info" customization={purchaseReceiptCustom} label={"Print Heading"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                                            <label className="pl-field-label clp-label">
+                                                                {purchaseReceiptCustom?.getFieldLabel?.("print_heading", "Print Heading") || "Print Heading"}
+                                                                {purchaseReceiptCustom?.isFieldRequired?.("print_heading", false) && <span className="req clp-required-star">*</span>}
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                className="pl-input clp-input"
+                                                                value={form.print_heading}
+                                                                onChange={(e) => handleChange("print_heading", e.target.value)}
+                                                                disabled={isReadOnly}
+                                                            />
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="print_language" section="more_info" customization={purchaseReceiptCustom} label={"Print Language"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                                            <label className="pl-field-label clp-label">
+                                                                {purchaseReceiptCustom?.getFieldLabel?.("print_language", "Print Language") || "Print Language"}
+                                                                {purchaseReceiptCustom?.isFieldRequired?.("print_language", false) && <span className="req clp-required-star">*</span>}
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                className="pl-input clp-input"
+                                                                value={form.print_language}
+                                                                onChange={(e) => handleChange("print_language", e.target.value)}
+                                                                disabled={isReadOnly}
+                                                            />
+                                                        </CustomFormField>
                                                     </div>
-                                                    <TermsandCondition
-                                                        tcName={form.tc_name}
-                                                        onTcNameChange={(val) => handleChange('tc_name', val)}
-                                                        tcDetails={tcDetails}
-                                                        onTcDetailsChange={setTcDetails}
-                                                        termsList={termsList}
-                                                        isReadOnly={isReadOnly}
-                                                    />
-
-                                                    {renderCustomFieldsForSection("terms") && (
-                                                        <div className="clp-grid-2 clp-section-fields-grid" style={{ marginTop: "14px", width: "100%" }}>
-                                                            {renderCustomFieldsForSection("terms")}
-                                                        </div>
-                                                    )}
                                                 </div>
+
+                                                <div className="pl-section-divider" />
+
+                                                {/* Transporter */}
+                                                <div style={{ marginBottom: "18px" }}>
+                                                    <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
+                                                        <span style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)" }}>Transporter</span>
+                                                    </div>
+                                                    <div className="clp-grid-2" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "12px" }}>
+                                                        <CustomFormField fieldname="transporter_name" section="more_info" customization={purchaseReceiptCustom} label={"Transporter Name"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                                            <label className="pl-field-label clp-label">
+                                                                {purchaseReceiptCustom?.getFieldLabel?.("transporter_name", "Transporter Name") || "Transporter Name"}
+                                                                {purchaseReceiptCustom?.isFieldRequired?.("transporter_name", false) && <span className="req clp-required-star">*</span>}
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                className="pl-input clp-input"
+                                                                value={form.transporter_name}
+                                                                onChange={(e) => handleChange("transporter_name", e.target.value)}
+                                                                disabled={isReadOnly}
+                                                            />
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="vehicle_date" section="more_info" customization={purchaseReceiptCustom} label={"Vehicle Date"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                                            <label className="pl-field-label clp-label">
+                                                                {purchaseReceiptCustom?.getFieldLabel?.("vehicle_date", "Vehicle Date") || "Vehicle Date"}
+                                                                {purchaseReceiptCustom?.isFieldRequired?.("vehicle_date", false) && <span className="req clp-required-star">*</span>}
+                                                            </label>
+                                                            <input
+                                                                type="date"
+                                                                className="pl-input clp-input"
+                                                                value={form.vehicle_date}
+                                                                onChange={(e) => handleChange("vehicle_date", e.target.value)}
+                                                                disabled={isReadOnly}
+                                                                onClick={(e) => { if (!isReadOnly && e.target.showPicker) e.target.showPicker(); }}
+                                                            />
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="vehicle_number" section="more_info" customization={purchaseReceiptCustom} label={"Vehicle Number"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                                            <label className="pl-field-label clp-label">
+                                                                {purchaseReceiptCustom?.getFieldLabel?.("vehicle_number", "Vehicle Number") || "Vehicle Number"}
+                                                                {purchaseReceiptCustom?.isFieldRequired?.("vehicle_number", false) && <span className="req clp-required-star">*</span>}
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                className="pl-input clp-input"
+                                                                value={form.vehicle_number}
+                                                                onChange={(e) => handleChange("vehicle_number", e.target.value)}
+                                                                disabled={isReadOnly}
+                                                            />
+                                                        </CustomFormField>
+                                                    </div>
+                                                </div>
+
+                                                <div className="pl-section-divider" />
+
+                                                {/* Additional Info */}
+                                                <div>
+                                                    <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
+                                                        <span style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)" }}>Additional Info</span>
+                                                    </div>
+                                                    <div className="clp-grid-2" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "12px" }}>
+                                                        <CustomFormField fieldname="instructions" section="more_info" customization={purchaseReceiptCustom} label={"Instructions"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                                            <label className="pl-field-label clp-label">
+                                                                {purchaseReceiptCustom?.getFieldLabel?.("instructions", "Instructions") || "Instructions"}
+                                                                {purchaseReceiptCustom?.isFieldRequired?.("instructions", false) && <span className="req clp-required-star">*</span>}
+                                                            </label>
+                                                            <textarea
+                                                                className="pl-textarea"
+                                                                rows={4}
+                                                                value={form.instructions}
+                                                                onChange={(e) => handleChange("instructions", e.target.value)}
+                                                                placeholder="Enter instructions..."
+                                                                disabled={isReadOnly}
+                                                            />
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="remarks" section="more_info" customization={purchaseReceiptCustom} label={"Remarks"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                                            <label className="pl-field-label clp-label">
+                                                                {purchaseReceiptCustom?.getFieldLabel?.("remarks", "Remarks") || "Remarks"}
+                                                                {purchaseReceiptCustom?.isFieldRequired?.("remarks", false) && <span className="req clp-required-star">*</span>}
+                                                            </label>
+                                                            <textarea
+                                                                className="pl-textarea"
+                                                                rows={4}
+                                                                value={form.remarks}
+                                                                onChange={(e) => handleChange("remarks", e.target.value)}
+                                                                placeholder="Enter remarks..."
+                                                                disabled={isReadOnly}
+                                                            />
+                                                        </CustomFormField>
+                                                        <CustomFormField fieldname="is_internal_supplier" section="more_info" customization={purchaseReceiptCustom} label={"Is Internal Supplier"} required={false} showLabel={false} className="pl-field-group clp-form-group" style={{ justifyContent: "center" }}>
+                                                            <label className="pl-checkbox-label">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={form.is_internal_supplier}
+                                                                    onChange={(e) => handleChange("is_internal_supplier", e.target.checked)}
+                                                                    disabled={isReadOnly}
+                                                                />
+                                                                <span>{purchaseReceiptCustom?.getFieldLabel?.("is_internal_supplier", "Is Internal Supplier") || "Is Internal Supplier"}</span>
+                                                            </label>
+                                                        </CustomFormField>
+                                                    </div>
+                                                </div>
+
+                                                {renderCustomFieldsForSection("more_info") && (
+                                                    <div className="clp-grid-2 clp-section-fields-grid" style={{ marginTop: "14px", width: "100%" }}>
+                                                        {renderCustomFieldsForSection("more_info")}
+                                                    </div>
+                                                )}
                                             </div>
-                                        )}
-                                    </div>
-
-                                    {/* TAB 4: MORE INFO */}
-                                    <div
-                                        className="clp-form-column"
-                                        style={{ display: activeTab === "More Info" ? "flex" : "none" }}
-                                    >
-                                        {!purchaseReceiptCustom?.isSectionHidden?.("more_info") && (
-                                            <div
-                                                className="clp-section-card"
-                                                data-section="more_info"
-                                                data-section-key="more_info"
-                                                data-section-label={"Status"}
-                                            >
-                                                <div id="slot-section-more_info" className="section-dynamic-slot" style={{ display: "contents" }}></div>
-                                                <div className="clp-section-header">
-                                                    <div className="clp-section-header-left">
-                                                        <div className="clp-section-number-badge">01</div>
-                                                        <div className="clp-section-title-wrap">
-                                                            <h3 className="clp-section-title">
-                                                                {purchaseReceiptCustom?.getSectionLabel?.("more_info", "Status") || "Status"}
-                                                            </h3>
-                                                            <p className="clp-section-desc">
-                                                                Receipt status, VAT compliance details, transporter, and additional remarks
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div className="clp-section-body">
-                                                    {/* Status */}
-                                                    <div style={{ marginBottom: "18px" }}>
-                                                        <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
-                                                            <span style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)" }}>Status</span>
-                                                        </div>
-                                                        <div className="clp-grid-2" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "12px" }}>
-                                                            <CustomFormField fieldname="status" section="more_info" customization={purchaseReceiptCustom} label={"Status"} required={true} showLabel={false} className="pl-field-group clp-form-group">
-                                                                <label className="pl-field-label clp-label">
-                                                                    {purchaseReceiptCustom?.getFieldLabel?.("status", "Status") || "Status"}
-                                                                    {purchaseReceiptCustom?.isFieldRequired?.("status", true) && <span className="req clp-required-star">*</span>}
-                                                                </label>
-                                                                <input
-                                                                    type="text"
-                                                                    className="pl-input clp-input"
-                                                                    value={form.status}
-                                                                    onChange={(e) => handleChange("status", e.target.value)}
-                                                                    disabled={isReadOnly}
-                                                                />
-                                                            </CustomFormField>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="pl-section-divider" />
-
-                                                    {/* VAT Details */}
-                                                    <div style={{ marginBottom: "18px" }}>
-                                                        <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
-                                                            <span style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)" }}>{getDoctypeAlias('VAT')} Details</span>
-                                                        </div>
-                                                        <div className="clp-grid-2" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "12px" }}>
-                                                            <CustomFormField fieldname="permit_number" section="more_info" customization={purchaseReceiptCustom} label={"Permit Number"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                                                <label className="pl-field-label clp-label">
-                                                                    {purchaseReceiptCustom?.getFieldLabel?.("permit_number", "Permit Number") || "Permit Number"}
-                                                                    {purchaseReceiptCustom?.isFieldRequired?.("permit_number", false) && <span className="req clp-required-star">*</span>}
-                                                                </label>
-                                                                <input
-                                                                    type="text"
-                                                                    className="pl-input clp-input"
-                                                                    value={form.permit_number}
-                                                                    onChange={(e) => handleChange("permit_number", e.target.value)}
-                                                                    disabled={isReadOnly}
-                                                                />
-                                                            </CustomFormField>
-                                                            <CustomFormField fieldname="reverse_charge_applicable_vat1" section="more_info" customization={purchaseReceiptCustom} label={"Reverse Charge Applicable"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                                                <label className="pl-field-label clp-label">
-                                                                    {purchaseReceiptCustom?.getFieldLabel?.("reverse_charge_applicable_vat1", "Reverse Charge Applicable") || "Reverse Charge Applicable"}
-                                                                    {purchaseReceiptCustom?.isFieldRequired?.("reverse_charge_applicable_vat1", false) && <span className="req clp-required-star">*</span>}
-                                                                </label>
-                                                                <select
-                                                                    className="pl-select clp-select"
-                                                                    value={form.reverse_charge_applicable_vat1}
-                                                                    onChange={(e) => handleChange("reverse_charge_applicable_vat1", e.target.value)}
-                                                                    disabled={isReadOnly}
-                                                                >
-                                                                    <option value="N">N</option>
-                                                                    <option value="Y">Y</option>
-                                                                </select>
-                                                            </CustomFormField>
-                                                            <CustomFormField fieldname="recoverable_standard_rated_expenses" section="more_info" customization={purchaseReceiptCustom} label={"Recoverable Standard Rated Expenses (AED)"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                                                <label className="pl-field-label clp-label">
-                                                                    {purchaseReceiptCustom?.getFieldLabel?.("recoverable_standard_rated_expenses", "Recoverable Standard Rated Expenses (AED)") || "Recoverable Standard Rated Expenses (AED)"}
-                                                                    {purchaseReceiptCustom?.isFieldRequired?.("recoverable_standard_rated_expenses", false) && <span className="req clp-required-star">*</span>}
-                                                                </label>
-                                                                <input
-                                                                    type="text"
-                                                                    className="pl-input clp-input"
-                                                                    value={form.recoverable_standard_rated_expenses}
-                                                                    onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)}
-                                                                    disabled={isReadOnly}
-                                                                />
-                                                            </CustomFormField>
-                                                            <CustomFormField fieldname="reverse_charge_applicable_vat2" section="more_info" customization={purchaseReceiptCustom} label={"Reverse Charge Applicable"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                                                <label className="pl-field-label clp-label">
-                                                                    {purchaseReceiptCustom?.getFieldLabel?.("reverse_charge_applicable_vat2", "Reverse Charge Applicable") || "Reverse Charge Applicable"}
-                                                                    {purchaseReceiptCustom?.isFieldRequired?.("reverse_charge_applicable_vat2", false) && <span className="req clp-required-star">*</span>}
-                                                                </label>
-                                                                <select
-                                                                    className="pl-select clp-select"
-                                                                    value={form.reverse_charge_applicable_vat2}
-                                                                    onChange={(e) => handleChange("reverse_charge_applicable_vat2", e.target.value)}
-                                                                    disabled={isReadOnly}
-                                                                >
-                                                                    <option value="N">N</option>
-                                                                    <option value="Y">Y</option>
-                                                                </select>
-                                                            </CustomFormField>
-                                                            <CustomFormField fieldname="print_heading" section="more_info" customization={purchaseReceiptCustom} label={"Print Heading"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                                                <label className="pl-field-label clp-label">
-                                                                    {purchaseReceiptCustom?.getFieldLabel?.("print_heading", "Print Heading") || "Print Heading"}
-                                                                    {purchaseReceiptCustom?.isFieldRequired?.("print_heading", false) && <span className="req clp-required-star">*</span>}
-                                                                </label>
-                                                                <input
-                                                                    type="text"
-                                                                    className="pl-input clp-input"
-                                                                    value={form.print_heading}
-                                                                    onChange={(e) => handleChange("print_heading", e.target.value)}
-                                                                    disabled={isReadOnly}
-                                                                />
-                                                            </CustomFormField>
-                                                            <CustomFormField fieldname="print_language" section="more_info" customization={purchaseReceiptCustom} label={"Print Language"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                                                <label className="pl-field-label clp-label">
-                                                                    {purchaseReceiptCustom?.getFieldLabel?.("print_language", "Print Language") || "Print Language"}
-                                                                    {purchaseReceiptCustom?.isFieldRequired?.("print_language", false) && <span className="req clp-required-star">*</span>}
-                                                                </label>
-                                                                <input
-                                                                    type="text"
-                                                                    className="pl-input clp-input"
-                                                                    value={form.print_language}
-                                                                    onChange={(e) => handleChange("print_language", e.target.value)}
-                                                                    disabled={isReadOnly}
-                                                                />
-                                                            </CustomFormField>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="pl-section-divider" />
-
-                                                    {/* Transporter */}
-                                                    <div style={{ marginBottom: "18px" }}>
-                                                        <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
-                                                            <span style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)" }}>Transporter</span>
-                                                        </div>
-                                                        <div className="clp-grid-2" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "12px" }}>
-                                                            <CustomFormField fieldname="transporter_name" section="more_info" customization={purchaseReceiptCustom} label={"Transporter Name"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                                                <label className="pl-field-label clp-label">
-                                                                    {purchaseReceiptCustom?.getFieldLabel?.("transporter_name", "Transporter Name") || "Transporter Name"}
-                                                                    {purchaseReceiptCustom?.isFieldRequired?.("transporter_name", false) && <span className="req clp-required-star">*</span>}
-                                                                </label>
-                                                                <input
-                                                                    type="text"
-                                                                    className="pl-input clp-input"
-                                                                    value={form.transporter_name}
-                                                                    onChange={(e) => handleChange("transporter_name", e.target.value)}
-                                                                    disabled={isReadOnly}
-                                                                />
-                                                            </CustomFormField>
-                                                            <CustomFormField fieldname="vehicle_date" section="more_info" customization={purchaseReceiptCustom} label={"Vehicle Date"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                                                <label className="pl-field-label clp-label">
-                                                                    {purchaseReceiptCustom?.getFieldLabel?.("vehicle_date", "Vehicle Date") || "Vehicle Date"}
-                                                                    {purchaseReceiptCustom?.isFieldRequired?.("vehicle_date", false) && <span className="req clp-required-star">*</span>}
-                                                                </label>
-                                                                <input
-                                                                    type="date"
-                                                                    className="pl-input clp-input"
-                                                                    value={form.vehicle_date}
-                                                                    onChange={(e) => handleChange("vehicle_date", e.target.value)}
-                                                                    disabled={isReadOnly}
-                                                                    onClick={(e) => { if (!isReadOnly && e.target.showPicker) e.target.showPicker(); }}
-                                                                />
-                                                            </CustomFormField>
-                                                            <CustomFormField fieldname="vehicle_number" section="more_info" customization={purchaseReceiptCustom} label={"Vehicle Number"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                                                <label className="pl-field-label clp-label">
-                                                                    {purchaseReceiptCustom?.getFieldLabel?.("vehicle_number", "Vehicle Number") || "Vehicle Number"}
-                                                                    {purchaseReceiptCustom?.isFieldRequired?.("vehicle_number", false) && <span className="req clp-required-star">*</span>}
-                                                                </label>
-                                                                <input
-                                                                    type="text"
-                                                                    className="pl-input clp-input"
-                                                                    value={form.vehicle_number}
-                                                                    onChange={(e) => handleChange("vehicle_number", e.target.value)}
-                                                                    disabled={isReadOnly}
-                                                                />
-                                                            </CustomFormField>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="pl-section-divider" />
-
-                                                    {/* Additional Info */}
-                                                    <div>
-                                                        <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
-                                                            <span style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)" }}>Additional Info</span>
-                                                        </div>
-                                                        <div className="clp-grid-2" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "12px" }}>
-                                                            <CustomFormField fieldname="instructions" section="more_info" customization={purchaseReceiptCustom} label={"Instructions"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                                                <label className="pl-field-label clp-label">
-                                                                    {purchaseReceiptCustom?.getFieldLabel?.("instructions", "Instructions") || "Instructions"}
-                                                                    {purchaseReceiptCustom?.isFieldRequired?.("instructions", false) && <span className="req clp-required-star">*</span>}
-                                                                </label>
-                                                                <textarea
-                                                                    className="pl-textarea"
-                                                                    rows={4}
-                                                                    value={form.instructions}
-                                                                    onChange={(e) => handleChange("instructions", e.target.value)}
-                                                                    placeholder="Enter instructions..."
-                                                                    disabled={isReadOnly}
-                                                                />
-                                                            </CustomFormField>
-                                                            <CustomFormField fieldname="remarks" section="more_info" customization={purchaseReceiptCustom} label={"Remarks"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                                                <label className="pl-field-label clp-label">
-                                                                    {purchaseReceiptCustom?.getFieldLabel?.("remarks", "Remarks") || "Remarks"}
-                                                                    {purchaseReceiptCustom?.isFieldRequired?.("remarks", false) && <span className="req clp-required-star">*</span>}
-                                                                </label>
-                                                                <textarea
-                                                                    className="pl-textarea"
-                                                                    rows={4}
-                                                                    value={form.remarks}
-                                                                    onChange={(e) => handleChange("remarks", e.target.value)}
-                                                                    placeholder="Enter remarks..."
-                                                                    disabled={isReadOnly}
-                                                                />
-                                                            </CustomFormField>
-                                                            <CustomFormField fieldname="is_internal_supplier" section="more_info" customization={purchaseReceiptCustom} label={"Is Internal Supplier"} required={false} showLabel={false} className="pl-field-group clp-form-group" style={{ justifyContent: "center" }}>
-                                                                <label className="pl-checkbox-label">
-                                                                    <input
-                                                                        type="checkbox"
-                                                                        checked={form.is_internal_supplier}
-                                                                        onChange={(e) => handleChange("is_internal_supplier", e.target.checked)}
-                                                                        disabled={isReadOnly}
-                                                                    />
-                                                                    <span>{purchaseReceiptCustom?.getFieldLabel?.("is_internal_supplier", "Is Internal Supplier") || "Is Internal Supplier"}</span>
-                                                                </label>
-                                                            </CustomFormField>
-                                                        </div>
-                                                    </div>
-
-                                                    {renderCustomFieldsForSection("more_info") && (
-                                                        <div className="clp-grid-2 clp-section-fields-grid" style={{ marginTop: "14px", width: "100%" }}>
-                                                            {renderCustomFieldsForSection("more_info")}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
+                                        </div>
+                                    )}
+                                    {getTabCustomSections("More Info").map((sec, idx) => renderCustomSection(sec, idx))}
                                 </div>
+
+                                {tabs.filter((t) => !BASE_TABS.includes(t) && t !== "Connections").map((customTab) => (
+                                    <div
+                                        key={customTab}
+                                        className="clp-form-column"
+                                        style={{ display: activeTab === customTab ? "flex" : "none" }}
+                                    >
+                                        {getTabCustomSections(customTab).map((sec, idx) => renderCustomSection(sec, idx))}
+                                    </div>
+                                ))}
+                            </div>
 
                             {/* TAB 5: CONNECTIONS */}
                             {activeTab === "Connections" && (
@@ -4915,4 +4952,4 @@ const DetailsPurchaseReceipt = () => {
     );
 };
 
-export default DetailsPurchaseReceipt;
+export default DetailsPurchaseReceipt;

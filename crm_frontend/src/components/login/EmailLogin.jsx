@@ -58,6 +58,8 @@ const EmailLogin = () => {
 
           localStorage.setItem("login_provider", "google");
 
+          window.dispatchEvent(new Event("auth-changed"));
+
 
 
           try {

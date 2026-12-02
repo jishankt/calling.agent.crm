@@ -150,6 +150,8 @@ const deliveryNoteCustom = useDocTypeCustomization("DeliveryNote", {
         getSectionProperty,
         getCustomSections,
         getCustomSectionsAfter,
+        getDynamicStepConfig,
+        doesSectionBelongToTab,
         getFieldProperty,
         isFieldRequired,
         isFieldReadOnly
@@ -349,12 +351,25 @@ const deliveryNoteCustom = useDocTypeCustomization("DeliveryNote", {
         sessionStorage.setItem('dnActiveSection', activeSection);
     }, [activeSection]);
 
-    const STEP_CONFIG = [
-        { id: "details", num: "01", title: "Details" },
-        { id: "Address & Contact", num: "02", title: "Address & Contact" },
-        { id: "terms", num: "03", title: "Terms" },
-        { id: "More Info", num: "04", title: "More Info" }
+    const BASE_STEP_CONFIG = [
+        { id: "details", num: "01", title: "Details", label: "Details", badge: "01" },
+        { id: "Address & Contact", num: "02", title: "Address & Contact", label: "Address & Contact", badge: "02" },
+        { id: "terms", num: "03", title: "Terms", label: "Terms", badge: "03" },
+        { id: "More Info", num: "04", title: "More Info", label: "More Info", badge: "04" }
     ];
+
+    const STEP_CONFIG = useMemo(() => {
+        const resolved = getDynamicStepConfig
+            ? getDynamicStepConfig(BASE_STEP_CONFIG, { includeReview: false })
+            : BASE_STEP_CONFIG;
+        return resolved.map((t) => ({ id: t.id, num: t.badge || t.num, title: t.label || t.title }));
+    }, [getDynamicStepConfig]);
+
+    useEffect(() => {
+        if (STEP_CONFIG.length > 0 && !STEP_CONFIG.some((s) => s.id === activeSection)) {
+            setActiveSection(STEP_CONFIG[0].id);
+        }
+    }, [STEP_CONFIG, activeSection]);
 
     
     const [items, setItems] = useState(() => {
@@ -2241,7 +2256,20 @@ const deliveryNoteCustom = useDocTypeCustomization("DeliveryNote", {
                                                 {renderCustomFieldsForSection("sales_team")}
                                                 </div>
                                             </div>
+                                            {(getCustomSections?.() || [])
+                                                .filter((sec) => doesSectionBelongToTab ? doesSectionBelongToTab(sec, "More Info", { defaultTabId: "details" }) : false)
+                                                .map(renderCustomSection)}
                                         </div>
+
+                                        {STEP_CONFIG
+                                            .filter((step) => !BASE_STEP_CONFIG.some((b) => b.id === step.id))
+                                            .map((customTab) => (
+                                                <div key={customTab.id} style={{ display: activeSection === customTab.id ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
+                                                    {(getCustomSections?.() || [])
+                                                        .filter((sec) => doesSectionBelongToTab ? doesSectionBelongToTab(sec, customTab.id, { defaultTabId: "details" }) : false)
+                                                        .map(renderCustomSection)}
+                                                </div>
+                                            ))}
 
                                         {/* NAVIGATION BUTTONS */}
                                         {renderNavButtons()}

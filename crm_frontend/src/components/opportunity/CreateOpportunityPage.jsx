@@ -54,6 +54,67 @@ import {
   Settings
 } from 'lucide-react';
 
+export const OPPORTUNITY_DEFAULT_SECTIONS = [
+  {
+    key: "main_info",
+    label: "Main Info",
+    tab: "Main Info",
+    tab_key: "main_info",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Series", fieldtype: "Select" },
+      { fieldname: "opportunity_date", label: "Opportunity Date", fieldtype: "Date", required: true },
+      { fieldname: "opportunity_from", label: "Opportunity From", fieldtype: "Select", required: true },
+      { fieldname: "lead_name", label: "Lead Name", fieldtype: "Link", required: true },
+      { fieldname: "title", label: "Opportunity Title", fieldtype: "Data", required: true },
+      { fieldname: "company", label: "Company / Organization", fieldtype: "Data" },
+      { fieldname: "status", label: "Status", fieldtype: "Select" },
+      { fieldname: "contact_person", label: "Contact Person", fieldtype: "Data" },
+      { fieldname: "job_title", label: "Job Title", fieldtype: "Data" },
+      { fieldname: "contact_email", label: "Contact Email", fieldtype: "Data" },
+      { fieldname: "contact_phone", label: "Mobile No", fieldtype: "Data" },
+      { fieldname: "whatsapp", label: "WhatsApp", fieldtype: "Data" },
+    ],
+  },
+  {
+    key: "deal_info",
+    label: "Deal & Financials",
+    tab: "Deal & Financials",
+    tab_key: "deal_info",
+    columns: 2,
+    fields: [
+      { fieldname: "territory", label: "Territory", fieldtype: "Link" },
+      { fieldname: "currency", label: "Currency", fieldtype: "Link" },
+      { fieldname: "stage", label: "Sales Stage", fieldtype: "Select" },
+      { fieldname: "probability", label: "Probability (%)", fieldtype: "Percent" },
+      { fieldname: "deal_value", label: "Deal Value / Amount", fieldtype: "Currency" },
+      { fieldname: "closing_date", label: "Expected Closing Date", fieldtype: "Date" },
+    ],
+  },
+  {
+    key: "org_info",
+    label: "Organization & Source",
+    tab: "Organization & Source",
+    tab_key: "org_info",
+    columns: 3,
+    fields: [
+      { fieldname: "lead_source", label: "Lead Source", fieldtype: "Link" },
+      { fieldname: "opportunity_type", label: "Opportunity Type", fieldtype: "Link" },
+      { fieldname: "opportunity_owner", label: "Opportunity Owner", fieldtype: "Link" },
+      { fieldname: "assigned_to", label: "Assigned To", fieldtype: "Link" },
+      { fieldname: "industry", label: "Industry", fieldtype: "Link" },
+      { fieldname: "market_segment", label: "Market Segment", fieldtype: "Link" },
+      { fieldname: "no_of_employees", label: "No. of Employees", fieldtype: "Select" },
+      { fieldname: "annual_revenue", label: "Annual Revenue", fieldtype: "Currency" },
+      { fieldname: "website", label: "Website", fieldtype: "Data" },
+      { fieldname: "country", label: "Country", fieldtype: "Link" },
+      { fieldname: "state_province", label: "State / Province", fieldtype: "Data" },
+      { fieldname: "city", label: "City", fieldtype: "Data" },
+    ],
+  },
+  { key: "items_locations", label: "Locations & Items", tab: "Locations & Items", tab_key: "items_locations", columns: 1, fields: [] },
+];
+
 /* ─────────────────────────────────────────────────────────────
    PREMIUM ENTERPRISE DESIGN TOKENS (Lead Module Reference)
 ───────────────────────────────────────────────────────────── */
@@ -1921,6 +1982,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     validateForm,
     getSectionGridProps,
     getDynamicStepConfig,
+    doesSectionBelongToTab,
+    getSectionsForTab,
     prepareCustomFieldsForSave
   } = oppCustom;
   const [customValues, setCustomValues] = useState(() => {
@@ -3967,32 +4030,38 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                   </section>
                 </div>
 
-                {/* USER-CREATED CUSTOM SECTIONS (Each renders as its own step) */}
+                {/* USER-CREATED CUSTOM SECTIONS (Render inside parent tab or as custom tab steps) */}
                 {(() => {
-                  const activeCustomSec = getCustomSections().find(sec => sec.key === activeStep);
-                  if (!activeCustomSec) return null;
+                  const activeStepObj = STEP_CONFIG.find(s => (s.id || s.key) === activeStep);
+                  const matchingCustomSecs = typeof getSectionsForTab === 'function'
+                    ? getSectionsForTab(activeStepObj || activeStep)
+                    : getCustomSections().filter(sec => sec.key === activeStep);
+                  if (!matchingCustomSecs || matchingCustomSecs.length === 0) return null;
 
-                  const sec = activeCustomSec;
-                  const numCols = sec.columns || 2;
-                  const visibleFields = (sec.fields || []).filter(f => !f.hidden);
-                  const hasCustomCol = visibleFields.some(f => f.custom_column);
+                  const isExistingDefaultTab = DEFAULT_STEPS.some(d => d.id === activeStep);
 
-                  return (
-                    <section key={sec.key} className="clp-section-card">
-                      <div className="clp-section-header">
-                        <div className="clp-section-header-left">
-                          <div className="clp-section-number-badge">
-                            {STEP_CONFIG.find(s => s.id === sec.key)?.num || getSectionNumber(sec.key, '04')}
-                          </div>
-                          <div className="clp-section-title-wrap">
-                            <h2 className="clp-section-title">
-                              {sec.label || 'Custom Section'}
-                              {sec.mandatory && <span className="clp-required-star">*</span>}
-                            </h2>
-                            <p className="clp-section-desc">Custom section configured for Opportunity</p>
+                  return matchingCustomSecs.map((sec, mIdx) => {
+                    const numCols = sec.columns || 2;
+                    const visibleFields = (sec.fields || []).filter(f => !f.hidden);
+                    const hasCustomCol = visibleFields.some(f => f.custom_column);
+                    const showStepFooter = !isExistingDefaultTab && mIdx === matchingCustomSecs.length - 1;
+
+                    return (
+                      <section key={sec.key} className="clp-section-card" style={{ marginTop: isExistingDefaultTab ? '16px' : undefined }}>
+                        <div className="clp-section-header">
+                          <div className="clp-section-header-left">
+                            <div className="clp-section-number-badge">
+                              {STEP_CONFIG.find(s => s.id === sec.key)?.num || getSectionNumber(sec.key, '04')}
+                            </div>
+                            <div className="clp-section-title-wrap">
+                              <h2 className="clp-section-title">
+                                {sec.label || 'Custom Section'}
+                                {sec.mandatory && <span className="clp-required-star">*</span>}
+                              </h2>
+                              <p className="clp-section-desc">Custom section configured for Opportunity</p>
+                            </div>
                           </div>
                         </div>
-                      </div>
                       <div className="clp-section-body">
                         <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                         <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
@@ -4071,25 +4140,28 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                         )}
 
                         {/* Navigation Footer for Custom Step */}
-                        <div className="clp-section-footer" style={{ marginTop: '20px' }}>
-                          <button
-                            type="button"
-                            className="clp-btn clp-btn-ghost"
-                            onClick={handlePrevStep}
-                          >
-                            <ChevronLeft size={14} /> Previous
-                          </button>
-                          <button
-                            type="button"
-                            className="clp-btn clp-btn-primary"
-                            onClick={handleNextStep}
-                          >
-                            Next: {nextStepTitle} <ChevronRight size={14} />
-                          </button>
-                        </div>
+                        {showStepFooter && (
+                          <div className="clp-section-footer" style={{ marginTop: '20px' }}>
+                            <button
+                              type="button"
+                              className="clp-btn clp-btn-ghost"
+                              onClick={handlePrevStep}
+                            >
+                              <ChevronLeft size={14} /> Previous
+                            </button>
+                            <button
+                              type="button"
+                              className="clp-btn clp-btn-primary"
+                              onClick={handleNextStep}
+                            >
+                              Next: {nextStepTitle} <ChevronRight size={14} />
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </section>
-                  );
+                    );
+                  });
                 })()}
 
                 {/* STEP 5: Review & Save */}
@@ -4233,7 +4305,16 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           <div key={sec.key} className="clp-review-card">
                             <div className="clp-review-card-header">
                               <span className="clp-review-card-title"><Sparkles size={14} /> {sec.label || 'Custom Section'}</span>
-                              <button type="button" className="clp-review-edit-btn" onClick={() => setActiveStep(sec.key)}>
+                              <button
+                                type="button"
+                                className="clp-review-edit-btn"
+                                onClick={() => {
+                                  const targetTab = (sec.tab_key && STEP_CONFIG.some(s => s.id === sec.tab_key || s.key === sec.tab_key))
+                                    ? sec.tab_key
+                                    : sec.key;
+                                  setActiveStep(targetTab);
+                                }}
+                              >
                                 <Edit3 size={12} /> Edit
                               </button>
                             </div>

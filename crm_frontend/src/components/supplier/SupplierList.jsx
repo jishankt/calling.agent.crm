@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import "./SupplierList.css";
 import CustomizeFormModal from '../CustomizeFormModal';
+import { SUPPLIER_DEFAULT_SECTIONS } from './SupplierPage';
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
 
@@ -728,7 +729,7 @@ export default function SupplierList() {
           isOpen={showCustomizeModal}
           onClose={() => setShowCustomizeModal(false)}
           doctype="Supplier"
-          defaultSections={null}
+          defaultSections={SUPPLIER_DEFAULT_SECTIONS}
           onSave={() => {}}
         />
 

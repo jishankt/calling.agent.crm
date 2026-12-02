@@ -36,6 +36,99 @@ import { scanBarcodeAndAddItem } from '../../utils/barcodeScanner';
 
 const DEFAULT_CURRENCY_CODES = ["INR", "USD", "EUR", "GBP", "AED", "SAR", "QAR", "OMR", "KWD", "BHD", "JPY", "AUD", "CAD", "SGD", "CNY"];
 
+export const QUOTATION_DEFAULT_SECTIONS = [
+  {
+    key: "main",
+    label: "Main Information",
+    columns: 2,
+    fields: [
+      { fieldname: "series", label: "Naming Series", fieldtype: "Select", required: true },
+      { fieldname: "quotation_to", label: "Quotation To", fieldtype: "Select", required: true },
+      { fieldname: "customer", label: "Customer Name", fieldtype: "Link", required: true },
+      { fieldname: "date", label: "Date", fieldtype: "Date", required: true },
+      { fieldname: "order_type", label: "Order Type", fieldtype: "Select", required: true },
+      { fieldname: "valid_till", label: "Valid Till", fieldtype: "Date", required: true },
+    ],
+  },
+  {
+    key: "currency_exchange",
+    label: "Currency & Exchange Rate",
+    columns: 2,
+    fields: [
+      { fieldname: "currency", label: "Currency", fieldtype: "Link", required: true },
+      { fieldname: "exchange_rate", label: "Exchange Rate", fieldtype: "Float" },
+      { fieldname: "scan_barcode", label: "Scan Barcode", fieldtype: "Data" },
+    ],
+  },
+  { key: "items_section", label: "Items", columns: 1, fields: [] },
+  {
+    key: "taxes",
+    label: "Taxes and Charges",
+    columns: 2,
+    fields: [
+      { fieldname: "tax_category", label: "Tax Category", fieldtype: "Link" },
+      { fieldname: "shipping_rule", label: "Shipping Rule", fieldtype: "Link" },
+      { fieldname: "incoterm", label: "Incoterm", fieldtype: "Link" },
+      { fieldname: "tax_template", label: "Sales Taxes Template", fieldtype: "Link" },
+    ],
+  },
+  {
+    key: "totals",
+    label: "Quotation Totals",
+    columns: 2,
+    fields: [
+      { fieldname: "net_total", label: "Net Total", fieldtype: "Currency" },
+      { fieldname: "total_taxes", label: "Total Taxes", fieldtype: "Currency" },
+      { fieldname: "grand_total", label: "Grand Total", fieldtype: "Currency" },
+      { fieldname: "disable_rounded_total", label: "Disable Rounded Total", fieldtype: "Check" },
+      { fieldname: "in_words", label: "In Words", fieldtype: "Data" },
+    ],
+  },
+  {
+    key: "additional_discount",
+    label: "Additional Discount Options",
+    columns: 2,
+    fields: [
+      { fieldname: "apply_additional_discount_on", label: "Apply Additional Discount On", fieldtype: "Select" },
+      { fieldname: "coupon_code", label: "Coupon Code", fieldtype: "Link" },
+      { fieldname: "additional_discount_percentage", label: "Discount Percentage", fieldtype: "Percent" },
+      { fieldname: "additional_discount_amount", label: "Discount Amount", fieldtype: "Currency" },
+      { fieldname: "referral_sales_partner", label: "Referral Sales Partner", fieldtype: "Link" },
+    ],
+  },
+  { key: "address", label: "Dynamic Mapped Office & Billing Locations", columns: 1, fields: [] },
+  {
+    key: "payment_terms_schedule",
+    label: "Payment Terms & Schedule",
+    columns: 1,
+    fields: [
+      { fieldname: "payment_terms_template", label: "Payment Terms Template", fieldtype: "Link" },
+      { fieldname: "payment_schedule", label: "Payment Schedule", fieldtype: "Table" },
+    ],
+  },
+  { key: "terms_conditions_details", label: "Terms & Conditions Details", columns: 1, fields: [] },
+  {
+    key: "lost_reasons_competitors",
+    label: "Lost Reasons & Competitors",
+    columns: 2,
+    fields: [
+      { fieldname: "lost_reasons", label: "Lost Reasons", fieldtype: "Data" },
+      { fieldname: "competitors", label: "Competitors", fieldtype: "Data" },
+      { fieldname: "status", label: "Status", fieldtype: "Select" },
+      { fieldname: "opportunity", label: "Opportunity", fieldtype: "Link" },
+    ],
+  },
+  {
+    key: "additional_info",
+    label: "Additional Info",
+    columns: 2,
+    fields: [
+      { fieldname: "territory", label: "Territory", fieldtype: "Link" },
+      { fieldname: "supplier_quotation", label: "Supplier Quotation", fieldtype: "Link" },
+    ],
+  },
+];
+
 /* ── SUB-COMPONENT: SEARCHABLE CURRENCY SELECTOR (MATCHES OPPORTUNITY DESIGN) ── */
 function SearchableCurrencyDropdown({ options = [], value, onChange, disabled = false }) {
   const [isOpen, setIsOpen] = useState(false);

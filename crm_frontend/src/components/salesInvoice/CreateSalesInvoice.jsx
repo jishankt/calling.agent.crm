@@ -37,13 +37,13 @@ const CreateSalesInvoice = () => {
     const [invoiceId, setInvoiceId] = useState(null);
     const justSaved = useRef(false);
 
-    const STEP_CONFIG = [
+    const BASE_STEP_CONFIG = useMemo(() => [
         { id: "Details", num: "01", title: "Details" },
         { id: "Payments", num: "02", title: "Payments" },
         { id: "Address", num: "03", title: "Address" },
         { id: "Terms", num: "04", title: "Terms" },
         { id: "More Info", num: "05", title: "More Info" }
-    ];
+    ], []);
 
     const [searchParams] = useSearchParams();
     const salesOrderIdParam = searchParams.get("sales_order_id") || "";
@@ -719,11 +719,27 @@ const CreateSalesInvoice = () => {
         getSectionCustomFields,
         getCustomSections,
         getCustomSectionsAfter,
+        doesSectionBelongToTab,
+        getDynamicStepConfig,
         getSectionNumber,
         getSectionOrder,
         prepareCustomFieldsForSave,
         refreshCustomLayout
     } = salesInvoiceCustom;
+
+    const STEP_CONFIG = useMemo(() => {
+        if (typeof getDynamicStepConfig === "function") {
+            const dynamic = getDynamicStepConfig(BASE_STEP_CONFIG, { includeReview: false });
+            if (Array.isArray(dynamic) && dynamic.length > 0) return dynamic;
+        }
+        return BASE_STEP_CONFIG;
+    }, [getDynamicStepConfig, BASE_STEP_CONFIG]);
+
+    useEffect(() => {
+        if (STEP_CONFIG.length > 0 && !STEP_CONFIG.some(s => s.id === activeSection)) {
+            setActiveSection(STEP_CONFIG[0].id);
+        }
+    }, [STEP_CONFIG, activeSection]);
 
     const sectionNumbers = useMemo(() => {
         const map = {};
@@ -2490,7 +2506,12 @@ const CreateSalesInvoice = () => {
                                             {getCustomSectionsAfter('additional_discount').map(renderCustomSectionTracked)}
 
                                             {getCustomSections()
-                                                .filter(sec => !renderedCustomSectionsSet.current.has(sec.key))
+                                                .filter(sec => {
+                                                    if (renderedCustomSectionsSet.current.has(sec.key)) return false;
+                                                    const hasExplicitTab = Boolean(sec.tab_key || sec.tab);
+                                                    if (!hasExplicitTab) return true;
+                                                    return Boolean(doesSectionBelongToTab?.(sec, "Details"));
+                                                })
                                                 .map(renderCustomSectionTracked)}
 
                                         </>
@@ -2723,6 +2744,9 @@ const CreateSalesInvoice = () => {
                                                 </div>
                                             )}
                                             {getCustomSectionsAfter('loyalty_points').map(renderCustomSectionTracked)}
+                                            {getCustomSections()
+                                                .filter(sec => !renderedCustomSectionsSet.current.has(sec.key) && Boolean(doesSectionBelongToTab?.(sec, "Payments")))
+                                                .map(renderCustomSectionTracked)}
 
                                         </>
                                     </div>
@@ -2767,6 +2791,9 @@ const CreateSalesInvoice = () => {
                                                 </div>
                                             )}
                                             {getCustomSectionsAfter('address').map(renderCustomSectionTracked)}
+                                            {getCustomSections()
+                                                .filter(sec => !renderedCustomSectionsSet.current.has(sec.key) && Boolean(doesSectionBelongToTab?.(sec, "Address")))
+                                                .map(renderCustomSectionTracked)}
 
                                         </>
                                     </div>
@@ -2860,6 +2887,9 @@ const CreateSalesInvoice = () => {
                                                 </div>
                                             )}
                                             {getCustomSectionsAfter('terms').map(renderCustomSectionTracked)}
+                                            {getCustomSections()
+                                                .filter(sec => !renderedCustomSectionsSet.current.has(sec.key) && Boolean(doesSectionBelongToTab?.(sec, "Terms")))
+                                                .map(renderCustomSectionTracked)}
 
                                         </>
                                     </div>
@@ -2986,9 +3016,20 @@ const CreateSalesInvoice = () => {
                                                 </div>
                                             )}
                                             {getCustomSectionsAfter('sales_team').map(renderCustomSectionTracked)}
+                                            {getCustomSections()
+                                                .filter(sec => !renderedCustomSectionsSet.current.has(sec.key) && Boolean(doesSectionBelongToTab?.(sec, "More Info")))
+                                                .map(renderCustomSectionTracked)}
 
                                         </>
                                     </div>
+
+                                    {STEP_CONFIG.filter(step => !BASE_STEP_CONFIG.some(b => b.id === step.id)).map(step => (
+                                        <div key={step.id} style={{ display: activeSection === step.id ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
+                                            {getCustomSections()
+                                                .filter(sec => !renderedCustomSectionsSet.current.has(sec.key) && Boolean(doesSectionBelongToTab?.(sec, step)))
+                                                .map(renderCustomSectionTracked)}
+                                        </div>
+                                    ))}
 
                                     {renderNavButtons()}
 

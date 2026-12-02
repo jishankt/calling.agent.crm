@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { matchesFieldname, toSnake, isMatchingSection } from '../utils/metaEngine';
+import { sanitizeLeadSavedLayout } from '../utils/mergeLayout';
 import { getActiveFieldOverrides } from '../clientScriptEngine/globalFrm';
 import { useDocTypePermissions } from './usePermissions';
 
@@ -35,6 +36,7 @@ import { useDocTypePermissions } from './usePermissions';
 
 const docTypeMetadataCache = new Map();
 const docTypeInFlightPromises = new Map();
+const activeDomSyncOwners = new Map(); // cleanDt -> instance symbol
 
 const normalizeCacheKey = (dt) => String(dt || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const normToken = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -45,19 +47,35 @@ const isSystemAuditSection = (sec) => {
   const l = normToken(sec.label || sec.title);
   return k === 'systemaudit' || k === 'auditinfo' || k === 'audit' || l === 'systemaudit' || l === 'auditinfo';
 };
-const sanitizeFormSections = (secs) => {
+const LEAD_CANONICAL_SECTIONS = [
+  { key: 'main_info' },
+  { key: 'additional_info' },
+  { key: 'organization_details' },
+  { key: 'address_info' },
+  { key: 'contact_info' },
+];
+const sanitizeFormSections = (secs, dt = '') => {
   if (!Array.isArray(secs)) return secs;
-  return secs
+  const working = normalizeCacheKey(dt) === 'lead'
+    ? sanitizeLeadSavedLayout(secs, LEAD_CANONICAL_SECTIONS)
+    : secs;
+  return working
     .filter((sec) => sec && !isSystemAuditSection(sec))
-    .map((sec) => ({
-      ...sec,
-      fields: Array.isArray(sec.fields)
-        ? sec.fields.filter((f) => {
-          if (!f || !f.fieldname) return false;
-          return Boolean(f.is_custom) || !SYSTEM_AUDIT_FIELDS.has(toSnake(f.fieldname));
-        })
-        : []
-    }));
+    .map((sec) => {
+      const cleanedSec = {
+        ...sec,
+        fields: Array.isArray(sec.fields)
+          ? sec.fields.filter((f) => {
+            if (!f || !f.fieldname) return false;
+            return Boolean(f.is_custom) || !SYSTEM_AUDIT_FIELDS.has(toSnake(f.fieldname));
+          })
+          : []
+      };
+      if (!cleanedSec.is_custom && !cleanedSec.is_columns_customized && !cleanedSec.is_layout_customized) {
+        delete cleanedSec.custom_column;
+      }
+      return cleanedSec;
+    });
 };
 
 const getCompanyCacheScope = () => {
@@ -544,8 +562,8 @@ export function useDocTypeCustomization(doctype, options = {}) {
   const customFields = useMemo(() => metadata?.custom_fields || [], [metadata]);
 
   const sanitizedSavedLayout = useMemo(
-    () => (Array.isArray(savedLayout) ? sanitizeFormSections(savedLayout) : savedLayout),
-    [savedLayout]
+    () => (Array.isArray(savedLayout) ? sanitizeFormSections(savedLayout, doctype) : savedLayout),
+    [savedLayout, doctype]
   );
 
   const rawSections = useMemo(() => sanitizedSavedLayout || metadata?.sections || [], [sanitizedSavedLayout, metadata]);
@@ -556,7 +574,7 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
     const deduped = [];
 
-    sanitizeFormSections(rawSections).forEach(sec => {
+    sanitizeFormSections(rawSections, doctype).forEach(sec => {
 
       if (!sec) return;
 
@@ -1030,7 +1048,13 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
       emptyCols: sec.emptyCols !== undefined ? sec.emptyCols : defaultVal.emptyCols,
 
-      label: sec.label || defaultVal.label
+      label: sec.label || defaultVal.label,
+
+      is_custom: Boolean(sec.is_custom),
+
+      is_columns_customized: Boolean(sec.is_columns_customized),
+
+      is_layout_customized: Boolean(sec.is_layout_customized)
 
     };
 
@@ -1599,6 +1623,29 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
   }, [sections, isCustomSec, isSubmitted]);
 
+  const doesSectionBelongToTab = useCallback((sec, tabTarget) => {
+    if (!sec || !tabTarget) return false;
+    const rawTargets = typeof tabTarget === 'object'
+      ? [tabTarget.id, tabTarget.key, tabTarget.title, tabTarget.label, tabTarget.name, ...(Array.isArray(tabTarget.aliases) ? tabTarget.aliases : [])]
+      : [tabTarget];
+    const targetTokens = new Set(rawTargets.map(normToken).filter(Boolean));
+    if (targetTokens.size === 0) return false;
+
+    const tabKeyTok = normToken(sec.tab_key || '');
+    const tabLblTok = normToken(sec.tab || '');
+    if (tabKeyTok || tabLblTok) {
+      return (tabKeyTok && targetTokens.has(tabKeyTok)) || (tabLblTok && targetTokens.has(tabLblTok));
+    }
+
+    const secKeyTok = normToken(sec.key || sec.id || '');
+    const secLblTok = normToken(sec.label || sec.title || '');
+    return (secKeyTok && targetTokens.has(secKeyTok)) || (secLblTok && targetTokens.has(secLblTok));
+  }, []);
+
+  const getSectionsForTab = useCallback((tabTarget) => {
+    return getCustomSections().filter((sec) => sec && !sec.hidden && !sec.parent_key && doesSectionBelongToTab(sec, tabTarget));
+  }, [getCustomSections, doesSectionBelongToTab]);
+
 
 
   const getSectionNumber = useCallback((sectionKeyOrLabel, defaultNumber = null) => {
@@ -1664,6 +1711,8 @@ export function useDocTypeCustomization(doctype, options = {}) {
     const customFieldsForSec = getSectionCustomFields(sectionKeyOrLabel);
 
     const configuredFields = hasSavedLayout ? getSectionFields(sectionKeyOrLabel) : null;
+
+    const honorSavedCols = Boolean(secProps.is_columns_customized || secProps.is_layout_customized || secProps.is_custom);
 
 
 
@@ -1743,7 +1792,9 @@ export function useDocTypeCustomization(doctype, options = {}) {
             render: finalRender, // PRESERVE render function with fallback!
             fieldname: fn,
             order: getFieldOrder(fn, matchingStd?.order || (idx + 1)),
-            custom_column: fProp.custom_column || item.custom_column || matchingStd?.custom_column,
+            custom_column: (honorSavedCols || isCustomField)
+              ? (fProp.custom_column || item.custom_column || matchingStd?.custom_column)
+              : (matchingStd?.custom_column || null),
             is_custom: isCustomField,
             field: matchingStd?.field || item.field || { ...item, ...fProp, fieldname: fn, is_custom: isCustomField }
           });
@@ -1792,7 +1843,9 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
           order: std.order || (100 + stdIdx),
 
-          custom_column: fProp.custom_column || std.custom_column || null,
+          custom_column: honorSavedCols
+            ? (fProp.custom_column || std.custom_column || null)
+            : (std.custom_column || null),
 
           is_custom: false
 
@@ -1956,30 +2009,73 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
 
 
-    // 2. Append truly custom top-level sections (exclude sub-cards with parent_key)
+    // 2. Append truly custom top-level sections/tabs (keep inside-tab custom sections inside their parent tab)
     const allCandidateSteps = [...visibleSteps];
+    const stepMatchesTokens = (step, tokens) => {
+      if (!step || !tokens || tokens.size === 0) return false;
+      const sKey = normToken(step.id || step.key || '');
+      const sLabel = normToken(step.title || step.label || step.name || '');
+      return (sKey && tokens.has(sKey)) || (sLabel && tokens.has(sLabel));
+    };
+
     const customSecs = getCustomSections();
     if (customSecs && Array.isArray(customSecs) && customSecs.length > 0) {
       customSecs.forEach((sec, idx) => {
         if (sec.hidden || sec.parent_key) return;
-        const secKey = String(sec.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        const secLabel = String(sec.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        const alreadyExists = allCandidateSteps.some(s => {
-          const sKey = String(s.id || s.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-          const sLabel = String(s.title || s.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-          return sKey === secKey || sLabel === secLabel;
-        });
-        if (!alreadyExists) {
-          allCandidateSteps.push({
-            id: sec.key || `custom_sec_${idx}`,
-            key: sec.key || `custom_sec_${idx}`,
-            title: sec.label || `Custom Section ${idx + 1}`,
-            label: sec.label || `Custom Section ${idx + 1}`,
-            desc: sec.desc || 'Custom fields',
-            is_custom: true,
-            section: sec
-          });
+        const secKeyTok = normToken(sec.key || '');
+        const secLabelTok = normToken(sec.label || '');
+        const tabKeyTok = normToken(sec.tab_key || '');
+        const tabLabelTok = normToken(sec.tab || '');
+        if (!secKeyTok && !secLabelTok && !tabKeyTok && !tabLabelTok) return;
+
+        const matchTokens = new Set([secKeyTok, secLabelTok, tabKeyTok, tabLabelTok].filter(Boolean));
+        const pool = [...allCandidateSteps, ...mainSteps, ...(reviewStep ? [reviewStep] : [])];
+        if (pool.some((s) => stepMatchesTokens(s, matchTokens))) {
+          return;
         }
+
+        const hasExplicitTab = Boolean(tabKeyTok || tabLabelTok);
+        const stepId = hasExplicitTab ? (sec.tab_key || sec.key || `custom_tab_${idx}`) : (sec.key || `custom_sec_${idx}`);
+        const stepLabel = hasExplicitTab ? (sec.tab || sec.label || `Custom Tab ${idx + 1}`) : (sec.label || `Custom Section ${idx + 1}`);
+        allCandidateSteps.push({
+          id: stepId,
+          key: stepId,
+          title: stepLabel,
+          label: stepLabel,
+          desc: sec.desc || (hasExplicitTab ? 'Custom tab' : 'Custom fields'),
+          is_custom: true,
+          is_custom_tab: hasExplicitTab,
+          section: sec
+        });
+      });
+    }
+
+    const savedCustomTabs = Array.isArray(metadata?.tabs) ? metadata.tabs : [];
+    if (savedCustomTabs.length > 0) {
+      savedCustomTabs.forEach((t, idx) => {
+        if (!t || typeof t !== 'object' || t.hidden) return;
+        const tKey = t.key || t.id || '';
+        const tLabel = t.label || t.title || '';
+        const tKeyTok = normToken(tKey);
+        const tLblTok = normToken(tLabel);
+        if ((!tKeyTok && !tLblTok) || tKeyTok === normToken(reviewId) || tLblTok === normToken(reviewTitle)) return;
+        if (isSectionHidden(tKey) || isSectionHidden(tLabel)) return;
+        // Skip synthetic default container tab only if there are multiple real steps
+        if (tKeyTok === 'default' && mainSteps.length > 0) return;
+
+        const tabTokens = new Set([tKeyTok, tLblTok].filter(Boolean));
+        const pool = [...allCandidateSteps, ...mainSteps, ...(reviewStep ? [reviewStep] : [])];
+        if (pool.some((s) => stepMatchesTokens(s, tabTokens))) return;
+
+        allCandidateSteps.push({
+          id: tKey || `custom_tab_${idx}`,
+          key: tKey || `custom_tab_${idx}`,
+          title: tLabel || tKey || `Tab ${idx + 1}`,
+          label: tLabel || tKey || `Tab ${idx + 1}`,
+          desc: 'Custom tab',
+          is_custom: true,
+          is_custom_tab: true
+        });
       });
     }
 
@@ -2126,12 +2222,22 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
   }, [sections, isSectionHidden, getCustomSections, metadata, hasSavedLayout, layoutRestored]);
 
+  const instanceTokenRef = useRef(Symbol('useDocTypeCustomization'));
+  const skipDomSync = Boolean(options?.skipDomSync);
+
   // ─── Universal Automated DOM Column & Field Placement Engine ────────────────
   // Synchronizes dynamic column counts (1..N), exact column/row field placement,
   // section/field visibility, and section order onto bespoke Create/Edit/Detail DOM
   // sections without mutating React parent-child ownership or FormLayout-managed grids.
   useEffect(() => {
-    if (typeof document === 'undefined' || isChildTable) return undefined;
+    if (typeof document === 'undefined' || isChildTable || skipDomSync || !cleanDt) return undefined;
+
+    // Ensure at most one hook instance per DocType runs DOM synchronization at a time
+    const myToken = instanceTokenRef.current;
+    if (activeDomSyncOwners.has(cleanDt) && activeDomSyncOwners.get(cleanDt) !== myToken) {
+      return undefined;
+    }
+    activeDomSyncOwners.set(cleanDt, myToken);
 
     let isDestroyed = false;
     let isApplying = false;
@@ -2246,23 +2352,16 @@ export function useDocTypeCustomization(doctype, options = {}) {
         }
         marker.remove();
       });
-      // Re-sort step/tab items back to original DOM sequence and restore original badge numbers
-      const stepParents = new Set();
-      document.querySelectorAll('[data-orig-index]').forEach(stepEl => {
-        if (stepEl.parentElement) stepParents.add(stepEl.parentElement);
-      });
-      stepParents.forEach(parentEl => {
-        const children = Array.from(parentEl.querySelectorAll(':scope > [data-orig-index]'));
-        children.sort((a, b) => parseInt(a.getAttribute('data-orig-index'), 10) - parseInt(b.getAttribute('data-orig-index'), 10));
-        children.forEach(child => parentEl.appendChild(child));
-      });
+      // Restore CSS flex order on step/tab items without mutating React-owned DOM order
       document.querySelectorAll('[data-orig-index]').forEach(stepEl => {
         stepEl.style.removeProperty('order');
         stepEl.removeAttribute('data-orig-index');
         stepEl.removeAttribute('data-custom-order-override');
       });
       document.querySelectorAll('[data-orig-badge]').forEach(badgeEl => {
-        badgeEl.textContent = badgeEl.getAttribute('data-orig-badge');
+        if (!badgeEl.querySelector('svg') && badgeEl.childElementCount === 0) {
+          badgeEl.textContent = badgeEl.getAttribute('data-orig-badge');
+        }
         badgeEl.removeAttribute('data-orig-badge');
       });
       document.querySelectorAll('.clp-step-item, .nav-tab, button[role="tab"], .so-step-btn').forEach(btn => {
@@ -2805,20 +2904,16 @@ export function useDocTypeCustomization(doctype, options = {}) {
               if (!stepEl.hasAttribute('data-orig-index')) {
                 stepEl.setAttribute('data-orig-index', String(origIdx));
               }
-              if (badgeEl && !badgeEl.hasAttribute('data-orig-badge')) {
+              if (badgeEl && !badgeEl.hasAttribute('data-orig-badge') && !badgeEl.querySelector('svg') && badgeEl.childElementCount === 0) {
                 badgeEl.setAttribute('data-orig-badge', badgeEl.textContent.trim());
               }
 
-              // 1. Physically append in sorted order so DOM sequence matches across all browser flows
-              if (stepEl.parentNode === parentEl) {
-                parentEl.appendChild(stepEl);
-              }
-              // 2. Apply CSS order for flex/grid layouts
+              // Use CSS flex order only (never parentEl.appendChild) so React's virtual DOM ownership stays intact
               stepEl.style.order = String(newIdx + 1);
               stepEl.setAttribute('data-custom-order-override', 'true');
 
-              // 3. Update sequential badge numbers (01, 02, 03...)
-              if (badgeEl) {
+              // Update sequential badge numbers only for plain numeric badges (never overwrite icons)
+              if (badgeEl && !badgeEl.querySelector('svg') && badgeEl.childElementCount === 0) {
                 badgeEl.textContent = String(newIdx + 1).padStart(2, '0');
               }
             });
@@ -2870,6 +2965,9 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
     return () => {
       isDestroyed = true;
+      if (activeDomSyncOwners.get(cleanDt) === myToken) {
+        activeDomSyncOwners.delete(cleanDt);
+      }
       if (rafId !== null) cancelAnimationFrame(rafId);
       if (typeof window !== 'undefined') {
         window.removeEventListener('resize', handleResize);
@@ -2877,7 +2975,7 @@ export function useDocTypeCustomization(doctype, options = {}) {
       if (observer) observer.disconnect();
       cleanupLegacyDomStyles();
     };
-  }, [doctype, isChildTable, hasSavedLayout, layoutRestored, sections, propertyOverrides, getFieldProperty, metadata]);
+  }, [doctype, cleanDt, skipDomSync, isChildTable, hasSavedLayout, layoutRestored, sections, propertyOverrides, getFieldProperty, metadata]);
 
   // Global Child Table Editing Row Modal Sync:
   // Automatically reflects saved child DocType customizations (added, edited, hidden, reordered fields)
@@ -3213,6 +3311,10 @@ export function useDocTypeCustomization(doctype, options = {}) {
     getCustomSections,
 
     getCustomSectionsAfter,
+
+    doesSectionBelongToTab,
+
+    getSectionsForTab,
 
     getSectionNumber,
 

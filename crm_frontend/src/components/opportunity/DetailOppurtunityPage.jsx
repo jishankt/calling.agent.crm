@@ -2259,7 +2259,8 @@ export default function DetailOpportunityPage() {
     getSectionOrder,
     getSectionNumber,
     getCustomSections,
-    getDynamicStepConfig
+    getDynamicStepConfig,
+    doesSectionBelongToTab
   } = oppCustom;
 
   // Unified Detail Steps: standard steps aligned with doctypeLayouts and fallback
@@ -2271,22 +2272,23 @@ export default function DetailOpportunityPage() {
     { id: "additional", key: "additional", num: "05", label: "Additional Information" }
   ];
 
-  // Resolve steps dynamically using getDynamicStepConfig or savedLayout so custom sections like 'New Section' appear
+  // Resolve steps dynamically using getDynamicStepConfig so standard tabs stay intact and custom sections appear cleanly
   const resolvedSteps = useMemo(() => {
-    if (savedLayout && Array.isArray(savedLayout) && savedLayout.length > 0) {
-      return savedLayout.filter(s => !s.hidden).map((s, idx) => ({
-        id: s.key,
-        key: s.key,
-        num: String(idx + 1).padStart(2, "0"),
-        label: s.label || s.title || `Section ${idx + 1}`,
-        columns: s.columns || 2,
-        fields: s.fields || [],
-        is_custom: s.is_custom
-      }));
+    if (typeof getDynamicStepConfig === "function") {
+      const dynamic = getDynamicStepConfig(DEFAULT_DETAIL_STEPS, { includeReview: false });
+      if (Array.isArray(dynamic) && dynamic.length > 0) {
+        return dynamic.map((s, idx) => ({
+          id: s.id || s.key,
+          key: s.key || s.id,
+          num: s.num || String(idx + 1).padStart(2, "0"),
+          label: s.label || s.title || `Section ${idx + 1}`,
+          is_custom: Boolean(s.is_custom)
+        }));
+      }
     }
     const resolved = resolveDocumentLayout(formData, DEFAULT_DETAIL_STEPS);
     return resolved.steps;
-  }, [savedLayout, formData?.custom_fields]);
+  }, [getDynamicStepConfig, formData?.custom_fields]);
 
   const activeSteps = resolvedSteps;
 
@@ -5114,20 +5116,38 @@ export default function DetailOpportunityPage() {
                 </div>
               )}
 
-              {/* DYNAMIC CUSTOM SECTIONS (Only renders if this document was created with that section) */}
+              {/* DYNAMIC CUSTOM SECTIONS (Rendered inside their assigned tab or as custom tab steps) */}
               {(() => {
-                const activeCustomSec = activeCustomSections.find(sec => (sec.key || sec.id) === activeStep);
-                if (!activeCustomSec) return null;
+                const STEP_ALIASES = {
+                  main_info: ["opportunity_party", "Opportunity & Party"],
+                  opportunity_party: ["main_info", "Opportunity & Party"],
+                  deal_info: ["financials", "Deal & Financials"],
+                  financials: ["deal_info", "Deal & Financials"],
+                  org_info: ["organization", "Organization & Source"],
+                  organization: ["org_info", "Organization & Source"],
+                };
+                const activeStepObj = activeSteps.find(s => (s.id || s.key) === activeStep);
+                const stepTarget = {
+                  id: activeStep,
+                  key: activeStep,
+                  label: activeStepObj?.label || activeStepObj?.title,
+                  aliases: STEP_ALIASES[activeStep] || [],
+                };
+                const matchingCustomSecs = activeCustomSections.filter(sec =>
+                  (sec.key || sec.id) === activeStep || Boolean(doesSectionBelongToTab?.(sec, stepTarget))
+                );
+                if (matchingCustomSecs.length === 0) return null;
 
-                const sec = activeCustomSec;
-                const numCols = sec.columns || 2;
-                const visibleFields = (sec.fields || []).filter(f => !f.hidden);
-                const currentStepIdx = activeSteps.findIndex(s => (s.id || s.key) === activeStep);
-                const prevStep = currentStepIdx > 0 ? activeSteps[currentStepIdx - 1] : null;
-                const nextStep = currentStepIdx < activeSteps.length - 1 ? activeSteps[currentStepIdx + 1] : null;
+                return matchingCustomSecs.map((sec) => {
+                  const numCols = sec.columns || 2;
+                  const visibleFields = (sec.fields || []).filter(f => !f.hidden);
+                  const currentStepIdx = activeSteps.findIndex(s => (s.id || s.key) === activeStep);
+                  const prevStep = currentStepIdx > 0 ? activeSteps[currentStepIdx - 1] : null;
+                  const nextStep = currentStepIdx < activeSteps.length - 1 ? activeSteps[currentStepIdx + 1] : null;
+                  const isOwnCustomTab = (sec.key || sec.id) === activeStep;
 
-                return (
-                  <div key={sec.key} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  return (
+                    <div key={sec.key} style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginTop: isOwnCustomTab ? 0 : '16px' }}>
                     <div className="clp-section-card">
                       <div className="clp-section-header" style={{ cursor: 'default' }}>
                         <div className="clp-section-header-left">
@@ -5202,42 +5222,45 @@ export default function DetailOpportunityPage() {
                         )}
                       </div>
 
-                      <div className="clp-section-footer">
-                        {prevStep ? (
-                          <button
-                            type="button"
-                            className="clp-btn-nav"
-                            onClick={() => setActiveStep(prevStep.id || prevStep.key)}
-                          >
-                            <ChevronLeft size={16} />
-                            Previous
-                          </button>
-                        ) : <div />}
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                          {nextStep && (
+                      {isOwnCustomTab && (
+                        <div className="clp-section-footer">
+                          {prevStep ? (
                             <button
                               type="button"
                               className="clp-btn-nav"
-                              onClick={() => setActiveStep(nextStep.id || nextStep.key)}
+                              onClick={() => setActiveStep(prevStep.id || prevStep.key)}
                             >
-                              Next
-                              <ChevronRight size={16} />
+                              <ChevronLeft size={16} />
+                              Previous
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            className="clp-btn-nav clp-btn-nav-primary"
-                            onClick={handleUpdate}
-                            disabled={isSaving}
-                          >
-                            <Check size={16} strokeWidth={2.5} />
-                            {isSaving ? "Saving..." : "Save Changes"}
-                          </button>
+                          ) : <div />}
+                          <div style={{ display: 'flex', gap: '8px' }}>
+                            {nextStep && (
+                              <button
+                                type="button"
+                                className="clp-btn-nav"
+                                onClick={() => setActiveStep(nextStep.id || nextStep.key)}
+                              >
+                                Next
+                                <ChevronRight size={16} />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="clp-btn-nav clp-btn-nav-primary"
+                              onClick={handleUpdate}
+                              disabled={isSaving}
+                            >
+                              <Check size={16} strokeWidth={2.5} />
+                              {isSaving ? "Saving..." : "Save Changes"}
+                            </button>
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
                   </div>
-                );
+                  );
+                });
               })()}
 
 

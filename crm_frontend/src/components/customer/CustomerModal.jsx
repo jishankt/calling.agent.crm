@@ -5672,7 +5672,12 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
 
           {/* Custom Sections from Saved Layout */}
           {customSections.map((sec, sIdx) => {
-            const isSecActive = activeStep === sec.key || activeStep === `custom-sec-${sec.key}` || activeStep === sec.id;
+            const activeStepObj = STEP_CONFIG.find(s => s.id === activeStep || s.key === activeStep);
+            const isSecActive =
+              activeStep === sec.key ||
+              activeStep === `custom-sec-${sec.key}` ||
+              activeStep === sec.id ||
+              Boolean(customerCustom?.doesSectionBelongToTab?.(sec, activeStepObj || activeStep));
             const isHidden = customerCustom.isSectionHidden(sec.key) || customerCustom.isSectionHidden(sec.label) || sec.hidden;
             const secCustomFields = Array.from(new Set([
               ...getSectionCustomFields(sec.key),

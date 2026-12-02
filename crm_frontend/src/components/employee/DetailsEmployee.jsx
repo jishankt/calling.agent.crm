@@ -2392,7 +2392,7 @@ const DetailsEmployee = () => {
     }
   };
 
-  const tabs = [
+  const BASE_TABS = React.useMemo(() => [
     "Overview",
     "Joining",
     "Address & Contacts",
@@ -2401,7 +2401,23 @@ const DetailsEmployee = () => {
     "Personal Details",
     "Profile",
     "Employee Exit",
-  ];
+  ], []);
+
+  const tabs = React.useMemo(() => {
+    if (typeof employeeCustom?.getDynamicStepConfig === "function") {
+      const dynamic = employeeCustom.getDynamicStepConfig(BASE_TABS, { includeReview: false });
+      if (Array.isArray(dynamic) && dynamic.length > 0) {
+        return dynamic.map((s) => s.label || s.title || s.id || s.key).filter(Boolean);
+      }
+    }
+    return BASE_TABS;
+  }, [employeeCustom, BASE_TABS]);
+
+  useEffect(() => {
+    if (tabs.length > 0 && !tabs.includes(activeSection)) {
+      setActiveSection(tabs[0]);
+    }
+  }, [tabs, activeSection]);
 
   const fullName = [formData.first_name, formData.middle_name, formData.last_name]
     .filter(Boolean)
@@ -4983,7 +4999,13 @@ const DetailsEmployee = () => {
 </form>
                 )}
 
-                {employeeCustom?.getCustomSections?.()?.map(renderCustomSection)}
+                {(employeeCustom?.getCustomSections?.() || [])
+                  .filter((sec) => {
+                    const hasExplicitTab = Boolean(sec?.tab_key || sec?.tab);
+                    if (!hasExplicitTab) return activeSection === (tabs[0] || "Overview");
+                    return Boolean(employeeCustom?.doesSectionBelongToTab?.(sec, activeSection));
+                  })
+                  .map(renderCustomSection)}
               </div>
             </main>
 

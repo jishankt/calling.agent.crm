@@ -80,8 +80,8 @@ export default function GlobalCreateCustomizeForm({ routeRules = [] }) {
 
   const modalOpen = Boolean(activeCreateDoctype && modalPath === location.pathname);
 
-  // Ensure the global customization DOM layout engine is active for the Create Page
-  const customization = useDocTypeCustomization(activeCreateDoctype || "");
+  // Ensure the global customization DOM layout engine is active only when the page itself has no native Customize Form hook
+  const customization = useDocTypeCustomization(activeCreateDoctype || "", { skipDomSync: hasNativeButton });
 
   // Detect native Customize Form button and locate the page header action container
   useEffect(() => {

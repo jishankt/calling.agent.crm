@@ -650,6 +650,26 @@ const DetailsMaterialRequest = () => {
         custom_fields: formData.custom_fields || {},
     });
 
+    const resolvedTabs = React.useMemo(() => {
+        const baseFormTabs = [
+            { id: "details", label: materialRequestCustom?.getSectionLabel?.("details", "Details") || "Details", badge: "01" },
+            { id: "terms", label: materialRequestCustom?.getSectionLabel?.("terms", "Terms") || "Terms", badge: "02" },
+        ];
+        const dynamicTabs = materialRequestCustom?.getDynamicStepConfig
+            ? materialRequestCustom.getDynamicStepConfig(baseFormTabs, { includeReview: false })
+            : baseFormTabs;
+        return [
+            ...dynamicTabs,
+            { id: "connections", label: "Connections", badge: String(dynamicTabs.length + 1).padStart(2, "0") },
+        ];
+    }, [materialRequestCustom]);
+
+    React.useEffect(() => {
+        if (resolvedTabs.length > 0 && !resolvedTabs.some((t) => t.id === activeSection)) {
+            setActiveSection(resolvedTabs[0].id);
+        }
+    }, [resolvedTabs, activeSection]);
+
     const handleOpenCustomize = () => {
         const formEl = document.getElementById("material-request-detail-form");
         if (formEl) {
@@ -1087,24 +1107,14 @@ const DetailsMaterialRequest = () => {
                         <div className="so-main-column">
 
                             <div className="clp-stepper-bar" style={{ padding: '0 0 20px 0', background: 'transparent' }}>
-                                <div className={`clp-step-item ${activeSection === 'details' ? 'active' : ''}`} onClick={() => setActiveSection('details')}>
-                                    <div className="clp-step-badge">01</div>
-                                    <div className="clp-step-info">
-                                        <span className="clp-step-title">{materialRequestCustom?.getSectionLabel?.("details", "Details") || "Details"}</span>
+                                {resolvedTabs.map((tab) => (
+                                    <div key={tab.id} className={`clp-step-item ${activeSection === tab.id ? 'active' : ''}`} onClick={() => setActiveSection(tab.id)}>
+                                        <div className="clp-step-badge">{tab.badge}</div>
+                                        <div className="clp-step-info">
+                                            <span className="clp-step-title">{tab.label}</span>
+                                        </div>
                                     </div>
-                                </div>
-                                <div className={`clp-step-item ${activeSection === 'terms' ? 'active' : ''}`} onClick={() => setActiveSection('terms')}>
-                                    <div className="clp-step-badge">02</div>
-                                    <div className="clp-step-info">
-                                        <span className="clp-step-title">{materialRequestCustom?.getSectionLabel?.("terms", "Terms") || "Terms"}</span>
-                                    </div>
-                                </div>
-                                <div className={`clp-step-item ${activeSection === 'connections' ? 'active' : ''}`} onClick={() => setActiveSection('connections')}>
-                                    <div className="clp-step-badge">03</div>
-                                    <div className="clp-step-info">
-                                        <span className="clp-step-title">Connections</span>
-                                    </div>
-                                </div>
+                                ))}
                             </div>
 
                             <div className="so-main" id="material-request-detail-form">
@@ -1399,13 +1409,21 @@ const DetailsMaterialRequest = () => {
                                 )}
 
                                 {/* Dynamic Custom Sections */}
-                                {materialRequestCustom?.getCustomSections()?.map((sec, idx) => (
-                                    <div key={sec.name} className="clp-section-card fade-in" data-section={sec.name}>
+                                {activeSection !== 'connections' && materialRequestCustom?.getCustomSections()
+                                    ?.filter((sec) =>
+                                        materialRequestCustom?.doesSectionBelongToTab
+                                            ? materialRequestCustom.doesSectionBelongToTab(sec, activeSection, { defaultTabId: "details" })
+                                            : activeSection === "details"
+                                    )
+                                    ?.map((sec, idx) => {
+                                        const secKey = sec.key || sec.name || `custom_${idx}`;
+                                        return (
+                                    <div key={secKey} className="clp-section-card fade-in" data-section={secKey}>
                                         <div className="clp-section-header">
                                             <div className="clp-section-header-left">
                                                 <div className="clp-section-number-badge">{String(4 + idx).padStart(2, '0')}</div>
                                                 <div className="clp-section-title-wrap">
-                                                    <h2 className="clp-section-title">{sec.label || sec.name}</h2>
+                                                    <h2 className="clp-section-title">{sec.label || sec.name || secKey}</h2>
                                                     {sec.description && <p className="clp-section-desc">{sec.description}</p>}
                                                 </div>
                                             </div>
@@ -1425,7 +1443,8 @@ const DetailsMaterialRequest = () => {
                                             </div>
                                         </div>
                                     </div>
-                                ))}
+                                        );
+                                    })}
 
                                 {activeSection === 'connections' && (() => {
                                     const connTag = `Material Request:${id}`;

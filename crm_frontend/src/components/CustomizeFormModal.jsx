@@ -7,6 +7,7 @@ import {
 } from "../utils/metaEngine";
 import { API_BASE_URL } from "../config";
 import { discoverFormLayoutFromDOM, discoverFormTabsFromDOM, discoverAllTabsLayoutFromDOM } from "../utils/globalLayoutDiscovery";
+import { sanitizeLeadSavedLayout } from "../utils/mergeLayout";
 import {
   invalidateDocTypeCustomizationCache,
   primeDocTypeCustomizationCache
@@ -2018,13 +2019,13 @@ function normalizeSectionList(rawSections, existingBaseSections = [], isReset = 
     usedSectionKeys.add(normKey(keyCandidate));
 
     const numCols = Math.max(1, parseInt(sec.columns, 10) || 2);
+    const keyLow = String(keyCandidate).toLowerCase();
     const isCustomSec = Boolean(
-      sec.is_custom ||
-      sec.isCustom ||
-      String(keyCandidate).toLowerCase().startsWith("custom_") ||
-      String(keyCandidate).toLowerCase().startsWith("sec_custom") ||
-      (existingBaseSections.length > 0 &&
-        !existingBaseSections.some((b) => isMatchingSection(b, keyCandidate) || isMatchingSection(b, sec.label)))
+      sec.is_custom === true ||
+      sec.isCustom === true ||
+      keyLow.startsWith("custom_") ||
+      keyLow.startsWith("sec_custom") ||
+      keyLow.startsWith("custom-sec")
     );
 
     if (isReset && isCustomSec) return;
@@ -2067,6 +2068,8 @@ function normalizeSectionList(rawSections, existingBaseSections = [], isReset = 
       read_only: Boolean(sec.read_only),
       mandatory: Boolean(sec.mandatory),
       is_custom: isCustomSec,
+      is_columns_customized: Boolean(sec.is_columns_customized),
+      is_layout_customized: Boolean(sec.is_layout_customized),
       tab: sec.tab || null,
       tab_key: sec.tab_key || null,
       parent_key: sec.parent_key || null,
@@ -2076,6 +2079,153 @@ function normalizeSectionList(rawSections, existingBaseSections = [], isReset = 
   });
 
   return normalized;
+}
+
+function resolveTabsAndEnrichSections({
+  finalSections,
+  discoveredSections = [],
+  domTabs = [],
+  backendTabs = [],
+  isReset = false,
+  hasSavedLayout = false
+}) {
+  const resolvedTabs = [];
+  const pushTab = (rawTab) => {
+    if (!rawTab) return;
+    const tLabel = String(rawTab.label || rawTab.title || rawTab.key || "").trim();
+    const tKey = String(rawTab.key || rawTab.id || tLabel).trim();
+    const kNorm = normKey(tKey);
+    const lNorm = normKey(tLabel);
+    if (!kNorm && !lNorm) return;
+    if (kNorm === "reviewsave" || lNorm === "reviewsave" || kNorm === "reviewandsave" || lNorm === "reviewandsave") return;
+    const existing = resolvedTabs.find((t) => {
+      const tk = normKey(t.key);
+      const tl = normKey(t.label);
+      return (kNorm && (tk === kNorm || tl === kNorm)) || (lNorm && (tk === lNorm || tl === lNorm));
+    });
+    if (existing) {
+      if (Array.isArray(rawTab.section_keys) && rawTab.section_keys.length > 0) {
+        const currentKeys = new Set((existing.section_keys || []).map(normKey));
+        rawTab.section_keys.forEach((sk) => {
+          if (!currentKeys.has(normKey(sk))) {
+            if (!Array.isArray(existing.section_keys)) existing.section_keys = [];
+            existing.section_keys.push(sk);
+            currentKeys.add(normKey(sk));
+          }
+        });
+      }
+      return;
+    }
+    resolvedTabs.push({
+      key: tKey || tLabel,
+      label: tLabel || tKey,
+      section_keys: Array.isArray(rawTab.section_keys) ? [...rawTab.section_keys] : []
+    });
+  };
+
+  if (isReset) {
+    if (domTabs.length > 0) domTabs.forEach(pushTab);
+    else backendTabs.forEach(pushTab);
+  } else if (hasSavedLayout && backendTabs.length > 0) {
+    backendTabs.forEach(pushTab);
+  } else if (domTabs.length > 0) {
+    domTabs.forEach(pushTab);
+    backendTabs.forEach(pushTab);
+  } else {
+    backendTabs.forEach(pushTab);
+  }
+
+  if (resolvedTabs.length === 0) {
+    (finalSections || []).forEach((sec) => {
+      if (sec.tab || sec.tab_key) {
+        pushTab({ key: sec.tab_key || sec.tab, label: sec.tab || sec.tab_key });
+      }
+    });
+  }
+
+  let tabEnrichedSections = finalSections || [];
+  if (resolvedTabs.length === 1) {
+    const singleTab = resolvedTabs[0];
+    tabEnrichedSections = tabEnrichedSections.map((sec) => ({
+      ...sec,
+      tab: singleTab.label,
+      tab_key: singleTab.key
+    }));
+  } else if (resolvedTabs.length > 1) {
+    const allExplicitlyTagged = tabEnrichedSections.length > 0 && tabEnrichedSections.every((sec) => {
+      const raw = sec.tab_key || sec.tab;
+      if (!raw) return false;
+      const norm = normKey(raw);
+      return resolvedTabs.some((t) => normKey(t.key) === norm || normKey(t.label) === norm);
+    });
+
+    if (allExplicitlyTagged) {
+      tabEnrichedSections = tabEnrichedSections.map((sec) => {
+        const norm = normKey(sec.tab_key || sec.tab);
+        const matched = resolvedTabs.find((t) => normKey(t.key) === norm || normKey(t.label) === norm);
+        return { ...sec, tab: matched ? matched.label : resolvedTabs[0].label, tab_key: matched ? matched.key : resolvedTabs[0].key };
+      });
+    } else {
+      const discoveredTabBySecKey = new Map();
+      (discoveredSections || []).forEach((dSec) => {
+        if (dSec && (dSec.tab || dSec.tab_key)) {
+          const kNorm = normKey(dSec.key);
+          const lNorm = normKey(dSec.label);
+          const tInfo = { tab: dSec.tab, tab_key: dSec.tab_key };
+          if (kNorm && !discoveredTabBySecKey.has(kNorm)) discoveredTabBySecKey.set(kNorm, tInfo);
+          if (lNorm && !discoveredTabBySecKey.has(lNorm)) discoveredTabBySecKey.set(lNorm, tInfo);
+        }
+      });
+
+      const findExactTabForSection = (sec) => {
+        const secKeyNorm = normKey(sec.key);
+        const secLabelNorm = normKey(sec.label);
+        for (const t of resolvedTabs) {
+          if (Array.isArray(t.section_keys) && t.section_keys.some((k) => normKey(k) === secKeyNorm)) return t;
+        }
+        if (sec.tab_key || sec.tab) {
+          const explicitNorm = normKey(sec.tab_key || sec.tab);
+          const matched = resolvedTabs.find((t) => normKey(t.key) === explicitNorm || normKey(t.label) === explicitNorm);
+          if (matched) return matched;
+        }
+        const domTag = discoveredTabBySecKey.get(secKeyNorm) || discoveredTabBySecKey.get(secLabelNorm);
+        if (domTag) {
+          const domNorm = normKey(domTag.tab_key || domTag.tab);
+          const matched = resolvedTabs.find((t) => normKey(t.key) === domNorm || normKey(t.label) === domNorm);
+          if (matched) return matched;
+        }
+        return resolvedTabs.find((t) => {
+          const tk = normKey(t.key);
+          const tl = normKey(t.label);
+          return secKeyNorm === tk || secKeyNorm === tl || secLabelNorm === tk || secLabelNorm === tl;
+        }) || null;
+      };
+
+      const pass1 = tabEnrichedSections.map((sec) => {
+        const matched = findExactTabForSection(sec);
+        return matched
+          ? { ...sec, tab: matched.label, tab_key: matched.key, _tabResolved: true }
+          : { ...sec, _tabResolved: false };
+      });
+      const tabBySecKey = new Map();
+      pass1.forEach((s) => {
+        if (s._tabResolved) tabBySecKey.set(normKey(s.key), { tab: s.tab, tab_key: s.tab_key });
+      });
+      const defaultFirstTab = resolvedTabs[0];
+      tabEnrichedSections = pass1.map(({ _tabResolved, ...cleanSec }) => {
+        if (_tabResolved) return cleanSec;
+        if (cleanSec.parent_key && tabBySecKey.has(normKey(cleanSec.parent_key))) {
+          const pTab = tabBySecKey.get(normKey(cleanSec.parent_key));
+          return { ...cleanSec, tab: pTab.tab, tab_key: pTab.tab_key };
+        }
+        return defaultFirstTab
+          ? { ...cleanSec, tab: defaultFirstTab.label, tab_key: defaultFirstTab.key }
+          : { ...cleanSec, tab: null, tab_key: null };
+      });
+    }
+  }
+
+  return { resolvedTabs, tabEnrichedSections };
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -2121,6 +2271,10 @@ export default function CustomizeFormModal({
   const [dragState, setDragState] = useState({ type: null, dragging: null, over: null, overTab: null });
   const [showAddSection, setShowAddSection] = useState(false);
   const [newSectionLabel, setNewSectionLabel] = useState("");
+  const [showAddTab, setShowAddTab] = useState(false);
+  const [newTabLabel, setNewTabLabel] = useState("");
+  const [editingTabKey, setEditingTabKey] = useState(null);
+  const [editingTabLabel, setEditingTabLabel] = useState("");
   const [showSectionMenu, setShowSectionMenu] = useState(null);
   const [showLeftSidebar, setShowLeftSidebar] = useState(() => (typeof window !== "undefined" ? window.innerWidth > 768 : true));
   const [showFieldMenu, setShowFieldMenu] = useState(null);
@@ -2246,12 +2400,6 @@ export default function CustomizeFormModal({
     if (rawKey.startsWith("custom_") || rawKey.startsWith("sec_custom") || rawKey.startsWith("custom-sec")) {
       return true;
     }
-    if (baseSectionsSnapshot.length > 0) {
-      const matchesBase = baseSectionsSnapshot.some(
-        (b) => isMatchingSection(b, sec.key) || isMatchingSection(b, sec.label)
-      );
-      if (!matchesBase) return true;
-    }
     return false;
   };
 
@@ -2334,17 +2482,31 @@ export default function CustomizeFormModal({
     setSelectedField(null);
     setSelectedChildField(null);
     setShowAddChildField(null);
+    setShowAddTab(false);
+    setNewTabLabel("");
+    setEditingTabKey(null);
+    setEditingTabLabel("");
 
     const isParentScope = normKey(targetDocType) === normKey(doctype);
     let discoveredInfo = isParentScope ? getDiscoveredParentLayout() : { source: "none", list: [] };
     if (isParentScope && typeof document !== "undefined") {
-      const domTabsCount = discoverFormTabsFromDOM(document).length;
-      if (domTabsCount > 1) {
+      const domTabs = discoverFormTabsFromDOM(document);
+      const discoveredTabCount = new Set(
+        (discoveredInfo.list || [])
+          .map((s) => normKey(s?.tab_key || s?.tab || ""))
+          .filter(Boolean)
+      ).size;
+      const needsMultiTabDiscovery =
+        domTabs.length > 1 &&
+        (discoveredInfo.source !== "prop" ||
+          discoveredInfo.list.length < domTabs.length ||
+          (discoveredTabCount > 0 && discoveredTabCount < domTabs.length));
+      if (needsMultiTabDiscovery) {
         const allTabSecs = await discoverAllTabsLayoutFromDOM(document);
         if (seq !== requestSeqRef.current || normKey(targetDocType) !== normKey(currentDocTypeRef.current)) {
           return;
         }
-        if (Array.isArray(allTabSecs) && allTabSecs.length > 0) {
+        if (Array.isArray(allTabSecs) && allTabSecs.length > discoveredInfo.list.length) {
           discoveredInfo = { source: "dom_all_tabs", list: allTabSecs };
         }
       }
@@ -2416,16 +2578,45 @@ export default function CustomizeFormModal({
       const hasSavedLayout = Boolean(data?.has_saved_layout) && Array.isArray(data?.sections) && data.sections.length > 0;
       const backendSections = Array.isArray(data?.sections) ? data.sections : [];
 
+      const enrichStandardField = (f, placedSet = null) => {
+        const snk = toSnake(f.fieldname).toLowerCase();
+        if (placedSet) placedSet.add(normKey(snk));
+        const backDef = findBackendField(snk);
+        const ps = overridesMap[snk] || overridesMap[normKey(snk)] || {};
+        const isCust = Boolean(f.is_custom || f.isCustom || backDef?.is_custom);
+        const labelCustomized = Boolean(ps.label !== undefined);
+        return {
+          ...f,
+          fieldname: snk,
+          label: labelCustomized ? ps.label : (f.label || backDef?.label || formatReadableName(snk)),
+          is_label_customized: labelCustomized,
+          fieldtype: f.fieldtype || backDef?.fieldtype || "Data",
+          options: ps.options !== undefined ? ps.options : (f.options || backDef?.options || ""),
+          placeholder: ps.placeholder !== undefined ? ps.placeholder : (backDef?.placeholder ?? ""),
+          default_value: ps.default_value !== undefined ? ps.default_value : (backDef?.default_value ?? ""),
+          required: ps.required !== undefined ? Boolean(ps.required) : Boolean(f.required ?? backDef?.required),
+          hidden: ps.hidden !== undefined ? Boolean(ps.hidden) : Boolean(f.hidden ?? backDef?.hidden),
+          read_only: ps.read_only !== undefined ? Boolean(ps.read_only) : Boolean(f.read_only ?? backDef?.read_only),
+          custom_column: ps.custom_column || f.custom_column || null,
+          is_custom: isCust
+        };
+      };
+
       let chosenSections = [];
       let baseSnapshot = [];
 
       if (hasSavedLayout && !isReset) {
         // Tier 1 saved layout from backend already contains saved section order, column placements,
         // renamed labels, custom fields, and PropertySetter overrides.
-        chosenSections = backendSections.map((sec) => ({
+        const sourceBackendSections = (normKey(targetDocType) === "lead" && discoveredInfo.source === "prop" && discoveredInfo.list.length > 0)
+          ? sanitizeLeadSavedLayout(backendSections, discoveredInfo.list)
+          : backendSections;
+        const placedNorm = new Set();
+        chosenSections = sourceBackendSections.map((sec) => ({
           ...sec,
           fields: (sec.fields || []).map((f) => {
             const snk = toSnake(f.fieldname).toLowerCase();
+            placedNorm.add(normKey(snk));
             const ps = overridesMap[snk] || overridesMap[normKey(snk)] || {};
             const isCust = Boolean(f.is_custom || f.isCustom);
             return {
@@ -2442,12 +2633,38 @@ export default function CustomizeFormModal({
 
         if (discoveredInfo.list.length > 0) {
           baseSnapshot = discoveredInfo.list;
+          // Append any newly added in-code standard fields or sections not yet present in saved layout
+          discoveredInfo.list.forEach((discSec) => {
+            if (!discSec || discSec.is_custom || String(discSec.key || "").toLowerCase().startsWith("custom_")) return;
+            const unplacedFields = (discSec.fields || [])
+              .filter((f) => f?.fieldname && !(f.is_custom || f.isCustom) && !placedNorm.has(normKey(toSnake(f.fieldname))))
+              .map((f) => enrichStandardField(f, placedNorm));
+
+            const matchedTarget = chosenSections.find((s) =>
+              normKey(s.key) === normKey(discSec.key) ||
+              normKey(s.label) === normKey(discSec.label) ||
+              isMatchingSection(s, discSec.key)
+            );
+            if (matchedTarget) {
+              if (unplacedFields.length > 0) {
+                matchedTarget.fields = [...(matchedTarget.fields || []), ...unplacedFields];
+              }
+            } else if (unplacedFields.length > 0 || (discSec.fields || []).length === 0) {
+              const secNorm = normKey(discSec.key);
+              if (!chosenSections.some((s) => normKey(s.key) === secNorm)) {
+                chosenSections.push({ ...discSec, is_custom: false, fields: unplacedFields });
+              }
+            }
+          });
         }
       } else {
         // Clean defaults or first-time customization / Restore Defaults
         const useDiscovered =
           discoveredInfo.list.length > 0 &&
-          (backendSections.length === 0 || discoveredInfo.list.length >= backendSections.length);
+          (discoveredInfo.source === "prop" ||
+            discoveredInfo.source === "dom_all_tabs" ||
+            backendSections.length === 0 ||
+            discoveredInfo.list.length >= backendSections.length);
 
         if (useDiscovered) {
           baseSnapshot = discoveredInfo.list.filter(
@@ -2459,29 +2676,7 @@ export default function CustomizeFormModal({
             .map((sec) => {
               const enrichedFields = (sec.fields || [])
                 .filter((f) => !(isReset && (f.is_custom || f.isCustom)))
-                .map((f) => {
-                  const snk = toSnake(f.fieldname).toLowerCase();
-                  placedNorm.add(normKey(snk));
-                  const backDef = findBackendField(snk);
-                  const ps = overridesMap[snk] || overridesMap[normKey(snk)] || {};
-                  const isCust = Boolean(f.is_custom || f.isCustom || backDef?.is_custom);
-                  const labelCustomized = Boolean(ps.label !== undefined);
-                  return {
-                    ...f,
-                    fieldname: snk,
-                    label: labelCustomized ? ps.label : (f.label || backDef?.label || formatReadableName(snk)),
-                    is_label_customized: labelCustomized,
-                    fieldtype: f.fieldtype || backDef?.fieldtype || "Data",
-                    options: ps.options !== undefined ? ps.options : (f.options || backDef?.options || ""),
-                    placeholder: ps.placeholder !== undefined ? ps.placeholder : (backDef?.placeholder ?? ""),
-                    default_value: ps.default_value !== undefined ? ps.default_value : (backDef?.default_value ?? ""),
-                    required: ps.required !== undefined ? Boolean(ps.required) : Boolean(f.required ?? backDef?.required),
-                    hidden: ps.hidden !== undefined ? Boolean(ps.hidden) : Boolean(f.hidden ?? backDef?.hidden),
-                    read_only: ps.read_only !== undefined ? Boolean(ps.read_only) : Boolean(f.read_only ?? backDef?.read_only),
-                    custom_column: ps.custom_column || f.custom_column || null,
-                    is_custom: isCust
-                  };
-                });
+                .map((f) => enrichStandardField(f, placedNorm));
               return { ...sec, fields: enrichedFields };
             });
 
@@ -2532,185 +2727,23 @@ export default function CustomizeFormModal({
 
       const finalSections = normalizeSectionList(filteredSections, baseSnapshot, isReset);
 
-      // Resolve actual Create Page / DocType Tabs dynamically (never synthesize fake tabs from sections)
       const domTabs = isParentScope ? discoverFormTabsFromDOM(document) : [];
       const backendTabs = Array.isArray(data?.tabs) ? data.tabs : [];
-      const resolvedTabs = [];
-      const seenTabNorms = new Set();
-      const pushTab = (rawTab) => {
-        if (!rawTab) return;
-        const tLabel = String(rawTab.label || rawTab.title || rawTab.key || "").trim();
-        const tKey = String(rawTab.key || rawTab.id || tLabel).trim();
-        const tNorm = normKey(tKey || tLabel);
-        if (!tNorm) return;
-        const existing = resolvedTabs.find((t) => normKey(t.key) === tNorm || normKey(t.label) === tNorm);
-        if (existing) {
-          if (Array.isArray(rawTab.section_keys) && rawTab.section_keys.length > 0) {
-            const currentKeys = new Set((existing.section_keys || []).map(normKey));
-            rawTab.section_keys.forEach((sk) => {
-              if (!currentKeys.has(normKey(sk))) {
-                if (!Array.isArray(existing.section_keys)) existing.section_keys = [];
-                existing.section_keys.push(sk);
-                currentKeys.add(normKey(sk));
-              }
-            });
-          }
-          return;
-        }
-        seenTabNorms.add(tNorm);
-        resolvedTabs.push({
-          key: tKey,
-          label: tLabel || tKey,
-          section_keys: Array.isArray(rawTab.section_keys) ? [...rawTab.section_keys] : []
-        });
-      };
-
-      // Resolve tab sequence: when resetting, backend standard tabs define canonical default sequence!
-      if (isReset) {
-        backendTabs.forEach(pushTab);
-        domTabs.forEach(pushTab);
-      } else if (hasSavedLayout && backendTabs.length > 0) {
-        backendTabs.forEach(pushTab);
-        domTabs.forEach(pushTab);
-      } else {
-        domTabs.forEach(pushTab);
-        backendTabs.forEach(pushTab);
-      }
-      if (resolvedTabs.length === 0) {
-        finalSections.forEach((sec) => {
-          if (sec.tab || sec.tab_key) {
-            pushTab({ key: sec.tab_key || sec.tab, label: sec.tab || sec.tab_key });
-          }
-        });
-      }
-
-      // Associate sections with their actual tab dynamically for ANY DocType
-      let tabEnrichedSections = finalSections;
-
-      if (resolvedTabs.length > 0) {
-        if (resolvedTabs.length === 1) {
-          // Single-tab form: all sections belong to this single tab
-          const singleTab = resolvedTabs[0];
-          tabEnrichedSections = finalSections.map((sec) => ({
-            ...sec,
-            tab: singleTab.label,
-            tab_key: singleTab.key
-          }));
-        } else {
-          // Multi-tab form:
-          // 1. Check if every section already has an explicit, valid tab (e.g. from saved DB layout)
-          const allExplicitlyTagged = finalSections.length > 0 && finalSections.every((sec) => {
-            const raw = sec.tab_key || sec.tab;
-            if (!raw) return false;
-            const norm = normKey(raw);
-            return resolvedTabs.some((t) => normKey(t.key) === norm || normKey(t.label) === norm);
-          });
-
-          if (allExplicitlyTagged) {
-            tabEnrichedSections = finalSections.map((sec) => {
-              const norm = normKey(sec.tab_key || sec.tab);
-              const matched = resolvedTabs.find((t) => normKey(t.key) === norm || normKey(t.label) === norm);
-              return { ...sec, tab: matched ? matched.label : resolvedTabs[0].label, tab_key: matched ? matched.key : resolvedTabs[0].key };
-            });
-          } else {
-            // Build lookup from discoveredInfo.list so any backend/saved section lacking a tab tag
-            // inherits its exact original Create Form tab without guessing.
-            const discoveredTabBySecKey = new Map();
-            (discoveredInfo.list || []).forEach((dSec) => {
-              if (dSec && (dSec.tab || dSec.tab_key)) {
-                const kNorm = normKey(dSec.key);
-                const lNorm = normKey(dSec.label);
-                const tInfo = { tab: dSec.tab, tab_key: dSec.tab_key };
-                if (kNorm && !discoveredTabBySecKey.has(kNorm)) discoveredTabBySecKey.set(kNorm, tInfo);
-                if (lNorm && !discoveredTabBySecKey.has(lNorm)) discoveredTabBySecKey.set(lNorm, tInfo);
-              }
-            });
-
-            // Strict deterministic tab-to-section mapping (never guess or mix sections across tabs)
-            const findExactTabForSection = (sec) => {
-              const secKeyNorm = normKey(sec.key);
-              const secLabelNorm = normKey(sec.label);
-
-              // 1. Registered section_keys on any tab
-              for (const t of resolvedTabs) {
-                if (Array.isArray(t.section_keys) && t.section_keys.some((k) => normKey(k) === secKeyNorm)) {
-                  return t;
-                }
-              }
-
-              // 2. Explicit sec.tab_key / sec.tab
-              if (sec.tab_key || sec.tab) {
-                const explicitNorm = normKey(sec.tab_key || sec.tab);
-                const matched = resolvedTabs.find(
-                  (t) => normKey(t.key) === explicitNorm || normKey(t.label) === explicitNorm
-                );
-                if (matched) return matched;
-              }
-
-              // 3. Discovered Create Form tab for this exact section key/label
-              const domTag = discoveredTabBySecKey.get(secKeyNorm) || discoveredTabBySecKey.get(secLabelNorm);
-              if (domTag) {
-                const domNorm = normKey(domTag.tab_key || domTag.tab);
-                const matched = resolvedTabs.find(
-                  (t) => normKey(t.key) === domNorm || normKey(t.label) === domNorm
-                );
-                if (matched) return matched;
-              }
-
-              // 4. Direct exact key / label match between section and tab
-              const directMatch = resolvedTabs.find((t) => {
-                const tk = normKey(t.key);
-                const tl = normKey(t.label);
-                return secKeyNorm === tk || secKeyNorm === tl || secLabelNorm === tk || secLabelNorm === tl;
-              });
-              return directMatch || null;
-            };
-
-            // Pass 1: Assign only exact matches
-            tabEnrichedSections = finalSections.map((sec) => {
-              const matched = findExactTabForSection(sec);
-              if (matched) {
-                return { ...sec, tab: matched.label, tab_key: matched.key, _tabResolved: true };
-              }
-              return { ...sec, _tabResolved: false };
-            });
-
-            // Pass 2: Sub-sections with parent_key inherit their parent section's exact resolved tab
-            const tabBySecKey = new Map();
-            tabEnrichedSections.forEach((s) => {
-              if (s._tabResolved) {
-                tabBySecKey.set(normKey(s.key), { tab: s.tab, tab_key: s.tab_key });
-              }
-            });
-
-            const anyResolved = tabEnrichedSections.some((s) => s._tabResolved);
-            const defaultFirstTab = resolvedTabs[0];
-
-            tabEnrichedSections = tabEnrichedSections.map((sec) => {
-              if (sec._tabResolved) {
-                const { _tabResolved, ...cleanSec } = sec;
-                return cleanSec;
-              }
-              if (sec.parent_key && tabBySecKey.has(normKey(sec.parent_key))) {
-                const pTab = tabBySecKey.get(normKey(sec.parent_key));
-                const { _tabResolved, ...cleanSec } = sec;
-                return { ...cleanSec, tab: pTab.tab, tab_key: pTab.tab_key };
-              }
-              const { _tabResolved, ...cleanSec } = sec;
-              // Never move a section that already resolved to a tab;
-              // place any remaining untagged section in the first tab so it is never orphaned.
-              if (defaultFirstTab) {
-                return { ...cleanSec, tab: defaultFirstTab.label, tab_key: defaultFirstTab.key };
-              }
-              return { ...cleanSec, tab: null, tab_key: null };
-            });
-          }
-        }
-      }
+      const { resolvedTabs, tabEnrichedSections } = resolveTabsAndEnrichSections({
+        finalSections,
+        discoveredSections: discoveredInfo.list,
+        domTabs,
+        backendTabs,
+        isReset,
+        hasSavedLayout
+      });
 
       setBaseSectionsSnapshot(baseSnapshot);
       setSections(tabEnrichedSections);
       setTabs(resolvedTabs);
+      if (resolvedTabs.length > 0) {
+        setActiveTabKey(resolvedTabs[0].key);
+      }
 
       // Dynamically resolve individual child-table fields for any Table field in the layout
       const tableFieldsToResolve = [];
@@ -2967,8 +3000,19 @@ export default function CustomizeFormModal({
       showToast(`✗ ${err.message || `Could not load metadata for ${targetDocType}`}`, false);
       if (discoveredInfo.list.length > 0 && !isReset) {
         const fallbackNormalized = normalizeSectionList(discoveredInfo.list, discoveredInfo.list, false);
+        const domTabs = isParentScope && typeof document !== "undefined" ? discoverFormTabsFromDOM(document) : [];
+        const { resolvedTabs, tabEnrichedSections } = resolveTabsAndEnrichSections({
+          finalSections: fallbackNormalized,
+          discoveredSections: discoveredInfo.list,
+          domTabs,
+          backendTabs: [],
+          isReset: false,
+          hasSavedLayout: false
+        });
         setBaseSectionsSnapshot(discoveredInfo.list);
-        setSections(fallbackNormalized);
+        setSections(tabEnrichedSections);
+        setTabs(resolvedTabs);
+        setActiveTabKey(resolvedTabs[0]?.key || null);
         setActiveSection(0);
       }
     } finally {
@@ -3006,6 +3050,8 @@ export default function CustomizeFormModal({
           const cIdx = getColumnIndex(f.custom_column, fIdx, numCols);
           const effectiveCol = `col_${cIdx}`;
           const prevOverrides = initialOverridesRef.current[snk] || {};
+          const dirtyProps = f._dirtyProps || {};
+          const sectionLayoutChanged = Boolean(sec.is_columns_customized || sec.is_layout_customized);
 
           if (isCustom) {
             allCustomFields.push({
@@ -3015,7 +3061,7 @@ export default function CustomizeFormModal({
               fieldname: snk,
               fieldtype: f.fieldtype || "Data",
               options: f.options || null,
-              custom_column: effectiveCol,
+              custom_column: (isCustom || sectionLayoutChanged || dirtyProps.custom_column) ? effectiveCol : null,
               required: Boolean(f.required),
               hidden: Boolean(f.hidden),
               read_only: Boolean(f.read_only),
@@ -3041,30 +3087,25 @@ export default function CustomizeFormModal({
             });
           }
 
-          propertySettersToSave.push({
-            doctype: activeDocType,
-            fieldname: snk,
-            property: "hidden",
-            value: f.hidden ? "1" : "0"
+          ["hidden", "required", "read_only"].forEach((boolProp) => {
+            if (isCustom || dirtyProps[boolProp] || prevOverrides[boolProp] !== undefined) {
+              propertySettersToSave.push({
+                doctype: activeDocType,
+                fieldname: snk,
+                property: boolProp,
+                value: f[boolProp] ? "1" : "0"
+              });
+            }
           });
-          propertySettersToSave.push({
-            doctype: activeDocType,
-            fieldname: snk,
-            property: "required",
-            value: f.required ? "1" : "0"
-          });
-          propertySettersToSave.push({
-            doctype: activeDocType,
-            fieldname: snk,
-            property: "read_only",
-            value: f.read_only ? "1" : "0"
-          });
-          propertySettersToSave.push({
-            doctype: activeDocType,
-            fieldname: snk,
-            property: "custom_column",
-            value: effectiveCol
-          });
+
+          if (isCustom || sectionLayoutChanged || dirtyProps.custom_column || prevOverrides.custom_column !== undefined) {
+            propertySettersToSave.push({
+              doctype: activeDocType,
+              fieldname: snk,
+              property: "custom_column",
+              value: effectiveCol
+            });
+          }
 
           const placeholderVal = f.placeholder !== undefined && f.placeholder !== null ? String(f.placeholder) : "";
           if (placeholderVal !== "") {
@@ -3135,7 +3176,7 @@ export default function CustomizeFormModal({
             required: Boolean(f.required),
             hidden: Boolean(f.hidden),
             read_only: Boolean(f.read_only),
-            custom_column: effectiveCol,
+            custom_column: (isCustom || sectionLayoutChanged || dirtyProps.custom_column) ? effectiveCol : null,
             order: fIdx + 1
           };
         });
@@ -3150,6 +3191,8 @@ export default function CustomizeFormModal({
           read_only: Boolean(sec.read_only),
           mandatory: Boolean(sec.mandatory),
           is_custom: isCustomSection(sec),
+          is_columns_customized: Boolean(sec.is_columns_customized),
+          is_layout_customized: Boolean(sec.is_layout_customized),
           tab: sec.tab || null,
           tab_key: sec.tab_key || null,
           parent_key: sec.parent_key || null,
@@ -3158,10 +3201,23 @@ export default function CustomizeFormModal({
         };
       });
 
+      const dedupedTabsToSave = [];
+      tabs.forEach((t) => {
+        const k = String(t?.key || t?.label || "").trim();
+        const l = String(t?.label || t?.key || "").trim();
+        const kn = normKey(k);
+        const ln = normKey(l);
+        if (!kn && !ln) return;
+        const dup = dedupedTabsToSave.some(
+          (x) => (kn && (normKey(x.key) === kn || normKey(x.label) === kn)) || (ln && (normKey(x.key) === ln || normKey(x.label) === ln))
+        );
+        if (!dup) dedupedTabsToSave.push({ key: k, label: l });
+      });
+
       const centralPayload = {
         doctype: activeDocType,
         sections: layoutToSave,
-        tabs: tabs.map(({ key, label }) => ({ key, label })),
+        tabs: dedupedTabsToSave,
         property_setters: propertySettersToSave,
         custom_fields: allCustomFields
       };
@@ -3515,7 +3571,7 @@ export default function CustomizeFormModal({
             ? existing
             : { ...existing, custom_column: `col_${exColIdx}` };
         });
-        return { ...s, fields: [...pinnedExisting, field] };
+        return { ...s, is_layout_customized: true, fields: [...pinnedExisting, field] };
       })
     );
 
@@ -3542,7 +3598,7 @@ export default function CustomizeFormModal({
               : { ...existing, custom_column: `col_${exColIdx}` };
           })
           .filter((_, fi) => fi !== fieldIdx);
-        return { ...s, fields: pinnedRemaining };
+        return { ...s, is_layout_customized: true, fields: pinnedRemaining };
       })
     );
 
@@ -3857,7 +3913,7 @@ export default function CustomizeFormModal({
     const label = newSectionLabel.trim();
     const cleanKey = makeUniqueSectionKey(label);
     const uid = makeUid(`sec_${cleanKey}`);
-    const activeTabObj = tabs.find((t) => normKey(t.key) === normKey(activeTabKey)) || null;
+    const targetTab = activeTabObj;
     const newSec = {
       _uid: uid,
       key: cleanKey,
@@ -3868,8 +3924,8 @@ export default function CustomizeFormModal({
       read_only: false,
       mandatory: false,
       is_custom: true,
-      tab: activeTabObj ? activeTabObj.label : null,
-      tab_key: activeTabObj ? activeTabObj.key : null
+      tab: targetTab ? targetTab.label : null,
+      tab_key: targetTab ? targetTab.key : null
     };
     const nextIdx = sections.length;
     setSections((prev) => [...prev, newSec]);
@@ -3887,7 +3943,10 @@ export default function CustomizeFormModal({
     const label = "New Section";
     const cleanKey = makeUniqueSectionKey(label);
     const uid = makeUid(`sec_${cleanKey}`);
-    const activeTabObj = tabs.find((t) => normKey(t.key) === normKey(activeTabKey)) || null;
+    const refSec = secIdx >= 0 ? sections[secIdx] : null;
+    const targetTab = (refSec && (refSec.tab_key || refSec.tab))
+      ? { key: refSec.tab_key || refSec.tab, label: refSec.tab || refSec.tab_key }
+      : activeTabObj;
     const newSec = {
       _uid: uid,
       key: cleanKey,
@@ -3898,8 +3957,8 @@ export default function CustomizeFormModal({
       read_only: false,
       mandatory: false,
       is_custom: true,
-      tab: activeTabObj ? activeTabObj.label : null,
-      tab_key: activeTabObj ? activeTabObj.key : null
+      tab: targetTab ? targetTab.label : null,
+      tab_key: targetTab ? targetTab.key : null
     };
     setSections((prev) => {
       const next = [...prev];
@@ -3931,7 +3990,7 @@ export default function CustomizeFormModal({
           }
           return f.custom_column ? f : { ...f, custom_column: `col_${curIdx}` };
         });
-        return { ...s, columns: nextCols, fields: updatedFields };
+        return { ...s, columns: nextCols, is_columns_customized: true, is_layout_customized: true, fields: updatedFields };
       })
     );
   };
@@ -3999,31 +4058,104 @@ export default function CustomizeFormModal({
       setSelectedField(null);
     }
 
+    let chosenFallbackIdx = 0;
     setSections((prev) => {
       const remaining = prev.filter((_, i) => i !== secIdx);
-      if (standardFieldsInSec.length > 0 && remaining.length > 0) {
-        const fallbackIdx = Math.max(0, secIdx - 1);
-        const fallbackSec = remaining[fallbackIdx];
-        const fallbackCols = fallbackSec.columns || 2;
-        const relocated = standardFieldsInSec.map((f) => {
-          const curCol = getColumnIndex(f.custom_column, 0, fallbackCols);
-          return { ...f, custom_column: `col_${curCol}` };
-        });
-        remaining[fallbackIdx] = {
-          ...fallbackSec,
-          fields: [...(fallbackSec.fields || []), ...relocated]
-        };
+      if (remaining.length > 0) {
+        // Prefer a sibling section in the same tab so standard fields never jump across tabs
+        const sameTabIdx = remaining.findIndex((s) =>
+          (sec.tab_key || sec.tab)
+            ? normKey(s.tab_key || s.tab) === normKey(sec.tab_key || sec.tab)
+            : true
+        );
+        chosenFallbackIdx = sameTabIdx !== -1 ? sameTabIdx : Math.max(0, Math.min(secIdx - 1, remaining.length - 1));
+        if (standardFieldsInSec.length > 0) {
+          const fallbackSec = remaining[chosenFallbackIdx];
+          const fallbackCols = fallbackSec.columns || 2;
+          const existingFns = new Set((fallbackSec.fields || []).map((f) => normKey(f.fieldname)));
+          const relocated = standardFieldsInSec
+            .filter((f) => !existingFns.has(normKey(f.fieldname)))
+            .map((f) => {
+              const curCol = getColumnIndex(f.custom_column, 0, fallbackCols);
+              return { ...f, custom_column: `col_${curCol}` };
+            });
+          remaining[chosenFallbackIdx] = {
+            ...fallbackSec,
+            fields: [...(fallbackSec.fields || []), ...relocated]
+          };
+        }
       }
       return remaining;
     });
 
-    setActiveSection((prev) => {
-      if (prev === secIdx) return Math.max(0, secIdx - 1);
-      if (prev > secIdx) return prev - 1;
-      return Math.min(prev, Math.max(0, sections.length - 2));
-    });
+    setActiveSection(chosenFallbackIdx);
     setShowSectionMenu(null);
     showToast(`✓ Section "${sec.label}" deleted`);
+  };
+
+  // ── Tab Management (New / Rename / Remove Empty Tab) ──────────────────────
+  const handleAddTab = () => {
+    const label = newTabLabel.trim();
+    if (!label) return;
+    const baseKey = toSnake(label) || `custom_tab_${Date.now()}`;
+    let key = baseKey;
+    let suffix = 1;
+    while (tabs.some((t) => normKey(t.key) === normKey(key) || normKey(t.label) === normKey(label))) {
+      if (tabs.some((t) => normKey(t.label) === normKey(label))) {
+        showToast(`Tab "${label}" already exists`, false);
+        return;
+      }
+      key = `${baseKey}_${suffix++}`;
+    }
+    const newTab = { key, label, section_keys: [], is_custom: true };
+    setTabs((prev) => [...prev, newTab]);
+    setActiveTabKey(key);
+    setShowAddTab(false);
+    setNewTabLabel("");
+    showToast(`✓ Tab "${label}" created`);
+  };
+
+  const handleCommitRenameTab = (tab) => {
+    const nextLabel = editingTabLabel.trim();
+    setEditingTabKey(null);
+    setEditingTabLabel("");
+    if (!nextLabel || nextLabel === tab.label) return;
+    const duplicate = tabs.some(
+      (t) => normKey(t.key) !== normKey(tab.key) && normKey(t.label) === normKey(nextLabel)
+    );
+    if (duplicate) {
+      showToast(`Tab "${nextLabel}" already exists`, false);
+      return;
+    }
+    setTabs((prev) => prev.map((t) => (normKey(t.key) === normKey(tab.key) ? { ...t, label: nextLabel } : t)));
+    setSections((prev) =>
+      prev.map((sec) => (doesSectionBelongToTab(sec, tab) ? { ...sec, tab: nextLabel, tab_key: tab.key } : sec))
+    );
+    showToast(`✓ Tab renamed to "${nextLabel}"`);
+  };
+
+  const handleDeleteTab = (tab) => {
+    if (!tab) return;
+    if (tabs.length <= 1) {
+      showToast("At least one tab is required", false);
+      return;
+    }
+    const tabSecCount = sections.filter((sec) => doesSectionBelongToTab(sec, tab)).length;
+    if (tabSecCount > 0) {
+      showToast("Move or delete sections in this tab before removing it", false);
+      return;
+    }
+    const remaining = tabs.filter((t) => normKey(t.key) !== normKey(tab.key));
+    setTabs(remaining);
+    if (normKey(activeTabKey) === normKey(tab.key)) {
+      const nextTab = remaining[0] || null;
+      setActiveTabKey(nextTab?.key || null);
+      if (nextTab) {
+        const firstIdx = sections.findIndex((s) => doesSectionBelongToTab(s, nextTab));
+        if (firstIdx >= 0) setActiveSection(firstIdx);
+      }
+    }
+    showToast(`✓ Tab "${tab.label}" removed`);
   };
 
   // ── Drag & Drop (Fields & Sections) ──────────────────────────────────────
@@ -4141,9 +4273,16 @@ export default function CustomizeFormModal({
 
       next[fromSec].fields.splice(fromField, 1);
 
+      next[fromSec].is_layout_customized = true;
+      next[targetSecIdx].is_layout_customized = true;
+
       const rawResolvedCol = targetColKey || targetFieldCol || "col_0";
       const clampedColIdx = getColumnIndex(rawResolvedCol, 0, targetCols);
-      const fieldToInsert = { ...field, custom_column: `col_${clampedColIdx}` };
+      const fieldToInsert = {
+        ...field,
+        custom_column: `col_${clampedColIdx}`,
+        _dirtyProps: { ...(field._dirtyProps || {}), custom_column: true }
+      };
 
       if (targetFieldIdx !== undefined) {
         let insertIdx = targetFieldIdx;
@@ -4335,6 +4474,18 @@ export default function CustomizeFormModal({
                   <div className="cfm-sidebar-title">
                     <span>Tabs</span>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <button
+                        type="button"
+                        className="cfm-btn cfm-btn-ghost"
+                        style={{ padding: "2px 6px", fontSize: "11px", height: 22 }}
+                        onClick={() => {
+                          setShowAddTab((prev) => !prev);
+                          setNewTabLabel("");
+                        }}
+                        title="Add New Tab"
+                      >
+                        <Plus size={12} /> Tab
+                      </button>
                       <span style={{ fontSize: "11px", fontWeight: "600", color: "var(--cfm-text-muted)" }}>
                         {tabs.length}
                       </span>
@@ -4357,6 +4508,47 @@ export default function CustomizeFormModal({
                       : "This form has no tabs"}
                   </span>
                 </div>
+
+                {showAddTab && (
+                  <div style={{ padding: "8px 10px", borderBottom: "1px solid var(--cfm-border)" }}>
+                    <input
+                      autoFocus
+                      className="cfm-text-input"
+                      style={{ width: "100%", marginBottom: 6, height: "30px", fontSize: "12px" }}
+                      placeholder="New tab name..."
+                      value={newTabLabel}
+                      onChange={(e) => setNewTabLabel(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") handleAddTab();
+                        if (e.key === "Escape") {
+                          setShowAddTab(false);
+                          setNewTabLabel("");
+                        }
+                      }}
+                    />
+                    <div style={{ display: "flex", gap: 5 }}>
+                      <button
+                        type="button"
+                        className="cfm-btn cfm-btn-primary"
+                        style={{ flex: 1, fontSize: "11.5px", padding: "4px 6px", justifyContent: "center" }}
+                        onClick={handleAddTab}
+                      >
+                        Add Tab
+                      </button>
+                      <button
+                        type="button"
+                        className="cfm-btn cfm-btn-ghost"
+                        style={{ flex: 1, fontSize: "11.5px", padding: "4px 6px", justifyContent: "center" }}
+                        onClick={() => {
+                          setShowAddTab(false);
+                          setNewTabLabel("");
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="cfm-sections-nav-list">
                   {tabs.length === 0 ? (
@@ -4452,9 +4644,65 @@ export default function CustomizeFormModal({
                           <span style={{ color: isTabActive ? "var(--cfm-primary)" : "var(--cfm-text-muted)", display: "flex", alignItems: "center" }}>
                             <Layers size={14} />
                           </span>
-                          <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                            {tab.label}
-                          </span>
+                          {editingTabKey && normKey(editingTabKey) === normKey(tab.key) ? (
+                            <input
+                              autoFocus
+                              className="cfm-text-input"
+                              style={{ flex: 1, minWidth: 0, height: "24px", fontSize: "12px", padding: "2px 6px" }}
+                              value={editingTabLabel}
+                              onClick={(e) => e.stopPropagation()}
+                              onMouseDown={(e) => e.stopPropagation()}
+                              onChange={(e) => setEditingTabLabel(e.target.value)}
+                              onBlur={() => handleCommitRenameTab(tab)}
+                              onKeyDown={(e) => {
+                                e.stopPropagation();
+                                if (e.key === "Enter") handleCommitRenameTab(tab);
+                                if (e.key === "Escape") {
+                                  setEditingTabKey(null);
+                                  setEditingTabLabel("");
+                                }
+                              }}
+                            />
+                          ) : (
+                            <span
+                              style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                              onDoubleClick={(e) => {
+                                e.stopPropagation();
+                                setEditingTabKey(tab.key);
+                                setEditingTabLabel(tab.label);
+                              }}
+                              title="Double-click to rename tab"
+                            >
+                              {tab.label}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            className="cfm-icon-mini-btn"
+                            title="Rename Tab"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditingTabKey(tab.key);
+                              setEditingTabLabel(tab.label);
+                            }}
+                            style={{ background: "transparent", border: "none", color: "var(--cfm-text-muted)", padding: 2, cursor: "pointer", display: "flex", alignItems: "center" }}
+                          >
+                            <Edit3 size={11} />
+                          </button>
+                          {tabSecCount === 0 && tabs.length > 1 && (
+                            <button
+                              type="button"
+                              className="cfm-icon-mini-btn"
+                              title="Remove Empty Tab"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteTab(tab);
+                              }}
+                              style={{ background: "transparent", border: "none", color: "#ef4444", padding: 2, cursor: "pointer", display: "flex", alignItems: "center" }}
+                            >
+                              <Trash2 size={11} />
+                            </button>
+                          )}
                           <span className="nav-count-badge" title={`${tabSecCount} section(s)`}>
                             {isSectionDragTarget ? "Drop" : tabSecCount}
                           </span>

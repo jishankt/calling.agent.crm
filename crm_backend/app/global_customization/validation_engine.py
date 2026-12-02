@@ -130,6 +130,19 @@ def validate_final_configuration(config: Dict[str, Any]) -> Dict[str, Any]:
         if not sec.get("label"):
             warnings.append(f"Section '{k}' has empty label.")
 
+    # 2b. Tab uniqueness check (if tabs present)
+    seen_tab_keys = set()
+    for idx, t in enumerate(config.get("tabs") or []):
+        if not isinstance(t, dict):
+            continue
+        tk = str(t.get("key") or t.get("label") or "").strip().lower()
+        if not tk:
+            warnings.append(f"Tab at index {idx} has empty key/label.")
+        elif tk in seen_tab_keys:
+            errors.append(f"Duplicate tab key detected: '{t.get('key') or t.get('label')}'.")
+        else:
+            seen_tab_keys.add(tk)
+
     # 3. Field validation
     fields_list = config.get("fields", [])
     if not isinstance(fields_list, list):

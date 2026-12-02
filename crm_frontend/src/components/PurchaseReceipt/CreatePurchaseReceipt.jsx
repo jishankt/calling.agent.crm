@@ -1780,6 +1780,14 @@ const CreatePurchaseReceipt = () => {
         });
     };
 
+    const getTabCustomSections = (tabName, includeUntabbed = false) => {
+        return getCustomSections().filter((sec) => {
+            const hasExplicitTab = Boolean(sec?.tab_key || sec?.tab);
+            if (!hasExplicitTab) return includeUntabbed;
+            return Boolean(purchaseReceiptCustom?.doesSectionBelongToTab?.(sec, tabName));
+        });
+    };
+
     const renderCustomSection = (sec, idx = 0) => {
         const secKey = sec?.key || sec?.name || `custom_section_${idx + 1}`;
         if (!sec || sec.hidden || purchaseReceiptCustom?.isSectionHidden?.(secKey)) return null;
@@ -1968,7 +1976,22 @@ const CreatePurchaseReceipt = () => {
         });
     };
 
-    const tabs = ["Details", "Address & Contact", "Terms", "More Info"];
+    const BASE_TABS = useMemo(() => ["Details", "Address & Contact", "Terms", "More Info"], []);
+    const tabs = useMemo(() => {
+        if (typeof purchaseReceiptCustom?.getDynamicStepConfig === "function") {
+            const dynamic = purchaseReceiptCustom.getDynamicStepConfig(BASE_TABS, { includeReview: false });
+            if (Array.isArray(dynamic) && dynamic.length > 0) {
+                return dynamic.map((s) => s.label || s.title || s.id || s.key).filter(Boolean);
+            }
+        }
+        return BASE_TABS;
+    }, [purchaseReceiptCustom, BASE_TABS]);
+
+    useEffect(() => {
+        if (tabs.length > 0 && !tabs.includes(activeTab)) {
+            setActiveTab(tabs[0]);
+        }
+    }, [tabs, activeTab]);
 
     const [addresses, setAddresses] = useState(() => {
         const saved = sessionStorage.getItem('prAddressesData');
@@ -3823,7 +3846,7 @@ const CreatePurchaseReceipt = () => {
                                 </div>
                             )}
 
-                            {getCustomSections().map((sec, idx) => renderCustomSection(sec, idx))}
+                            {getTabCustomSections("Details", true).map((sec, idx) => renderCustomSection(sec, idx))}
                         </div>
 
                         {/* TAB 2: ADDRESS & CONTACT */}
@@ -3866,6 +3889,7 @@ const CreatePurchaseReceipt = () => {
                                     </div>
                                 </div>
                             )}
+                            {getTabCustomSections("Address & Contact").map((sec, idx) => renderCustomSection(sec, idx))}
                         </div>
 
                         {/* TAB 3: TERMS */}
@@ -4078,6 +4102,7 @@ const CreatePurchaseReceipt = () => {
                                     </div>
                                 </div>
                             )}
+                            {getTabCustomSections("Terms").map((sec, idx) => renderCustomSection(sec, idx))}
                         </div>
 
                         {/* TAB 4: MORE INFO */}
@@ -4319,7 +4344,18 @@ const CreatePurchaseReceipt = () => {
                                     </div>
                                 </div>
                             )}
+                            {getTabCustomSections("More Info").map((sec, idx) => renderCustomSection(sec, idx))}
                         </div>
+
+                        {tabs.filter((t) => !BASE_TABS.includes(t)).map((customTab) => (
+                            <div
+                                key={customTab}
+                                className="clp-form-column"
+                                style={{ display: activeTab === customTab ? "flex" : "none" }}
+                            >
+                                {getTabCustomSections(customTab).map((sec, idx) => renderCustomSection(sec, idx))}
+                            </div>
+                        ))}
                     </div>
                 </div>
 

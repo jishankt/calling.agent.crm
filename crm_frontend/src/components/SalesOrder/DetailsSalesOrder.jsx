@@ -106,6 +106,8 @@ const DetailsSalesOrder = () => {
     getSectionNumber = (k, def) => def,
     getSectionOrder = (k, def) => def,
     getSectionGridProps = () => ({ numCols: 2, columnBuckets: [[], []], allItems: [] }),
+    getDynamicStepConfig,
+    doesSectionBelongToTab,
     registerStandardFields,
     validateForm: validateSOForm,
     refetchCustomFields
@@ -1700,12 +1702,25 @@ const DetailsSalesOrder = () => {
 
   const getInitials = (name) => { if (!name) return "SO"; return name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2); };
 
-  const navLinks = [
-    { key: "details", label: "Details" },
-    { key: "Address & Contact", label: "Address" },
-    { key: "terms", label: "Terms" },
-    { key: "More Info", label: "More Info" }
+  const BASE_NAV_LINKS = [
+    { id: "details", label: "Details", badge: "01" },
+    { id: "Address & Contact", label: "Address", badge: "02" },
+    { id: "terms", label: "Terms", badge: "03" },
+    { id: "More Info", label: "More Info", badge: "04" }
   ];
+
+  const navLinks = useMemo(() => {
+    const resolved = getDynamicStepConfig
+      ? getDynamicStepConfig(BASE_NAV_LINKS, { includeReview: false })
+      : BASE_NAV_LINKS;
+    return resolved.map((t) => ({ key: t.id, label: t.label, badge: t.badge }));
+  }, [getDynamicStepConfig]);
+
+  useEffect(() => {
+    if (navLinks.length > 0 && !navLinks.some((s) => s.key === activeSection)) {
+      setActiveSection(navLinks[0].key);
+    }
+  }, [navLinks, activeSection]);
 
   const metaItems = [
     {
@@ -2582,7 +2597,7 @@ const DetailsSalesOrder = () => {
                         }}
                       >
                         <div className="clp-step-badge">
-                          0{idx + 1}
+                          {step.badge || `0${idx + 1}`}
                         </div>
                         <div className="clp-step-info">
                           <span className="clp-step-title">{step.label}</span>
@@ -3003,7 +3018,10 @@ const DetailsSalesOrder = () => {
 
                           {/* Any unanchored custom sections */}
                           {getCustomSections()
-                            .filter(sec => !renderedCustomSectionKeys.has(sec.key))
+                            .filter((sec) =>
+                              !renderedCustomSectionKeys.has(sec.key) &&
+                              (doesSectionBelongToTab ? doesSectionBelongToTab(sec, "details", { defaultTabId: "details" }) : true)
+                            )
                             .map(renderCustomSectionTracked)}
                         </>
                       </div>
@@ -3178,6 +3196,16 @@ const DetailsSalesOrder = () => {
                           )}
                         </div>
                       </div>
+
+                      {navLinks
+                        .filter((tab) => !BASE_NAV_LINKS.some((b) => b.id === tab.key))
+                        .map((customTab) => (
+                          <div key={customTab.key} style={{ display: activeSection === customTab.key ? "flex" : "none", flexDirection: "column", gap: "16px" }}>
+                            {getCustomSections()
+                              .filter((sec) => doesSectionBelongToTab ? doesSectionBelongToTab(sec, customTab.key, { defaultTabId: "details" }) : false)
+                              .map(renderCustomSectionTracked)}
+                          </div>
+                        ))}
 
                       {/* Hidden file input for Attachments */}
                       <input

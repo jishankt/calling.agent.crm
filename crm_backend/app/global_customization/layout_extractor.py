@@ -24,14 +24,15 @@ def normalize_layout_sections(
     sections: List[Dict[str, Any]],
     available_fields: List[Dict[str, Any]],
     child_tables: List[Dict[str, Any]],
-    doctype_name: str = ""
+    doctype_name: str = "",
+    is_saved_layout: bool = False
 ) -> List[Dict[str, Any]]:
     """
     Normalizes sections and guarantees:
     1. Zero duplicate field references across sections.
     2. Every referenced field exists in the metadata definitions.
     3. Prevents duplicate normalization sections (reuses existing additional_information/system_audit if present).
-    4. Retains all unplaced model fields safely without moving or discarding existing fields.
+    4. Retains all unplaced model fields safely for auto-generated layouts (never polluting Tier 1 saved layouts).
     5. Stable section and field ordering.
     """
     fields_map: Dict[str, Dict[str, Any]] = {
@@ -42,13 +43,15 @@ def normalize_layout_sections(
     }
 
     normalized_sections: List[Dict[str, Any]] = []
+    seen_section_keys: Dict[str, int] = {}
     seen_fieldnames: Set[str] = set()
+    seen_fieldnames_norm: Set[str] = set()
 
     # Track indices of existing normalization sections to avoid creating duplicates
     existing_addl_idx: Optional[int] = None
     existing_audit_idx: Optional[int] = None
 
-    audit_keys = {"id", "created_at", "updated_at", "created_by", "updated_by", "company_id"}
+    audit_keys = {"id", "created_at", "updated_at", "created_by", "updated_by", "company_id", "custom_fields"}
 
     for sec_idx, sec in enumerate(sections):
         sec_key = sec.get("key") or f"sec_{sec_idx + 1}"
@@ -66,20 +69,16 @@ def normalize_layout_sections(
         except (TypeError, ValueError):
             sec_columns = 2
 
-        if sec_key.lower() in ["additional_information", "additional_info", "more_info"]:
-            existing_addl_idx = len(normalized_sections)
-        elif sec_key.lower() in ["system_audit", "audit_info", "audit"]:
-            existing_audit_idx = len(normalized_sections)
-
         normalized_fields = []
         for f_idx, f in enumerate(sec.get("fields", [])):
             fn = f.get("fieldname")
             if not fn:
                 continue
             fn_low = fn.lower()
+            fn_norm = normalize_doctype_name(fn_low)
             if not bool(f.get("is_custom", False)) and fn_low in audit_keys:
                 continue
-            if fn_low in seen_fieldnames:
+            if fn_low in seen_fieldnames or (fn_norm and fn_norm in seen_fieldnames_norm):
                 continue  # Suppress duplicates
 
             base_meta = fields_map.get(fn_low)
@@ -90,6 +89,26 @@ def normalize_layout_sections(
 
             normalized_fields.append(merged)
             seen_fieldnames.add(fn_low)
+            if fn_norm:
+                seen_fieldnames_norm.add(fn_norm)
+
+        # Merge duplicate section keys instead of emitting duplicate sections
+        if sec_key_norm and sec_key_norm in seen_section_keys:
+            existing_idx = seen_section_keys[sec_key_norm]
+            existing_fields = normalized_sections[existing_idx]["fields"]
+            start_order = len(existing_fields) + 1
+            for extra_idx, nf in enumerate(normalized_fields):
+                nf["order"] = start_order + extra_idx
+                existing_fields.append(nf)
+            continue
+
+        if sec_key.lower() in ["additional_information", "additional_info", "more_info"]:
+            existing_addl_idx = len(normalized_sections)
+        elif sec_key.lower() in ["system_audit", "audit_info", "audit"]:
+            existing_audit_idx = len(normalized_sections)
+
+        if sec_key_norm:
+            seen_section_keys[sec_key_norm] = len(normalized_sections)
 
         normalized_sections.append({
             "key": sec_key,
@@ -101,6 +120,8 @@ def normalize_layout_sections(
             "read_only": bool(sec.get("read_only", False)),
             "mandatory": bool(sec.get("mandatory", False)),
             "is_custom": bool(sec.get("is_custom", False)),
+            "is_columns_customized": bool(sec.get("is_columns_customized", False)),
+            "is_layout_customized": bool(sec.get("is_layout_customized", False)),
             "tab": sec.get("tab"),
             "tab_key": sec.get("tab_key"),
             "parent_key": sec.get("parent_key"),
@@ -108,17 +129,19 @@ def normalize_layout_sections(
             "fields": normalized_fields
         })
 
-    # Unplaced field detection
-    audit_keys = {"id", "created_at", "updated_at", "created_by", "updated_by", "company_id"}
+    # Unplaced field detection (only for auto-generated layouts; saved Tier 1 layouts are authoritative)
+    audit_keys = {"id", "created_at", "updated_at", "created_by", "updated_by", "company_id", "custom_fields"}
     unplaced_regular = []
     unplaced_audit = []
 
-    for fn_low, f_def in fields_map.items():
-        if fn_low not in seen_fieldnames and fn_low not in child_table_names:
-            if fn_low in audit_keys:
-                unplaced_audit.append(f_def)
-            else:
-                unplaced_regular.append(f_def)
+    if not is_saved_layout:
+        for fn_low, f_def in fields_map.items():
+            fn_norm = normalize_doctype_name(fn_low)
+            if fn_low not in seen_fieldnames and fn_norm not in seen_fieldnames_norm and fn_low not in child_table_names:
+                if fn_low in audit_keys:
+                    unplaced_audit.append(f_def)
+                else:
+                    unplaced_regular.append(f_def)
 
     # Attach unplaced regular fields: merge into existing section or append a single new one
     if unplaced_regular:
@@ -159,7 +182,7 @@ def generate_intelligent_layout(
     - Embedded Child Tables (if any one-to-many child relationships exist)
     - System & Audit Info (Created/Updated metadata)
     """
-    audit_keys = {"id", "created_at", "updated_at", "created_by", "updated_by", "company_id"}
+    audit_keys = {"id", "created_at", "updated_at", "created_by", "updated_by", "company_id", "custom_fields"}
     contact_keywords = ["address", "city", "state", "country", "postal", "zip", "pincode", "phone", "mobile", "email", "fax", "website"]
     financial_keywords = ["currency", "price", "rate", "amount", "total", "tax", "vat", "discount", "payment", "bank", "account", "debit", "credit", "balance", "cost_center"]
     primary_keywords = ["name", "code", "title", "type", "status", "date", "series", "naming_series"]
@@ -289,8 +312,45 @@ def extract_doctype_layout(
     # Use saved custom tabs if present; otherwise resolve dynamically
     tabs = saved_tabs if (saved_tabs and isinstance(saved_tabs, list) and len(saved_tabs) > 0) else []
 
+    def _dedupe_tabs(raw_tabs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        deduped: List[Dict[str, Any]] = []
+        by_key: Dict[str, Dict[str, Any]] = {}
+        by_label: Dict[str, Dict[str, Any]] = {}
+        for raw in raw_tabs:
+            if not isinstance(raw, dict):
+                continue
+            t_label = str(raw.get("label") or raw.get("title") or raw.get("key") or "").strip()
+            t_key = str(raw.get("key") or raw.get("id") or t_label).strip()
+            k_norm = normalize_doctype_name(t_key)
+            l_norm = normalize_doctype_name(t_label)
+            if not k_norm and not l_norm:
+                continue
+            existing = by_key.get(k_norm) or by_label.get(l_norm) or by_key.get(l_norm) or by_label.get(k_norm)
+            incoming_sks = raw.get("section_keys") if isinstance(raw.get("section_keys"), list) else []
+            if existing is not None:
+                if incoming_sks:
+                    cur = existing.setdefault("section_keys", [])
+                    seen_sk = {normalize_doctype_name(str(s)) for s in cur}
+                    for sk in incoming_sks:
+                        skn = normalize_doctype_name(str(sk))
+                        if skn and skn not in seen_sk:
+                            cur.append(sk)
+                            seen_sk.add(skn)
+                continue
+            item: Dict[str, Any] = {"key": t_key or t_label, "label": t_label or t_key}
+            if incoming_sks:
+                item["section_keys"] = list(dict.fromkeys(incoming_sks))
+            deduped.append(item)
+            if k_norm:
+                by_key[k_norm] = item
+            if l_norm:
+                by_label[l_norm] = item
+        return deduped
+
     def _enrich_tabs(normalized_secs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        nonlocal tabs
         if tabs:
+            tabs = _dedupe_tabs(tabs)
             # Tag sections with saved tab if matched
             for sec in normalized_secs:
                 sk = normalize_doctype_name(sec.get("key") or "")
@@ -302,28 +362,25 @@ def extract_doctype_layout(
                         sec["tab_key"] = t.get("key")
                         matched = True
                         break
-                if not matched and sec.get("tab"):
+                if not matched and (sec.get("tab") or sec.get("tab_key")):
                     s_norm = normalize_doctype_name(str(sec.get("tab_key") or sec.get("tab") or ""))
                     for t in tabs:
-                        t_norm = normalize_doctype_name(str(t.get("key") or t.get("label") or ""))
-                        if s_norm == t_norm:
+                        tk_norm = normalize_doctype_name(str(t.get("key") or ""))
+                        tl_norm = normalize_doctype_name(str(t.get("label") or ""))
+                        if s_norm and (s_norm == tk_norm or s_norm == tl_norm):
                             sec["tab"] = t.get("label") or t.get("key")
                             sec["tab_key"] = t.get("key")
                             break
             return tabs
         # Derive dynamic tabs from saved/normalized sections if any section carries a tab
         derived: List[Dict[str, Any]] = []
-        seen_tab_keys: Set[str] = set()
         for sec in normalized_secs:
             t_label = sec.get("tab")
             t_key = sec.get("tab_key") or t_label
             if not t_label and not t_key:
                 continue
-            t_norm = normalize_doctype_name(str(t_key or t_label))
-            if t_norm and t_norm not in seen_tab_keys:
-                seen_tab_keys.add(t_norm)
-                derived.append({"key": str(t_key or t_label), "label": str(t_label or t_key)})
-        return derived
+            derived.append({"key": str(t_key or t_label), "label": str(t_label or t_key)})
+        return _dedupe_tabs(derived)
 
     # Tier 1: Saved DB layout (safely handle JSON-stringified arrays or dicts)
     if saved_layout:
@@ -343,7 +400,7 @@ def extract_doctype_layout(
                 saved_layout = saved_layout["sections"]
 
         if isinstance(saved_layout, list) and len(saved_layout) > 0:
-            normalized = normalize_layout_sections(saved_layout, fields, cts, doctype)
+            normalized = normalize_layout_sections(saved_layout, fields, cts, doctype, is_saved_layout=True)
             resolved_tabs = _enrich_tabs(normalized)
             return {
                 "doctype": doctype,

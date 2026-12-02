@@ -37,11 +37,11 @@ const DetailsDeliveryNote = () => {
     const [activeSection, setActiveSection] = useState("details");
     const [isLoading, setIsLoading] = useState(true);
 
-    const STEP_CONFIG = [
-        { id: "details", num: "01", title: "Details" },
-        { id: "Address & Contact", num: "02", title: "Address & Contact" },
-        { id: "terms", num: "03", title: "Terms" },
-        { id: "More Info", num: "04", title: "More Info" }
+    const BASE_STEP_CONFIG = [
+        { id: "details", num: "01", title: "Details", label: "Details", badge: "01" },
+        { id: "Address & Contact", num: "02", title: "Address & Contact", label: "Address & Contact", badge: "02" },
+        { id: "terms", num: "03", title: "Terms", label: "Terms", badge: "03" },
+        { id: "More Info", num: "04", title: "More Info", label: "More Info", badge: "04" }
     ];
 
     const [formData, setFormData] = useState(() => {
@@ -200,10 +200,25 @@ const DetailsDeliveryNote = () => {
         isSectionHidden,
         getSectionProperty,
         getCustomSectionsAfter,
+        getDynamicStepConfig,
+        doesSectionBelongToTab,
         getFieldProperty,
         isFieldRequired,
         isFieldReadOnly
     } = deliveryNoteCustom;
+
+    const STEP_CONFIG = useMemo(() => {
+        const resolved = getDynamicStepConfig
+            ? getDynamicStepConfig(BASE_STEP_CONFIG, { includeReview: false })
+            : BASE_STEP_CONFIG;
+        return resolved.map((t) => ({ id: t.id, num: t.badge || t.num, title: t.label || t.title }));
+    }, [getDynamicStepConfig]);
+
+    useEffect(() => {
+        if (STEP_CONFIG.length > 0 && !STEP_CONFIG.some((s) => s.id === activeSection)) {
+            setActiveSection(STEP_CONFIG[0].id);
+        }
+    }, [STEP_CONFIG, activeSection]);
     const [discoveredSections, setDiscoveredSections] = useState([]);
 
     // Standard Fields Registration for Delivery Note Detail
@@ -3315,8 +3330,17 @@ const DetailsDeliveryNote = () => {
                                         {renderNavButtons()}
                                     </div>
 
-                                    {/* DYNAMIC CUSTOM SECTIONS */}
-                                    {getCustomSections().map(renderCustomSection)}
+                                    {/* DYNAMIC CUSTOM SECTIONS SCOPED BY TAB */}
+                                    {STEP_CONFIG
+                                        .filter((step) => !BASE_STEP_CONFIG.some((b) => b.id === step.id))
+                                        .map((customTab) => (
+                                            <div key={customTab.id} style={{ display: activeSection === customTab.id ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
+                                                {getCustomSections()
+                                                    .filter((sec) => doesSectionBelongToTab ? doesSectionBelongToTab(sec, customTab.id, { defaultTabId: "details" }) : false)
+                                                    .map(renderCustomSection)}
+                                                {renderNavButtons()}
+                                            </div>
+                                        ))}
 
                                 </fieldset>
                             </form>

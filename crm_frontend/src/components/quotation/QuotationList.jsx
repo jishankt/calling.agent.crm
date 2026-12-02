@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
+import { QUOTATION_DEFAULT_SECTIONS } from "./CreateQuotation";
 import ExportReportModal from "../common/ExportReportModal";
 import { usePermissions } from "../../hooks/usePermissions";
 import PermissionGuard from "../PermissionGuard";
@@ -2125,7 +2126,7 @@ const QuotationList = () => {
         isOpen={showCustomizeModal}
         onClose={() => setShowCustomizeModal(false)}
         doctype="Quotation"
-        defaultSections={null}
+        defaultSections={QUOTATION_DEFAULT_SECTIONS}
         onSave={() => {
           setSuccessMessage("Form layout saved");
           setShowSuccess(true);

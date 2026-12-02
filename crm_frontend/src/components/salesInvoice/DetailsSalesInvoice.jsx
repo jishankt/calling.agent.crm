@@ -61,13 +61,27 @@ const DetailsSalesInvoice = () => {
         setExpandedBoxes(prev => ({ ...prev, [boxKey]: !prev[boxKey] }));
     };
 
-    const STEP_CONFIG = [
-        { id: "Details", num: "01", title: "Invoice Details" },
+    const BASE_STEP_CONFIG = React.useMemo(() => [
+        { id: "Details", num: "01", title: "Invoice Details", aliases: ["Details", "Invoice Details"] },
         { id: "Payments", num: "02", title: "Payments" },
         { id: "Address", num: "03", title: "Address" },
         { id: "Terms", num: "04", title: "Terms" },
         { id: "More Info", num: "05", title: "More Info" },
-    ];
+    ], []);
+
+    const STEP_CONFIG = React.useMemo(() => {
+        if (typeof salesInvoiceCustom?.getDynamicStepConfig === "function") {
+            const dynamic = salesInvoiceCustom.getDynamicStepConfig(BASE_STEP_CONFIG, { includeReview: false });
+            if (Array.isArray(dynamic) && dynamic.length > 0) return dynamic;
+        }
+        return BASE_STEP_CONFIG;
+    }, [salesInvoiceCustom, BASE_STEP_CONFIG]);
+
+    useEffect(() => {
+        if (STEP_CONFIG.length > 0 && !STEP_CONFIG.some(s => s.id === activeSection)) {
+            setActiveSection(STEP_CONFIG[0].id);
+        }
+    }, [STEP_CONFIG, activeSection]);
 
     const renderNavButtons = () => {
         const currentIndex = STEP_CONFIG.findIndex(s => s.id === activeSection);
@@ -287,9 +301,18 @@ const DetailsSalesInvoice = () => {
         getSectionOrder,
         getSectionNumber,
         getCustomSections,
+        doesSectionBelongToTab,
         validateForm: validateSIForm,
         refetchCustomFields
     } = salesInvoiceCustom;
+
+    const getTabCustomSections = (tabTarget, includeUntabbed = false) => {
+        return getCustomSections().filter((sec) => {
+            const hasExplicitTab = Boolean(sec?.tab_key || sec?.tab);
+            if (!hasExplicitTab) return includeUntabbed;
+            return Boolean(doesSectionBelongToTab?.(sec, tabTarget));
+        });
+    };
 
     const handleOpenCustomize = () => {
         setShowCustomizeModal(true);
@@ -2872,7 +2895,7 @@ const DetailsSalesInvoice = () => {
                                         </div>
                                     )}
 
-                                    {getCustomSections().map(renderCustomSection)}
+                                    {getTabCustomSections({ id: "Details", title: "Invoice Details", aliases: ["Details", "Invoice Details"] }, true).map(renderCustomSection)}
                                 </div>
 
                                 {/* -- PAYMENTS TAB -- */}
@@ -3041,6 +3064,7 @@ const DetailsSalesInvoice = () => {
                                             )}
                                         </div>
                                     )}
+                                    {getTabCustomSections("Payments").map(renderCustomSection)}
                                 </div>
 
                                 {/* -- ADDRESS TAB -- */}
@@ -3080,6 +3104,7 @@ const DetailsSalesInvoice = () => {
                                             )}
                                         </div>
                                     )}
+                                    {getTabCustomSections("Address").map(renderCustomSection)}
                                 </div>
 
                                 {/* -- TERMS TAB -- */}
@@ -3163,6 +3188,7 @@ const DetailsSalesInvoice = () => {
                                             )}
                                         </div>
                                     )}
+                                    {getTabCustomSections("Terms").map(renderCustomSection)}
                                 </div>
 
                                 {/* -- MORE INFO TAB -- */}
@@ -3279,7 +3305,14 @@ const DetailsSalesInvoice = () => {
                                             )}
                                         </div>
                                     )}
+                                    {getTabCustomSections("More Info").map(renderCustomSection)}
                                 </div>
+
+                                {STEP_CONFIG.filter(step => !BASE_STEP_CONFIG.some(b => b.id === step.id)).map(step => (
+                                    <div key={step.id} style={{ display: activeSection === step.id ? "flex" : "none", flexDirection: "column", gap: "12px" }}>
+                                        {getTabCustomSections(step).map(renderCustomSection)}
+                                    </div>
+                                ))}
 
                                 {renderNavButtons()}
 

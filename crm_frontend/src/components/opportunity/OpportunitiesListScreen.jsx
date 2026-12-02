@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
+import { OPPORTUNITY_DEFAULT_SECTIONS } from "./CreateOpportunityPage";
 import ExportReportModal from "../common/ExportReportModal";
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
@@ -2153,6 +2154,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
         isOpen={showCustomizeModal}
         onClose={() => setShowCustomizeModal(false)}
         doctype="Opportunity"
+        defaultSections={OPPORTUNITY_DEFAULT_SECTIONS}
         onSave={() => {
           console.log("Opportunity List layout saved");
         }}

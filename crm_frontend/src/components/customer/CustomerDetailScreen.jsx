@@ -31,6 +31,7 @@ import PaymentTermsTemplateModal from "../modeOfPayment/PaymentTermsTemplateModa
 import SalesStageModal from "../salesStage/SalesStageModal";
 import PriceListModal from "../priceList/PriceListModal";
 import CustomizeFormModal from "../CustomizeFormModal";
+import { DEFAULT_CUSTOMER_SECTIONS } from "./CustomerModal";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -4096,6 +4097,7 @@ export default function CustomerDetailScreen() {
         isOpen={showCustomizeModal}
         onClose={() => setShowCustomizeModal(false)}
         doctype="Customer"
+        defaultSections={DEFAULT_CUSTOMER_SECTIONS}
         onSave={() => fetchCustomerDetails()}
       />
     </div>

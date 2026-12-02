@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { mergeMetadata, isMatchingSection, matchesFieldname, toSnake, toCamel } from "../../utils/metaEngine";
-import { mergeLayout } from "../../utils/mergeLayout";
+import { mergeLayout, sanitizeLeadSavedLayout } from "../../utils/mergeLayout";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -2377,6 +2377,8 @@ const INITIAL_LAYOUT = [
   }
 ];
 
+export const LEAD_DEFAULT_SECTIONS = INITIAL_LAYOUT.map(({ icon, ...sec }) => sec);
+
 const DEFAULT_FIELDS_SET = new Set(
   INITIAL_LAYOUT.flatMap(sec => sec.fields.map(f => f.fieldname))
 );
@@ -3481,20 +3483,28 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   };
 
   const renderDefaultField = (fieldname, label, required = false, isReadOnly = false, fieldObj = null) => {
-    const isCustomField = Boolean(fieldObj?.is_custom || fieldObj?.isCustom);
+    const matchedCustomMeta = (customFields || []).find(
+      cf => cf?.fieldname && (cf.fieldname === fieldname || toSnake(cf.fieldname) === toSnake(fieldname))
+    );
+    const isCustomField = Boolean(fieldObj?.is_custom || fieldObj?.isCustom || matchedCustomMeta);
     if (isCustomField) {
-      const fn = fieldObj.fieldname || fieldname;
-      const prop = leadCustom.getFieldProperty(fn, { label: fieldObj.label || label, required: fieldObj.required !== undefined ? fieldObj.required : required, read_only: fieldObj.read_only !== undefined ? fieldObj.read_only : isReadOnly });
-      if (prop.hidden || fieldObj.hidden) return null;
-      const finalLabel = prop.label || fieldObj.label || label || fn;
-      const finalRequired = prop.required !== undefined ? prop.required : (fieldObj.required !== undefined ? fieldObj.required : required);
-      const finalReadOnly = prop.read_only !== undefined ? prop.read_only : (fieldObj.read_only !== undefined ? fieldObj.read_only : isReadOnly);
+      const resolvedMeta = { ...(matchedCustomMeta || {}), ...(fieldObj || {}) };
+      const fn = resolvedMeta.fieldname || fieldname;
+      const prop = leadCustom.getFieldProperty(fn, {
+        label: resolvedMeta.label || label,
+        required: resolvedMeta.required !== undefined ? resolvedMeta.required : required,
+        read_only: resolvedMeta.read_only !== undefined ? resolvedMeta.read_only : isReadOnly
+      });
+      if (prop.hidden || resolvedMeta.hidden) return null;
+      const finalLabel = prop.label || resolvedMeta.label || label || fn;
+      const finalRequired = prop.required !== undefined ? prop.required : (resolvedMeta.required !== undefined ? resolvedMeta.required : required);
+      const finalReadOnly = prop.read_only !== undefined ? prop.read_only : (resolvedMeta.read_only !== undefined ? resolvedMeta.read_only : isReadOnly);
 
       return (
         <DynamicCustomField
           key={fn}
           field={{
-            ...fieldObj,
+            ...resolvedMeta,
             label: finalLabel,
             required: finalRequired,
             read_only: finalReadOnly
@@ -4528,10 +4538,16 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
       ? (Array.isArray(leadCustom?.sections) && leadCustom.sections.length > 0 ? leadCustom.sections : leadCustom.savedLayout)
       : null;
 
-    return mergeLayout(INITIAL_LAYOUT, savedLayoutSections, leadCustom?.customFields || customFields || []);
+    // Remap or strip generic backend-generated sections (primary_details, contact_address, financial_details, more_info)
+    // so they never render as duplicate tabs alongside INITIAL_LAYOUT.
+    const sanitizedSaved = sanitizeLeadSavedLayout(savedLayoutSections, INITIAL_LAYOUT);
+
+    return mergeLayout(INITIAL_LAYOUT, sanitizedSaved, leadCustom?.customFields || customFields || []);
   };
 
   const hasCustomFields = customFields && customFields.length > 0;
+
+  const normLeadToken = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
   const rawSteps = (() => {
     const layout = getActiveLayout().filter(s => !s.hidden);
@@ -4540,13 +4556,24 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     const steps = [];
 
     layout.forEach(s => {
-      const titleNorm = String(s.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const idNorm = String(s.key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const titleNorm = normLeadToken(s.label);
+      const idNorm = normLeadToken(s.key);
+      const tabNorm = normLeadToken(s.tab_key || s.tab);
+
+      // If this custom section belongs to an existing tab/step, keep it inside that tab instead of creating a new tab
+      if (s.is_custom && tabNorm) {
+        const hasParentTab = steps.some(existing =>
+          normLeadToken(existing.id) === tabNorm ||
+          normLeadToken(existing.title) === tabNorm
+        );
+        if (hasParentTab) return;
+      }
+
       const isDuplicate = steps.some(existing =>
         isMatchingSection(existing, s.key) ||
         isMatchingSection(existing, s.label) ||
-        String(existing.id || '').toLowerCase().replace(/[^a-z0-9]/g, '') === idNorm ||
-        String(existing.title || '').toLowerCase().replace(/[^a-z0-9]/g, '') === titleNorm
+        normLeadToken(existing.id) === idNorm ||
+        normLeadToken(existing.title) === titleNorm
       );
       if (!isDuplicate && !seenTitles.has(titleNorm) && !seenIds.has(idNorm)) {
         seenTitles.add(titleNorm);
@@ -4563,6 +4590,29 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     steps.push({ id: "review_save", title: "Review & Save", desc: "Verify summary" });
     return steps;
   })();
+
+  const activeStepObj = rawSteps.find(st => st.id === activeStep) || rawSteps[0];
+
+  const isSectionInActiveTab = (sec) => {
+    if (!sec) return false;
+    if (activeStep === sec.key) return true;
+    if (!sec.is_custom) return false;
+    const secTabNorm = normLeadToken(sec.tab_key || sec.tab);
+    if (!secTabNorm || !activeStepObj) return false;
+    return secTabNorm === normLeadToken(activeStepObj.id) || secTabNorm === normLeadToken(activeStepObj.title);
+  };
+
+  const resolveStepForSection = (sec) => {
+    if (!sec) return activeStep;
+    const direct = rawSteps.find(st => st.id === sec.key);
+    if (direct) return direct.id;
+    const secTabNorm = normLeadToken(sec.tab_key || sec.tab);
+    if (secTabNorm) {
+      const parent = rawSteps.find(st => normLeadToken(st.id) === secTabNorm || normLeadToken(st.title) === secTabNorm);
+      if (parent) return parent.id;
+    }
+    return sec.key;
+  };
 
   const STEP_CONFIG = rawSteps.map((step, idx) => ({
     ...step,
@@ -4933,7 +4983,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                       <div className="clp-review-card" key={sec.key}>
                         <div className="clp-review-card-header">
                           <span className="clp-review-card-title">{sec.label}</span>
-                          <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection(sec.key)}>
+                          <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection(resolveStepForSection(sec))}>
                             <Edit3 size={12} /> Edit
                           </button>
                         </div>
@@ -4989,26 +5039,41 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
               </section>
 
               {/* ── ALL LAYOUT SECTIONS (RETAINED MOUNT) ── */}
-              {getActiveLayout().map((currentSection, sectionIdx) => {
-                const sectionNum = String(sectionIdx + 1).padStart(2, "0");
-                const isSecHidden = leadCustom && typeof leadCustom.isSectionHidden === 'function'
-                  ? leadCustom.isSectionHidden(currentSection.key) || leadCustom.isSectionHidden(currentSection.label)
-                  : false;
-                if (isSecHidden) return null;
+              {(() => {
+                const activeLayoutList = getActiveLayout();
+                const visibleInTabKeys = activeLayoutList
+                  .filter(sec => {
+                    const secHidden = leadCustom && typeof leadCustom.isSectionHidden === 'function'
+                      ? leadCustom.isSectionHidden(sec.key) || leadCustom.isSectionHidden(sec.label)
+                      : false;
+                    return !sec.hidden && !secHidden && isSectionInActiveTab(sec);
+                  })
+                  .map(sec => sec.key);
+                const lastVisibleKeyInTab = visibleInTabKeys[visibleInTabKeys.length - 1];
 
-                return (
-                  <section
-                    key={currentSection.key}
-                    id={`sec-${currentSection.key}`}
-                    data-section={currentSection.key}
-                    data-section-label={currentSection.label}
-                    data-section-columns={currentSection.columns || 2}
-                    className="clp-section-card"
-                    style={{
-                      display: activeStep === currentSection.key ? "block" : "none",
-                      order: leadCustom && typeof leadCustom.getSectionOrder === 'function' ? leadCustom.getSectionOrder(currentSection.key, sectionIdx + 1) : sectionIdx + 1
-                    }}
-                  >
+                return activeLayoutList.map((currentSection, sectionIdx) => {
+                  const sectionNum = String(sectionIdx + 1).padStart(2, "0");
+                  const isSecHidden = leadCustom && typeof leadCustom.isSectionHidden === 'function'
+                    ? leadCustom.isSectionHidden(currentSection.key) || leadCustom.isSectionHidden(currentSection.label)
+                    : false;
+                  if (isSecHidden) return null;
+                  const isVisibleNow = !currentSection.hidden && isSectionInActiveTab(currentSection);
+                  const showFooter = currentSection.key === lastVisibleKeyInTab;
+
+                  return (
+                    <section
+                      key={currentSection.key}
+                      id={`sec-${currentSection.key}`}
+                      data-section={currentSection.key}
+                      data-section-label={currentSection.label}
+                      data-section-columns={currentSection.columns || 2}
+                      className="clp-section-card"
+                      style={{
+                        display: isVisibleNow ? "block" : "none",
+                        marginBottom: showFooter ? 0 : "16px",
+                        order: leadCustom && typeof leadCustom.getSectionOrder === 'function' ? leadCustom.getSectionOrder(currentSection.key, sectionIdx + 1) : sectionIdx + 1
+                      }}
+                    >
                     <div className="clp-section-header">
                       <div className="clp-section-header-left">
                         <div className="clp-section-number-badge">
@@ -5030,100 +5095,134 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                       {(() => {
                         const numCols = currentSection.columns || 2;
                         const fieldsToRender = (currentSection.fields || []).filter(field => !field.hidden);
-                        const hasCustomColAssignment = fieldsToRender.some(f => f.custom_column && f.custom_column !== 'col_0');
+                        const isLayoutOrColsCustomized = Boolean(
+                          currentSection.is_columns_customized ||
+                          currentSection.is_layout_customized ||
+                          currentSection.is_custom
+                        );
+                        const toggleKeys = new Set(["disabled", "unsubscribed", "blogSubscriber", "blog_subscriber"]);
+                        const isDefaultAdditional = currentSection.key === "additional_info" && !isLayoutOrColsCustomized && numCols <= 2;
 
-                        if (hasCustomColAssignment || numCols > 2) {
-                          const columnBuckets = Array.from({ length: numCols }, () => []);
-                          fieldsToRender.forEach((field, flatIdx) => {
-                            let cIdx = -1;
-                            if (field.custom_column && field.custom_column.startsWith("col_")) {
-                              cIdx = parseInt(field.custom_column.replace("col_", ""), 10);
-                            }
-                            if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
-                              cIdx = flatIdx % numCols;
-                            }
-                            columnBuckets[cIdx].push(field);
-                          });
+                        const renderFieldListGrid = (list) => {
+                          if (!list || list.length === 0) return null;
+                          const hasCustomColAssignment = isLayoutOrColsCustomized && list.some(f => f.custom_column && f.custom_column !== "col_0");
+                          if (hasCustomColAssignment || numCols > 2) {
+                            const columnBuckets = Array.from({ length: numCols }, () => []);
+                            list.forEach((field, flatIdx) => {
+                              let cIdx = -1;
+                              if (field.custom_column && field.custom_column.startsWith("col_")) {
+                                cIdx = parseInt(field.custom_column.replace("col_", ""), 10);
+                              }
+                              if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
+                                cIdx = flatIdx % numCols;
+                              }
+                              columnBuckets[cIdx].push(field);
+                            });
+
+                            return (
+                              <div
+                                className="clp-multi-column-grid"
+                                style={{
+                                  display: "grid",
+                                  gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
+                                  gap: "16px",
+                                  alignItems: "start",
+                                  width: "100%"
+                                }}
+                              >
+                                {columnBuckets.map((colFields, cIdx) => (
+                                  <div
+                                    key={`col-${cIdx}`}
+                                    style={{
+                                      display: "flex",
+                                      flexDirection: "column",
+                                      gap: "16px",
+                                      minWidth: 0,
+                                      width: "100%"
+                                    }}
+                                  >
+                                    {colFields.map(field =>
+                                      renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only), field)
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            );
+                          }
 
                           return (
                             <div
-                              className="clp-multi-column-grid"
+                              className="clp-grid-2"
                               style={{
+                                width: "100%",
                                 display: "grid",
                                 gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
-                                gap: "16px",
-                                alignItems: "start",
-                                width: "100%"
+                                gap: "12px 16px"
                               }}
                             >
-                              {columnBuckets.map((colFields, cIdx) => (
-                                <div
-                                  key={`col-${cIdx}`}
-                                  style={{
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    gap: "16px",
-                                    minWidth: 0,
-                                    width: "100%"
-                                  }}
-                                >
-                                  {colFields.map(field =>
-                                    renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only), field)
-                                  )}
+                              {list.map(field =>
+                                renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only), field)
+                              )}
+                            </div>
+                          );
+                        };
+
+                        if (isDefaultAdditional) {
+                          const toggleFields = fieldsToRender.filter(f => toggleKeys.has(f.fieldname) || toggleKeys.has(toSnake(f.fieldname)));
+                          const gridFields = fieldsToRender.filter(f => !toggleKeys.has(f.fieldname) && !toggleKeys.has(toSnake(f.fieldname)));
+                          return (
+                            <div style={{ display: "flex", flexDirection: "column", gap: "16px", width: "100%" }}>
+                              {renderFieldListGrid(gridFields)}
+                              {toggleFields.length > 0 && (
+                                <div className="clp-additional-toggles-grid">
+                                  {toggleFields.map(field => (
+                                    <div className="clp-toggle-box" key={field.fieldname}>
+                                      {renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only), field)}
+                                    </div>
+                                  ))}
                                 </div>
-                              ))}
+                              )}
                             </div>
                           );
                         }
 
-                        return (
-                          <div
-                            className="clp-grid-2"
-                            style={{
-                              width: "100%",
-                              display: "grid",
-                              gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
-                              gap: "12px 16px"
-                            }}
-                          >
-                            {fieldsToRender.map(field =>
-                              renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only), field)
-                            )}
-                          </div>
-                        );
+                        return renderFieldListGrid(fieldsToRender);
                       })()}
 
-                      {/* Wizard Footer Navigation */}
-                      <div className="clp-section-footer">
-                        <button
-                          type="button"
-                          className="clp-btn clp-btn-primary"
-                          onClick={handlePrevStep}
-                          disabled={isFirstStep}
-                          style={{
-                            visibility: isFirstStep ? "hidden" : "visible",
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "6px"
-                          }}
-                        >
-                          <ChevronLeft size={16} />
-                          Previous
-                        </button>
+                      {/* Wizard Footer Navigation (only on the last visible section of the active tab) */}
+                      {showFooter && (
+                        <div className="clp-section-footer">
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-primary"
+                            onClick={handlePrevStep}
+                            disabled={isFirstStep}
+                            style={{
+                              visibility: isFirstStep ? "hidden" : "visible",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "6px"
+                            }}
+                          >
+                            <ChevronLeft size={16} />
+                            Previous
+                          </button>
 
-                        <button
-                          type="button"
-                          className="clp-btn clp-btn-primary"
-                          onClick={handleNextStep}
-                        >
-                          Next
-                          <ChevronRight size={15} />
-                        </button>
-                      </div>
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-primary"
+                            onClick={handleNextStep}
+                          >
+                            Next
+                            <ChevronRight size={15} />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </section>
                 );
-              })}
+                });
+              })()}
             </div>
 
           </div>

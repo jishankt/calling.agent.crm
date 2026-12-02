@@ -455,6 +455,8 @@ const QuotationDetail = () => {
     getCustomSectionsAfter,
     getSectionProperty,
     getSectionGridProps,
+    getDynamicStepConfig,
+    doesSectionBelongToTab,
     registerStandardFields,
   } = useDocTypeCustomization('Quotation', {
     docstatus: header.docstatus,
@@ -463,6 +465,24 @@ const QuotationDetail = () => {
     custom_fields: header.custom_fields
   });
   const [customValues, setCustomValues] = useState({});
+
+  const BASE_QUOTATION_TABS = [
+    { id: "Details", label: "Quotation Details", badge: "01" },
+    { id: "MoreInfo", label: "More Information", badge: "02" },
+  ];
+
+  const resolvedTabs = useMemo(() => {
+    const dynamic = getDynamicStepConfig
+      ? getDynamicStepConfig(BASE_QUOTATION_TABS, { includeReview: false })
+      : BASE_QUOTATION_TABS;
+    return dynamic.map((t) => ({ key: t.id, num: t.badge, label: t.label }));
+  }, [getDynamicStepConfig]);
+
+  useEffect(() => {
+    if (resolvedTabs.length > 0 && !resolvedTabs.some((t) => t.key === activeTab)) {
+      setActiveTab(resolvedTabs[0].key);
+    }
+  }, [resolvedTabs, activeTab]);
 
   // Dynamic sequential section numbering strictly matching visible rendered sequence
   const sectionNumbers = useMemo(() => {
@@ -5687,12 +5707,9 @@ const QuotationDetail = () => {
             {/* LEFT COLUMN: Stepper + Accordions */}
             <div className="clp-form-column">
 
-              {/* Stepper Bar (Tabs: 2 steps as per owner design) */}
+              {/* Stepper Bar (Tabs: dynamic with Customize Form) */}
               <div className="clp-stepper-bar">
-                {[
-                  { key: "Details", num: "01", label: "Quotation Details" },
-                  { key: "MoreInfo", num: "02", label: "More Information" },
-                ].map(step => {
+                {resolvedTabs.map(step => {
                   const isActive = activeTab === step.key;
                   return (
                     <div
@@ -6302,7 +6319,7 @@ const QuotationDetail = () => {
 
                       {/* Any remaining unanchored Custom Sections */}
                       {getCustomSections()
-                        .filter(sec => !['__start__', 'main', 'currency_exchange', 'items_section', 'taxes', 'totals', 'address', 'payment_terms_schedule', 'terms_conditions_details', 'lost_reasons_competitors', 'additional_info'].includes(sec.afterSection) && !orderedDetailsSections.some(os => os.key === sec.key))
+                        .filter(sec => !['__start__', 'main', 'currency_exchange', 'items_section', 'taxes', 'totals', 'address', 'payment_terms_schedule', 'terms_conditions_details', 'lost_reasons_competitors', 'additional_info'].includes(sec.afterSection) && !orderedDetailsSections.some(os => os.key === sec.key) && (doesSectionBelongToTab ? doesSectionBelongToTab(sec, 'Details', { defaultTabId: 'Details' }) : true))
                         .map(renderCustomSection)}
                     </>
                   </div>
@@ -6627,6 +6644,16 @@ const QuotationDetail = () => {
                       </div>
                     </>
                   </div>
+
+                  {resolvedTabs
+                    .filter(step => !['Details', 'MoreInfo'].includes(step.key))
+                    .map(customTab => (
+                      <div key={customTab.key} style={{ display: activeTab === customTab.key ? 'flex' : 'none', flexDirection: 'column', gap: '16px' }}>
+                        {getCustomSections()
+                          .filter(sec => doesSectionBelongToTab ? doesSectionBelongToTab(sec, customTab.key, { defaultTabId: 'Details' }) : false)
+                          .map(renderCustomSection)}
+                      </div>
+                    ))}
                 </div>
               </form>
             </div>

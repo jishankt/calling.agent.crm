@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import CustomizeFormModal from "../CustomizeFormModal";
+import { SALES_ORDER_DEFAULT_SECTIONS } from "./CreateSalesOrder";
 import PermissionGuard from "../PermissionGuard";
 import ExportReportModal from "../common/ExportReportModal";
 
@@ -2012,6 +2013,7 @@ const ListSalesOrder = () => {
           isOpen={showCustomizeModal}
           onClose={() => setShowCustomizeModal(false)}
           doctype="Sales Order"
+          defaultSections={SALES_ORDER_DEFAULT_SECTIONS}
           onSave={() => {
             fetchOrders();
           }}

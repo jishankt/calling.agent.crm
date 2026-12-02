@@ -99,6 +99,48 @@ function updateNestedLabel(node, newLabel, isReq) {
  * @param {boolean} [props.allowTeleport=false] - Whether cross-section teleportation is enabled
  * @param {React.ReactNode|Function} props.children - Child input or render function
  */
+function findPortalDestination(targetKey) {
+  if (!targetKey || typeof document === 'undefined') return null;
+  const snakeKey = toSnake(targetKey);
+  const directSlot =
+    document.getElementById(`slot-section-${targetKey}`) ||
+    (snakeKey && document.getElementById(`slot-section-${snakeKey}`));
+  if (directSlot) return directSlot;
+
+  const targetNorm = toSnake(String(targetKey));
+  const sectionCards = document.querySelectorAll('[data-section], [data-section-key]');
+  for (const card of sectionCards) {
+    const rawAttr = card.getAttribute('data-section') || card.getAttribute('data-section-key') || '';
+    if (toSnake(rawAttr) === targetNorm) {
+      return (
+        card.querySelector('.section-dynamic-slot') ||
+        card.querySelector('.clp-section-fields-grid') ||
+        card.querySelector('.clp-section-body') ||
+        card
+      );
+    }
+  }
+  return null;
+}
+
+function CrossSectionPortal({ targetKey, children, fallback }) {
+  const [destEl, setDestEl] = React.useState(() => findPortalDestination(targetKey));
+
+  React.useEffect(() => {
+    const found = findPortalDestination(targetKey);
+    setDestEl(found);
+    if (found) return undefined;
+
+    const rafId = window.requestAnimationFrame(() => {
+      setDestEl(findPortalDestination(targetKey));
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [targetKey]);
+
+  if (!destEl) return fallback;
+  return ReactDOM.createPortal(children, destEl);
+}
+
 export default function CustomFormField({
   fieldname,
   section = null,
@@ -278,6 +320,13 @@ export default function CustomFormField({
     </div>
   );
 
-  // Pure React destination rendering: return fieldElement directly without DOM portals or teleportation
+  // Render inside moved destination section container when mounted; otherwise keep inline fallback.
+  if (allowTeleport !== false && isCrossSectionMoved && targetSectionKey) {
+    return (
+      <CrossSectionPortal targetKey={targetSectionKey} fallback={fieldElement}>
+        {fieldElement}
+      </CrossSectionPortal>
+    );
+  }
   return fieldElement;
 }

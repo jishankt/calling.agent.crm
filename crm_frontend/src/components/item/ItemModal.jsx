@@ -7081,7 +7081,12 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                 {(itemCustom?.getCustomSections ? itemCustom.getCustomSections() : [])
                                     .filter(sec => !TABS.some(t => t.id === sec.key || t.label === sec.label) && sec.key !== 'variants')
                                     .map((sec, sIdx) => {
-                                    const isActive = activeTab === sec.key || activeTab === `custom-sec-${sec.key}` || activeTab === sec.id;
+                                    const activeTabObj = visibleTabs.find(t => t.id === activeTab || t.key === activeTab || t.label === activeTab);
+                                    const isActive =
+                                        activeTab === sec.key ||
+                                        activeTab === `custom-sec-${sec.key}` ||
+                                        activeTab === sec.id ||
+                                        Boolean(itemCustom?.doesSectionBelongToTab?.(sec, activeTabObj || activeTab));
                                     const isHidden = itemCustom.isSectionHidden(sec.key) || itemCustom.isSectionHidden(sec.label) || sec.hidden;
                                     const secCustomFields = Array.from(new Set([
                                         ...(itemCustom.getSectionCustomFields(sec.key) || []),

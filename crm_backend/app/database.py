@@ -252,96 +252,97 @@ def get_db(request: Request = None):
                     cache_key = (user_id, jwt_company_id, schema_override if role == "super_admin" else None)
                     
                     # 0. Fast-path: check in-memory cache
+                    schema_resolved_from_cache = False
                     if not schema_override and cache_key in _USER_SCHEMA_CACHE:
                         cached_schema = _USER_SCHEMA_CACHE[cache_key]
                         if cached_schema in known_schemas:
                             db.active_schema = cached_schema
                             db.execute(text(f'SET search_path TO "{cached_schema}", public'))
-                            yield db
-                            return
+                            schema_resolved_from_cache = True
                     
-                    schema_name = None
+                    if not schema_resolved_from_cache:
+                        schema_name = None
 
-                    # Never allow non-super_admin users to override company_id or schema via query params
-                    is_super_admin_role = str(role or "").strip().lower() in ("super_admin", "superadmin")
-                    effective_cid = (request.query_params.get("company_id") if is_super_admin_role else None) or jwt_company_id
-                    if effective_cid:
-                        cid_cand = f"comp_{effective_cid}"
-                        if cid_cand in known_schemas:
-                            schema_name = cid_cand
-                        else:
-                            owner_row = db.execute(
+                        # Never allow non-super_admin users to override company_id or schema via query params
+                        is_super_admin_role = str(role or "").strip().lower() in ("super_admin", "superadmin")
+                        effective_cid = (request.query_params.get("company_id") if is_super_admin_role else None) or jwt_company_id
+                        if effective_cid:
+                            cid_cand = f"comp_{effective_cid}"
+                            if cid_cand in known_schemas:
+                                schema_name = cid_cand
+                            else:
+                                owner_row = db.execute(
+                                    text("SELECT owner_id FROM public.companies WHERE id = :cid LIMIT 1"),
+                                    {"cid": str(effective_cid)}
+                                ).first()
+                                if owner_row and owner_row[0]:
+                                    owner_cand = f"comp_{owner_row[0]}"
+                                    if owner_cand in known_schemas:
+                                        schema_name = owner_cand
+                        
+                        # 1. If role is super_admin and company_schema override or company_id is provided
+                        if role == "super_admin" and schema_override:
+                            schema_name = schema_override
+
+                        company_id_param = request.query_params.get("company_id")
+                        if role == "super_admin" and company_id_param:
+                            creator = db.execute(
                                 text("SELECT owner_id FROM public.companies WHERE id = :cid LIMIT 1"),
-                                {"cid": str(effective_cid)}
+                                {"cid": company_id_param}
                             ).first()
-                            if owner_row and owner_row[0]:
-                                owner_cand = f"comp_{owner_row[0]}"
-                                if owner_cand in known_schemas:
-                                    schema_name = owner_cand
-                    
-                    # 1. If role is super_admin and company_schema override or company_id is provided
-                    if role == "super_admin" and schema_override:
-                        schema_name = schema_override
+                            if creator and creator[0]:
+                                schema_name = f"comp_{creator[0]}"
 
-                    company_id_param = request.query_params.get("company_id")
-                    if role == "super_admin" and company_id_param:
-                        creator = db.execute(
-                            text("SELECT owner_id FROM public.companies WHERE id = :cid LIMIT 1"),
-                            {"cid": company_id_param}
-                        ).first()
-                        if creator and creator[0]:
-                            schema_name = f"comp_{creator[0]}"
-
-                    if not schema_name and company_name:
-                        creator = db.execute(
-                            text("SELECT owner_id FROM public.companies WHERE company_name = :company_name ORDER BY created_at ASC LIMIT 1"),
-                            {"company_name": company_name}
-                        ).first()
-                        
-                        if creator and creator[0]:
-                            schema_name = f"comp_{creator[0]}"
-                        elif user_id:
-                            schema_name = f"comp_{user_id}"
-                    
-                    # 3. Fallback to f"comp_{user_id}" if still not resolved
-                    if not schema_name and user_id:
-                        schema_name = f"comp_{user_id}"
-                        
-                    # 4. Entity-based schema scanning (UUID check)
-                    if not schema_name or role == "super_admin":
-                        uuid_match = re.search(r"[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}", request.url.path)
-                        if uuid_match:
-                            entity_id = uuid_match.group(0)
-                            for sch in list(known_schemas):
-                                if not sch.startswith("comp_"):
-                                    continue
-                                try:
-                                    db.execute(text(f'SET search_path TO "{sch}", public'))
-                                    # Check in leads, opportunities, companies
-                                    if db.execute(text("SELECT 1 FROM leads WHERE id = :id LIMIT 1"), {"id": entity_id}).scalar():
-                                        schema_name = sch; break
-                                    if db.execute(text("SELECT 1 FROM opportunities WHERE id = :id LIMIT 1"), {"id": entity_id}).scalar():
-                                        schema_name = sch; break
-                                    if db.execute(text("SELECT 1 FROM companies WHERE id = :id LIMIT 1"), {"id": entity_id}).scalar():
-                                        schema_name = sch; break
-                                except Exception:
-                                    db.rollback()
-                    
-                    # Validate that schema_name actually exists in the database
-                    if schema_name and schema_name not in known_schemas:
-                        schema_name = f"comp_{user_id}" if user_id else "public"
+                        if not schema_name and company_name:
+                            creator = db.execute(
+                                text("SELECT owner_id FROM public.companies WHERE company_name = :company_name ORDER BY created_at ASC LIMIT 1"),
+                                {"company_name": company_name}
+                            ).first()
                             
-                    # 5. Fallback to user's own schema or public (Never pick an arbitrary tenant schema)
-                    if not schema_name or schema_name not in known_schemas:
-                        schema_name = f"comp_{user_id}" if (user_id and f"comp_{user_id}" in known_schemas) else "public"
+                            if creator and creator[0]:
+                                schema_name = f"comp_{creator[0]}"
+                            elif user_id:
+                                schema_name = f"comp_{user_id}"
                         
-                    if schema_name:
-                        _USER_SCHEMA_CACHE[cache_key] = schema_name
-                        db.active_schema = schema_name
-                        db.execute(text(f'SET search_path TO "{schema_name}", public'))
-                    else:
-                        db.active_schema = "public"
-                        db.execute(text("SET search_path TO public"))
+                        # 3. Fallback to f"comp_{user_id}" if still not resolved
+                        if not schema_name and user_id:
+                            schema_name = f"comp_{user_id}"
+                            
+                        # 4. Entity-based schema scanning (UUID check)
+                        if not schema_name or role == "super_admin":
+                            uuid_match = re.search(r"[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}", request.url.path)
+                            if uuid_match:
+                                entity_id = uuid_match.group(0)
+                                for sch in list(known_schemas):
+                                    if not sch.startswith("comp_"):
+                                        continue
+                                    try:
+                                        db.execute(text(f'SET search_path TO "{sch}", public'))
+                                        # Check in leads, opportunities, companies
+                                        if db.execute(text("SELECT 1 FROM leads WHERE id = :id LIMIT 1"), {"id": entity_id}).scalar():
+                                            schema_name = sch; break
+                                        if db.execute(text("SELECT 1 FROM opportunities WHERE id = :id LIMIT 1"), {"id": entity_id}).scalar():
+                                            schema_name = sch; break
+                                        if db.execute(text("SELECT 1 FROM companies WHERE id = :id LIMIT 1"), {"id": entity_id}).scalar():
+                                            schema_name = sch; break
+                                    except Exception:
+                                        db.rollback()
+                        
+                        # Validate that schema_name actually exists in the database
+                        if schema_name and schema_name not in known_schemas:
+                            schema_name = f"comp_{user_id}" if user_id else "public"
+                                
+                        # 5. Fallback to user's own schema or public (Never pick an arbitrary tenant schema)
+                        if not schema_name or schema_name not in known_schemas:
+                            schema_name = f"comp_{user_id}" if (user_id and f"comp_{user_id}" in known_schemas) else "public"
+                            
+                        if schema_name:
+                            _USER_SCHEMA_CACHE[cache_key] = schema_name
+                            db.active_schema = schema_name
+                            db.execute(text(f'SET search_path TO "{schema_name}", public'))
+                        else:
+                            db.active_schema = "public"
+                            db.execute(text("SET search_path TO public"))
                         
                 except Exception as e:
                     try:
