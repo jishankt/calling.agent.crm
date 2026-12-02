@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import ToggleSwitch from "../common/ToggleSwitch";
 import SearchableSelect from "../common/SearchableSelect";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
@@ -1223,17 +1224,15 @@ export default function WarehouseDetail() {
                                         <label className="clp-label">
                                             <span>{warehouseCustom.getFieldLabel("is_group", "Is Group Warehouse")}</span>
                                         </label>
-                                        <label className="clp-checkbox-row">
-                                            <input
-                                                type="checkbox"
-                                                checked={formData.is_group || false}
-                                                onChange={(e) => handleChange("is_group", e.target.checked)}
-                                                disabled={warehouseCustom.isFieldReadOnly("is_group")}
-                                            />
-                                            <span className="clp-checkbox-text">
-                                                Is Group Warehouse (Can contain sub-warehouses)
-                                            </span>
-                                        </label>
+                                        <ToggleSwitch
+                                            id="wh-detail-is-group"
+                                            name="is_group"
+                                            checked={formData.is_group || false}
+                                            onChange={(e) => handleChange("is_group", e.target.checked)}
+                                            disabled={warehouseCustom.isFieldReadOnly("is_group")}
+                                            label="Is Group Warehouse (Can contain sub-warehouses)"
+                                            labelClassName="clp-checkbox-text"
+                                        />
                                     </div>
                                     )}
 
@@ -1242,17 +1241,16 @@ export default function WarehouseDetail() {
                                         <label className="clp-label">
                                             <span>{warehouseCustom.getFieldLabel("disabled", "Operational Status")}</span>
                                         </label>
-                                        <label className="clp-checkbox-row">
-                                            <input
-                                                type="checkbox"
-                                                checked={formData.disabled || false}
-                                                onChange={(e) => handleChange("disabled", e.target.checked)}
-                                                disabled={warehouseCustom.isFieldReadOnly("disabled")}
-                                            />
-                                            <span className="clp-checkbox-text" style={{ color: formData.disabled ? '#ef4444' : 'inherit' }}>
-                                                {formData.disabled ? "Disabled (Cannot receive or dispatch stock)" : "Active & Operational"}
-                                            </span>
-                                        </label>
+                                        <ToggleSwitch
+                                            id="wh-detail-disabled"
+                                            name="disabled"
+                                            checked={formData.disabled || false}
+                                            onChange={(e) => handleChange("disabled", e.target.checked)}
+                                            disabled={warehouseCustom.isFieldReadOnly("disabled")}
+                                            label={formData.disabled ? "Disabled (Cannot receive or dispatch stock)" : "Active & Operational"}
+                                            labelClassName="clp-checkbox-text"
+                                            labelStyle={{ color: formData.disabled ? '#ef4444' : 'inherit' }}
+                                        />
                                     </div>
                                     )}
 
@@ -1261,17 +1259,15 @@ export default function WarehouseDetail() {
                                         <label className="clp-label">
                                             <span>{warehouseCustom.getFieldLabel("is_rejected_warehouse", "Is Rejected Warehouse")}</span>
                                         </label>
-                                        <label className="clp-checkbox-row">
-                                            <input
-                                                type="checkbox"
-                                                checked={formData.is_rejected_warehouse || false}
-                                                onChange={(e) => handleChange("is_rejected_warehouse", e.target.checked)}
-                                                disabled={warehouseCustom.isFieldReadOnly("is_rejected_warehouse")}
-                                            />
-                                            <span className="clp-checkbox-text">
-                                                Is Rejected Warehouse (Dedicated to damaged, returned, or rejected materials)
-                                            </span>
-                                        </label>
+                                        <ToggleSwitch
+                                            id="wh-detail-is-rejected"
+                                            name="is_rejected_warehouse"
+                                            checked={formData.is_rejected_warehouse || false}
+                                            onChange={(e) => handleChange("is_rejected_warehouse", e.target.checked)}
+                                            disabled={warehouseCustom.isFieldReadOnly("is_rejected_warehouse")}
+                                            label="Is Rejected Warehouse (Dedicated to damaged, returned, or rejected materials)"
+                                            labelClassName="clp-checkbox-text"
+                                        />
                                     </div>
                                     )}
 

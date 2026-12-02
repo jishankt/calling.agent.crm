@@ -78,7 +78,14 @@ const CreateSalesInvoice = () => {
             data.date = new Date().toISOString().split('T')[0];
             data.posting_time = new Date().toTimeString().split(' ')[0];
             data.sales_order = salesOrderIdParam || data.sales_order || "";
-            data.delivery_note = deliveryNoteIdParam || "";
+            data.delivery_note = deliveryNoteIdParam || data.delivery_note || "";
+            if (location.state.sourceData.return_against || location.state.sourceData.return_against_series) {
+                data.custom_fields = {
+                    ...(data.custom_fields || {}),
+                    ...(location.state.sourceData.return_against ? { return_against: String(location.state.sourceData.return_against) } : {}),
+                    ...(location.state.sourceData.return_against_series ? { return_against_series: String(location.state.sourceData.return_against_series) } : {})
+                };
+            }
             if (location.state.sourceData && location.state.sourceData.currency) {
                 data.currency = location.state.sourceData.currency;
             }
@@ -1191,7 +1198,7 @@ const CreateSalesInvoice = () => {
                         setPendingAttachments([]);
                         setSidebarRefresh(prev => prev + 1);
                     }
-                    navigate(`/sales-invoices/${currentInvoiceId}`);
+                    navigate(location.state?.returnTo || `/sales-invoices/${currentInvoiceId}`);
                 } else {
                     const errorData = await response.json().catch(() => ({}));
                     alert(errorData.detail || "Failed to save document");

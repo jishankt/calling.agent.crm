@@ -221,7 +221,7 @@ const Estimation = () => {
             if (res.ok) {
                 const savedData = await res.json();
                 if (!isEditMode) {
-                    navigate(`/estimations/${savedData.id}`);
+                    navigate(location.state?.returnTo || `/estimations/${savedData.id}`);
                 } else {
                     alert('Saved successfully!');
                     setForm(savedData);

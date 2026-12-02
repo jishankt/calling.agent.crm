@@ -1,3 +1,5 @@
+import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import "./AddressFormFields.css";
 import { useState, useEffect, useRef } from "react";
@@ -855,46 +857,39 @@ export default function AddressFormFields({
               gap: "8px 32px",
             }}
           >
-            <label className="customer-checkbox">
-              <input disabled={isReadOnly}
-                type="checkbox"
-                checked={formData.is_primary_address}
-                onChange={(e) =>
-                  handleChange("is_primary_address", e.target.checked)
-                }
-              />
-              <span>Preferred Billing Address</span>
-            </label>
-            <label className="customer-checkbox">
-              <input disabled={isReadOnly}
-                type="checkbox"
-                checked={formData.is_shipping_address}
-                onChange={(e) =>
-                  handleChange("is_shipping_address", e.target.checked)
-                }
-              />
-              <span>Preferred Shipping Address</span>
-            </label>
-            <label className="customer-checkbox">
-              <input disabled={isReadOnly}
-                type="checkbox"
-                checked={formData.is_company_address}
-                onChange={(e) =>
-                  handleChange("is_company_address", e.target.checked)
-                }
-              />
-              <span>Is Your Company Address</span>
-            </label>
-            <label className="customer-checkbox">
-              <input disabled={isReadOnly}
-                type="checkbox"
-                checked={formData.disabled}
-                onChange={(e) =>
-                  handleChange("disabled", e.target.checked)
-                }
-              />
-              <span style={{ color: "#dc2626" }}>Disabled</span>
-            </label>
+            <ToggleSwitch
+              disabled={isReadOnly}
+              checked={formData.is_primary_address}
+              onChange={(e) =>
+                handleChange("is_primary_address", e.target.checked)
+              }
+              label="Preferred Billing Address"
+            />
+            <ToggleSwitch
+              disabled={isReadOnly}
+              checked={formData.is_shipping_address}
+              onChange={(e) =>
+                handleChange("is_shipping_address", e.target.checked)
+              }
+              label="Preferred Shipping Address"
+            />
+            <ToggleSwitch
+              disabled={isReadOnly}
+              checked={formData.is_company_address}
+              onChange={(e) =>
+                handleChange("is_company_address", e.target.checked)
+              }
+              label="Is Your Company Address"
+            />
+            <ToggleSwitch
+              disabled={isReadOnly}
+              checked={formData.disabled}
+              onChange={(e) =>
+                handleChange("disabled", e.target.checked)
+              }
+              label="Disabled"
+              labelStyle={{ color: "#dc2626" }}
+            />
           </div>
         </div>
       </div>

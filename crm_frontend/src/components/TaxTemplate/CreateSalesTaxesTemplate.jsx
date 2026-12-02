@@ -1,4 +1,5 @@
-﻿import "../../styles/clp-theme.css";
+import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
@@ -852,41 +853,29 @@ const CreateSalesTaxesTemplate = () => {
                         <div className="clp-form-group">
                           <label className="clp-label">Settings & Flags</label>
                           <div className="clp-checkbox-group">
-                            <label className="clp-checkbox-label" htmlFor="defaultCheck">
-                              <input
-                                type="checkbox"
-                                className="clp-checkbox"
-                                name="is_default"
-                                checked={template.is_default}
-                                onChange={handleTemplateChange}
-                                id="defaultCheck"
-                              />
-                              <span>Default Template</span>
-                            </label>
+                            <ToggleSwitch
+                              id="defaultCheck"
+                              name="is_default"
+                              checked={template.is_default}
+                              onChange={handleTemplateChange}
+                              label="Default Template"
+                            />
 
-                            <label className="clp-checkbox-label" htmlFor="disabledCheck">
-                              <input
-                                type="checkbox"
-                                className="clp-checkbox"
-                                name="disabled"
-                                checked={template.disabled}
-                                onChange={handleTemplateChange}
-                                id="disabledCheck"
-                              />
-                              <span>Disabled</span>
-                            </label>
+                            <ToggleSwitch
+                              id="disabledCheck"
+                              name="disabled"
+                              checked={template.disabled}
+                              onChange={handleTemplateChange}
+                              label="Disabled"
+                            />
 
-                            <label className="clp-checkbox-label" htmlFor="interStateCheck">
-                              <input
-                                type="checkbox"
-                                className="clp-checkbox"
-                                name="is_inter_state"
-                                checked={template.is_inter_state}
-                                onChange={handleTemplateChange}
-                                id="interStateCheck"
-                              />
-                              <span>Is Inter State</span>
-                            </label>
+                            <ToggleSwitch
+                              id="interStateCheck"
+                              name="is_inter_state"
+                              checked={template.is_inter_state}
+                              onChange={handleTemplateChange}
+                              label="Is Inter State"
+                            />
                           </div>
                         </div>
                       </div>

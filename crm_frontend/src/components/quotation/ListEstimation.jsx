@@ -1,6 +1,6 @@
-﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
 import { Trash2 } from 'lucide-react';
 
@@ -164,6 +164,9 @@ const ListEstimation = () => {
     const [estimations, setEstimations] = useState([]);
     const [selectedEstimations, setSelectedEstimations] = useState([]);
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const quotationIdParam = searchParams.get('quotation_id');
+    const quotationPkParam = searchParams.get('quotation_pk');
 
     useEffect(() => {
         fetchEstimations();
@@ -177,9 +180,16 @@ const ListEstimation = () => {
             });
             if (res.ok) {
                 const data = await res.json();
-                const sortedData = Array.isArray(data) 
+                let sortedData = Array.isArray(data) 
                     ? [...data].sort((a, b) => (b.estimation_id || '').localeCompare(a.estimation_id || ''))
                     : [];
+                if (quotationIdParam || quotationPkParam) {
+                    sortedData = sortedData.filter(e => {
+                        const qid = String(e.quotation_id || '');
+                        return (quotationIdParam && qid === String(quotationIdParam)) ||
+                            (quotationPkParam && qid === String(quotationPkParam));
+                    });
+                }
                 setEstimations(sortedData);
             }
         } catch (error) {

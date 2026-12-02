@@ -1638,11 +1638,13 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const oppIdParam = queryParams.get("opportunity_id");
+  const leadIdParam = queryParams.get("lead_id");
+  const searchParam = queryParams.get("search");
 
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [idFilter, setIdFilter] = useState("");
-  const [nameFilter, setNameFilter] = useState("");
+  const [nameFilter, setNameFilter] = useState(searchParam || "");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
 
@@ -1664,7 +1666,10 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
     setError("");
     try {
       const token = localStorage.getItem("access_token");
-      const response = await fetch(`${API_BASE_URL}/customers`, {
+      const url = leadIdParam
+        ? `${API_BASE_URL}/customers?lead_id=${encodeURIComponent(leadIdParam)}`
+        : `${API_BASE_URL}/customers`;
+      const response = await fetch(url, {
         headers: { Authorization: `Bearer ${token}` }
       });
 
@@ -1695,7 +1700,7 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
     } finally {
       setLoading(false);
     }
-  }, [oppIdParam]);
+  }, [oppIdParam, leadIdParam]);
 
   useEffect(() => {
     fetchCustomers();

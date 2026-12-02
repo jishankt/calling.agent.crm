@@ -5,8 +5,9 @@ import {
     Check, Settings, Printer, Share2, MoreVertical,
     FileText, DollarSign, Calendar, User, TrendingUp, Sparkles,
     Trash2, Edit3, Layers, MapPin, Receipt, RefreshCw, X, Package, Info,
-    Phone, Mail, Barcode
+    Phone, Mail, Barcode, Truck, RotateCcw
 } from "lucide-react";
+import ConnectionsSection from "../common/ConnectionsSection";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
@@ -479,6 +480,10 @@ const DetailsDeliveryNote = () => {
                             .then(res => res.ok ? res.json() : { count: 0 })
                             .then(d => setDeliveryTripCount(d.count || 0))
                             .catch(() => setDeliveryTripCount(0));
+                        fetch(`${API_BASE_URL}/delivery-notes/count-returns/${data.series || id}`, { headers: authHeaders })
+                            .then(res => res.ok ? res.json() : { count: 0 })
+                            .then(d => setSalesReturnCount(d.count || 0))
+                            .catch(() => setSalesReturnCount(0));
                     } catch (e) {
                         console.error("Error fetching connections counts:", e);
                     }
@@ -3319,6 +3324,72 @@ const DetailsDeliveryNote = () => {
 
                                 </fieldset>
                             </form>
+
+                            <ConnectionsSection
+                                connections={[
+                                    {
+                                        key: "sales_return",
+                                        label: "Sales Return",
+                                        count: salesReturnCount,
+                                        unitSingular: "return",
+                                        unitPlural: "returns",
+                                        color: "#7c3aed",
+                                        bgColor: "#f5f3ff",
+                                        icon: <RotateCcw size={18} />,
+                                        onClick: () => navigate(`/delivery-notes?return_against=${encodeURIComponent(id)}&return_against_series=${encodeURIComponent(formData.series || id)}`),
+                                        onCreate: () => {
+                                            const returnItems = items.map(item => ({ ...item, qty: -Math.abs(item.qty || 0), amount: -Math.abs(item.amount || 0), total: -Math.abs(item.total || 0) }));
+                                            const returnTaxes = sales_taxes.map(tax => ({ ...tax, amount: -Math.abs(tax.amount || 0), total: -Math.abs(tax.total || 0) }));
+                                            navigate('/delivery-notes/new', {
+                                                state: {
+                                                    sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, sales_team: salesTeam, is_return: true, isFromDeliveryNote: true, return_against: id, return_against_series: formData.series || id },
+                                                    returnTo: `/delivery-notes/${id}`
+                                                }
+                                            });
+                                        },
+                                        createTitle: "Create Sales Return",
+                                        viewTitle: "View linked Sales Returns"
+                                    },
+                                    {
+                                        key: "sales_invoice",
+                                        label: "Sales Invoice",
+                                        count: salesInvoiceCount,
+                                        unitSingular: "invoice",
+                                        unitPlural: "invoices",
+                                        color: "#2563eb",
+                                        bgColor: "#eff6ff",
+                                        icon: <Receipt size={18} />,
+                                        onClick: () => navigate(`/sales-invoices?delivery_note_id=${encodeURIComponent(formData.series || id)}&delivery_note_pk=${encodeURIComponent(id)}`),
+                                        onCreate: () => navigate(`/sales-invoices/new?delivery_note_id=${encodeURIComponent(formData.series || id)}`, {
+                                            state: {
+                                                sourceData: { ...formData, id, items, sales_taxes, sales_team: salesTeam, isFromDeliveryNote: true, delivery_note_pk: id },
+                                                returnTo: `/delivery-notes/${id}`
+                                            }
+                                        }),
+                                        createTitle: "Create Sales Invoice",
+                                        viewTitle: "View linked Sales Invoices"
+                                    },
+                                    {
+                                        key: "delivery_trip",
+                                        label: "Delivery Trip",
+                                        count: deliveryTripCount,
+                                        unitSingular: "trip",
+                                        unitPlural: "trips",
+                                        color: "#059669",
+                                        bgColor: "#ecfdf5",
+                                        icon: <Truck size={18} />,
+                                        onClick: () => navigate(`/delivery-trips?delivery_note_id=${encodeURIComponent(formData.series || id)}&delivery_note_pk=${encodeURIComponent(id)}`),
+                                        onCreate: () => navigate('/delivery-trips/new', {
+                                            state: {
+                                                sourceData: { ...formData, items, isFromDeliveryNote: true, deliveryNoteId: formData.series || id },
+                                                returnTo: `/delivery-notes/${id}`
+                                            }
+                                        }),
+                                        createTitle: "Create Delivery Trip",
+                                        viewTitle: "View linked Delivery Trips"
+                                    }
+                                ]}
+                            />
                         </div>
 
                         {/* ── RIGHT SUMMARY COLUMN (QUOTATION DETAIL STYLE) ── */}
@@ -3563,94 +3634,6 @@ const DetailsDeliveryNote = () => {
                                             <div className="clp-summary-field-row">
                                                 <span className="clp-summary-field-label">Terms Template</span>
                                                 <span className="clp-summary-field-val">{formData.tc_name || '--'}</span>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* 5. Connections */}
-                                <div className={`clp-summary-section-box ${openSummarySections.connections ? "is-active-step" : ""}`}>
-                                    <div className="clp-summary-section-header" onClick={() => toggleSummarySection("connections")}>
-                                        <div className="clp-summary-section-title-wrap">
-                                            {openSummarySections.connections ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                                            <TrendingUp size={13} color="var(--lp-accent-primary, #2563eb)" />
-                                            <span>Connections</span>
-                                        </div>
-                                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
-                                            {salesInvoiceCount + deliveryTripCount + salesReturnCount}
-                                        </span>
-                                    </div>
-                                    {openSummarySections.connections && (
-                                        <div className="clp-summary-section-body" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                            {/* Sales Invoice */}
-                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 8px", borderRadius: "6px", background: "var(--lp-bg-card-secondary, #f8fafc)", border: "1px solid var(--lp-border-subtle, #f1f5f9)" }}>
-                                                <span onClick={() => navigate(`/sales-invoices?delivery_note_id=${formData.series || id}`)} style={{ fontSize: "12px", color: "var(--lp-text-primary, #475569)", fontWeight: 500, cursor: 'pointer' }}>
-                                                    Sales Invoice
-                                                </span>
-                                                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                                                    <span style={{ fontSize: "10px", fontWeight: 700, color: "#2563eb", background: "#eff6ff", padding: "1px 6px", borderRadius: "10px" }}>
-                                                        {salesInvoiceCount}
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            navigate(`/sales-invoices/new?delivery_note_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, sales_team: salesTeam } } });
-                                                        }}
-                                                        style={{ background: "none", border: "none", color: "var(--lp-text-muted)", cursor: "pointer", display: "flex", alignItems: "center", padding: 0 }}
-                                                        title="Create Sales Invoice"
-                                                    >
-                                                        <Plus size={13} />
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            {/* Delivery Trip */}
-                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 8px", borderRadius: "6px", background: "var(--lp-bg-card-secondary, #f8fafc)", border: "1px solid var(--lp-border-subtle, #f1f5f9)" }}>
-                                                <span onClick={() => navigate(`/delivery-trips?delivery_note_id=${id}`)} style={{ fontSize: "12px", color: "var(--lp-text-primary, #475569)", fontWeight: 500, cursor: 'pointer' }}>
-                                                    Delivery Trip
-                                                </span>
-                                                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                                                    <span style={{ fontSize: "10px", fontWeight: 700, color: "#2563eb", background: "#eff6ff", padding: "1px 6px", borderRadius: "10px" }}>
-                                                        {deliveryTripCount}
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            navigate('/delivery-trips/new', { state: { sourceData: { ...formData, items, isFromDeliveryNote: true, deliveryNoteId: id } } });
-                                                        }}
-                                                        style={{ background: "none", border: "none", color: "var(--lp-text-muted)", cursor: "pointer", display: "flex", alignItems: "center", padding: 0 }}
-                                                        title="Create Delivery Trip"
-                                                    >
-                                                        <Plus size={13} />
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            {/* Sales Return */}
-                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 8px", borderRadius: "6px", background: "var(--lp-bg-card-secondary, #f8fafc)", border: "1px solid var(--lp-border-subtle, #f1f5f9)" }}>
-                                                <span onClick={() => navigate(`/delivery-notes?return_against=${id}`)} style={{ fontSize: "12px", color: "var(--lp-text-primary, #475569)", fontWeight: 500, cursor: 'pointer' }}>
-                                                    Sales Return
-                                                </span>
-                                                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                                                    <span style={{ fontSize: "10px", fontWeight: 700, color: "#2563eb", background: "#eff6ff", padding: "1px 6px", borderRadius: "10px" }}>
-                                                        {salesReturnCount}
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            const returnItems = items.map(item => ({ ...item, qty: -Math.abs(item.qty || 0), amount: -Math.abs(item.amount || 0), total: -Math.abs(item.total || 0) }));
-                                                            const returnTaxes = sales_taxes.map(tax => ({ ...tax, amount: -Math.abs(tax.amount || 0), total: -Math.abs(tax.total || 0) }));
-                                                            navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, sales_team: salesTeam, is_return: true, isFromDeliveryNote: true, return_against: id } } });
-                                                        }}
-                                                        style={{ background: "none", border: "none", color: "var(--lp-text-muted)", cursor: "pointer", display: "flex", alignItems: "center", padding: 0 }}
-                                                        title="Create Sales Return"
-                                                    >
-                                                        <Plus size={13} />
-                                                    </button>
-                                                </div>
                                             </div>
                                         </div>
                                     )}

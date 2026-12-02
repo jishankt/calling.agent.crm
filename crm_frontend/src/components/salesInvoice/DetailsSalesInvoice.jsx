@@ -2,7 +2,8 @@ import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { ChevronDown, Plus, ChevronLeft, ChevronRight, FileText, DollarSign, Calendar, User, TrendingUp, Copy, Check, Sparkles, Phone, Mail, Edit3, Trash2, MapPin, Package, Info, MoreVertical, Settings, Printer, Share2, Barcode } from "lucide-react";
+import { ChevronDown, Plus, ChevronLeft, ChevronRight, FileText, DollarSign, Calendar, User, TrendingUp, Copy, Check, Sparkles, Phone, Mail, Edit3, Trash2, MapPin, Package, Info, MoreVertical, Settings, Printer, Share2, Barcode, ShoppingBag, Truck, CreditCard, RotateCcw } from "lucide-react";
+import ConnectionsSection from "../common/ConnectionsSection";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
@@ -3415,6 +3416,49 @@ const DetailsSalesInvoice = () => {
                                 {renderNavButtons()}
 
                             </fieldset>
+
+                            <ConnectionsSection
+                                connections={[
+                                    {
+                                        key: "delivery_note",
+                                        label: "Delivery Note",
+                                        count: deliveryNoteCount,
+                                        unitSingular: "delivery",
+                                        unitPlural: "deliveries",
+                                        color: "#059669",
+                                        bgColor: "#ecfdf5",
+                                        icon: <Truck size={18} />,
+                                        onClick: () => navigate(`/delivery-notes?sales_invoice_id=${encodeURIComponent(formData.series || id)}&sales_invoice_pk=${encodeURIComponent(id)}`),
+                                        onCreate: () => navigate('/delivery-notes/new', {
+                                            state: {
+                                                sourceData: { ...formData, id, items, taxes, sales_team: salesTeam, isFromSalesInvoice: true, sales_invoice_id: formData.series || id, sales_invoice_pk: id },
+                                                returnTo: `/sales-invoices/${id}`
+                                            }
+                                        }),
+                                        createTitle: "Create Delivery Note",
+                                        viewTitle: "View linked Delivery Notes"
+                                    },
+                                    {
+                                        key: "payment_entry",
+                                        label: "Payment Entry",
+                                        count: paymentEntryCount,
+                                        unitSingular: "payment",
+                                        unitPlural: "payments",
+                                        color: "#2563eb",
+                                        bgColor: "#eff6ff",
+                                        icon: <CreditCard size={18} />,
+                                        onClick: () => navigate(`/payment-entries?sales_invoice_id=${encodeURIComponent(formData.series || id)}&sales_invoice_pk=${encodeURIComponent(id)}`),
+                                        onCreate: () => navigate('/payment-entries/new', {
+                                            state: {
+                                                sourceData: { ...formData, id, items, taxes, payment_schedule, advances, isFromSalesInvoice: true },
+                                                returnTo: `/sales-invoices/${id}`
+                                            }
+                                        }),
+                                        createTitle: "Create Payment Entry",
+                                        viewTitle: "View linked Payment Entries"
+                                    }
+                                ]}
+                            />
                         </div>
 
                         {/* RIGHT COLUMN: Activity Sidebar & Connections */}

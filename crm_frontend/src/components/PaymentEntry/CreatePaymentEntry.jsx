@@ -62,6 +62,9 @@ const CreatePaymentEntry = () => {
 
         if (location.state && location.state.sourceData) {
             const sd = location.state.sourceData;
+            const urlParams = new URLSearchParams(location.search);
+            const soParam = urlParams.get("sales_order_id") || sd.sales_order_id || sd.series || "";
+            const soPk = sd.sales_order_pk || (sd.isFromSalesOrder ? sd.id : "") || "";
             initial.party_type = "Customer";
             initial.party = sd.customer || "";
             initial.party_name = sd.customer_name || sd.customer || "";
@@ -70,6 +73,12 @@ const CreatePaymentEntry = () => {
             initial.cost_center = sd.cost_center || "";
             initial.sales_taxes_template = sd.sales_taxes_template || "";
             initial.account_currency = sd.currency || "";
+            initial.custom_fields = {
+                ...(initial.custom_fields || {}),
+                ...(soParam ? { sales_order_id: String(soParam) } : {}),
+                ...(soPk ? { sales_order_pk: String(soPk) } : {}),
+                ...(sd.series ? { sales_order_series: String(sd.series) } : {})
+            };
             return initial;
         }
 
@@ -820,7 +829,7 @@ const CreatePaymentEntry = () => {
                 sessionStorage.removeItem('peAdvanceTaxes');
                 alert(`Payment Entry ${wasCreate ? "Created" : "Updated"} Successfully!`);
                 if (wasCreate && data?.id) {
-                    navigate(`/payment-entries/${data.id}`, { replace: true });
+                    navigate(location.state?.returnTo || `/payment-entries/${data.id}`, { replace: true });
                 }
             } else {
                 const err = await res.json();
@@ -1834,7 +1843,7 @@ const CreatePaymentEntry = () => {
                                                     value={formData.project || ""}
                                                     onChange={(val) => {
                                                         if (val === "CREATE_NEW") {
-                                                            navigate("/projects/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                            navigate("/projects/new", { state: { returnTo: location.pathname, returnUrl: location.pathname } });
                                                         } else {
                                                             handleChange({ target: { name: "project", value: val } });
                                                         }
@@ -1842,7 +1851,7 @@ const CreatePaymentEntry = () => {
                                                     options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
                                                     placeholder="Select Project..."
                                                     isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('project')}
-                                                    onCreateNew={() => navigate("/projects/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                    onCreateNew={() => navigate("/projects/new", { state: { returnTo: location.pathname, returnUrl: location.pathname } })}
                                                     createNewText="+ Create a new Project"
                                                 />
                                             </div>

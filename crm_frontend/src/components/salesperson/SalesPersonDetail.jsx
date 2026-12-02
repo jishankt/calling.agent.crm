@@ -10,6 +10,8 @@ import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
 import RecordSidebar from "../common/RecordSidebar";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -2264,18 +2266,14 @@ const SalesPersonDetail = () => {
                             data-original-label="Is Group"
                           >
                             <div className="pl-checkbox-group" style={{ marginTop: "6px" }}>
-                              <label className="pl-checkbox-label">
-                                <input
-                                  type="checkbox"
-                                  className="pl-checkbox"
-                                  name="is_group"
-                                  id="is_group"
-                                  checked={formData.is_group}
-                                  onChange={handleChange}
-                                  disabled={salesPersonCustom?.isFieldReadOnly('is_group')}
-                                />
-                                <span>{salesPersonCustom?.getFieldProperty('is_group', { label: 'Is Group' })?.label || 'Is Group'}</span>
-                              </label>
+                              <ToggleSwitch
+                                name="is_group"
+                                id="is_group"
+                                checked={formData.is_group}
+                                onChange={handleChange}
+                                disabled={salesPersonCustom?.isFieldReadOnly('is_group')}
+                                label={salesPersonCustom?.getFieldProperty('is_group', { label: 'Is Group' })?.label || 'Is Group'}
+                              />
                               <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: "22px", display: "block", wordBreak: "break-word" }}>
                                 Flag if this sales person represents a group node housing sub-representatives.
                               </span>
@@ -2369,18 +2367,14 @@ const SalesPersonDetail = () => {
                             data-original-label="Enabled"
                           >
                             <div className="pl-checkbox-group" style={{ marginTop: "6px" }}>
-                              <label className="pl-checkbox-label">
-                                <input
-                                  type="checkbox"
-                                  className="pl-checkbox"
-                                  name="enabled"
-                                  id="enabled"
-                                  checked={formData.enabled}
-                                  onChange={handleChange}
-                                  disabled={salesPersonCustom?.isFieldReadOnly('enabled')}
-                                />
-                                <span>{salesPersonCustom?.getFieldProperty('enabled', { label: 'Enabled' })?.label || 'Enabled'}</span>
-                              </label>
+                              <ToggleSwitch
+                                name="enabled"
+                                id="enabled"
+                                checked={formData.enabled}
+                                onChange={handleChange}
+                                disabled={salesPersonCustom?.isFieldReadOnly('enabled')}
+                                label={salesPersonCustom?.getFieldProperty('enabled', { label: 'Enabled' })?.label || 'Enabled'}
+                              />
                               <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: "22px", display: "block", wordBreak: "break-word" }}>
                                 Active sales personnel eligible for target assignments and commission credits.
                               </span>

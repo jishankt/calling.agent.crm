@@ -23,6 +23,7 @@ import SearchableSelect from "../common/SearchableSelect";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const CreateProject = () => {
@@ -41,7 +42,7 @@ const CreateProject = () => {
     isActive: "Yes",
     department: "",
     percentCompleteMethod: "Task Completion",
-    customer: "",
+    customer: location.state?.customer || "",
     salesOrder: "",
     estimatedCost: "",
     defaultCostCenter: "",
@@ -334,8 +335,9 @@ const CreateProject = () => {
         setSuccess("Project created successfully!");
         sessionStorage.setItem("newlyCreatedProject", formData.projectName);
         setTimeout(() => {
-          if (location.state && location.state.returnTo) {
-            navigate(location.state.returnTo, {
+          const returnTarget = location.state?.returnTo || location.state?.returnUrl;
+          if (returnTarget) {
+            navigate(returnTarget, {
               state: { ...location.state, newProject: formData.projectName },
             });
           } else {
@@ -1279,23 +1281,19 @@ const CreateProject = () => {
                                       />
                                     </td>
                                     <td style={{ textAlign: "center" }}>
-                                      <input
-                                        type="checkbox"
-                                        style={{
-                                          width: "15px",
-                                          height: "15px",
-                                          accentColor: "var(--clp-primary, #00A878)",
-                                          cursor: "pointer",
-                                        }}
-                                        checked={u.viewAttachments}
-                                        onChange={(e) =>
-                                          handleUserChange(
-                                            u.id,
-                                            "viewAttachments",
-                                            e.target.checked
-                                          )
-                                        }
-                                      />
+                                      <div style={{ display: "inline-flex", justifyContent: "center" }}>
+                                        <ToggleSwitch
+                                          id={`prj-user-attach-${u.id}`}
+                                          checked={u.viewAttachments}
+                                          onChange={(e) =>
+                                            handleUserChange(
+                                              u.id,
+                                              "viewAttachments",
+                                              e.target.checked
+                                            )
+                                          }
+                                        />
+                                      </div>
                                     </td>
                                     <td style={{ textAlign: "center" }}>
                                       <button
@@ -1597,32 +1595,14 @@ const CreateProject = () => {
                         {/* Checkbox Trigger */}
                         {!projectCustom?.isFieldHidden('collect_progress') && (
                         <div className="clp-form-group" style={{ marginBottom: formData.collectProgress ? "16px" : "0" }}>
-                          <label
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "8px",
-                              cursor: "pointer",
-                              fontSize: "13px",
-                              fontWeight: 500,
-                              color: "var(--clp-text-primary, #0F172A)",
-                            }}
-                          >
-                            <input
-                              type="checkbox"
-                              name="collectProgress"
-                              style={{
-                                width: "15px",
-                                height: "15px",
-                                accentColor: "var(--clp-primary, #00A878)",
-                                cursor: "pointer",
-                              }}
-                              checked={formData.collectProgress}
-                              onChange={handleChange}
-                              disabled={projectCustom?.isFieldReadOnly?.('collect_progress')}
-                            />
-                            <span>{projectCustom?.getFieldLabel('collect_progress', 'Collect Progress')}</span>
-                          </label>
+                          <ToggleSwitch
+                            id="prj-create-collect-progress"
+                            name="collectProgress"
+                            checked={formData.collectProgress}
+                            onChange={handleChange}
+                            disabled={projectCustom?.isFieldReadOnly?.('collect_progress')}
+                            label={projectCustom?.getFieldLabel('collect_progress', 'Collect Progress')}
+                          />
                           <span
                             style={{
                               fontSize: "11px",

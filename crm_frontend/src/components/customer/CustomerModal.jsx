@@ -3077,6 +3077,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       const { custom_fields } = prepareCustomFieldsForSave(initState?.custom_fields || {});
       const submitData = {
         ...formData,
+        mobile_no: formData.primary_contact_number || formData.mobile_no,
         custom_fields,
         credit_limit: formData.credit_limit ? parseFloat(formData.credit_limit) : null,
         annual_revenue: formData.annual_revenue ? parseFloat(formData.annual_revenue) : null,
@@ -4530,18 +4531,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
               </div>
             )}
           </div>
-
-          {!isPage && (
-            <button
-              type="button"
-              className="customer-close"
-              onClick={handleMainClose}
-              style={{ marginLeft: 4 }}
-              title="Close"
-            >
-              <X size={18} />
-            </button>
-          )}
         </div>
       </header>
 

@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import RecordSidebar from "../common/RecordSidebar";
+import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -1951,15 +1953,11 @@ export default function SalesStageDetailScreen() {
                   {/* Right Column: Active Status Checkbox */}
                   <div className="pl-col">
                     <div className="pl-checkbox-group">
-                      <label className="pl-checkbox-label">
-                        <input
-                          type="checkbox"
-                          className="pl-checkbox"
-                          checked={isActive}
-                          onChange={(e) => setIsActive(e.target.checked)}
-                        />
-                        <span>Active Stage</span>
-                      </label>
+                      <ToggleSwitch
+                        checked={isActive}
+                        onChange={(e) => setIsActive(e.target.checked)}
+                        label="Active Stage"
+                      />
                     </div>
                   </div>
                 </div>

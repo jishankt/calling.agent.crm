@@ -1290,7 +1290,16 @@ const ListSalesInvoice = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [viewMode, setViewMode] = useState('table');
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get('search') || '');
+    const invoiceUrlParams = new URLSearchParams(window.location.search);
+    const customerIdFilter = invoiceUrlParams.get('customer_id');
+    const customerNameFilter = (invoiceUrlParams.get('customer_name') || '').trim().toLowerCase();
+    const salesOrderIdFilter = invoiceUrlParams.get('sales_order_id');
+    const salesOrderPkFilter = invoiceUrlParams.get('sales_order_pk');
+    const deliveryNoteIdFilter = invoiceUrlParams.get('delivery_note_id');
+    const deliveryNotePkFilter = invoiceUrlParams.get('delivery_note_pk');
+    const returnAgainstFilter = invoiceUrlParams.get('return_against');
+    const returnAgainstSeriesFilter = invoiceUrlParams.get('return_against_series');
     const [statusFilter, setStatusFilter] = useState('all');
     const [sortField, setSortField] = useState('date');
     const [sortDirection, setSortDirection] = useState('desc');
@@ -1492,7 +1501,26 @@ const ListSalesInvoice = () => {
             invoice.series?.toLowerCase().includes(searchTerm.toLowerCase());
 
         const matchesStatus = statusFilter === 'all' || invoice.status === statusFilter;
-        return matchesSearch && matchesStatus;
+        const matchesCustomer = (!customerIdFilter && !customerNameFilter) ||
+            (customerIdFilter && String(invoice.customer_id || '') === String(customerIdFilter)) ||
+            (customerNameFilter && (
+                (invoice.customer || '').trim().toLowerCase() === customerNameFilter ||
+                (invoice.customer_name || '').trim().toLowerCase() === customerNameFilter
+            ));
+        const invoiceSo = String(invoice.sales_order || invoice.sales_order_id || '');
+        const matchesSalesOrder = (!salesOrderIdFilter && !salesOrderPkFilter) ||
+            (salesOrderIdFilter && invoiceSo === String(salesOrderIdFilter)) ||
+            (salesOrderPkFilter && invoiceSo === String(salesOrderPkFilter));
+        const invoiceDn = String(invoice.delivery_note || invoice.delivery_note_id || '');
+        const matchesDeliveryNote = (!deliveryNoteIdFilter && !deliveryNotePkFilter) ||
+            (deliveryNoteIdFilter && invoiceDn === String(deliveryNoteIdFilter)) ||
+            (deliveryNotePkFilter && invoiceDn === String(deliveryNotePkFilter));
+        const invCf = invoice.custom_fields || {};
+        const invReturnCandidates = [invoice.return_against, invCf.return_against, invCf.return_against_series].filter(Boolean).map(String);
+        const matchesReturnAgainst = (!returnAgainstFilter && !returnAgainstSeriesFilter) ||
+            (returnAgainstFilter && invReturnCandidates.includes(String(returnAgainstFilter))) ||
+            (returnAgainstSeriesFilter && invReturnCandidates.includes(String(returnAgainstSeriesFilter)));
+        return matchesSearch && matchesStatus && matchesCustomer && matchesSalesOrder && matchesDeliveryNote && matchesReturnAgainst;
     });
 
     const sortedInvoices = [...filteredInvoices].sort((a, b) => {

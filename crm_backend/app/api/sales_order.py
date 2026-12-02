@@ -150,7 +150,10 @@ def create_sales_order(
             letter_head=order.letter_head,
             group_same_items=order.group_same_items,
             doc_status=order.doc_status,
-            custom_fields=order_data.get('custom_fields', {})
+            custom_fields={
+                **(order_data.get('custom_fields') or {}),
+                **({'quotation_id': str(order.quotation_id)} if order.quotation_id else {})
+            }
         )
         db.add(db_order)
         db.flush() 
@@ -159,6 +162,8 @@ def create_sales_order(
             from app.models import Quotation, Lead, Opportunity
             quotation = db.query(Quotation).filter(Quotation.id == order.quotation_id).first()
             if quotation:
+                if quotation.series:
+                    db_order.custom_fields = {**(db_order.custom_fields or {}), 'quotation_series': str(quotation.series)}
                 quotation.status = "Ordered"
                 db.add(quotation)
                 
@@ -312,6 +317,23 @@ def get_sales_orders(
         raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Error fetching sales orders: {str(e)}")
+
+
+@router.get("/api/sales-orders/count-by-sales-invoice/{sales_invoice_id}")
+def count_sales_orders_by_sales_invoice(
+    sales_invoice_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "SalesOrder", "read")
+    inv = None
+    if str(sales_invoice_id).isdigit():
+        inv = db.query(models.SalesInvoice).filter(models.SalesInvoice.id == int(sales_invoice_id)).first()
+    if not inv:
+        inv = db.query(models.SalesInvoice).filter(models.SalesInvoice.series == sales_invoice_id).first()
+    if inv and inv.sales_order:
+        return {"count": 1}
+    return {"count": 0}
 
 
 # GET A SPECIFIC ORDER

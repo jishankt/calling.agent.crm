@@ -3010,7 +3010,7 @@ export default function DetailOpportunityPage() {
       opportunity_id: id
     };
     sessionStorage.setItem('customerPrefillData', JSON.stringify(customerData));
-    navigate(`/customers/new?opportunity_id=${id}`);
+    navigate(`/customers/new?opportunity_id=${id}`, { state: { returnUrl: `/opportunity/${id}` } });
   };
 
   // Create Quotation prefill
@@ -3033,7 +3033,7 @@ export default function DetailOpportunityPage() {
     sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
     sessionStorage.removeItem('quotationCreateFormState');
     sessionStorage.removeItem('fetchedOpportunityId');
-    navigate(`/quotations/new?opportunity_id=${id}`);
+    navigate(`/quotations/new?opportunity_id=${id}`, { state: { returnTo: `/opportunity/${id}` } });
   };
 
   const companyDisplayName = formData.company || formData.leadName || 'Opportunity';
@@ -5350,7 +5350,11 @@ export default function DetailOpportunityPage() {
                         <div className="clp-connections-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
                           {/* Customer */}
                           <div className="clp-connection-card" style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                            <div
+                              onClick={() => navigate(`/customers?opportunity_id=${id}`)}
+                              title="View linked Customers"
+                              style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1, cursor: 'pointer' }}
+                            >
                               <div className="clp-connection-icon" style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(139, 92, 246, 0.12)', color: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                 <User size={16} />
                               </div>
@@ -5365,7 +5369,11 @@ export default function DetailOpportunityPage() {
                           </div>
                           {/* Quotation */}
                           <div className="clp-connection-card" style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                            <div
+                              onClick={() => navigate(`/quotations?opportunity_id=${id}`)}
+                              title="View linked Quotations"
+                              style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1, cursor: 'pointer' }}
+                            >
                               <div className="clp-connection-icon" style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(37, 99, 235, 0.12)', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                 <FileText size={16} />
                               </div>

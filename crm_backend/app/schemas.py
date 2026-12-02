@@ -4269,6 +4269,7 @@ class DeliveryNoteCreate(BaseModel):
     group_same_items:              bool = False
 
     doc_status: str = "Draft"
+    custom_fields: Optional[Dict[str, Any]] = {}
 
     # Nested
     items:       List[DeliveryNoteItemSchema] = []
@@ -4380,6 +4381,7 @@ class SalesReturnCreate(BaseModel):
     group_same_items:              bool = False
 
     doc_status: str = "Draft"
+    custom_fields: Optional[Dict[str, Any]] = {}
 
     # Nested
     items:       List[SalesReturnItemSchema] = []

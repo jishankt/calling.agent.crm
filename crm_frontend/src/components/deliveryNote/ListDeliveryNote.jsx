@@ -1,6 +1,6 @@
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { DELIVERY_NOTE_DEFAULT_SECTIONS } from "./DeliveryNoteDefaults";
@@ -1389,7 +1389,16 @@ const ListDeliveryNote = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [viewMode, setViewMode] = useState('table');
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchParams] = useSearchParams();
+    const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '');
+    const customerIdFilter = searchParams.get('customer_id');
+    const customerNameFilter = (searchParams.get('customer_name') || '').trim().toLowerCase();
+    const salesOrderIdFilter = searchParams.get('sales_order_id');
+    const salesOrderPkFilter = searchParams.get('sales_order_pk');
+    const salesInvoiceIdFilter = searchParams.get('sales_invoice_id');
+    const salesInvoicePkFilter = searchParams.get('sales_invoice_pk');
+    const returnAgainstFilter = searchParams.get('return_against');
+    const returnAgainstSeriesFilter = searchParams.get('return_against_series');
     const [statusFilter, setStatusFilter] = useState('all');
     const [sortField, setSortField] = useState('date');
     const [sortDirection, setSortDirection] = useState('desc');
@@ -1630,7 +1639,26 @@ const ListDeliveryNote = () => {
             note.series?.toLowerCase().includes(searchTerm.toLowerCase());
 
         const matchesStatus = statusFilter === 'all' || note.status === statusFilter;
-        return matchesSearch && matchesStatus;
+        const matchesCustomer = (!customerIdFilter && !customerNameFilter) ||
+            (customerIdFilter && String(note.customer_id || '') === String(customerIdFilter)) ||
+            (customerNameFilter && (
+                (note.customer || '').trim().toLowerCase() === customerNameFilter ||
+                (note.customer_name || '').trim().toLowerCase() === customerNameFilter
+            ));
+        const noteSo = String(note.sales_order || note.sales_order_id || '');
+        const matchesSalesOrder = (!salesOrderIdFilter && !salesOrderPkFilter) ||
+            (salesOrderIdFilter && noteSo === String(salesOrderIdFilter)) ||
+            (salesOrderPkFilter && noteSo === String(salesOrderPkFilter));
+        const noteCf = note.custom_fields || {};
+        const noteSiCandidates = [note.sales_invoice, note.sales_invoice_id, noteCf.sales_invoice_id, noteCf.sales_invoice_pk, noteCf.sales_invoice_series].filter(Boolean).map(String);
+        const matchesSalesInvoice = (!salesInvoiceIdFilter && !salesInvoicePkFilter) ||
+            (salesInvoiceIdFilter && noteSiCandidates.includes(String(salesInvoiceIdFilter))) ||
+            (salesInvoicePkFilter && noteSiCandidates.includes(String(salesInvoicePkFilter)));
+        const noteReturnCandidates = [note.return_against, noteCf.return_against, noteCf.return_against_series].filter(Boolean).map(String);
+        const matchesReturnAgainst = (!returnAgainstFilter && !returnAgainstSeriesFilter) ||
+            (returnAgainstFilter && noteReturnCandidates.includes(String(returnAgainstFilter))) ||
+            (returnAgainstSeriesFilter && noteReturnCandidates.includes(String(returnAgainstSeriesFilter)));
+        return matchesSearch && matchesStatus && matchesCustomer && matchesSalesOrder && matchesSalesInvoice && matchesReturnAgainst;
     });
 
     const sortedNotes = [...filteredNotes].sort((a, b) => {

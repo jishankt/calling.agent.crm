@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -9,6 +9,14 @@ import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 
 const ListSalesOrder = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const queryParams = new URLSearchParams(location.search);
+  const leadIdParam = queryParams.get("lead_id");
+  const customerIdParam = queryParams.get("customer_id");
+  const customerNameParam = (queryParams.get("customer_name") || "").trim().toLowerCase();
+  const quotationIdParam = queryParams.get("quotation_id");
+  const quotationSeriesParam = queryParams.get("quotation_series");
+  const searchParam = (queryParams.get("search") || "").trim().toLowerCase();
   const companyCurrency = useCompanyCurrency();
   const [orders, setOrders] = useState([]);
   const [showExportModal, setShowExportModal] = useState(false);
@@ -89,7 +97,7 @@ const ListSalesOrder = () => {
 
   useEffect(() => {
     fetchOrders();
-  }, []);
+  }, [leadIdParam]);
 
   const fetchOrders = async () => {
     try {
@@ -99,7 +107,10 @@ const ListSalesOrder = () => {
         "Authorization": `Bearer ${token}`
       };
 
-      const response = await fetch(`${API_BASE_URL}/sales-orders/`, {
+      const url = leadIdParam
+        ? `${API_BASE_URL}/sales-orders/?lead_id=${encodeURIComponent(leadIdParam)}`
+        : `${API_BASE_URL}/sales-orders/`;
+      const response = await fetch(url, {
         method: "GET",
         headers: headers
       });
@@ -200,6 +211,28 @@ const ListSalesOrder = () => {
   };
 
   const filteredOrders = orders.filter((order) => {
+    if (quotationIdParam || quotationSeriesParam) {
+      const orderQuots = [order.quotation_id, order.quotation, order.custom_fields?.quotation_id, order.custom_fields?.quotation_series].filter(Boolean).map(String);
+      const qMatch = (quotationIdParam && orderQuots.includes(String(quotationIdParam))) ||
+        (quotationSeriesParam && orderQuots.includes(String(quotationSeriesParam)));
+      if (!qMatch) return false;
+    }
+    if (customerIdParam || customerNameParam) {
+      const idMatch = customerIdParam && String(order.customer_id || "") === String(customerIdParam);
+      const nameMatch = customerNameParam && (
+        String(order.customer_name || "").trim().toLowerCase() === customerNameParam ||
+        String(order.customer || "").trim().toLowerCase() === customerNameParam ||
+        String(order.party_name || "").trim().toLowerCase() === customerNameParam
+      );
+      if (!idMatch && !nameMatch) return false;
+    }
+    if (searchParam) {
+      const sMatch =
+        String(order.series || order.id || "").toLowerCase().includes(searchParam) ||
+        String(order.customer || order.customer_name || "").toLowerCase().includes(searchParam) ||
+        String(order.company || "").toLowerCase().includes(searchParam);
+      if (!sMatch) return false;
+    }
     if (filters.id && !String(order.series || order.id).toLowerCase().includes(filters.id.toLowerCase())) return false;
     if (filters.customer && !String(order.customer || "").toLowerCase().includes(filters.customer.toLowerCase())) return false;
     if (filters.company && !String(order.company || "").toLowerCase().includes(filters.company.toLowerCase())) return false;

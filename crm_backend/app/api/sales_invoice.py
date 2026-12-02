@@ -463,7 +463,20 @@ def count_invoices_by_delivery_note(delivery_note_id: str, request: Request = No
 @router.get("/count-returns/{invoice_id}")
 def count_returns_by_sales_invoice(invoice_id: str, request: Request = None, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     check_doc_permission(db, current_user, "SalesInvoice", "read")
-    return {"count": 0}
+    from sqlalchemy import text
+    schema = getattr(db, 'active_schema', 'public')
+    query_str = f"""
+        SELECT count(*) FROM {schema}.sales_invoices
+        WHERE is_return = true
+          AND (
+              (custom_fields->>'return_against') = :inv_id
+              OR (custom_fields->>'return_against_series') = :inv_id
+              OR (custom_fields->>'return_against') IN (SELECT id::text FROM {schema}.sales_invoices WHERE series = :inv_id)
+              OR (custom_fields->>'return_against') IN (SELECT series FROM {schema}.sales_invoices WHERE id::text = :inv_id)
+          )
+    """
+    result = db.execute(text(query_str), {"inv_id": invoice_id}).scalar()
+    return {"count": result or 0}
 
 
 @router.get("/{invoice_id}", response_model=schemas.SalesInvoice)

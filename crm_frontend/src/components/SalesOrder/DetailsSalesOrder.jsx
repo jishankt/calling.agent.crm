@@ -2,7 +2,8 @@ import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { ChevronDown, ChevronRight, Plus, Sparkles, Phone, Mail, Edit3, Trash2, FileText, DollarSign, Calendar, User, TrendingUp, Copy, Check, Barcode, Settings, MoreVertical, Printer } from "lucide-react";
+import { ChevronDown, ChevronRight, Plus, Sparkles, Phone, Mail, Edit3, Trash2, FileText, DollarSign, Calendar, User, TrendingUp, Copy, Check, Barcode, Settings, MoreVertical, Printer, Receipt, Truck, CreditCard } from "lucide-react";
+import ConnectionsSection from "../common/ConnectionsSection";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
@@ -424,6 +425,7 @@ const DetailsSalesOrder = () => {
   const [isSidebarConnectionsOpen, setIsSidebarConnectionsOpen] = useState(false);
   const [salesInvoiceCount, setSalesInvoiceCount] = useState(0);
   const [deliveryNoteCount, setDeliveryNoteCount] = useState(0);
+  const [paymentEntryCount, setPaymentEntryCount] = useState(0);
 
   const handleAddTag = () => {
     const trimmed = tagInput.trim();
@@ -1055,6 +1057,24 @@ const DetailsSalesOrder = () => {
               .then(data => {
                 setDeliveryNoteCount(data.count || 0);
               }).catch(() => setDeliveryNoteCount(0));
+
+            fetch(`${API_BASE_URL}/payment-entries/`, { headers: { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) } })
+              .then(res => res.json())
+              .then(peData => {
+                const list = Array.isArray(peData) ? peData : (peData.payment_entries || peData.data || peData.items || []);
+                const soSeries = String(data.series || "");
+                const soId = String(data.id || id);
+                const count = list.filter(pe => {
+                  const cf = pe.custom_fields || {};
+                  const candidates = [pe.sales_order_id, cf.sales_order_id, cf.sales_order_pk, cf.sales_order_series].filter(Boolean).map(String);
+                  if (candidates.includes(soId) || (soSeries && candidates.includes(soSeries))) return true;
+                  if (Array.isArray(pe.references)) {
+                    return pe.references.some(r => String(r.reference_name || "") === soId || (soSeries && String(r.reference_name || "") === soSeries));
+                  }
+                  return false;
+                }).length;
+                setPaymentEntryCount(count);
+              }).catch(() => setPaymentEntryCount(0));
           } catch (e) {
             console.error("Error fetching connections counts:", e);
           }
@@ -3196,6 +3216,68 @@ const DetailsSalesOrder = () => {
 
                     </fieldset>
                   </form>
+
+                  <ConnectionsSection
+                    connections={[
+                      {
+                        key: "sales_invoice",
+                        label: "Sales Invoice",
+                        count: salesInvoiceCount,
+                        unitSingular: "invoice",
+                        unitPlural: "invoices",
+                        color: "#2563eb",
+                        bgColor: "#eff6ff",
+                        icon: <Receipt size={18} />,
+                        onClick: () => navigate(`/sales-invoices?sales_order_id=${encodeURIComponent(formData.series || id)}&sales_order_pk=${encodeURIComponent(id)}`),
+                        onCreate: () => navigate(`/sales-invoices/new?sales_order_id=${formData.series || id}`, {
+                          state: {
+                            sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam, isFromSalesOrder: true },
+                            returnTo: `/sales-orders/${id}`
+                          }
+                        }),
+                        createTitle: "Create Sales Invoice",
+                        viewTitle: "View linked Sales Invoices"
+                      },
+                      {
+                        key: "delivery_note",
+                        label: "Delivery Note",
+                        count: deliveryNoteCount,
+                        unitSingular: "delivery",
+                        unitPlural: "deliveries",
+                        color: "#059669",
+                        bgColor: "#ecfdf5",
+                        icon: <Truck size={18} />,
+                        onClick: () => navigate(`/delivery-notes?sales_order_id=${encodeURIComponent(formData.series || id)}&sales_order_pk=${encodeURIComponent(id)}`),
+                        onCreate: () => navigate(`/delivery-notes/new?sales_order_id=${formData.series || id}`, {
+                          state: {
+                            sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam, isFromSalesOrder: true },
+                            returnTo: `/sales-orders/${id}`
+                          }
+                        }),
+                        createTitle: "Create Delivery Note",
+                        viewTitle: "View linked Delivery Notes"
+                      },
+                      {
+                        key: "payment_entry",
+                        label: "Payment Entry",
+                        count: paymentEntryCount,
+                        unitSingular: "payment",
+                        unitPlural: "payments",
+                        color: "#7c3aed",
+                        bgColor: "#f5f3ff",
+                        icon: <CreditCard size={18} />,
+                        onClick: () => navigate(`/payment-entries?sales_order_id=${encodeURIComponent(formData.series || id)}&sales_order_pk=${encodeURIComponent(id)}`),
+                        onCreate: () => navigate(`/payment-entries/new?sales_order_id=${encodeURIComponent(formData.series || id)}`, {
+                          state: {
+                            sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam, isFromSalesOrder: true, sales_order_id: formData.series || id, sales_order_pk: id },
+                            returnTo: `/sales-orders/${id}`
+                          }
+                        }),
+                        createTitle: "Create Payment Entry",
+                        viewTitle: "View linked Payment Entries"
+                      }
+                    ]}
+                  />
                 </main>
               </div>
               {/* RIGHT: LIVE SUMMARY ACCORDION */}

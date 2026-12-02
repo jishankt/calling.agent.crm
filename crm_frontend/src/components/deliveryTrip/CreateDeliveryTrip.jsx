@@ -1184,7 +1184,7 @@ const CreateDeliveryTrip = () => {
 
       if (response.ok) {
         const data = await response.json();
-        navigate(`/delivery-trips/${data?.id || amendedId}`);
+        navigate(location.state?.returnTo || `/delivery-trips/${data?.id || amendedId}`);
       } else {
         const errorData = await response.json().catch(() => null);
         alert(errorData?.detail || "Failed to save Delivery Trip");

@@ -1,4 +1,5 @@
 import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -769,33 +770,29 @@ const SalesPersonForm = () => {
                                                             <label className="clp-label">Settings & Flags</label>
                                                             <div className="clp-checkbox-group">
                                                                 {!salesPersonCustom?.isFieldHidden('is_group') && (
-                                                                    <label className="clp-checkbox-label" htmlFor="isGroupCheck" data-fieldname="is_group" data-fieldtype="Check" data-original-label="Is Group">
-                                                                        <input
-                                                                            type="checkbox"
-                                                                            className="clp-checkbox"
+                                                                    <div data-fieldname="is_group" data-fieldtype="Check" data-original-label="Is Group">
+                                                                        <ToggleSwitch
                                                                             id="isGroupCheck"
                                                                             name="is_group"
                                                                             checked={formData.is_group}
                                                                             onChange={handleChange}
                                                                             disabled={salesPersonCustom?.isFieldReadOnly('is_group')}
+                                                                            label={salesPersonCustom?.getFieldProperty('is_group', { label: 'Is Group' })?.label || 'Is Group'}
                                                                         />
-                                                                        <span>{salesPersonCustom?.getFieldProperty('is_group', { label: 'Is Group' })?.label || 'Is Group'}</span>
-                                                                    </label>
+                                                                    </div>
                                                                 )}
 
                                                                 {!salesPersonCustom?.isFieldHidden('enabled') && (
-                                                                    <label className="clp-checkbox-label" htmlFor="enabledCheck" data-fieldname="enabled" data-fieldtype="Check" data-original-label="Enabled">
-                                                                        <input
-                                                                            type="checkbox"
-                                                                            className="clp-checkbox"
+                                                                    <div data-fieldname="enabled" data-fieldtype="Check" data-original-label="Enabled">
+                                                                        <ToggleSwitch
                                                                             id="enabledCheck"
                                                                             name="enabled"
                                                                             checked={formData.enabled}
                                                                             onChange={handleChange}
                                                                             disabled={salesPersonCustom?.isFieldReadOnly('enabled')}
+                                                                            label={salesPersonCustom?.getFieldProperty('enabled', { label: 'Enabled' })?.label || 'Enabled'}
                                                                         />
-                                                                        <span>{salesPersonCustom?.getFieldProperty('enabled', { label: 'Enabled' })?.label || 'Enabled'}</span>
-                                                                    </label>
+                                                                    </div>
                                                                 )}
                                                             </div>
                                                         </div>

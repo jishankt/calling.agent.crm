@@ -1,7 +1,7 @@
-﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { API_BASE_URL } from "../../config";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
 
@@ -1411,6 +1411,9 @@ const ListDeliveryTrip = () => {
   const [error, setError] = useState(null);
 
   // Pagination
+  const [searchParams] = useSearchParams();
+  const deliveryNoteIdFilter = searchParams.get("delivery_note_id");
+  const deliveryNotePkFilter = searchParams.get("delivery_note_pk");
   const [pageSize, setPageSize] = useGlobalPageSize();
   const [page, setPage] = useState(0);
 
@@ -1495,6 +1498,15 @@ const ListDeliveryTrip = () => {
   // Filtered trips
   const filteredTrips = useMemo(() => {
     return trips.filter((trip) => {
+      if (deliveryNoteIdFilter || deliveryNotePkFilter) {
+        const stops = Array.isArray(trip.delivery_stops) ? trip.delivery_stops : [];
+        const hasDn = stops.some((s) => {
+          const dn = String(s.delivery_note || "");
+          return (deliveryNoteIdFilter && dn === String(deliveryNoteIdFilter)) ||
+            (deliveryNotePkFilter && dn === String(deliveryNotePkFilter));
+        });
+        if (!hasDn) return false;
+      }
       // 1. ID / Series Filter
       if (idFilter.trim()) {
         const term = idFilter.trim().toLowerCase();
@@ -1541,7 +1553,7 @@ const ListDeliveryTrip = () => {
 
       return true;
     });
-  }, [trips, idFilter, driverFilter, vehicleFilter, statusFilter]);
+  }, [trips, idFilter, driverFilter, vehicleFilter, statusFilter, deliveryNoteIdFilter, deliveryNotePkFilter]);
 
   // Paginated subset
   const totalPages = Math.max(1, Math.ceil(filteredTrips.length / pageSize));

@@ -16,6 +16,7 @@ import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 // ---------------------------------------------
@@ -1216,10 +1217,10 @@ export default function AccountModal({
                                                     <label className="clp-label">Settings & Flags</label>
                                                     <div className="clp-checkbox-group">
                                                         {!accountCustom?.isFieldHidden("is_group") && (
-                                                        <label className="clp-checkbox-label">
-                                                            <input
-                                                                type="checkbox"
-                                                                className="clp-checkbox"
+                                                        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                                                            <ToggleSwitch
+                                                                id="acc-modal-is-group"
+                                                                name="is_group"
                                                                 checked={
                                                                     !formData.parent_account ||
                                                                         formData.parent_account === ""
@@ -1238,35 +1239,34 @@ export default function AccountModal({
                                                                     !formData.parent_account ||
                                                                     formData.parent_account === ""
                                                                 }
+                                                                label={accountCustom?.getFieldLabel("is_group", "Is Group (can have child accounts)")}
+                                                                labelClassName="clp-checkbox-label"
                                                             />
-                                                            <span>{accountCustom?.getFieldLabel("is_group", "Is Group (can have child accounts)")}</span>
                                                             {(!formData.parent_account ||
                                                                 formData.parent_account === "") && (
                                                                     <span
                                                                         style={{
                                                                             fontSize: "11px",
                                                                             color: "var(--clp-primary, #2563eb)",
-                                                                            marginLeft: "4px",
                                                                         }}
                                                                     >
                                                                         (Root account - auto-enabled)
                                                                     </span>
                                                                 )}
-                                                        </label>
+                                                        </div>
                                                         )}
 
                                                         {!accountCustom?.isFieldHidden("disabled") && (
-                                                        <label className="clp-checkbox-label">
-                                                            <input
-                                                                type="checkbox"
-                                                                className="clp-checkbox"
-                                                                checked={formData.disabled}
-                                                                onChange={(e) =>
-                                                                    handleChange("disabled", e.target.checked)
-                                                                }
-                                                            />
-                                                            <span>{accountCustom?.getFieldLabel("disabled", "Disable Account")}</span>
-                                                        </label>
+                                                        <ToggleSwitch
+                                                            id="acc-modal-disabled"
+                                                            name="disabled"
+                                                            checked={formData.disabled}
+                                                            onChange={(e) =>
+                                                                handleChange("disabled", e.target.checked)
+                                                            }
+                                                            label={accountCustom?.getFieldLabel("disabled", "Disable Account")}
+                                                            labelClassName="clp-checkbox-label"
+                                                        />
                                                         )}
                                                     </div>
                                                 </div>

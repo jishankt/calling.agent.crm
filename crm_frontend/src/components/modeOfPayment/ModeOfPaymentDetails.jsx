@@ -18,6 +18,8 @@ import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import CompanyCreateModal from "../company/CompanyCreateModal";
 import AccountModal from "../accounts/AccountModal";
 import RecordSidebar from "../common/RecordSidebar";
+import ToggleSwitch from "../common/ToggleSwitch";
+import "../../styles/clp-theme.css";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -2111,15 +2113,13 @@ export default function ModeOfPaymentDetail({
         {/* Right Column */}
         <div className="pl-col">
           <div className="pl-checkbox-group">
-            <label className="pl-checkbox-label">
-              <input
-                type="checkbox"
-                className="pl-checkbox"
-                checked={Boolean(editForm.is_active)}
-                onChange={(e) => setEditForm(prev => ({ ...prev, is_active: e.target.checked }))}
-              />
-              <span>Active</span>
-            </label>
+            <ToggleSwitch
+              id="mop-detail-active"
+              checked={Boolean(editForm.is_active)}
+              onChange={(e) => setEditForm(prev => ({ ...prev, is_active: e.target.checked }))}
+              label="Active"
+              labelClassName="pl-checkbox-label"
+            />
           </div>
 
           <div className="pl-field-group">

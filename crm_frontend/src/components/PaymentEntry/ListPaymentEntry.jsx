@@ -1,6 +1,6 @@
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Plus,
   Trash2,
@@ -741,7 +741,14 @@ const ListPaymentEntry = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedEntries, setSelectedEntries] = useState([]);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchParams] = useSearchParams();
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get("search") || "");
+  const customerIdFilter = searchParams.get("customer_id");
+  const customerNameFilter = (searchParams.get("customer_name") || "").trim().toLowerCase();
+  const salesOrderIdFilter = searchParams.get("sales_order_id");
+  const salesOrderPkFilter = searchParams.get("sales_order_pk");
+  const salesInvoiceIdFilter = searchParams.get("sales_invoice_id");
+  const salesInvoicePkFilter = searchParams.get("sales_invoice_pk");
   const [statusFilter, setStatusFilter] = useState("All");
 
   useEffect(() => {
@@ -789,10 +796,36 @@ const ListPaymentEntry = () => {
 
       const status = entry.docstatus || "Draft";
       const matchesStatus = statusFilter === "All" || status.toLowerCase() === statusFilter.toLowerCase();
+      const matchesCustomer = (!customerIdFilter && !customerNameFilter) ||
+        (customerIdFilter && (String(entry.customer_id || "") === String(customerIdFilter) || String(entry.party_id || "") === String(customerIdFilter))) ||
+        (customerNameFilter && (
+          (entry.party_name || "").trim().toLowerCase() === customerNameFilter ||
+          (entry.party || "").trim().toLowerCase() === customerNameFilter ||
+          (entry.customer_name || "").trim().toLowerCase() === customerNameFilter
+        ));
 
-      return matchesSearch && matchesStatus;
+      const cf = entry.custom_fields || {};
+      const peSoCandidates = [entry.sales_order_id, cf.sales_order_id, cf.sales_order_pk, cf.sales_order_series].filter(Boolean).map(String);
+      const matchesSalesOrder = (!salesOrderIdFilter && !salesOrderPkFilter) ||
+        (salesOrderIdFilter && peSoCandidates.includes(String(salesOrderIdFilter))) ||
+        (salesOrderPkFilter && peSoCandidates.includes(String(salesOrderPkFilter))) ||
+        (Array.isArray(entry.references) && entry.references.some(r =>
+          (salesOrderIdFilter && String(r.reference_name || "") === String(salesOrderIdFilter)) ||
+          (salesOrderPkFilter && String(r.reference_name || "") === String(salesOrderPkFilter))
+        ));
+
+      const peSiCandidates = [entry.sales_invoice_id, cf.sales_invoice_id, cf.sales_invoice_pk, cf.sales_invoice_series].filter(Boolean).map(String);
+      const matchesSalesInvoice = (!salesInvoiceIdFilter && !salesInvoicePkFilter) ||
+        (salesInvoiceIdFilter && peSiCandidates.includes(String(salesInvoiceIdFilter))) ||
+        (salesInvoicePkFilter && peSiCandidates.includes(String(salesInvoicePkFilter))) ||
+        (Array.isArray(entry.references) && entry.references.some(r =>
+          (salesInvoiceIdFilter && String(r.reference_name || "") === String(salesInvoiceIdFilter)) ||
+          (salesInvoicePkFilter && String(r.reference_name || "") === String(salesInvoicePkFilter))
+        ));
+
+      return matchesSearch && matchesStatus && matchesCustomer && matchesSalesOrder && matchesSalesInvoice;
     });
-  }, [entries, searchTerm, statusFilter]);
+  }, [entries, searchTerm, statusFilter, customerIdFilter, customerNameFilter, salesOrderIdFilter, salesOrderPkFilter, salesInvoiceIdFilter, salesInvoicePkFilter]);
 
   const handleSelectAll = (e) => {
     if (e.target.checked) {

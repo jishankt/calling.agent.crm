@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
+import ToggleSwitch from "../common/ToggleSwitch";
+import "../../styles/clp-theme.css";
 
 const FALLBACK_DOCTYPES = [
   'Account', 'Address', 'Bank', 'BankAccount', 'BankAccountSubtype', 'BankAccountType',
@@ -345,57 +347,59 @@ export default function RolePermissionModal({ roleName, onClose, readOnly = fals
 
                         {/* Select All column - selects both actions AND owner */}
                         <td style={{ padding: '12px 16px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
-                          <input
-                            type="checkbox"
-                            checked={isSelectAllChecked}
-                            onChange={(e) => selectAllForRow(doctype, e.target.checked)}
-                            disabled={readOnly}
-                            style={{ width: '18px', height: '18px', accentColor: '#2490ef', cursor: 'pointer' }}
-                            title="Select all actions and owner restrictions"
-                          />
+                          <div style={{ display: 'inline-flex', justifyContent: 'center' }} title="Select all actions and owner restrictions">
+                            <ToggleSwitch
+                              id={`rpm-select-all-${doctype}`}
+                              checked={isSelectAllChecked}
+                              onChange={(e) => selectAllForRow(doctype, e.target.checked)}
+                              disabled={readOnly}
+                            />
+                          </div>
                         </td>
 
                         {/* If Owner column - single column for all actions */}
                         <td style={{ padding: '12px 16px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
-                          <input
-                            type="checkbox"
-                            checked={isOwnerSelected}
-                            onChange={(e) => {
-                              const isChecked = e.target.checked;
-                              // Update all owner restrictions at once
-                              setPermissions(prev => ({
-                                ...prev,
-                                [doctype]: {
-                                  ...prev[doctype],
-                                  doctype,
-                                  read_if_owner: isChecked,
-                                  write_if_owner: isChecked,
-                                  delete_if_owner: isChecked,
-                                  submit_if_owner: isChecked,
-                                  cancel_if_owner: isChecked,
-                                  create_if_owner: isChecked,
-                                }
-                              }));
-                            }}
-                            disabled={readOnly}
-                            style={{ width: '18px', height: '18px', accentColor: '#2490ef', cursor: 'pointer' }}
-                          />
+                          <div style={{ display: 'inline-flex', justifyContent: 'center' }}>
+                            <ToggleSwitch
+                              id={`rpm-owner-${doctype}`}
+                              checked={isOwnerSelected}
+                              onChange={(e) => {
+                                const isChecked = e.target.checked;
+                                // Update all owner restrictions at once
+                                setPermissions(prev => ({
+                                  ...prev,
+                                  [doctype]: {
+                                    ...prev[doctype],
+                                    doctype,
+                                    read_if_owner: isChecked,
+                                    write_if_owner: isChecked,
+                                    delete_if_owner: isChecked,
+                                    submit_if_owner: isChecked,
+                                    cancel_if_owner: isChecked,
+                                    create_if_owner: isChecked,
+                                  }
+                                }));
+                              }}
+                              disabled={readOnly}
+                            />
+                          </div>
                         </td>
 
-                        {/* Action checkboxes */}
+                        {/* Action toggles */}
                         {ACTIONS.map(action => {
                           const baseKey = `can_${action.toLowerCase()}`;
                           const isAllowed = perm[baseKey] || false;
 
                           return (
                             <td key={action} style={{ padding: '12px 8px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
-                              <input
-                                type="checkbox"
-                                checked={isAllowed}
-                                onChange={() => togglePermission(doctype, action, false)}
-                                disabled={readOnly}
-                                style={{ width: '16px', height: '16px', accentColor: '#2490ef', cursor: 'pointer' }}
-                              />
+                              <div style={{ display: 'inline-flex', justifyContent: 'center' }}>
+                                <ToggleSwitch
+                                  id={`rpm-${doctype}-${action}`}
+                                  checked={isAllowed}
+                                  onChange={() => togglePermission(doctype, action, false)}
+                                  disabled={readOnly}
+                                />
+                              </div>
                             </td>
                           );
                         })}

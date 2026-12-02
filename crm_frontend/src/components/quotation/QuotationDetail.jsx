@@ -27,6 +27,7 @@ import DynamicCustomField from '../common/DynamicCustomField';
 import { discoverFormLayoutFromDOM } from '../../utils/globalLayoutDiscovery';
 import PermissionGuard from '../PermissionGuard';
 import WhatsAppChatWidget from '../whatsapp/WhatsAppChatWidget';
+import ConnectionsSection from '../common/ConnectionsSection';
 
 import {
   FileText, Check, ChevronDown, ChevronRight, ChevronLeft, User, DollarSign,
@@ -253,6 +254,9 @@ const QuotationDetail = () => {
   const [showAttachments, setShowAttachments] = useState(false);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const [discoveredSections, setDiscoveredSections] = useState([]);
+  const [salesOrderCount, setSalesOrderCount] = useState(0);
+  const [estimationCount, setEstimationCount] = useState(0);
+  const [customerCount, setCustomerCount] = useState(0);
 
   const handleOpenCustomize = () => {
     const formEl = document.getElementById('quotation-form') || document.querySelector('.quotation-detail-page') || document.querySelector('form');
@@ -438,6 +442,55 @@ const QuotationDetail = () => {
     assigned_to: '',
     tags: '',
   });
+
+  useEffect(() => {
+    if (!id) return;
+    const fetchLinkedDocs = async () => {
+      try {
+        const token = localStorage.getItem('access_token');
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        const [soRes, estRes, custRes] = await Promise.allSettled([
+          fetch(`${API_BASE_URL}/sales-orders/`, { headers }),
+          fetch(`${API_BASE_URL}/estimations/`, { headers }),
+          fetch(`${API_BASE_URL}/customers/`, { headers })
+        ]);
+        if (soRes.status === 'fulfilled' && soRes.value.ok) {
+          const data = await soRes.value.json();
+          const list = Array.isArray(data) ? data : (data.sales_orders || data.data || data.items || []);
+          const count = list.filter(o => {
+            const cf = o.custom_fields || {};
+            const candidates = [o.quotation, o.quotation_id, cf.quotation_id, cf.quotation_series].filter(Boolean).map(String);
+            return candidates.includes(String(id)) || (header.series && candidates.includes(String(header.series)));
+          }).length;
+          setSalesOrderCount(count);
+        }
+        if (estRes.status === 'fulfilled' && estRes.value.ok) {
+          const data = await estRes.value.json();
+          const list = Array.isArray(data) ? data : (data.estimations || data.data || data.items || []);
+          const count = list.filter(e =>
+            String(e.quotation_id || '') === String(id) ||
+            (header.series && String(e.quotation_id || '') === String(header.series))
+          ).length;
+          setEstimationCount(count);
+        }
+        if (custRes.status === 'fulfilled' && custRes.value.ok) {
+          if (quotationTo === 'Customer') {
+            setCustomerCount(selectedParty ? 1 : 0);
+          } else {
+            const data = await custRes.value.json();
+            const list = Array.isArray(data) ? data : (data.customers || data.data || data.items || []);
+            const count = list.filter(c =>
+              (selectedParty && String(c.lead_id || '') === String(selectedParty))
+            ).length;
+            setCustomerCount(count);
+          }
+        }
+      } catch (e) {
+        console.error('Error fetching linked quotation connections:', e);
+      }
+    };
+    fetchLinkedDocs();
+  }, [id, header.series, quotationTo, selectedParty]);
 
   // Global Custom Layout & Fields Hook
   const {
@@ -1772,7 +1825,7 @@ const QuotationDetail = () => {
     sessionStorage.removeItem('soSalesTaxesData');
     sessionStorage.removeItem('soPaymentScheduleData');
     sessionStorage.setItem('soPrefillData', JSON.stringify(prefillData));
-    navigate('/sales-orders/new', { state: { soPrefillData: prefillData } });
+    navigate('/sales-orders/new', { state: { soPrefillData: prefillData, returnTo: `/quotations/${id}` } });
   };
 
   // Quick navigation to Create Customer (when Quotation To is Lead)
@@ -6535,96 +6588,58 @@ const QuotationDetail = () => {
                       })}
 
                       {/* 4. Connections Accordion Card */}
-                      <div className={`clp-section-card ${!isConnectionsExpanded ? 'is-collapsed' : ''}`}>
-                        <div
-                          className="clp-section-header"
-                          onClick={() => setIsConnectionsExpanded(prev => !prev)}
-                          style={{ cursor: 'pointer' }}
-                        >
-                          <div className="clp-section-header-left">
-                            <div className="clp-section-number-badge" style={{ background: 'rgba(37, 99, 235, 0.1)', color: '#2563eb' }}>
-                              <LinkIcon size={13} />
-                            </div>
-                            <div style={{ display: 'flex', flexDirection: 'column' }}>
-                              <span className="clp-section-title">Connections</span>
-                              <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)', fontWeight: 500 }}>
-                                Linked Customer, Opportunity &amp; Sales Order
-                              </span>
-                            </div>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            {isConnectionsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
-                          </div>
-                        </div>
-                        {isConnectionsExpanded && (
-                          <div className="clp-section-body clp-connections-body" style={{ padding: '16px 20px' }}>
-                            <div className="clp-connections-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
-                              {/* Customer Connection */}
-                              <div className="clp-connection-card" style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                                  <div className="clp-connection-icon" style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(139, 92, 246, 0.12)', color: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                    <User size={16} />
-                                  </div>
-                                  <div style={{ minWidth: 0 }}>
-                                    <div className="clp-connection-title" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: '1.2' }}>Customer / Lead</div>
-                                    <div className="clp-connection-sub" style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>{partyDisplay}</div>
-                                  </div>
-                                </div>
-                                <button
-                                  type="button"
-                                  className="clp-connection-btn"
-                                  onClick={() => navigate(quotationTo === 'Lead' ? '/leads' : '/customers')}
-                                  style={{ padding: '4px 10px', borderRadius: '5px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', color: 'var(--lp-btn-secondary-text)', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}
-                                >
-                                  View
-                                </button>
-                              </div>
-
-                              {/* Opportunity Connection */}
-                              <div className="clp-connection-card" style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                                  <div className="clp-connection-icon" style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(59, 130, 246, 0.12)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                    <TrendingUp size={16} />
-                                  </div>
-                                  <div style={{ minWidth: 0 }}>
-                                    <div className="clp-connection-title" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: '1.2' }}>Opportunity</div>
-                                    <div className="clp-connection-sub" style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>{moreInfoData.opportunity || 'None linked'}</div>
-                                  </div>
-                                </div>
-                                <button
-                                  type="button"
-                                  className="clp-connection-btn"
-                                  onClick={() => navigate('/opportunity')}
-                                  style={{ padding: '4px 10px', borderRadius: '5px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', color: 'var(--lp-btn-secondary-text)', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}
-                                >
-                                  View
-                                </button>
-                              </div>
-
-                              {/* Sales Order Creation Shortcut */}
-                              <div className="clp-connection-card" style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                                  <div className="clp-connection-icon" style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                    <ShoppingCart size={16} />
-                                  </div>
-                                  <div style={{ minWidth: 0 }}>
-                                    <div className="clp-connection-title" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: '1.2' }}>Sales Order</div>
-                                    <div className="clp-connection-sub" style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>Convert to Order</div>
-                                  </div>
-                                </div>
-                                <button
-                                  type="button"
-                                  className="clp-connection-btn"
-                                  onClick={handleCreateSalesOrderQuick}
-                                  style={{ padding: '4px 10px', borderRadius: '5px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', color: 'var(--lp-btn-secondary-text)', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer' }}
-                                >
-                                  + Create
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                      <ConnectionsSection
+                        connections={[
+                          {
+                            key: 'customer',
+                            label: 'Customer',
+                            count: customerCount,
+                            unitSingular: 'record',
+                            unitPlural: 'records',
+                            color: '#7c3aed',
+                            bgColor: '#f5f3ff',
+                            icon: <User size={18} />,
+                            onClick: () => {
+                              if (quotationTo === 'Lead' && selectedParty) {
+                                navigate(`/customers?lead_id=${encodeURIComponent(selectedParty)}`);
+                              } else {
+                                navigate(quotationTo === 'Customer' && partyDisplay ? `/customers?search=${encodeURIComponent(partyDisplay)}` : '/customers');
+                              }
+                            },
+                            onCreate: () => navigate('/customers/new', { state: { returnUrl: `/quotations/${id}` } }),
+                            createTitle: 'Create Customer',
+                            viewTitle: 'View linked Customer'
+                          },
+                          {
+                            key: 'estimation',
+                            label: 'Estimation',
+                            count: estimationCount,
+                            unitSingular: 'estimation',
+                            unitPlural: 'estimations',
+                            color: '#2563eb',
+                            bgColor: '#eff6ff',
+                            icon: <FileText size={18} />,
+                            onClick: () => navigate(`/estimations?quotation_id=${encodeURIComponent(header.series || id)}&quotation_pk=${encodeURIComponent(id)}`),
+                            onCreate: () => navigate(`/estimations/new?quotation_id=${encodeURIComponent(header.series || id)}`, { state: { returnTo: `/quotations/${id}` } }),
+                            createTitle: 'Create Estimation',
+                            viewTitle: 'View linked Estimations'
+                          },
+                          {
+                            key: 'sales_order',
+                            label: 'Sales Order',
+                            count: salesOrderCount,
+                            unitSingular: 'order',
+                            unitPlural: 'orders',
+                            color: '#059669',
+                            bgColor: '#ecfdf5',
+                            icon: <ShoppingCart size={18} />,
+                            onClick: () => navigate(`/sales-orders?quotation_id=${encodeURIComponent(id)}&quotation_series=${encodeURIComponent(header.series || id)}`),
+                            onCreate: handleCreateSalesOrderQuick,
+                            createTitle: 'Create Sales Order',
+                            viewTitle: 'View linked Sales Orders'
+                          }
+                        ]}
+                      />
                     </>
                   </div>
                 </div>

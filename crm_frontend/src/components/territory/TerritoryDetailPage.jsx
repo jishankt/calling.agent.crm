@@ -17,6 +17,8 @@ import ItemGroupCreate from "../item/ItemGroupCreate";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
+import ToggleSwitch from "../common/ToggleSwitch";
+import "../../styles/clp-theme.css";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const css = `
@@ -1324,23 +1326,18 @@ export default function TerritoryDetailPage() {
                           marginTop: "4px",
                         }}
                       >
-                        <input
-                          type="checkbox"
+                        <ToggleSwitch
+                          id="territory-detail-is-group"
                           checked={isGroup}
                           onChange={(e) => setIsGroup(e.target.checked)}
                           disabled={(permissionsLoaded && !canWrite) || territoryCustom?.isFieldReadOnly("is_group")}
-                          style={{
-                            width: "16px",
-                            height: "16px",
-                            cursor: "pointer",
-                          }}
+                          label={
+                            territoryCustom?.getFieldLabel?.(
+                              "is_group",
+                              "Group Territory (Contains sub-sectors beneath it; cannot be directly assigned to individual leads)"
+                            ) || "Group Territory (Contains sub-sectors beneath it; cannot be directly assigned to individual leads)"
+                          }
                         />
-                        <span>
-                          {territoryCustom?.getFieldLabel?.(
-                            "is_group",
-                            "Group Territory (Contains sub-sectors beneath it; cannot be directly assigned to individual leads)"
-                          ) || "Group Territory (Contains sub-sectors beneath it; cannot be directly assigned to individual leads)"}
-                        </span>
                       </label>
                     </div>
                   )}

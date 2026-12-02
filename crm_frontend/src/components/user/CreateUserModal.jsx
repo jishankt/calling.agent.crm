@@ -1,6 +1,8 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import ToggleSwitch from "../common/ToggleSwitch";
+import "../../styles/clp-theme.css";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -2295,17 +2297,14 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, onSu
                   <div className="clp-section-body">
                     {/* Enabled Status Row */}
                     <div className="pl-checkbox-group" style={{ marginBottom: "20px", paddingBottom: "14px", borderBottom: "1px solid var(--pl-card-border)" }}>
-                      <label className="pl-checkbox-label">
-                        <input
-                          type="checkbox"
-                          id="fu-enabled"
-                          name="enabled"
-                          className="pl-checkbox"
-                          checked={formData.enabled}
-                          onChange={handleChange}
-                        />
-                        <span>Enabled</span>
-                      </label>
+                      <ToggleSwitch
+                        id="fu-enabled"
+                        name="enabled"
+                        checked={formData.enabled}
+                        onChange={handleChange}
+                        label="Enabled"
+                        labelClassName="pl-checkbox-label"
+                      />
                     </div>
 
                     {/* Section 1: Basic Information */}
@@ -2593,17 +2592,14 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, onSu
 
                       <div className="pl-col">
                         <div className="pl-checkbox-group" style={{ marginTop: "18px" }}>
-                          <label className="pl-checkbox-label">
-                            <input
-                              type="checkbox"
-                              id="fu-swe"
-                              name="sendWelcomeEmail"
-                              className="pl-checkbox"
-                              checked={formData.sendWelcomeEmail}
-                              onChange={handleChange}
-                            />
-                            <span>Send Welcome Email</span>
-                          </label>
+                          <ToggleSwitch
+                            id="fu-swe"
+                            name="sendWelcomeEmail"
+                            checked={formData.sendWelcomeEmail}
+                            onChange={handleChange}
+                            label="Send Welcome Email"
+                            labelClassName="pl-checkbox-label"
+                          />
                           <span className="pl-field-help">Notify the user about their account credentials</span>
                         </div>
                       </div>
@@ -2620,17 +2616,14 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, onSu
                     <div className="pl-grid-2">
                       <div className="pl-col">
                         <div className="pl-checkbox-group">
-                          <label className="pl-checkbox-label">
-                            <input
-                              type="checkbox"
-                              id="fu-swe"
-                              name="sendWelcomeEmail"
-                              className="pl-checkbox"
-                              checked={formData.sendWelcomeEmail}
-                              onChange={handleChange}
-                            />
-                            <span>Send Welcome Email</span>
-                          </label>
+                          <ToggleSwitch
+                            id="fu-swe-edit"
+                            name="sendWelcomeEmail"
+                            checked={formData.sendWelcomeEmail}
+                            onChange={handleChange}
+                            label="Send Welcome Email"
+                            labelClassName="pl-checkbox-label"
+                          />
                           <span className="pl-field-help">Notify the user about account updates</span>
                         </div>
                       </div>

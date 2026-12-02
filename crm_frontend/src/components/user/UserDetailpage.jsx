@@ -3,6 +3,8 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import RolePermissionModal from "../rolePermissions/RolePermissionModal";
 import RecordSidebar from "../common/RecordSidebar";
+import ToggleSwitch from "../common/ToggleSwitch";
+import "../../styles/clp-theme.css";
 import {
     Boxes,
     User,
@@ -2330,18 +2332,17 @@ export default function UserDetailPage({ currentModule }) {
                                             <div className="clp-section-body">
                                                 {/* Status Toggle */}
                                                 <div style={{ marginBottom: "18px", paddingBottom: "14px", borderBottom: "1px solid var(--pl-card-border)" }}>
-                                                    <label className="pl-checkbox-label">
-                                                        <input
-                                                            type="checkbox"
-                                                            name="is_active"
-                                                            className="pl-checkbox"
-                                                            checked={formData.is_active}
-                                                            onChange={handleChange}
-                                                            disabled={!canEditRoles}
-                                                        />
-                                                        <span style={{ fontWeight: 600 }}>Enabled</span>
-                                                    </label>
-                                                    <div className="pl-field-help" style={{ marginLeft: "23px", marginTop: "2px" }}>
+                                                    <ToggleSwitch
+                                                        id="user-detail-is-active"
+                                                        name="is_active"
+                                                        checked={formData.is_active}
+                                                        onChange={handleChange}
+                                                        disabled={!canEditRoles}
+                                                        label="Enabled"
+                                                        labelClassName="pl-checkbox-label"
+                                                        labelStyle={{ fontWeight: 600 }}
+                                                    />
+                                                    <div className="pl-field-help" style={{ marginLeft: "42px", marginTop: "2px" }}>
                                                         Enables or disables sign-in permissions for this user account
                                                     </div>
                                                 </div>
@@ -2990,16 +2991,14 @@ export default function UserDetailPage({ currentModule }) {
                                                         </div>
 
                                                         <div style={{ marginBottom: "20px" }}>
-                                                            <label className="pl-checkbox-label">
-                                                                <input
-                                                                    type="checkbox"
-                                                                    className="pl-checkbox"
-                                                                    checked={logoutAllDevices}
-                                                                    onChange={(e) => setLogoutAllDevices(e.target.checked)}
-                                                                />
-                                                                <span>Logout from all devices after password change</span>
-                                                            </label>
-                                                            <div className="pl-field-help" style={{ marginLeft: "23px", marginTop: "2px" }}>
+                                                            <ToggleSwitch
+                                                                id="user-detail-logout-all"
+                                                                checked={logoutAllDevices}
+                                                                onChange={(e) => setLogoutAllDevices(e.target.checked)}
+                                                                label="Logout from all devices after password change"
+                                                                labelClassName="pl-checkbox-label"
+                                                            />
+                                                            <div className="pl-field-help" style={{ marginLeft: "42px", marginTop: "2px" }}>
                                                                 This will invalidate active tokens and require re-login on all browsers and devices
                                                             </div>
                                                         </div>

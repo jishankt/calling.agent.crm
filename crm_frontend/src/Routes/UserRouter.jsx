@@ -1066,6 +1066,7 @@ function UserRouter() {
         <Route path="/create-tax-category" element={<TaxCategoryRouteWrapper />} />
         <Route path="/create-item" element={<ItemModal />} />
         <Route path="/create-project" element={<CreateProject />} />
+        <Route path="/projects/new" element={<CreateProject />} />
         <Route path="/projects" element={<ListProject />} />
         <Route path="/projects/:id" element={<DetailProject />} />
         <Route path='/create-payment-terms-template' element={<PaymentTermsTemplateModal isOpen={true} onClose={() => window.history.back()} />} />

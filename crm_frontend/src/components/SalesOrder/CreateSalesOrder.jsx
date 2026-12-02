@@ -1460,6 +1460,11 @@ const CreateSalesOrder = () => {
           setIsSaved(true);
           setIsDirty(false);
           sessionStorage.removeItem('soFormData');
+          if (location.state?.returnTo) {
+            alert("Sales Order created successfully!");
+            navigate(location.state.returnTo, { replace: true });
+            return;
+          }
         } else {
           const err = await response.json();
           return alert(`Error: ${JSON.stringify(err)}`);
