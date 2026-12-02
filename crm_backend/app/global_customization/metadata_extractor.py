@@ -191,14 +191,22 @@ def extract_doctype_metadata(doctype: str, db: Optional[Any] = None) -> Dict[str
                 def_val = raw_arg
 
         # UI Mandatory vs Database Nullable
-        # Database nullable=False for primary key or auto-managed fields does not mean UI required
+        # Database nullable=False for auto-managed PKs (id / defaulted / autoincrement) or audit/series fields does not mean UI required
+        is_auto_pk = bool(
+            is_pk and (
+                fn == "id"
+                or col.default is not None
+                or col.server_default is not None
+                or col.autoincrement is True
+            )
+        )
         auto_managed_fields = {
             "id", "customer_code", "supplier_code", "series", "naming_series",
             "created_at", "updated_at", "created_by", "updated_by", "company_id"
         }
-        is_auto_managed = bool(is_pk or fn in auto_managed_fields)
+        is_auto_managed = bool(is_auto_pk or fn in auto_managed_fields)
         is_required = bool(not col.nullable and not is_auto_managed and def_val is None)
-        is_read_only = bool(is_pk or fn in ["created_at", "updated_at", "created_by", "updated_by", "customer_code", "supplier_code", "series"])
+        is_read_only = bool(is_auto_pk or fn in ["created_at", "updated_at", "created_by", "updated_by", "customer_code", "supplier_code", "series"])
 
         fields.append({
             "fieldname": fn,
@@ -207,7 +215,7 @@ def extract_doctype_metadata(doctype: str, db: Optional[Any] = None) -> Dict[str
             "options": options,
             "required": is_required,
             "read_only": is_read_only,
-            "hidden": bool(is_pk or fn == "company_id"),
+            "hidden": bool(is_auto_pk or fn == "company_id"),
             "default_value": def_val,
             "is_custom": False,
             "primary_key": is_pk,

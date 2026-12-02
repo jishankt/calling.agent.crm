@@ -63,53 +63,6 @@ const DetailsSalesInvoice = () => {
         setExpandedBoxes(prev => ({ ...prev, [boxKey]: !prev[boxKey] }));
     };
 
-    const BASE_STEP_CONFIG = React.useMemo(() => [
-        { id: "Details", num: "01", title: "Invoice Details", aliases: ["Details", "Invoice Details"] },
-        { id: "Payments", num: "02", title: "Payments" },
-        { id: "Address", num: "03", title: "Address" },
-        { id: "Terms", num: "04", title: "Terms" },
-        { id: "More Info", num: "05", title: "More Info" },
-    ], []);
-
-    const STEP_CONFIG = React.useMemo(() => {
-        if (typeof salesInvoiceCustom?.getDynamicStepConfig === "function") {
-            const dynamic = salesInvoiceCustom.getDynamicStepConfig(BASE_STEP_CONFIG, { includeReview: false });
-            if (Array.isArray(dynamic) && dynamic.length > 0) return dynamic;
-        }
-        return BASE_STEP_CONFIG;
-    }, [salesInvoiceCustom, BASE_STEP_CONFIG]);
-
-    useEffect(() => {
-        if (STEP_CONFIG.length > 0 && !STEP_CONFIG.some(s => s.id === activeSection)) {
-            setActiveSection(STEP_CONFIG[0].id);
-        }
-    }, [STEP_CONFIG, activeSection]);
-
-    const renderNavButtons = () => {
-        const currentIndex = STEP_CONFIG.findIndex(s => s.id === activeSection);
-        const hasPrev = currentIndex > 0;
-        const hasNext = currentIndex >= 0 && currentIndex < STEP_CONFIG.length - 1;
-
-        return (
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--clp-border-subtle)' }}>
-                <div>
-                    {hasPrev && (
-                        <button type="button" className="clp-btn clp-btn-ghost" onClick={() => setActiveSection(STEP_CONFIG[currentIndex - 1].id)}>
-                            <ChevronLeft size={16} /> Previous
-                        </button>
-                    )}
-                </div>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                    {hasNext && (
-                        <button type="button" className="clp-btn clp-btn-primary" onClick={() => setActiveSection(STEP_CONFIG[currentIndex + 1].id)}>
-                            Next <ChevronRight size={15} />
-                        </button>
-                    )}
-                </div>
-            </div>
-        );
-    };
-
     // Form State
     const [formData, setFormData] = useState({
         series: "",
@@ -314,6 +267,53 @@ const DetailsSalesInvoice = () => {
             if (!hasExplicitTab) return includeUntabbed;
             return Boolean(doesSectionBelongToTab?.(sec, tabTarget));
         });
+    };
+
+    const BASE_STEP_CONFIG = React.useMemo(() => [
+        { id: "Details", num: "01", title: "Invoice Details", aliases: ["Details", "Invoice Details"] },
+        { id: "Payments", num: "02", title: "Payments" },
+        { id: "Address", num: "03", title: "Address" },
+        { id: "Terms", num: "04", title: "Terms" },
+        { id: "More Info", num: "05", title: "More Info" },
+    ], []);
+
+    const STEP_CONFIG = React.useMemo(() => {
+        if (typeof salesInvoiceCustom?.getDynamicStepConfig === "function") {
+            const dynamic = salesInvoiceCustom.getDynamicStepConfig(BASE_STEP_CONFIG, { includeReview: false });
+            if (Array.isArray(dynamic) && dynamic.length > 0) return dynamic;
+        }
+        return BASE_STEP_CONFIG;
+    }, [salesInvoiceCustom, BASE_STEP_CONFIG]);
+
+    useEffect(() => {
+        if (STEP_CONFIG.length > 0 && !STEP_CONFIG.some(s => s.id === activeSection)) {
+            setActiveSection(STEP_CONFIG[0].id);
+        }
+    }, [STEP_CONFIG, activeSection]);
+
+    const renderNavButtons = () => {
+        const currentIndex = STEP_CONFIG.findIndex(s => s.id === activeSection);
+        const hasPrev = currentIndex > 0;
+        const hasNext = currentIndex >= 0 && currentIndex < STEP_CONFIG.length - 1;
+
+        return (
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--clp-border-subtle)' }}>
+                <div>
+                    {hasPrev && (
+                        <button type="button" className="clp-btn clp-btn-ghost" onClick={() => setActiveSection(STEP_CONFIG[currentIndex - 1].id)}>
+                            <ChevronLeft size={16} /> Previous
+                        </button>
+                    )}
+                </div>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                    {hasNext && (
+                        <button type="button" className="clp-btn clp-btn-primary" onClick={() => setActiveSection(STEP_CONFIG[currentIndex + 1].id)}>
+                            Next <ChevronRight size={15} />
+                        </button>
+                    )}
+                </div>
+            </div>
+        );
     };
 
     const handleOpenCustomize = () => {
@@ -2877,13 +2877,13 @@ const DetailsSalesInvoice = () => {
                                                         <CustomFormField fieldname="grand_total" section="totals" customization={salesInvoiceCustom} label="Grand Total" required={true} defaultOrder={1} showLabel={false}>
                                                             <div className="clp-form-group">
                                                                 <label className="clp-label">{getFieldProperty('grand_total', { label: `Grand Total (${formData?.currency || companyCurrency || ''})` }).label} <span className="clp-required-star">*</span></label>
-                                                                <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.grand_total || 0)} />
+                                                                <input className="clp-input" style={{ textAlign: 'right' }} disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.grand_total || 0)} />
                                                             </div>
                                                         </CustomFormField>
                                                         <CustomFormField fieldname="rounding_adjustment" section="totals" customization={salesInvoiceCustom} label="Rounding Adjustment" defaultOrder={2} showLabel={false}>
                                                             <div className="clp-form-group">
                                                                 <label className="clp-label">{getFieldProperty('rounding_adjustment', { label: `Rounding Adjustment (${formData?.currency || companyCurrency || ''})` }).label}</label>
-                                                                <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.rounding_adjustment || 0)} />
+                                                                <input className="clp-input" style={{ textAlign: 'right' }} disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.rounding_adjustment || 0)} />
                                                             </div>
                                                         </CustomFormField>
                                                         <CustomFormField fieldname="use_default_cost_center" section="totals" customization={salesInvoiceCustom} label="Use Company default Cost Center for Round off" defaultOrder={3} showLabel={false}>
@@ -2903,19 +2903,19 @@ const DetailsSalesInvoice = () => {
                                                         <CustomFormField fieldname="rounded_total" section="totals" customization={salesInvoiceCustom} label="Rounded Total" defaultOrder={4} showLabel={false}>
                                                             <div className="clp-form-group">
                                                                 <label className="clp-label">{getFieldProperty('rounded_total', { label: `Rounded Total (${formData?.currency || companyCurrency || ''})` }).label}</label>
-                                                                <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.rounded_total || 0)} />
+                                                                <input className="clp-input" style={{ textAlign: 'right' }} disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.rounded_total || 0)} />
                                                             </div>
                                                         </CustomFormField>
                                                         <CustomFormField fieldname="total_advance" section="totals" customization={salesInvoiceCustom} label="Total Advance" defaultOrder={5} showLabel={false}>
                                                             <div className="clp-form-group">
                                                                 <label className="clp-label">{getFieldProperty('total_advance', { label: `Total Advance (${formData?.currency || companyCurrency || ''})` }).label}</label>
-                                                                <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.total_advance || 0)} />
+                                                                <input className="clp-input" style={{ textAlign: 'right' }} disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.total_advance || 0)} />
                                                             </div>
                                                         </CustomFormField>
                                                         <CustomFormField fieldname="outstanding_amount" section="totals" customization={salesInvoiceCustom} label="Outstanding Amount" defaultOrder={6} showLabel={false}>
                                                             <div className="clp-form-group">
                                                                 <label className="clp-label">{getFieldProperty('outstanding_amount', { label: `Outstanding Amount (${formData?.currency || companyCurrency || ''})` }).label}</label>
-                                                                <input className="clp-input" disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.outstanding_amount || 0)} />
+                                                                <input className="clp-input" style={{ textAlign: 'right' }} disabled readOnly value={((formData?.currency || companyCurrency || '')) + " " + (formData.outstanding_amount || 0)} />
                                                             </div>
                                                         </CustomFormField>
 
