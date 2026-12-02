@@ -39,6 +39,30 @@ def create_journal_entry(journal_entry: schemas.JournalEntryCreate, db: Session 
     db.add(db_journal_entry)
     db.commit()
     db.refresh(db_journal_entry)
+    from app.services.gl_service import make_gl_entries
+    vno = getattr(db_journal_entry, "series", None) or str(db_journal_entry.id)
+    if new_docstatus in ["Submitted", 1, "1"]:
+        p_date = str(getattr(db_journal_entry, "posting_date", "") or "")
+        gl_map = [
+            {
+                "posting_date": p_date,
+                "account": acc.account,
+                "party_type": getattr(acc, "party_type", None),
+                "party": getattr(acc, "party", None),
+                "debit": float(getattr(acc, "debit", 0.0) or 0.0),
+                "credit": float(getattr(acc, "credit", 0.0) or 0.0),
+                "voucher_type": "Journal Entry",
+                "voucher_no": vno,
+                "cost_center": getattr(acc, "cost_center", None),
+                "project": getattr(acc, "project", None),
+                "company": getattr(db_journal_entry, "company", None),
+            }
+            for acc in db_journal_entry.accounts
+        ]
+        if gl_map:
+            make_gl_entries(gl_map, db)
+    elif new_docstatus in ["Cancelled", 2, "2"]:
+        make_gl_entries([{"voucher_type": "Journal Entry", "voucher_no": vno}], db, cancel=True)
     return db_journal_entry
 
 @router.get("/", response_model=List[schemas.JournalEntry])
@@ -121,4 +145,28 @@ def update_journal_entry(journal_entry_id: int, journal_entry: schemas.JournalEn
         
     db.commit()
     db.refresh(db_journal_entry)
+    from app.services.gl_service import make_gl_entries
+    vno = getattr(db_journal_entry, "series", None) or str(db_journal_entry.id)
+    if new_docstatus in ["Submitted", 1, "1"]:
+        p_date = str(getattr(db_journal_entry, "posting_date", "") or "")
+        gl_map = [
+            {
+                "posting_date": p_date,
+                "account": acc.account,
+                "party_type": getattr(acc, "party_type", None),
+                "party": getattr(acc, "party", None),
+                "debit": float(getattr(acc, "debit", 0.0) or 0.0),
+                "credit": float(getattr(acc, "credit", 0.0) or 0.0),
+                "voucher_type": "Journal Entry",
+                "voucher_no": vno,
+                "cost_center": getattr(acc, "cost_center", None),
+                "project": getattr(acc, "project", None),
+                "company": getattr(db_journal_entry, "company", None),
+            }
+            for acc in db_journal_entry.accounts
+        ]
+        if gl_map:
+            make_gl_entries(gl_map, db)
+    elif new_docstatus in ["Cancelled", 2, "2"]:
+        make_gl_entries([{"voucher_type": "Journal Entry", "voucher_no": vno}], db, cancel=True)
     return db_journal_entry

@@ -277,6 +277,44 @@ def update_purchase_invoice(
                         db.add(new_link)
 
         db.commit()
+        from app.services.gl_service import make_gl_entries
+        vno = db_invoice.series or str(db_invoice.id)
+        if is_submitting:
+            grand_total = float(getattr(db_invoice, "grand_total", None) or getattr(db_invoice, "total", None) or 0.0)
+            if grand_total > 0:
+                p_date = str(getattr(db_invoice, "date", "") or "")
+                exp_acc = getattr(db_invoice, "expense_account", None) or "Expenses"
+                pay_acc = getattr(db_invoice, "credit_to", None) or "Accounts Payable"
+                make_gl_entries([
+                    {
+                        "posting_date": p_date,
+                        "account": exp_acc,
+                        "debit": grand_total,
+                        "credit": 0.0,
+                        "against": getattr(db_invoice, "supplier", None) or pay_acc,
+                        "voucher_type": "Purchase Invoice",
+                        "voucher_no": vno,
+                        "cost_center": getattr(db_invoice, "cost_center", None),
+                        "project": getattr(db_invoice, "project", None),
+                        "company": getattr(db_invoice, "company", None),
+                    },
+                    {
+                        "posting_date": p_date,
+                        "account": pay_acc,
+                        "party_type": "Supplier",
+                        "party": getattr(db_invoice, "supplier", None),
+                        "debit": 0.0,
+                        "credit": grand_total,
+                        "against": exp_acc,
+                        "voucher_type": "Purchase Invoice",
+                        "voucher_no": vno,
+                        "cost_center": getattr(db_invoice, "cost_center", None),
+                        "project": getattr(db_invoice, "project", None),
+                        "company": getattr(db_invoice, "company", None),
+                    },
+                ], db)
+        elif is_cancelling:
+            make_gl_entries([{"voucher_type": "Purchase Invoice", "voucher_no": vno}], db, cancel=True)
         return {"message": "Purchase invoice updated successfully"}
     except HTTPException:
         raise

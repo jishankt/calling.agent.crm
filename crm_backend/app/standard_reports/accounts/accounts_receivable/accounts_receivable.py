@@ -40,5 +40,13 @@ def execute(filters=None, db=None):
         }
         for c in res.get("columns", [])
     ]
-    return columns, res.get("data", [])
+    rows = res.get("data", [])
+    for r in rows:
+        party_val = r.get("party") or r.get("Party") or r.get("customer")
+        vno_val = r.get("voucher_no") or r.get("Voucher No") or r.get("series")
+        if party_val and not r.get("customer"):
+            r["customer"] = party_val
+        if vno_val and not r.get("series"):
+            r["series"] = vno_val
+    return columns, rows
 

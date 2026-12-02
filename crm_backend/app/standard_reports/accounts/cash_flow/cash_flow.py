@@ -179,11 +179,26 @@ def execute(filters=None, db=None):
         ("Net Change in Cash", "net_change", 0, False),
     ]
 
+    comp_label = filters.get("company") or None
+    if not comp_label and db is not None and hasattr(models, "Company"):
+        first_comp = db.query(models.Company).first()
+        if first_comp:
+            comp_label = first_comp.company_name
+
     data = []
     for label, metric_key, indent, is_group in row_defs:
         total_val = 0.0
         row = {
             "account": label,
+            "account_name": label,
+            "account_number": None,
+            "company": comp_label,
+            "parent_account": None,
+            "root_type": "Cash Flow",
+            "report_type": "Cash Flow",
+            "account_type": "Cash Flow",
+            "disabled": False,
+            "account_currency": "INR",
             "indent": indent,
             "is_group": is_group,
         }

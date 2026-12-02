@@ -133,8 +133,23 @@ def execute(filters=None, db=None):
         if not show_zero and bal == Decimal("0.00"):
             return
         children = children_map.get(acc.id, [])
+        comp_val = getattr(acc, "company", None)
+        if comp_val and hasattr(models, "Company"):
+            comp_obj = db.query(models.Company).filter(models.Company.id == comp_val).first()
+            if comp_obj:
+                comp_val = comp_obj.company_name
         data.append({
+            "id": acc.id,
             "account": acc.account_name,
+            "account_name": acc.account_name,
+            "account_number": getattr(acc, "account_number", None),
+            "company": comp_val,
+            "parent_account": getattr(acc, "parent_account", None),
+            "root_type": getattr(acc, "root_type", None),
+            "report_type": getattr(acc, "report_type", None),
+            "account_type": getattr(acc, "account_type", None),
+            "disabled": getattr(acc, "disabled", False),
+            "account_currency": getattr(acc, "account_currency", None),
             "period_value": float(bal),
             "indent": depth,
             "is_group": bool(acc.is_group or len(children) > 0),

@@ -534,6 +534,48 @@ def update_sales_invoice(
                     db_invoice.amended_from = None
                     changes.append(f"Series updated to '{new_series}'")
                 
+        if is_submitting:
+            from app.services.gl_service import make_gl_entries
+            grand_total = float(db_invoice.grand_total or 0.0)
+            if grand_total > 0:
+                debit_acc = getattr(db_invoice, "debit_to", None) or "Accounts Receivable"
+                income_acc = getattr(db_invoice, "income_account", None) or "Sales"
+                p_date = str(db_invoice.date or "")
+                make_gl_entries([
+                    {
+                        "posting_date": p_date,
+                        "account": debit_acc,
+                        "party_type": "Customer",
+                        "party": db_invoice.customer,
+                        "debit": grand_total,
+                        "credit": 0.0,
+                        "against": income_acc,
+                        "voucher_type": "Sales Invoice",
+                        "voucher_no": db_invoice.series or str(db_invoice.id),
+                        "cost_center": getattr(db_invoice, "cost_center", None),
+                        "project": getattr(db_invoice, "project", None),
+                        "company": getattr(db_invoice, "company", None),
+                    },
+                    {
+                        "posting_date": p_date,
+                        "account": income_acc,
+                        "debit": 0.0,
+                        "credit": grand_total,
+                        "against": db_invoice.customer or debit_acc,
+                        "voucher_type": "Sales Invoice",
+                        "voucher_no": db_invoice.series or str(db_invoice.id),
+                        "cost_center": getattr(db_invoice, "cost_center", None),
+                        "project": getattr(db_invoice, "project", None),
+                        "company": getattr(db_invoice, "company", None),
+                    },
+                ], db)
+        elif is_cancelling:
+            from app.services.gl_service import make_gl_entries
+            make_gl_entries([{
+                "voucher_type": "Sales Invoice",
+                "voucher_no": db_invoice.series or str(db_invoice.id),
+            }], db, cancel=True)
+
         desc = ""
         if changes:
             desc = "You changed the value of " + ", ".join(changes)

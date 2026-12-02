@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import * as XLSX from "xlsx";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import SearchableSelect from "../common/SearchableSelect";
@@ -15,6 +16,7 @@ const ReportViewer = () => {
     const [reportConfig, setReportConfig] = useState(null);
     const [fullReportConfig, setFullReportConfig] = useState(null);
     const [isBuilderOpen, setIsBuilderOpen] = useState(false);
+    const [moreMenuOpen, setMoreMenuOpen] = useState(false);
     const [collapsedIndices, setCollapsedIndices] = useState({});
     const [searchParams] = useSearchParams();
 
@@ -365,6 +367,22 @@ const ReportViewer = () => {
         });
     }
 
+    const handleExportXLSX = () => {
+        const cols = reportConfig?.columns || [];
+        const rows = data || [];
+        if (!cols.length) return;
+        const header = cols.map((c) => c.label || c.fieldname);
+        const aoa = [
+            header,
+            ...rows.map((r) => cols.map((c) => (r[c.fieldname] === null || r[c.fieldname] === undefined ? "" : r[c.fieldname]))),
+        ];
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, (reportName || "Report").slice(0, 31));
+        XLSX.writeFile(wb, `${(reportName || "report").replace(/\s+/g, "_")}.xlsx`);
+        setMoreMenuOpen(false);
+    };
+
     return (
         <>
             <style>{css}</style>
@@ -376,7 +394,59 @@ const ReportViewer = () => {
                         </div>
                         <span className="rv-topbar-title">{reportName}</span>
                     </div>
-                    <div style={{ display: "flex", gap: "10px" }}>
+                    <div style={{ display: "flex", gap: "10px", alignItems: "center", position: "relative" }}>
+                        <div style={{ position: "relative" }}>
+                            <button
+                                type="button"
+                                className="rv-btn rv-btn-secondary"
+                                onClick={() => setMoreMenuOpen((prev) => !prev)}
+                                title="More options"
+                                style={{ padding: "8px 10px" }}
+                            >
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <circle cx="5" cy="12" r="2" />
+                                    <circle cx="12" cy="12" r="2" />
+                                    <circle cx="19" cy="12" r="2" />
+                                </svg>
+                            </button>
+                            {moreMenuOpen && (
+                                <div
+                                    style={{
+                                        position: "absolute",
+                                        right: 0,
+                                        top: "100%",
+                                        marginTop: "6px",
+                                        background: "#fff",
+                                        border: "1px solid #e2e8f0",
+                                        borderRadius: "8px",
+                                        boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                                        minWidth: "140px",
+                                        zIndex: 50,
+                                        padding: "4px",
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={handleExportXLSX}
+                                        style={{
+                                            width: "100%",
+                                            textAlign: "left",
+                                            padding: "8px 12px",
+                                            background: "transparent",
+                                            border: "none",
+                                            borderRadius: "6px",
+                                            cursor: "pointer",
+                                            fontSize: "13px",
+                                            color: "#1e293b",
+                                        }}
+                                        onMouseEnter={(e) => (e.currentTarget.style.background = "#f1f5f9")}
+                                        onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                                    >
+                                        Export
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                         <button type="button" className="rv-btn rv-btn-secondary" onClick={handleEditColumnsClick}>
                             Edit Columns
                         </button>
@@ -539,7 +609,7 @@ const ReportViewer = () => {
                                     <tr>
                                         {reportConfig?.columns?.length > 0 ? (
                                             reportConfig.columns.map((c, idx) => (
-                                                <th key={idx} style={{ width: c.width || "auto" }}>{c.label}</th>
+                                                <th key={idx} style={{ width: c.width || "auto", textAlign: ["Currency", "Float", "Int"].includes(c.fieldtype) ? "right" : "left" }}>{c.label}</th>
                                             ))
                                         ) : (
                                             <th>Data</th>
@@ -575,11 +645,12 @@ const ReportViewer = () => {
                                                         reportConfig.columns.map((c, colIndex) => (
                                                             <td
                                                                 key={colIndex}
-                                                                style={
-                                                                    isTree && colIndex === 0
+                                                                style={{
+                                                                    ...(isTree && colIndex === 0
                                                                         ? { paddingLeft: `${12 + (row.indent || 0) * 20}px`, fontWeight: row.is_group ? 600 : 400 }
-                                                                        : undefined
-                                                                }
+                                                                        : {}),
+                                                                    ...(["Currency", "Float", "Int"].includes(c.fieldtype) ? { textAlign: "right" } : {}),
+                                                                }}
                                                             >
                                                                 {isTree && colIndex === 0 && row.is_group && (
                                                                     <button
@@ -619,7 +690,7 @@ const ReportViewer = () => {
                                                 }
 
                                                 return (
-                                                    <td key={colIndex} style={{ padding: "10px 12px", color: "#0f172a" }}>
+                                                    <td key={colIndex} style={{ padding: "10px 12px", color: "#0f172a", textAlign: ["Currency", "Float", "Int"].includes(c.fieldtype) ? "right" : "left" }}>
                                                         {displayValue}
                                                     </td>
                                                 );

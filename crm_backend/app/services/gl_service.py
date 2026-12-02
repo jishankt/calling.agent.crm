@@ -1,13 +1,39 @@
-from typing import List, Dict, Any
+from decimal import Decimal
 from sqlalchemy.orm import Session
 from app import models
 
 
-def post_gl_entries(db: Session, entries: List[Dict[str, Any]]) -> List[models.GLEntry]:
-    """Insert balanced General Ledger entries for a submitted voucher."""
+def make_gl_entries(gl_map: list[dict], db: Session, cancel: bool = False):
+    """
+    Post balanced GL Entry rows (Debit == Credit) into `gl_entries`,
+    or mark existing entries for (voucher_type, voucher_no) as cancelled.
+    """
+    if not gl_map:
+        return []
+
+    if cancel:
+        first = gl_map[0]
+        vtype = first.get("voucher_type")
+        vno = first.get("voucher_no")
+        if vtype and vno:
+            db.query(models.GLEntry).filter(
+                models.GLEntry.voucher_type == vtype,
+                models.GLEntry.voucher_no == vno,
+                models.GLEntry.is_cancelled == 0,
+            ).update({"is_cancelled": 1}, synchronize_session=False)
+            db.commit()
+        return []
+
+    total_debit = sum(Decimal(str(e.get("debit") or 0)) for e in gl_map)
+    total_credit = sum(Decimal(str(e.get("credit") or 0)) for e in gl_map)
+    if round(total_debit, 2) != round(total_credit, 2):
+        raise ValueError(
+            f"GL Entries are not balanced: Total Debit ({total_debit}) != Total Credit ({total_credit})"
+        )
+
     created = []
-    for entry in entries:
-        gl = models.GLEntry(
+    for entry in gl_map:
+        row = models.GLEntry(
             posting_date=str(entry.get("posting_date") or ""),
             account=entry["account"],
             party_type=entry.get("party_type"),
@@ -16,7 +42,7 @@ def post_gl_entries(db: Session, entries: List[Dict[str, Any]]) -> List[models.G
             credit=float(entry.get("credit") or 0.0),
             against=entry.get("against"),
             voucher_type=entry["voucher_type"],
-            voucher_no=str(entry["voucher_no"]),
+            voucher_no=entry["voucher_no"],
             voucher_subtype=entry.get("voucher_subtype"),
             against_voucher_type=entry.get("against_voucher_type"),
             against_voucher=entry.get("against_voucher"),
@@ -27,19 +53,10 @@ def post_gl_entries(db: Session, entries: List[Dict[str, Any]]) -> List[models.G
             is_opening=entry.get("is_opening") or "No",
             is_cancelled=0,
         )
-        db.add(gl)
-        created.append(gl)
+        db.add(row)
+        created.append(row)
+
+    db.commit()
+    for row in created:
+        db.refresh(row)
     return created
-
-
-def cancel_gl_entries(db: Session, voucher_type: str, voucher_no: str) -> int:
-    """Mark all GL entries for a cancelled voucher as is_cancelled=1."""
-    return (
-        db.query(models.GLEntry)
-        .filter(
-            models.GLEntry.voucher_type == voucher_type,
-            models.GLEntry.voucher_no == str(voucher_no),
-            models.GLEntry.is_cancelled == 0,
-        )
-        .update({"is_cancelled": 1}, synchronize_session=False)
-    )

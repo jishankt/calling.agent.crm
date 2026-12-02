@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import * as XLSX from 'xlsx';
 import { X, Download, FileSpreadsheet } from 'lucide-react';
 
 /**
@@ -140,7 +141,17 @@ export default function ExportReportModal({
 
       const filename = `${doctype.toLowerCase().replace(/\s+/g, '_')}_export_${new Date().toISOString().slice(0, 10)}`;
 
-      if (fileFormat === 'CSV' || fileFormat === 'Excel') {
+      if (fileFormat === 'Excel') {
+        const header = activeCols.map(c => c.label);
+        const aoa = [
+          header,
+          ...exportData.map(row => activeCols.map(c => (row[c.key] === null || row[c.key] === undefined ? '' : row[c.key]))),
+        ];
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, (doctype || 'Export').slice(0, 31));
+        XLSX.writeFile(wb, `${filename}.xlsx`);
+      } else if (fileFormat === 'CSV') {
         const csvContent = generateCSV(exportData, activeCols);
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);

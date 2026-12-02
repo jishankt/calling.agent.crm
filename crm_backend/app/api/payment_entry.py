@@ -141,6 +141,45 @@ def create_payment_entry(payload: schemas.PaymentEntryCreate, db: Session = Depe
         from app.services.outstanding_reconciliation_service import reconcile_payment_entry
         reconcile_payment_entry(db, db_payment_entry)
         db.commit()
+        from app.services.gl_service import make_gl_entries
+        vno = getattr(db_payment_entry, "naming_series", None) or str(db_payment_entry.id)
+        if db_payment_entry.docstatus in ["Submitted", 1, "1"]:
+            amt = float(getattr(db_payment_entry, "paid_amount", None) or getattr(db_payment_entry, "received_amount", None) or 0.0)
+            if amt > 0:
+                p_date = str(getattr(db_payment_entry, "posting_date", "") or "")
+                paid_from = getattr(db_payment_entry, "paid_from", None) or "Accounts Receivable"
+                paid_to = getattr(db_payment_entry, "paid_to", None) or "Cash"
+                ptype = (getattr(db_payment_entry, "payment_type", None) or "Receive").lower()
+                debit_acc = paid_to if ptype == "receive" else paid_to
+                credit_acc = paid_from
+                make_gl_entries([
+                    {
+                        "posting_date": p_date,
+                        "account": debit_acc,
+                        "party_type": db_payment_entry.party_type if ptype != "receive" else None,
+                        "party": db_payment_entry.party if ptype != "receive" else None,
+                        "debit": amt,
+                        "credit": 0.0,
+                        "against": credit_acc,
+                        "voucher_type": "Payment Entry",
+                        "voucher_no": vno,
+                        "company": getattr(db_payment_entry, "company", None),
+                    },
+                    {
+                        "posting_date": p_date,
+                        "account": credit_acc,
+                        "party_type": db_payment_entry.party_type if ptype == "receive" else None,
+                        "party": db_payment_entry.party if ptype == "receive" else None,
+                        "debit": 0.0,
+                        "credit": amt,
+                        "against": debit_acc,
+                        "voucher_type": "Payment Entry",
+                        "voucher_no": vno,
+                        "company": getattr(db_payment_entry, "company", None),
+                    },
+                ], db)
+        elif db_payment_entry.docstatus in ["Cancelled", 2, "2"]:
+            make_gl_entries([{"voucher_type": "Payment Entry", "voucher_no": vno}], db, cancel=True)
         db.refresh(db_payment_entry)
         return db_payment_entry
     except HTTPException:
@@ -242,6 +281,45 @@ def update_payment_entry(payment_entry_id: int, payload: schemas.PaymentEntryCre
         from app.services.outstanding_reconciliation_service import reconcile_payment_entry
         reconcile_payment_entry(db, db_payment_entry)
         db.commit()
+        from app.services.gl_service import make_gl_entries
+        vno = getattr(db_payment_entry, "naming_series", None) or str(db_payment_entry.id)
+        if db_payment_entry.docstatus in ["Submitted", 1, "1"]:
+            amt = float(getattr(db_payment_entry, "paid_amount", None) or getattr(db_payment_entry, "received_amount", None) or 0.0)
+            if amt > 0:
+                p_date = str(getattr(db_payment_entry, "posting_date", "") or "")
+                paid_from = getattr(db_payment_entry, "paid_from", None) or "Accounts Receivable"
+                paid_to = getattr(db_payment_entry, "paid_to", None) or "Cash"
+                ptype = (getattr(db_payment_entry, "payment_type", None) or "Receive").lower()
+                debit_acc = paid_to if ptype == "receive" else paid_to
+                credit_acc = paid_from
+                make_gl_entries([
+                    {
+                        "posting_date": p_date,
+                        "account": debit_acc,
+                        "party_type": db_payment_entry.party_type if ptype != "receive" else None,
+                        "party": db_payment_entry.party if ptype != "receive" else None,
+                        "debit": amt,
+                        "credit": 0.0,
+                        "against": credit_acc,
+                        "voucher_type": "Payment Entry",
+                        "voucher_no": vno,
+                        "company": getattr(db_payment_entry, "company", None),
+                    },
+                    {
+                        "posting_date": p_date,
+                        "account": credit_acc,
+                        "party_type": db_payment_entry.party_type if ptype == "receive" else None,
+                        "party": db_payment_entry.party if ptype == "receive" else None,
+                        "debit": 0.0,
+                        "credit": amt,
+                        "against": debit_acc,
+                        "voucher_type": "Payment Entry",
+                        "voucher_no": vno,
+                        "company": getattr(db_payment_entry, "company", None),
+                    },
+                ], db)
+        elif db_payment_entry.docstatus in ["Cancelled", 2, "2"]:
+            make_gl_entries([{"voucher_type": "Payment Entry", "voucher_no": vno}], db, cancel=True)
         db.refresh(db_payment_entry)
         return db_payment_entry
     except HTTPException:
