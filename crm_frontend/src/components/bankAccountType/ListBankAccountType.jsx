@@ -2,8 +2,13 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListBankAccountType = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
   const [accountTypes, setAccountTypes] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -250,7 +255,8 @@ const ListBankAccountType = () => {
                   {error}
                 </div>
               ) : (
-                <div style={{ overflowX: "auto" }}>
+                <>
+<div style={{ overflowX: "auto" }}>
                   <table className="data-table">
                     <thead>
                       <tr>
@@ -274,7 +280,7 @@ const ListBankAccountType = () => {
                           </td>
                         </tr>
                       ) : (
-                        accountTypes.map((type) => (
+                        paginateItems(accountTypes, __pgPage, __pgSize).map((type) => (
                           <tr key={type.id} onClick={() => navigate(`/bank-account-types/${type.id}`)}>
                             <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}>
                               <input 
@@ -312,6 +318,14 @@ const ListBankAccountType = () => {
                     </tbody>
                   </table>
                 </div>
+      <PaginationBar
+        totalItems={(accountTypes || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
               )}
             </div>
       </div>

@@ -1,3 +1,4 @@
+import "../../styles/clp-theme.css";
 import { useState, useEffect, useRef } from "react";
 import {
     X,
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import SearchableSelect from "../common/SearchableSelect";
+import ToggleSwitch from "../common/ToggleSwitch";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
@@ -415,563 +417,193 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
     return (
         <>
             <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
-
-        *, *::before, *::after { box-sizing: border-box; }
-
-        .uom-overlay {
-          position: fixed;
-          inset: 0;
-          background: rgba(15, 14, 30, 0.55);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1000;
-          backdrop-filter: blur(5px);
-        }
-
-        .uom-modal {
-          background: #f5f4fb;
-          width: 100%;
-          height: 100%;
-          display: flex;
-          flex-direction: column;
-          overflow: hidden;
-          font-family: 'DM Sans', sans-serif;
-          animation: uomSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        @keyframes uomSlide {
-          from { opacity: 0; transform: translateY(14px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Header */
-        .uom-header {
-          height: 68px;
-          padding: 0 32px;
-          border-bottom: 1px solid #e4e2f0;
-          background: #fff;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          flex-shrink: 0;
-        }
-
-        .uom-header-left {
-          display: flex;
-          align-items: center;
-          gap: 14px;
-        }
-
-        .uom-header-icon {
-          width: 36px;
-          height: 36px;
-          border-radius: 10px;
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .uom-header-icon svg {
-          width: 18px;
-          height: 18px;
-          stroke: #fff;
-          stroke-width: 2;
-        }
-
-        .uom-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 18px;
-          font-weight: 600;
-          color: #1c1b2e;
-          margin: 0;
-        }
-
-        .uom-subtitle {
-          font-size: 12px;
-          color: #9b98b8;
-          margin-left: 8px;
-          font-weight: 400;
-        }
-
-        .uom-close {
-          width: 34px;
-          height: 34px;
-          border-radius: 8px;
-          background: #f5f4fb;
-          border: 1px solid #e4e2f0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          font-size: 20px;
-          color: #7a788e;
-          transition: all 0.15s;
-        }
-
-        .uom-close:hover {
-          background: #edeaf8;
-          color: #1c1b2e;
-          border-color: #c0bde0;
-        }
-
-        /* body */
-        .uom-body {
-          flex: 1;
-          overflow-y: auto;
-          padding: 28px 32px;
-          scroll-behavior: smooth;
-        }
-
-        .uom-body::-webkit-scrollbar {
-          width: 6px;
-        }
-        .uom-body::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .uom-body::-webkit-scrollbar-thumb {
-          background: #d0cde8;
-          border-radius: 10px;
-        }
-
-        /* Two column layout */
-        .uom-layout {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 24px;
-          align-items: start;
-        }
-
-        /* Cards */
-        .uom-card {
-          background: #fff;
-          border: 1px solid #e4e2f0;
-          border-radius: 16px;
-          overflow: hidden;
-          margin-bottom: 24px;
-        }
-
-        .uom-card-header {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 18px 24px;
-          border-bottom: 1px solid #f0eef8;
-          background: #fefefe;
-        }
-
-        .uom-card-number {
-          width: 28px;
-          height: 28px;
-          border-radius: 8px;
-          background: #0e8a66;
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-          font-size: 12px;
-          font-weight: 700;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .uom-card-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 13px;
-          font-weight: 600;
-          color: #1c1b2e;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
-
-        .uom-card-body {
-          padding: 24px;
-        }
-
-        /* Form elements */
-        .uom-grid {
-          display: grid;
-          grid-template-columns: 1fr;
-          gap: 20px;
-        }
-
-        .uom-group {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-
-        .uom-label {
-          font-size: 11.5px;
-          font-weight: 600;
-          color: #6b6884;
-          text-transform: uppercase;
-          letter-spacing: 0.4px;
-        }
-
-        .uom-label-required::after {
-          content: ' *';
-          color: #e74c3c;
-        }
-
-        .uom-input,
-        .uom-select,
-        .uom-textarea {
-          height: 44px;
-          padding: 0 14px;
-          border: 1.5px solid #e4e2f0;
-          border-radius: 10px;
-          font-size: 14px;
-          font-family: 'DM Sans', sans-serif;
-          color: #1c1b2e;
-          background: #fff;
-          outline: none;
-          transition: all 0.15s;
-          width: 100%;
-        }
-
-        .uom-textarea {
-          height: auto;
-          padding: 12px 14px;
-          resize: vertical;
-          min-height: 80px;
-        }
-
-        .uom-input:focus,
-        .uom-select:focus,
-        .uom-textarea:focus {
-          border-color: #0e8a66;
-          box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
-        }
-
-        .uom-select {
-          appearance: none;
-          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239b98b8' stroke-width='2.5' stroke-linecap='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-          background-repeat: no-repeat;
-          background-position: right 14px center;
-          padding-right: 38px;
-          cursor: pointer;
-        }
-
-        /* Checkbox */
-        .uom-checkbox {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          cursor: pointer;
-          background: #faf9fd;
-          padding: 12px 16px;
-          border-radius: 10px;
-          border: 1.5px solid #e4e2f0;
-          transition: all 0.15s;
-        }
-
-        .uom-checkbox:hover {
-          background: #f5f4fb;
-          border-color: #c0bde0;
-        }
-
-        .uom-checkbox input {
-          width: 18px;
-          height: 18px;
-          accent-color: #0e8a66;
-          cursor: pointer;
-        }
-
-        .uom-checkbox span {
-          font-size: 13px;
-          font-weight: 500;
-          color: #2d2a44;
-        }
-
-        /* Barcode Table */
-        .barcode-section {
-          margin-top: 16px;
-        }
-
-        .barcode-table-container {
-          overflow-x: auto;
-          margin-top: 12px;
-        }
-
-        .barcode-table {
-          width: 100%;
-          border-collapse: collapse;
-          font-size: 13px;
-        }
-
-        .barcode-table th {
-          text-align: left;
-          padding: 12px 8px;
-          background: #faf9fd;
-          color: #6b6884;
-          font-weight: 600;
-          font-size: 11px;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-          border-bottom: 1px solid #e4e2f0;
-        }
-
-        .barcode-table td {
-          padding: 8px;
-          border-bottom: 1px solid #f0eef8;
-        }
-
-        .barcode-input,
-        .barcode-select {
-          width: 100%;
-          padding: 8px 10px;
-          border: 1.5px solid #e4e2f0;
-          border-radius: 8px;
-          font-size: 13px;
-          font-family: 'DM Sans', sans-serif;
-          background: #fff;
-          outline: none;
-        }
-
-        .barcode-input:focus,
-        .barcode-select:focus {
-          border-color: #0e8a66;
-        }
-
-        /* Conversion Table */
-        .conversion-section {
-          margin-top: 16px;
-        }
-
-        .conversion-table-container {
-          overflow-x: auto;
-          margin-top: 12px;
-        }
-
-        .conversion-table {
-          width: 100%;
-          border-collapse: collapse;
-          font-size: 13px;
-        }
-
-        .conversion-table th {
-          text-align: left;
-          padding: 12px 8px;
-          background: #faf9fd;
-          color: #6b6884;
-          font-weight: 600;
-          font-size: 11px;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-          border-bottom: 1px solid #e4e2f0;
-        }
-
-        .conversion-table td {
-          padding: 8px;
-          border-bottom: 1px solid #f0eef8;
-        }
-
-        .conversion-input,
-        .conversion-select {
-          width: 100%;
-          padding: 8px 10px;
-          border: 1.5px solid #e4e2f0;
-          border-radius: 8px;
-          font-size: 13px;
-          font-family: 'DM Sans', sans-serif;
-          background: #fff;
-          outline: none;
-        }
-
-        .conversion-input:focus,
-        .conversion-select:focus {
-          border-color: #0e8a66;
-        }
-
-        .remove-row-btn {
-          background: none;
-          border: none;
-          cursor: pointer;
-          color: #e74c3c;
-          padding: 6px;
-          border-radius: 6px;
-          transition: all 0.15s;
-          display: inline-flex;
-          align-items: center;
-        }
-
-        .remove-row-btn:hover {
-          background: #fee2e2;
-        }
-
-        .add-row-btn {
-          margin-top: 16px;
-          padding: 10px 16px;
-          background: #f5f4fb;
-          border: 1.5px dashed #c0bde0;
-          border-radius: 10px;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          font-size: 13px;
-          font-weight: 500;
-          color: #0e8a66;
-          transition: all 0.15s;
-        }
-
-        .add-row-btn:hover {
-          background: #edeaf8;
-          border-color: #0e8a66;
-        }
-
-        /* Alert Messages */
-        .uom-alert {
-          padding: 12px 16px;
-          border-radius: 10px;
-          margin-bottom: 20px;
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          font-size: 13px;
-        }
-
-        .uom-alert-error {
-          background: #fee2e2;
-          color: #991b1b;
-          border: 1px solid #fecaca;
-        }
-
-        .uom-alert-success {
-          background: #e0f2e9;
-          color: #0a6b50;
-          border: 1px solid #b4dfcf;
-        }
-
-        /* Footer */
-        .uom-footer {
-          padding: 18px 32px;
-          border-top: 1px solid #e4e2f0;
-          background: #fff;
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          gap: 12px;
-          flex-shrink: 0;
-        }
-
-        .uom-btn {
-          height: 44px;
-          padding: 0 28px;
-          border-radius: 10px;
-          font-size: 13.5px;
-          font-weight: 600;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          transition: all 0.15s;
-          font-family: 'DM Sans', sans-serif;
-          border: none;
-        }
-
-        .uom-btn-secondary {
-          background: #fff;
-          border: 1.5px solid #e4e2f0;
-          color: #6b6884;
-        }
-
-        .uom-btn-secondary:hover {
-          background: #f5f4fb;
-          border-color: #c0bde0;
-          color: #1c1b2e;
-        }
-
-        .uom-btn-primary {
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-        }
-
-        .uom-btn-primary:hover:not(:disabled) {
-          opacity: 0.92;
-          transform: translateY(-1px);
-        }
-
-        .uom-btn-primary:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-
-        .uom-spinner {
-          width: 18px;
-          height: 18px;
-          border: 2px solid rgba(255, 255, 255, 0.3);
-          border-top-color: white;
-          border-radius: 50%;
-          animation: spin 0.6s linear infinite;
-        }
-
-        hr {
-          margin: 20px 0 16px 0;
-          border: none;
-          border-top: 1px solid #f0eef8;
-        }
-
-        /* Responsive */
-        @media (max-width: 1024px) {
-          .uom-layout {
-            grid-template-columns: 1fr;
-            gap: 20px;
-          }
-        }
-
-        @media (max-width: 768px) {
-          .uom-header {
-            padding: 0 20px;
-          }
-          .uom-body {
-            padding: 20px;
-          }
-          .uom-footer {
-            padding: 16px 20px;
-            flex-direction: column-reverse;
-          }
-          .uom-btn {
-            width: 100%;
-            justify-content: center;
-          }
-        }
-      `}</style>
-
-            <div className="uom-overlay" onClick={onClose}>
-                <div className="uom-modal" onClick={e => e.stopPropagation()}>
-                    {/* Header */}
-                    <div className="uom-header">
-                        <div className="uom-header-left">
-                            <div className="uom-header-icon">
-                                <Package size={18} />
+                .wh-modal-overlay {
+                    position: fixed;
+                    inset: 0;
+                    z-index: 9999;
+                    display: flex;
+                    flex-direction: column;
+                    overflow: hidden;
+                    background: var(--clp-bg, #0b0e17);
+                }
+                .wh-modal-overlay .clp-page {
+                    height: 100vh;
+                    width: 100%;
+                    display: flex;
+                    flex-direction: column;
+                    background: var(--clp-bg, #0b0e17);
+                    font-family: var(--clp-font-family, 'Inter', sans-serif);
+                    overflow: hidden;
+                }
+                .wh-modal-overlay .clp-container {
+                    width: 100% !important;
+                    max-width: 100% !important;
+                }
+                .wh-modal-overlay .clp-main-content-layout {
+                    display: flex !important;
+                    flex-direction: column !important;
+                    width: 100% !important;
+                    grid-template-columns: none !important;
+                }
+                .wh-modal-overlay .clp-form-column {
+                    width: 100% !important;
+                    max-width: 100% !important;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 12px;
+                }
+                .wh-modal-overlay .clp-section-card {
+                    width: 100% !important;
+                }
+                .wh-modal-overlay .clp-label {
+                    display: flex !important;
+                    align-items: center !important;
+                    justify-content: flex-start !important;
+                    gap: 3px !important;
+                }
+                .wh-modal-overlay .clp-switch-track {
+                    transform: scale(0.84);
+                    transform-origin: left center;
+                }
+                .uom-check-grid {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+                    gap: 10px 16px;
+                }
+                .uom-check-item {
+                    display: flex;
+                    align-items: center;
+                    min-height: 36px;
+                    width: 100%;
+                    padding: 0 12px;
+                    border: 1px solid var(--clp-border, #e2e8f0);
+                    border-radius: 6px;
+                    background: var(--clp-input-bg, #ffffff);
+                    box-sizing: border-box;
+                }
+                .wh-alert-error {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 10px 14px;
+                    border-radius: 8px;
+                    background: #fef2f2;
+                    border: 1px solid #fecaca;
+                    color: #b91c1c;
+                    font-size: 12.5px;
+                    font-weight: 500;
+                }
+                .wh-alert-success {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 10px 14px;
+                    border-radius: 8px;
+                    background: #f0fdf4;
+                    border: 1px solid #bbf7d0;
+                    color: #15803d;
+                    font-size: 12.5px;
+                    font-weight: 500;
+                }
+                .wh-spinner {
+                    width: 13px;
+                    height: 13px;
+                    border: 2px solid rgba(255, 255, 255, 0.35);
+                    border-top-color: #ffffff;
+                    border-radius: 50%;
+                    animation: uomSpin 0.6s linear infinite;
+                }
+                @keyframes uomSpin { to { transform: rotate(360deg); } }
+                .uom-table-wrap {
+                    border: 1px solid var(--clp-border, #e2e8f0);
+                    border-radius: 8px;
+                    overflow-x: auto;
+                }
+                .uom-sub-table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    font-size: 12px;
+                }
+                .uom-sub-table th {
+                    background: var(--clp-card-header-bg, #f8fafc);
+                    padding: 8px 12px;
+                    text-align: left;
+                    font-size: 11px;
+                    font-weight: 600;
+                    color: var(--clp-text-secondary, #475569);
+                    border-bottom: 1px solid var(--clp-border, #e2e8f0);
+                }
+                .uom-sub-table td {
+                    padding: 6px 10px;
+                    border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+                    vertical-align: middle;
+                }
+                .uom-sub-table tr:last-child td { border-bottom: none; }
+                .terr-dropdown-menu {
+                    background: var(--clp-card-bg, #ffffff);
+                    border: 1px solid var(--clp-border, #e2e8f0);
+                }
+                .terr-dropdown-item {
+                    color: var(--clp-text-primary, #1e293b);
+                }
+                .terr-dropdown-item:hover {
+                    background: var(--clp-card-subtle, #f8fafc);
+                    color: var(--clp-primary, #2563eb);
+                }
+            `}</style>
+
+            <div className="wh-modal-overlay" onClick={onClose}>
+                <div className="clp-page" onClick={e => e.stopPropagation()}>
+                    {/* Header matching NewTerritoryPage */}
+                    <header className="clp-header">
+                        <div className="clp-header-left">
+                            <button
+                                type="button"
+                                className="uiverse-back-btn"
+                                onClick={onClose}
+                                title="Go Back"
+                            >
+                                <div className="green-box">
+                                    <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        viewBox="0 0 1024 1024"
+                                        className="back-arrow-icon"
+                                    >
+                                        <path
+                                            d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z"
+                                            fill="#ffffff"
+                                        />
+                                        <path
+                                            d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z"
+                                            fill="#ffffff"
+                                        />
+                                    </svg>
+                                </div>
+                                <span className="btn-label">Go Back</span>
+                            </button>
+
+                            <div className="clp-title-row">
+                                <h1 className="clp-title">
+                                    {isEditing ? "Edit UOM" : "New UOM"}
+                                </h1>
+                                <span className="clp-status-pill">
+                                    <span className="clp-status-dot" />
+                                    {isEditing ? "Editing" : "Not Saved"}
+                                </span>
                             </div>
-                            <h2 className="uom-title">
-                                {isEditing ? "Edit UOM" : "New UOM"}
-                                <span className="uom-subtitle">— {isEditing ? "Modify unit of measurement" : "Create new unit of measurement"}</span>
-                            </h2>
                         </div>
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+
+                        <div className="clp-header-actions">
                             <div style={{ position: "relative" }} ref={moreMenuRef}>
                                 <button
                                     type="button"
+                                    className="clp-btn clp-btn-ghost"
                                     style={{
                                         padding: "6px 8px",
-                                        borderRadius: "6px",
-                                        border: "1px solid #d1d5db",
-                                        background: "#fff",
-                                        cursor: "pointer",
-                                        display: "flex",
+                                        display: "inline-flex",
                                         alignItems: "center",
                                         justifyContent: "center",
-                                        color: "#374151"
+                                        borderRadius: "6px",
                                     }}
                                     onClick={() => setIsMoreMenuOpen(prev => !prev)}
                                     title="More Options"
@@ -980,22 +612,22 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
                                 </button>
                                 {isMoreMenuOpen && (
                                     <div
+                                        className="terr-dropdown-menu"
                                         style={{
                                             position: "absolute",
                                             right: 0,
                                             top: "100%",
                                             marginTop: "4px",
-                                            background: "#fff",
-                                            border: "1px solid #e5e7eb",
                                             borderRadius: "8px",
-                                            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
-                                            zIndex: 50,
+                                            boxShadow: "0 10px 25px rgba(0,0,0,0.2)",
+                                            zIndex: 1000,
                                             minWidth: "160px",
                                             overflow: "hidden"
                                         }}
                                     >
                                         <button
                                             type="button"
+                                            className="terr-dropdown-item"
                                             style={{
                                                 display: "flex",
                                                 alignItems: "center",
@@ -1003,18 +635,16 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
                                                 width: "100%",
                                                 padding: "10px 14px",
                                                 border: "none",
-                                                background: "none",
+                                                background: "transparent",
                                                 cursor: "pointer",
                                                 fontSize: "13px",
-                                                color: "#374151",
+                                                fontWeight: 500,
                                                 textAlign: "left"
                                             }}
                                             onClick={() => {
                                                 setIsMoreMenuOpen(false);
                                                 handleOpenCustomize();
                                             }}
-                                            onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
-                                            onMouseLeave={e => e.currentTarget.style.background = "none"}
                                         >
                                             <Settings size={14} />
                                             <span>Customize Form</span>
@@ -1022,493 +652,532 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
                                     </div>
                                 )}
                             </div>
-                            <button className="uom-close" onClick={onClose}>×</button>
+                            <button
+                                type="button"
+                                className="clp-btn clp-btn-ghost"
+                                onClick={onClose}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className="primary-btn-3d clp-save-btn-compact"
+                                onClick={handleSubmit}
+                                disabled={loading}
+                            >
+                                <span className="button-outer">
+                                    <span className="button-inner">
+                                        <span>
+                                            {loading ? (
+                                                <>
+                                                    <div className="wh-spinner" />
+                                                    <span>Saving...</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <CheckCircle size={13} strokeWidth={2.5} />
+                                                    <span>{isEditing ? "Update UOM" : "Save UOM"}</span>
+                                                </>
+                                            )}
+                                        </span>
+                                    </span>
+                                </span>
+                            </button>
                         </div>
-                    </div>
+                    </header>
 
-                    {/* body */}
-                    <div className="uom-body">
-                        <div className="uom-layout">
-                            {/* Left Column - Basic Info */}
-                            <div>
-                                {/* Card 1: Basic Information */}
-                                {uomCustom?.isSectionVisible("basic_info") && (
-                                <div className="uom-card" data-section="basic_info">
-                                    <div className="uom-card-header">
-                                        <div className="uom-card-number">1</div>
-                                        <div className="uom-card-title">{uomCustom?.getSectionLabel("basic_info", "Basic Information")}</div>
-                                    </div>
-                                    <div className="uom-card-body">
-                                        <div className="uom-grid">
-                                            {!uomCustom?.isFieldHidden("uom_name") && (
-                                            <div className="uom-group" data-fieldname="uom_name" data-fieldtype="Data" data-original-label="UOM Name">
-                                                <label className={`uom-label ${uomCustom?.isFieldRequired("uom_name") !== false ? 'uom-label-required' : ''}`}>
-                                                    {uomCustom?.getFieldLabel("uom_name", "UOM Name")}
-                                                </label>
-                                                <input
-                                                    type="text"
-                                                    className="uom-input"
-                                                    required={uomCustom?.isFieldRequired("uom_name") !== false}
-                                                    value={formData.uom_name}
-                                                    onChange={e => handleChange("uom_name", e.target.value)}
-                                                    placeholder="e.g., Box, Carton, Kilogram"
-                                                />
-                                            </div>
-                                            )}
-                                            {!uomCustom?.isFieldHidden("uom_short_name") && (
-                                            <div className="uom-group" data-fieldname="uom_short_name" data-fieldtype="Data" data-original-label="Short Name">
-                                                <label className={`uom-label ${uomCustom?.isFieldRequired("uom_short_name") ? 'uom-label-required' : ''}`}>
-                                                    {uomCustom?.getFieldLabel("uom_short_name", "Short Name")}
-                                                </label>
-                                                <input
-                                                    type="text"
-                                                    className="uom-input"
-                                                    required={Boolean(uomCustom?.isFieldRequired("uom_short_name"))}
-                                                    value={formData.uom_short_name}
-                                                    onChange={e => handleChange("uom_short_name", e.target.value)}
-                                                    placeholder="e.g., Bx, Ct, kg"
-                                                />
-                                            </div>
-                                            )}
-                                            {!uomCustom?.isFieldHidden("uom_code") && (
-                                            <div className="uom-group" data-fieldname="uom_code" data-fieldtype="Data" data-original-label="UOM Code">
-                                                <label className={`uom-label ${uomCustom?.isFieldRequired("uom_code") ? 'uom-label-required' : ''}`}>
-                                                    {uomCustom?.getFieldLabel("uom_code", "UOM Code")}
-                                                </label>
-                                                <input
-                                                    type="text"
-                                                    className="uom-input"
-                                                    required={Boolean(uomCustom?.isFieldRequired("uom_code"))}
-                                                    value={formData.uom_code}
-                                                    onChange={e => handleChange("uom_code", e.target.value)}
-                                                    placeholder="e.g., BOX, KG, LTR"
-                                                />
-                                            </div>
-                                            )}
-                                            {!uomCustom?.isFieldHidden("uom_type") && (
-                                            <div className="uom-group" data-fieldname="uom_type" data-fieldtype="Select" data-original-label="UOM Type">
-                                                <label className={`uom-label ${uomCustom?.isFieldRequired("uom_type") ? 'uom-label-required' : ''}`}>
-                                                    {uomCustom?.getFieldLabel("uom_type", "UOM Type")}
-                                                </label>
-                                                <select
-                                                    className="uom-select"
-                                                    required={Boolean(uomCustom?.isFieldRequired("uom_type"))}
-                                                    value={formData.uom_type}
-                                                    onChange={e => handleChange('uom_type', e.target.value)}
-                                                >
-                                                    <option value="">Select type...</option>
-                                                    {uomTypes.map(type => (
-                                                        <option key={type.value} value={type.value}>
-                                                            {type.label}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                            )}
-                                            {!uomCustom?.isFieldHidden("description") && (
-                                            <div className="uom-group" data-fieldname="description" data-fieldtype="Text" data-original-label="Description">
-                                                <label className={`uom-label ${uomCustom?.isFieldRequired("description") ? 'uom-label-required' : ''}`}>
-                                                    {uomCustom?.getFieldLabel("description", "Description")}
-                                                </label>
-                                                <textarea
-                                                    className="uom-textarea"
-                                                    rows="3"
-                                                    required={Boolean(uomCustom?.isFieldRequired("description"))}
-                                                    value={formData.description}
-                                                    onChange={e => handleChange("description", e.target.value)}
-                                                    placeholder="Brief description of this UOM..."
-                                                />
-                                            </div>
-                                            )}
-                                            {renderCustomFieldsForSection("basic_info")}
+                    {/* Main scrollable workspace */}
+                    <div className="clp-workspace">
+                        <div className="clp-container">
+                            <div className="clp-main-content-layout">
+                                <div className="clp-form-column" id="uom-form">
+                                    {error && (
+                                        <div className="wh-alert-error">
+                                            <AlertCircle size={16} />
+                                            <span>{error}</span>
                                         </div>
-                                    </div>
-                                </div>
-                                )}
-
-                                {/* Card 2: Decimal Control */}
-                                {uomCustom?.isSectionVisible("decimal_control") && (
-                                <>
-                                <div className="uom-card" data-section="decimal_control">
-                                    <div className="uom-card-header">
-                                        <div className="uom-card-number">2</div>
-                                        <div className="uom-card-title">{uomCustom?.getSectionLabel("decimal_control", "Decimal Control")}</div>
-                                    </div>
-                                    <div className="uom-card-body">
-                                        <div className="uom-grid">
-                                            {!uomCustom?.isFieldHidden("decimal_precision") && (
-                                            <div className="uom-group" data-fieldname="decimal_precision" data-fieldtype="Select" data-original-label="Decimal Precision">
-                                                <label className="uom-label">{uomCustom?.getFieldLabel("decimal_precision", "Decimal Precision")}</label>
-                                                <select
-                                                    className="uom-select"
-                                                    value={formData.decimal_precision}
-                                                    onChange={e => handleChange("decimal_precision", parseInt(e.target.value))}
-                                                >
-                                                    {precisionOptions.map(opt => (
-                                                        <option key={opt.value} value={opt.value}>
-                                                            {opt.label}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                            )}
-                                            {!uomCustom?.isFieldHidden("allow_fraction") && (
-                                            <div className="uom-group" data-fieldname="allow_fraction" data-fieldtype="Check" data-original-label="Allow Fractional Quantities">
-                                                <label className="uom-checkbox">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={formData.allow_fraction}
-                                                        onChange={e => handleChange("allow_fraction", e.target.checked)}
-                                                    />
-                                                    <span>{uomCustom?.getFieldLabel("allow_fraction", "Allow fractional quantities")}</span>
-                                                </label>
-                                            </div>
-                                            )}
-                                            {renderCustomFieldsForSection("decimal_control")}
+                                    )}
+                                    {success && (
+                                        <div className="wh-alert-success">
+                                            <CheckCircle size={16} />
+                                            <span>{success}</span>
                                         </div>
-                                    </div>
-                                </div>
+                                    )}
 
-                                {/* Card 3: Packaging Level */}
-                                {!uomCustom?.isFieldHidden("packaging_level") && (
-                                <div className="uom-card" data-section="decimal_control">
-                                    <div className="uom-card-header">
-                                        <div className="uom-card-number">3</div>
-                                        <div className="uom-card-title">Packaging Level</div>
-                                    </div>
-                                    <div className="uom-card-body">
-                                        <div className="uom-grid">
-                                            <div className="uom-group" data-fieldname="packaging_level" data-fieldtype="Select" data-original-label="Packaging Level">
-                                                <label className="uom-label">{uomCustom?.getFieldLabel("packaging_level", "Packaging Level")}</label>
-                                                <select
-                                                    className="uom-select"
-                                                    value={formData.packaging_level}
-                                                    onChange={e => handleChange("packaging_level", parseInt(e.target.value))}
-                                                >
-                                                    {packagingLevels.map(level => (
-                                                        <option key={level.value} value={level.value}>
-                                                            {level.label}
-                                                        </option>
-                                                    ))}
-                                                </select>
+                                    {/* Card 1: Basic Information */}
+                                    {uomCustom?.isSectionVisible("basic_info") && (
+                                        <div className="clp-section-card" data-section="basic_info">
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">01</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">{uomCustom?.getSectionLabel("basic_info", "Basic Information")}</h3>
+                                                        <p className="clp-section-desc">Core unit identifiers, type classification, and description</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="clp-section-body">
+                                                <div className="clp-grid-2">
+                                                    {!uomCustom?.isFieldHidden("uom_name") && (
+                                                        <div className="clp-form-group" data-fieldname="uom_name" data-fieldtype="Data" data-original-label="UOM Name">
+                                                            <label className="clp-label">
+                                                                <span>{uomCustom?.getFieldLabel("uom_name", "UOM Name")}</span>
+                                                                {uomCustom?.isFieldRequired("uom_name") !== false && <span className="clp-required-star">*</span>}
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                className="clp-input"
+                                                                required={uomCustom?.isFieldRequired("uom_name") !== false}
+                                                                value={formData.uom_name}
+                                                                onChange={e => handleChange("uom_name", e.target.value)}
+                                                                placeholder="e.g., Box, Carton, Kilogram"
+                                                            />
+                                                        </div>
+                                                    )}
+                                                    {!uomCustom?.isFieldHidden("uom_short_name") && (
+                                                        <div className="clp-form-group" data-fieldname="uom_short_name" data-fieldtype="Data" data-original-label="Short Name">
+                                                            <label className="clp-label">
+                                                                <span>{uomCustom?.getFieldLabel("uom_short_name", "Short Name")}</span>
+                                                                {uomCustom?.isFieldRequired("uom_short_name") && <span className="clp-required-star">*</span>}
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                className="clp-input"
+                                                                required={Boolean(uomCustom?.isFieldRequired("uom_short_name"))}
+                                                                value={formData.uom_short_name}
+                                                                onChange={e => handleChange("uom_short_name", e.target.value)}
+                                                                placeholder="e.g., Bx, Ct, kg"
+                                                            />
+                                                        </div>
+                                                    )}
+                                                    {!uomCustom?.isFieldHidden("uom_code") && (
+                                                        <div className="clp-form-group" data-fieldname="uom_code" data-fieldtype="Data" data-original-label="UOM Code">
+                                                            <label className="clp-label">
+                                                                <span>{uomCustom?.getFieldLabel("uom_code", "UOM Code")}</span>
+                                                                {uomCustom?.isFieldRequired("uom_code") && <span className="clp-required-star">*</span>}
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                className="clp-input"
+                                                                required={Boolean(uomCustom?.isFieldRequired("uom_code"))}
+                                                                value={formData.uom_code}
+                                                                onChange={e => handleChange("uom_code", e.target.value)}
+                                                                placeholder="e.g., BOX, KG, LTR"
+                                                            />
+                                                        </div>
+                                                    )}
+                                                    {!uomCustom?.isFieldHidden("uom_type") && (
+                                                        <div className="clp-form-group" data-fieldname="uom_type" data-fieldtype="Select" data-original-label="UOM Type">
+                                                            <label className="clp-label">
+                                                                <span>{uomCustom?.getFieldLabel("uom_type", "UOM Type")}</span>
+                                                                {uomCustom?.isFieldRequired("uom_type") && <span className="clp-required-star">*</span>}
+                                                            </label>
+                                                            <select
+                                                                className="clp-select"
+                                                                required={Boolean(uomCustom?.isFieldRequired("uom_type"))}
+                                                                value={formData.uom_type}
+                                                                onChange={e => handleChange('uom_type', e.target.value)}
+                                                            >
+                                                                <option value="">Select type...</option>
+                                                                {uomTypes.map(type => (
+                                                                    <option key={type.value} value={type.value}>
+                                                                        {type.label}
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                        </div>
+                                                    )}
+                                                    {!uomCustom?.isFieldHidden("description") && (
+                                                        <div className="clp-form-group" style={{ gridColumn: "1 / -1" }} data-fieldname="description" data-fieldtype="Text" data-original-label="Description">
+                                                            <label className="clp-label">
+                                                                <span>{uomCustom?.getFieldLabel("description", "Description")}</span>
+                                                                {uomCustom?.isFieldRequired("description") && <span className="clp-required-star">*</span>}
+                                                            </label>
+                                                            <textarea
+                                                                className="clp-textarea"
+                                                                rows="3"
+                                                                required={Boolean(uomCustom?.isFieldRequired("description"))}
+                                                                value={formData.description}
+                                                                onChange={e => handleChange("description", e.target.value)}
+                                                                placeholder="Brief description of this UOM..."
+                                                            />
+                                                        </div>
+                                                    )}
+                                                    {renderCustomFieldsForSection("basic_info")}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                </div>
-                                )}
-                                </>
-                                )}
-                            </div>
+                                    )}
 
-                            {/* Right Column - Classification, Barcodes, Conversions */}
-                            <div>
-                                {/* Card 4: Classification */}
-                                {uomCustom?.isSectionVisible("roles") && (
-                                <div className="uom-card" data-section="roles">
-                                    <div className="uom-card-header">
-                                        <div className="uom-card-number">4</div>
-                                        <div className="uom-card-title">{uomCustom?.getSectionLabel("roles", "Roles & Classifications")}</div>
-                                    </div>
-                                    <div className="uom-card-body">
-                                        <div className="uom-grid">
-                                            {!uomCustom?.isFieldHidden("is_inventory_uom") && (
-                                            <div className="uom-group" data-fieldname="is_inventory_uom" data-fieldtype="Check" data-original-label="Inventory UOM">
-                                                <label className="uom-checkbox">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={formData.is_inventory_uom}
-                                                        onChange={e => handleChange("is_inventory_uom", e.target.checked)}
-                                                    />
-                                                    <span>{uomCustom?.getFieldLabel("is_inventory_uom", "Inventory UOM")}</span>
-                                                </label>
+                                    {/* Card 2: Decimal Control & Packaging Level */}
+                                    {uomCustom?.isSectionVisible("decimal_control") && (
+                                        <div className="clp-section-card" data-section="decimal_control">
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">02</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">{uomCustom?.getSectionLabel("decimal_control", "Decimal Control & Packaging")}</h3>
+                                                        <p className="clp-section-desc">Precision rules, fractional quantities, and packaging hierarchy</p>
+                                                    </div>
+                                                </div>
                                             </div>
-                                            )}
-                                            {!uomCustom?.isFieldHidden("is_packaging_uom") && (
-                                            <div className="uom-group" data-fieldname="is_packaging_uom" data-fieldtype="Check" data-original-label="Packaging UOM">
-                                                <label className="uom-checkbox">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={formData.is_packaging_uom}
-                                                        onChange={e => handleChange("is_packaging_uom", e.target.checked)}
-                                                    />
-                                                    <span>{uomCustom?.getFieldLabel("is_packaging_uom", "Packaging UOM")}</span>
-                                                </label>
+                                            <div className="clp-section-body">
+                                                <div className="clp-grid-2">
+                                                    {!uomCustom?.isFieldHidden("decimal_precision") && (
+                                                        <div className="clp-form-group" data-fieldname="decimal_precision" data-fieldtype="Select" data-original-label="Decimal Precision">
+                                                            <label className="clp-label">{uomCustom?.getFieldLabel("decimal_precision", "Decimal Precision")}</label>
+                                                            <select
+                                                                className="clp-select"
+                                                                value={formData.decimal_precision}
+                                                                onChange={e => handleChange("decimal_precision", parseInt(e.target.value))}
+                                                            >
+                                                                {precisionOptions.map(opt => (
+                                                                    <option key={opt.value} value={opt.value}>
+                                                                        {opt.label}
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                        </div>
+                                                    )}
+                                                    {!uomCustom?.isFieldHidden("packaging_level") && (
+                                                        <div className="clp-form-group" data-fieldname="packaging_level" data-fieldtype="Select" data-original-label="Packaging Level">
+                                                            <label className="clp-label">{uomCustom?.getFieldLabel("packaging_level", "Packaging Level")}</label>
+                                                            <select
+                                                                className="clp-select"
+                                                                value={formData.packaging_level}
+                                                                onChange={e => handleChange("packaging_level", parseInt(e.target.value))}
+                                                            >
+                                                                {packagingLevels.map(level => (
+                                                                    <option key={level.value} value={level.value}>
+                                                                        {level.label}
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                        </div>
+                                                    )}
+                                                    {!uomCustom?.isFieldHidden("allow_fraction") && (
+                                                        <div className="clp-form-group" data-fieldname="allow_fraction" data-fieldtype="Check" data-original-label="Allow Fractional Quantities">
+                                                            <div className="uom-check-item">
+                                                                <ToggleSwitch
+                                                                    id="uom_allow_fraction"
+                                                                    name="allow_fraction"
+                                                                    checked={formData.allow_fraction}
+                                                                    onChange={e => handleChange("allow_fraction", e.target.checked)}
+                                                                    label={uomCustom?.getFieldLabel("allow_fraction", "Allow fractional quantities")}
+                                                                    labelClassName=""
+                                                                    labelStyle={{ fontSize: "12px", fontWeight: 500, color: "var(--clp-text-primary, #1e293b)" }}
+                                                                    style={{ width: "100%" }}
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                    {renderCustomFieldsForSection("decimal_control")}
+                                                </div>
                                             </div>
-                                            )}
-                                            {!uomCustom?.isFieldHidden("is_weight_uom") && (
-                                            <div className="uom-group" data-fieldname="is_weight_uom" data-fieldtype="Check" data-original-label="Weight UOM">
-                                                <label className="uom-checkbox">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={formData.is_weight_uom}
-                                                        onChange={e => handleChange("is_weight_uom", e.target.checked)}
-                                                    />
-                                                    <span>{uomCustom?.getFieldLabel("is_weight_uom", "Weight UOM")}</span>
-                                                </label>
-                                            </div>
-                                            )}
-                                            {!uomCustom?.isFieldHidden("is_volume_uom") && (
-                                            <div className="uom-group" data-fieldname="is_volume_uom" data-fieldtype="Check" data-original-label="Volume UOM">
-                                                <label className="uom-checkbox">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={formData.is_volume_uom}
-                                                        onChange={e => handleChange("is_volume_uom", e.target.checked)}
-                                                    />
-                                                    <span>{uomCustom?.getFieldLabel("is_volume_uom", "Volume UOM")}</span>
-                                                </label>
-                                            </div>
-                                            )}
-                                            {!uomCustom?.isFieldHidden("is_sales_uom") && (
-                                            <div className="uom-group" data-fieldname="is_sales_uom" data-fieldtype="Check" data-original-label="Sales UOM">
-                                                <label className="uom-checkbox">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={formData.is_sales_uom}
-                                                        onChange={e => handleChange("is_sales_uom", e.target.checked)}
-                                                    />
-                                                    <span>{uomCustom?.getFieldLabel("is_sales_uom", "Sales UOM")}</span>
-                                                </label>
-                                            </div>
-                                            )}
-                                            {!uomCustom?.isFieldHidden("is_purchase_uom") && (
-                                            <div className="uom-group" data-fieldname="is_purchase_uom" data-fieldtype="Check" data-original-label="Purchase UOM">
-                                                <label className="uom-checkbox">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={formData.is_purchase_uom}
-                                                        onChange={e => handleChange("is_purchase_uom", e.target.checked)}
-                                                    />
-                                                    <span>{uomCustom?.getFieldLabel("is_purchase_uom", "Purchase UOM")}</span>
-                                                </label>
-                                            </div>
-                                            )}
-                                            {!uomCustom?.isFieldHidden("is_active") && (
-                                            <div className="uom-group" data-fieldname="is_active" data-fieldtype="Check" data-original-label="Enabled (Active)">
-                                                <label className="uom-checkbox">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={formData.is_active}
-                                                        onChange={e => handleChange("is_active", e.target.checked)}
-                                                    />
-                                                    <span>{uomCustom?.getFieldLabel("is_active", "Enabled (Active)")}</span>
-                                                </label>
-                                            </div>
-                                            )}
-                                            {renderCustomFieldsForSection("roles")}
                                         </div>
-                                    </div>
-                                </div>
-                                )}
+                                    )}
 
-                                {/* Card 5: Barcodes */}
-                                <div className="uom-card">
-                                    <div className="uom-card-header">
-                                        <div className="uom-card-number">5</div>
-                                        <div className="uom-card-title">Barcodes</div>
-                                    </div>
-                                    <div className="uom-card-body">
-                                        <div className="barcode-section">
-                                            <div className="barcode-table-container">
-                                                <table className="barcode-table">
+                                    {/* Card 3: Roles & Classifications */}
+                                    {uomCustom?.isSectionVisible("roles") && (
+                                        <div className="clp-section-card" data-section="roles">
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">03</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">{uomCustom?.getSectionLabel("roles", "Roles & Classifications")}</h3>
+                                                        <p className="clp-section-desc">Usage flags across inventory, packaging, sales, and purchasing</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="clp-section-body">
+                                                <div className="uom-check-grid">
+                                                    {!uomCustom?.isFieldHidden("is_inventory_uom") && (
+                                                        <div className="uom-check-item" data-fieldname="is_inventory_uom" data-fieldtype="Check" data-original-label="Inventory UOM">
+                                                            <ToggleSwitch
+                                                                id="uom_is_inventory_uom"
+                                                                name="is_inventory_uom"
+                                                                checked={formData.is_inventory_uom}
+                                                                onChange={e => handleChange("is_inventory_uom", e.target.checked)}
+                                                                label={uomCustom?.getFieldLabel("is_inventory_uom", "Inventory UOM")}
+                                                                labelClassName=""
+                                                                labelStyle={{ fontSize: "12px", fontWeight: 500, color: "var(--clp-text-primary, #1e293b)" }}
+                                                                style={{ width: "100%" }}
+                                                            />
+                                                        </div>
+                                                    )}
+                                                    {!uomCustom?.isFieldHidden("is_packaging_uom") && (
+                                                        <div className="uom-check-item" data-fieldname="is_packaging_uom" data-fieldtype="Check" data-original-label="Packaging UOM">
+                                                            <ToggleSwitch
+                                                                id="uom_is_packaging_uom"
+                                                                name="is_packaging_uom"
+                                                                checked={formData.is_packaging_uom}
+                                                                onChange={e => handleChange("is_packaging_uom", e.target.checked)}
+                                                                label={uomCustom?.getFieldLabel("is_packaging_uom", "Packaging UOM")}
+                                                                labelClassName=""
+                                                                labelStyle={{ fontSize: "12px", fontWeight: 500, color: "var(--clp-text-primary, #1e293b)" }}
+                                                                style={{ width: "100%" }}
+                                                            />
+                                                        </div>
+                                                    )}
+                                                    {!uomCustom?.isFieldHidden("is_weight_uom") && (
+                                                        <div className="uom-check-item" data-fieldname="is_weight_uom" data-fieldtype="Check" data-original-label="Weight UOM">
+                                                            <ToggleSwitch
+                                                                id="uom_is_weight_uom"
+                                                                name="is_weight_uom"
+                                                                checked={formData.is_weight_uom}
+                                                                onChange={e => handleChange("is_weight_uom", e.target.checked)}
+                                                                label={uomCustom?.getFieldLabel("is_weight_uom", "Weight UOM")}
+                                                                labelClassName=""
+                                                                labelStyle={{ fontSize: "12px", fontWeight: 500, color: "var(--clp-text-primary, #1e293b)" }}
+                                                                style={{ width: "100%" }}
+                                                            />
+                                                        </div>
+                                                    )}
+                                                    {!uomCustom?.isFieldHidden("is_volume_uom") && (
+                                                        <div className="uom-check-item" data-fieldname="is_volume_uom" data-fieldtype="Check" data-original-label="Volume UOM">
+                                                            <ToggleSwitch
+                                                                id="uom_is_volume_uom"
+                                                                name="is_volume_uom"
+                                                                checked={formData.is_volume_uom}
+                                                                onChange={e => handleChange("is_volume_uom", e.target.checked)}
+                                                                label={uomCustom?.getFieldLabel("is_volume_uom", "Volume UOM")}
+                                                                labelClassName=""
+                                                                labelStyle={{ fontSize: "12px", fontWeight: 500, color: "var(--clp-text-primary, #1e293b)" }}
+                                                                style={{ width: "100%" }}
+                                                            />
+                                                        </div>
+                                                    )}
+                                                    {!uomCustom?.isFieldHidden("is_sales_uom") && (
+                                                        <div className="uom-check-item" data-fieldname="is_sales_uom" data-fieldtype="Check" data-original-label="Sales UOM">
+                                                            <ToggleSwitch
+                                                                id="uom_is_sales_uom"
+                                                                name="is_sales_uom"
+                                                                checked={formData.is_sales_uom}
+                                                                onChange={e => handleChange("is_sales_uom", e.target.checked)}
+                                                                label={uomCustom?.getFieldLabel("is_sales_uom", "Sales UOM")}
+                                                                labelClassName=""
+                                                                labelStyle={{ fontSize: "12px", fontWeight: 500, color: "var(--clp-text-primary, #1e293b)" }}
+                                                                style={{ width: "100%" }}
+                                                            />
+                                                        </div>
+                                                    )}
+                                                    {!uomCustom?.isFieldHidden("is_purchase_uom") && (
+                                                        <div className="uom-check-item" data-fieldname="is_purchase_uom" data-fieldtype="Check" data-original-label="Purchase UOM">
+                                                            <ToggleSwitch
+                                                                id="uom_is_purchase_uom"
+                                                                name="is_purchase_uom"
+                                                                checked={formData.is_purchase_uom}
+                                                                onChange={e => handleChange("is_purchase_uom", e.target.checked)}
+                                                                label={uomCustom?.getFieldLabel("is_purchase_uom", "Purchase UOM")}
+                                                                labelClassName=""
+                                                                labelStyle={{ fontSize: "12px", fontWeight: 500, color: "var(--clp-text-primary, #1e293b)" }}
+                                                                style={{ width: "100%" }}
+                                                            />
+                                                        </div>
+                                                    )}
+                                                    {!uomCustom?.isFieldHidden("is_active") && (
+                                                        <div className="uom-check-item" data-fieldname="is_active" data-fieldtype="Check" data-original-label="Enabled (Active)">
+                                                            <ToggleSwitch
+                                                                id="uom_is_active"
+                                                                name="is_active"
+                                                                checked={formData.is_active}
+                                                                onChange={e => handleChange("is_active", e.target.checked)}
+                                                                label={uomCustom?.getFieldLabel("is_active", "Enabled (Active)")}
+                                                                labelClassName=""
+                                                                labelStyle={{ fontSize: "12px", fontWeight: 500, color: "var(--clp-text-primary, #1e293b)" }}
+                                                                style={{ width: "100%" }}
+                                                            />
+                                                        </div>
+                                                    )}
+                                                    {renderCustomFieldsForSection("roles")}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Card 4: Barcodes */}
+                                    <div className="clp-section-card">
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">04</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Barcodes</h3>
+                                                    <p className="clp-section-desc">Associated barcode identifiers for this unit</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="clp-section-body">
+                                            <div className="uom-table-wrap">
+                                                <table className="uom-sub-table">
                                                     <thead>
                                                         <tr>
-                                                            <th style={{ width: '30px' }}>#</th>
+                                                            <th style={{ width: '40px' }}>#</th>
                                                             <th>Barcode</th>
                                                             <th>Type</th>
-                                                            <th style={{ width: '40px' }}>✕</th>
+                                                            <th style={{ width: '48px', textAlign: 'center' }}>Action</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        {formData.barcodes.map((barcode, index) => (
-                                                            <tr key={index}>
-                                                                <td style={{ textAlign: 'center', fontWeight: '500' }}>
-                                                                    {index + 1}
-                                                                </td>
-                                                                <td>
-                                                                    <input
-                                                                        type="text"
-                                                                        className="barcode-input"
-                                                                        value={barcode.barcode}
-                                                                        onChange={(e) => handleBarcodeChange(index, 'barcode', e.target.value)}
-                                                                        placeholder="Enter barcode"
-                                                                    />
-                                                                </td>
-                                                                <td>
-                                                                    <select
-                                                                        className="barcode-select"
-                                                                        value={barcode.barcode_type}
-                                                                        onChange={(e) => handleBarcodeChange(index, 'barcode_type', e.target.value)}
-                                                                    >
-                                                                        <option value="">Select type...</option>
-                                                                        {barcodeTypes.map(type => (
-                                                                            <option key={type.value} value={type.value}>
-                                                                                {type.label}
-                                                                            </option>
-                                                                        ))}
-                                                                    </select>
-                                                                </td>
-                                                                <td>
-                                                                    <button
-                                                                        type="button"
-                                                                        className="remove-row-btn"
-                                                                        onClick={() => removeBarcodeRow(index)}
-                                                                        title="Remove row"
-                                                                    >
-                                                                        <Trash2 size={16} />
-                                                                    </button>
+                                                        {formData.barcodes.length === 0 ? (
+                                                            <tr>
+                                                                <td colSpan={4} style={{ textAlign: 'center', padding: '16px', color: 'var(--clp-text-muted, #94a3b8)' }}>
+                                                                    No barcodes added yet
                                                                 </td>
                                                             </tr>
-                                                        ))}
+                                                        ) : (
+                                                            formData.barcodes.map((barcode, index) => (
+                                                                <tr key={index}>
+                                                                    <td style={{ fontWeight: '600' }}>{index + 1}</td>
+                                                                    <td>
+                                                                        <input
+                                                                            type="text"
+                                                                            className="clp-input"
+                                                                            value={barcode.barcode}
+                                                                            onChange={(e) => handleBarcodeChange(index, 'barcode', e.target.value)}
+                                                                            placeholder="Enter barcode"
+                                                                        />
+                                                                    </td>
+                                                                    <td>
+                                                                        <select
+                                                                            className="clp-select"
+                                                                            value={barcode.barcode_type}
+                                                                            onChange={(e) => handleBarcodeChange(index, 'barcode_type', e.target.value)}
+                                                                        >
+                                                                            <option value="">Select type...</option>
+                                                                            {barcodeTypes.map(type => (
+                                                                                <option key={type.value} value={type.value}>
+                                                                                    {type.label}
+                                                                                </option>
+                                                                            ))}
+                                                                        </select>
+                                                                    </td>
+                                                                    <td style={{ textAlign: 'center' }}>
+                                                                        <button
+                                                                            type="button"
+                                                                            className="clp-btn clp-btn-ghost"
+                                                                            style={{ padding: '4px 8px', color: '#ef4444' }}
+                                                                            onClick={() => removeBarcodeRow(index)}
+                                                                            title="Remove row"
+                                                                        >
+                                                                            <Trash2 size={14} />
+                                                                        </button>
+                                                                    </td>
+                                                                </tr>
+                                                            ))
+                                                        )}
                                                     </tbody>
                                                 </table>
                                             </div>
                                             <button
                                                 type="button"
-                                                className="add-row-btn"
+                                                className="clp-btn clp-btn-ghost"
+                                                style={{ marginTop: '10px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                                                 onClick={addBarcodeRow}
                                             >
-                                                <Plus size={16} />
-                                                Add Barcode
+                                                <Plus size={14} /> Add Barcode
                                             </button>
                                         </div>
                                     </div>
-                                </div>
 
-                                {/* Card 6: Conversions */}
-                                <div className="uom-card">
-                                    <div className="uom-card-header">
-                                        <div className="uom-card-number">6</div>
-                                        <div className="uom-card-title">Conversions</div>
-                                    </div>
-                                    <div className="uom-card-body">
-                                        <div className="conversion-section">
-                                            <div className="conversion-table-container">
-                                                <table className="conversion-table">
+                                    {/* Card 5: Conversions */}
+                                    <div className="clp-section-card">
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">05</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h3 className="clp-section-title">Conversions</h3>
+                                                    <p className="clp-section-desc">Define how this UOM converts to other UOMs</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="clp-section-body">
+                                            <div className="uom-table-wrap">
+                                                <table className="uom-sub-table">
                                                     <thead>
                                                         <tr>
-                                                            <th style={{ width: '30px' }}>#</th>
+                                                            <th style={{ width: '40px' }}>#</th>
                                                             <th>Target UOM</th>
                                                             <th>Conversion Factor</th>
-                                                            <th>Depends on Density</th>
-                                                            <th style={{ width: '40px' }}>✕</th>
+                                                            <th style={{ textAlign: 'center' }}>Depends on Density</th>
+                                                            <th style={{ width: '48px', textAlign: 'center' }}>Action</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        {formData.conversions.map((conv, index) => (
-                                                            <tr key={index}>
-                                                                <td style={{ textAlign: 'center', fontWeight: '500' }}>
-                                                                    {index + 1}
-                                                                </td>
-                                                                <td>
-                                                                    <select
-                                                                        className="conversion-select"
-                                                                        value={conv.to_uom_id}
-                                                                        onChange={(e) => handleConversionChange(index, 'to_uom_id', e.target.value)}
-                                                                    >
-                                                                        <option value="">Select UOM...</option>
-                                                                        {allUOMs.map(uom => (
-                                                                            <option key={uom.id} value={uom.id}>
-                                                                                {uom.uom_name}
-                                                                            </option>
-                                                                        ))}
-                                                                    </select>
-                                                                </td>
-                                                                <td>
-                                                                    <input
-                                                                        type="number"
-                                                                        className="conversion-input"
-                                                                        value={conv.conversion_factor}
-                                                                        onChange={(e) => handleConversionChange(index, 'conversion_factor', parseFloat(e.target.value) || 1)}
-                                                                        placeholder="1.0"
-                                                                        step="0.01"
-                                                                    />
-                                                                </td>
-                                                                <td style={{ textAlign: 'center' }}>
-                                                                    <input
-                                                                        type="checkbox"
-                                                                        checked={conv.is_density_dependent}
-                                                                        onChange={(e) => handleConversionChange(index, 'is_density_dependent', e.target.checked)}
-                                                                        style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: '#0e8a66' }}
-                                                                    />
-                                                                </td>
-                                                                <td>
-                                                                    <button
-                                                                        type="button"
-                                                                        className="remove-row-btn"
-                                                                        onClick={() => removeConversionRow(index)}
-                                                                        title="Remove row"
-                                                                    >
-                                                                        <Trash2 size={16} />
-                                                                    </button>
+                                                        {formData.conversions.length === 0 ? (
+                                                            <tr>
+                                                                <td colSpan={5} style={{ textAlign: 'center', padding: '16px', color: 'var(--clp-text-muted, #94a3b8)' }}>
+                                                                    No conversion rules added yet
                                                                 </td>
                                                             </tr>
-                                                        ))}
+                                                        ) : (
+                                                            formData.conversions.map((conv, index) => (
+                                                                <tr key={index}>
+                                                                    <td style={{ fontWeight: '600' }}>{index + 1}</td>
+                                                                    <td>
+                                                                        <select
+                                                                            className="clp-select"
+                                                                            value={conv.to_uom_id}
+                                                                            onChange={(e) => handleConversionChange(index, 'to_uom_id', e.target.value)}
+                                                                        >
+                                                                            <option value="">Select UOM...</option>
+                                                                            {allUOMs.map(uom => (
+                                                                                <option key={uom.id} value={uom.id}>
+                                                                                    {uom.uom_name}
+                                                                                </option>
+                                                                            ))}
+                                                                        </select>
+                                                                    </td>
+                                                                    <td>
+                                                                        <input
+                                                                            type="number"
+                                                                            className="clp-input"
+                                                                            value={conv.conversion_factor}
+                                                                            onChange={(e) => handleConversionChange(index, 'conversion_factor', parseFloat(e.target.value) || 1)}
+                                                                            placeholder="1.0"
+                                                                            step="0.01"
+                                                                        />
+                                                                    </td>
+                                                                    <td style={{ textAlign: 'center' }}>
+                                                                        <ToggleSwitch
+                                                                            id={`uom_conv_density_${index}`}
+                                                                            name="is_density_dependent"
+                                                                            checked={conv.is_density_dependent}
+                                                                            onChange={(e) => handleConversionChange(index, 'is_density_dependent', e.target.checked)}
+                                                                        />
+                                                                    </td>
+                                                                    <td style={{ textAlign: 'center' }}>
+                                                                        <button
+                                                                            type="button"
+                                                                            className="clp-btn clp-btn-ghost"
+                                                                            style={{ padding: '4px 8px', color: '#ef4444' }}
+                                                                            onClick={() => removeConversionRow(index)}
+                                                                            title="Remove row"
+                                                                        >
+                                                                            <Trash2 size={14} />
+                                                                        </button>
+                                                                    </td>
+                                                                </tr>
+                                                            ))
+                                                        )}
                                                     </tbody>
                                                 </table>
                                             </div>
                                             <button
                                                 type="button"
-                                                className="add-row-btn"
+                                                className="clp-btn clp-btn-ghost"
+                                                style={{ marginTop: '10px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                                                 onClick={addConversionRow}
                                             >
-                                                <Plus size={16} />
-                                                Add Conversion
+                                                <Plus size={14} /> Add Conversion
                                             </button>
-                                            <div style={{ marginTop: '12px', fontSize: '11px', color: '#9b98b8' }}>
-                                                Define how this UOM converts to other UOMs.
-                                            </div>
                                         </div>
                                     </div>
+
+                                    {/* Custom Sections */}
+                                    {uomCustom?.getCustomSections?.()?.map(renderCustomSection)}
                                 </div>
                             </div>
                         </div>
-
-                        {/* Custom Sections */}
-                        {uomCustom?.getCustomSections?.()?.map(renderCustomSection)}
-
-                        {/* Alerts */}
-                        {error && (
-                            <div className="uom-alert uom-alert-error" style={{ marginTop: '20px' }}>
-                                <AlertCircle size={16} />
-                                {error}
-                            </div>
-                        )}
-                        {success && (
-                            <div className="uom-alert uom-alert-success" style={{ marginTop: '20px' }}>
-                                <CheckCircle size={16} />
-                                {success}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Footer */}
-                    <div className="uom-footer">
-                        <button
-                            type="button"
-                            className="uom-btn uom-btn-secondary"
-                            onClick={onClose}
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            className="uom-btn uom-btn-primary"
-                            onClick={handleSubmit}
-                            disabled={loading}
-                        >
-                            {loading ? (
-                                <>
-                                    <div className="uom-spinner"></div>
-                                    Saving...
-                                </>
-                            ) : (
-                                <>
-                                    <Package size={16} />
-                                    {isEditing ? "Update UOM" : "Create UOM"}
-                                </>
-                            )}
-                        </button>
                     </div>
                 </div>
             </div>

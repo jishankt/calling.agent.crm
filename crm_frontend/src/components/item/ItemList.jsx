@@ -1715,7 +1715,7 @@ export default function ItemList({ currentModule, onModuleChange }) {
                                                             checked={sortedItems.length > 0 && selectedItems.length === sortedItems.length}
                                                         />
                                                     </th>
-                                                    <th>Item Code</th>
+                                                    <th>ID</th>
                                                     <th>Item Name</th>
                                                     <th>Item Group</th>
                                                     <th>Stock UOM</th>

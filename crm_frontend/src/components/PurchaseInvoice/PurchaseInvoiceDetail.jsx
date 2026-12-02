@@ -1,7 +1,7 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { ChevronDown, ChevronUp, Plus, Barcode, Settings, MoreVertical } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Barcode, Settings, MoreVertical, CreditCard, FileText } from "lucide-react";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import { API_BASE_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
@@ -41,9 +41,14 @@ const PurchaseInvoiceDetail = () => {
     const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(false);
 
     // Connections State
-    const [isSidebarConnectionsOpen, setIsSidebarConnectionsOpen] = useState(false);
+    const [isSidebarConnectionsOpen, setIsSidebarConnectionsOpen] = useState(true);
     const [paymentEntryCount, setPaymentEntryCount] = useState(0);
     const [debitNoteCount, setDebitNoteCount] = useState(0);
+    const [linkedPaymentEntries, setLinkedPaymentEntries] = useState([]);
+    const [linkedDebitNotes, setLinkedDebitNotes] = useState([]);
+    const allKnownPaymentIdsRef = useRef([]);
+    const allKnownInvoiceIdsRef = useRef([]);
+    const piMetaRef = useRef({ series: "", supplier: "" });
 
     // Collapsible states
     const [isSupplierInvoiceOpen, setIsSupplierInvoiceOpen] = useState(true);
@@ -54,6 +59,15 @@ const PurchaseInvoiceDetail = () => {
     const [isAdditionalDiscountOpen, setIsAdditionalDiscountOpen] = useState(true);
     const [isAdvancePaymentsOpen, setIsAdvancePaymentsOpen] = useState(true);
     const [isWriteOffOpen, setIsWriteOffOpen] = useState(true);
+    const [isAmendedDraft, setIsAmendedDraft] = useState(false);
+    const [liveSummaryOpen, setLiveSummaryOpen] = useState({
+        overview: true,
+        totals: false,
+        logistics: false
+    });
+    const toggleLiveSummarySection = (key) => {
+        setLiveSummaryOpen(prev => ({ ...prev, [key]: !prev[key] }));
+    };
 
     const [form, setForm] = useState({
         series: "",
@@ -547,22 +561,11 @@ const PurchaseInvoiceDetail = () => {
                     if (data.payment_schedule) setPaymentSchedule(data.payment_schedule);
                     if (data.addresses) setAddresses(data.addresses);
 
-                    // Fetch Connections
-                    try {
-                        fetch(`${API_BASE_URL}/payment-entries/count-by-purchase-invoice/${data.series || id}`, { headers: { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) } })
-                            .then(res => res.json())
-                            .then(data => {
-                                setPaymentEntryCount(data.count || 0);
-                            }).catch(() => setPaymentEntryCount(0));
-
-                        fetch(`${API_BASE_URL}/purchase-invoices/count-returns/${data.series || id}`, { headers: { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) } })
-                            .then(res => res.json())
-                            .then(data => {
-                                setDebitNoteCount(data.count || 0);
-                            }).catch(() => setDebitNoteCount(0));
-                    } catch (e) {
-                        console.error("Error fetching connections counts:", e);
-                    }
+                    piMetaRef.current = {
+                        series: data.series || "",
+                        supplier: data.supplier || ""
+                    };
+                    fetchConnections(data);
                 }
             } catch (err) {
                 console.error("Error fetching purchase invoice:", err);
@@ -570,6 +573,126 @@ const PurchaseInvoiceDetail = () => {
         };
         fetchInvoice();
     }, [id]);
+
+    const fetchConnections = async (piOverride = null) => {
+        if (!id || id === "new") return;
+        try {
+            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+            const headers = { ...(token && { "Authorization": `Bearer ${token}` }) };
+            const piIdStr = String(id);
+            const piSeries = piOverride?.series ?? form.series ?? piMetaRef.current.series ?? "";
+
+            const [peRes, invRes] = await Promise.all([
+                fetch(`${API_BASE_URL}/payment-entries/`, { headers }).catch(() => null),
+                fetch(`${API_BASE_URL}/purchase-invoices/`, { headers }).catch(() => null)
+            ]);
+
+            if (peRes && peRes.ok) {
+                const peData = await peRes.json();
+                const allPayments = Array.isArray(peData) ? peData : (peData.data || peData.items || []);
+                allKnownPaymentIdsRef.current = allPayments.map(pe => String(pe.id));
+
+                try { sessionStorage.removeItem("pi_pending_payment_link"); } catch (e) { }
+
+                const peStorageKey = `pi_linked_payments_${piIdStr}`;
+                let storedPeIds = [];
+                try {
+                    storedPeIds = JSON.parse(localStorage.getItem(peStorageKey) || "[]").map(String);
+                } catch (e) {
+                    storedPeIds = [];
+                }
+
+                const storedPeSet = new Set(storedPeIds);
+                const peMap = new Map();
+                allPayments.forEach(pe => {
+                    const matchesStored = storedPeSet.has(String(pe.id));
+                    const matchesPI = Boolean(pe.purchase_invoice_id && (String(pe.purchase_invoice_id) === piIdStr || (piSeries && String(pe.purchase_invoice_id) === piSeries)));
+                    if (matchesStored || matchesPI) {
+                        peMap.set(String(pe.id), pe);
+                    }
+                });
+                const matchedPayments = Array.from(peMap.values()).sort((a, b) => Number(b.id) - Number(a.id));
+                setLinkedPaymentEntries(matchedPayments);
+                setPaymentEntryCount(matchedPayments.length);
+            }
+
+            if (invRes && invRes.ok) {
+                const invData = await invRes.json();
+                const allInvoices = Array.isArray(invData) ? invData : (invData.data || invData.items || []);
+                allKnownInvoiceIdsRef.current = allInvoices.map(inv => String(inv.id));
+
+                try { sessionStorage.removeItem("pi_pending_debit_note_link"); } catch (e) { }
+
+                const piKeys = Array.from(new Set([
+                    piIdStr,
+                    piOverride?.id ? String(piOverride.id) : "",
+                    form.id ? String(form.id) : "",
+                    piSeries ? String(piSeries) : ""
+                ].filter(Boolean)));
+                let storedDnIds = [];
+                piKeys.forEach(k => {
+                    try {
+                        const parsed = JSON.parse(localStorage.getItem(`pi_linked_debit_notes_${k}`) || "[]");
+                        if (Array.isArray(parsed)) {
+                            parsed.forEach(dnId => storedDnIds.push(String(dnId)));
+                        }
+                    } catch (e) { }
+                });
+
+                const isDebitNoteRecord = (inv) => Boolean(inv.is_return || (inv.grand_total !== undefined && Number(inv.grand_total) < 0));
+
+                const storedDnSet = new Set(storedDnIds);
+                const dnMap = new Map();
+                allInvoices.forEach(inv => {
+                    if (String(inv.id) === piIdStr || !isDebitNoteRecord(inv)) return;
+                    const matchesStored = storedDnSet.has(String(inv.id));
+                    const matchesReturnAgainst = Boolean(inv.return_against && (String(inv.return_against) === piIdStr || (piSeries && String(inv.return_against) === piSeries)));
+                    if (matchesStored || matchesReturnAgainst) {
+                        dnMap.set(String(inv.id), inv);
+                    }
+                });
+                const matchedDebitNotes = Array.from(dnMap.values()).sort((a, b) => Number(b.id) - Number(a.id));
+                setLinkedDebitNotes(matchedDebitNotes);
+                setDebitNoteCount(matchedDebitNotes.length);
+            }
+        } catch (err) {
+            console.error("Error fetching purchase invoice connections:", err);
+        }
+    };
+
+    useEffect(() => {
+        if (activeTab === "More Info") {
+            fetchConnections();
+        }
+    }, [activeTab]);
+
+    useEffect(() => {
+        const handleRefreshOnReturn = () => {
+            if (document.visibilityState === undefined || document.visibilityState === "visible") {
+                fetchConnections();
+            }
+        };
+        window.addEventListener("focus", handleRefreshOnReturn);
+        window.addEventListener("pageshow", handleRefreshOnReturn);
+        document.addEventListener("visibilitychange", handleRefreshOnReturn);
+        return () => {
+            window.removeEventListener("focus", handleRefreshOnReturn);
+            window.removeEventListener("pageshow", handleRefreshOnReturn);
+            document.removeEventListener("visibilitychange", handleRefreshOnReturn);
+        };
+    }, [id]);
+
+    const handleCreatePaymentEntry = () => {
+        navigate('/payment-entries/new', {
+            state: { sourceData: { ...form, id, items, taxes, payment_schedule, advances, isFromPurchaseInvoice: true } }
+        });
+    };
+
+    const handleCreateDebitNote = () => {
+        navigate('/purchase-invoices/new', {
+            state: { sourceData: { ...form, items, taxes, payment_schedule, addresses, isFromPurchaseInvoice: true, is_return: true, original_invoice_id: id, return_against: form.series || String(id || '') } }
+        });
+    };
 
     const fetchAddresses = async () => {
         setAddressLoading(true);
@@ -705,8 +828,8 @@ const PurchaseInvoiceDetail = () => {
                 headers: { "Authorization": `Bearer ${token}` }
             });
             if (res.ok) {
-                alert("Purchase Invoice amended successfully.");
-                window.location.reload();
+                setForm(prev => ({ ...prev, status: "Draft", amended_from: String(id) }));
+                setIsAmendedDraft(true);
             } else {
                 const errorData = await res.json();
                 alert(`Failed to amend: ${errorData.detail || "Unknown error"}`);
@@ -743,7 +866,124 @@ const PurchaseInvoiceDetail = () => {
             if (dateStr.includes('-')) {
                 const parts = dateStr.split('-');
                 if (parts[0].length === 4) return dateStr;
-                if (parts.length === 3) return `${parts[2]}-${parts[1]}-${parts[0]}`;
+                if (parts.length === 3) return `${parts[2]}-${parts[1]}-${parts[0]}  .ls-record-sidebar-wrap > div {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 8px !important;
+  }
+  .pl-form-shell table input[type="checkbox"] {
+    appearance: auto !important;
+    -webkit-appearance: checkbox !important;
+    width: 15px !important;
+    height: 15px !important;
+    border-radius: 4px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    accent-color: #2563eb !important;
+  }
+  .pl-form-shell table input[type="checkbox"]::before,
+  .pl-form-shell table input[type="checkbox"]::after {
+    display: none !important;
+    content: none !important;
+  }
+  html[data-theme="dark"] .pl-form-shell table input[type="checkbox"],
+  [data-theme="dark"] .pl-form-shell table input[type="checkbox"] {
+    accent-color: #00A878 !important;
+  }
+
+  /* ── Connections Body, Grid & Cards ── */
+  .connections-body {
+    padding: 16px 20px;
+  }
+  .connections-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .connection-card {
+    background: var(--clp-card-subtle, var(--lp-bg-card-secondary, #f8fafc));
+    border: 1px solid var(--clp-border, var(--lp-border, #e2e8f0));
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.15s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  }
+  .connection-card:hover {
+    border-color: var(--clp-input-hover, #94a3b8);
+  }
+  .connection-card-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    flex: 1;
+    min-width: 0;
+  }
+  .connection-icon-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .connection-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--clp-text-primary, var(--lp-text-primary, #0f172a));
+  }
+  .connection-subtitle {
+    font-size: 11px;
+    color: var(--clp-text-muted, var(--lp-text-muted, #64748b));
+    margin-top: 2px;
+  }
+  .connection-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .connection-count-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffffff;
+    padding: 2px 8px;
+    border-radius: 10px;
+    min-width: 20px;
+    text-align: center;
+  }
+  .connection-add-btn {
+    background: var(--clp-card-bg, var(--lp-btn-secondary-bg, #ffffff));
+    border: 1px solid var(--clp-border, var(--lp-btn-secondary-border, #e2e8f0));
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--clp-text-secondary, var(--lp-text-secondary, #475569));
+    transition: all 0.15s;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1;
+  }
+  .connection-add-btn:hover {
+    border-color: var(--clp-primary, #2563eb);
+    color: var(--clp-primary, #2563eb);
+  }
+  .clp-section-desc {
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--clp-text-muted);
+    line-height: 1.35;
+  }
+`;
             }
             return dateStr;
         };
@@ -810,6 +1050,9 @@ const PurchaseInvoiceDetail = () => {
                 } else {
                     setForm(prev => ({ ...prev, status: newStatus || prev.status, series: responseData.series || prev.series }));
                 }
+                if (!newStatus || newStatus === "Draft") {
+                    setIsAmendedDraft(false);
+                }
             } else {
                 const err = await res.json();
                 alert(`Failed to save: ${err.detail || err.message || "Unknown error"}`);
@@ -820,282 +1063,3054 @@ const PurchaseInvoiceDetail = () => {
         }
     };
 
-    const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    .so-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; }
-    
-    .so-topbar { height: 58px; padding: 0 24px; border-bottom: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 20; }
-    .so-topbar-left { display: flex; align-items: center; gap: 12px; }
-    .so-topbar-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #0e8a66, #0a6b50); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .so-topbar-title { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; color: #1c1b2e; }
-    .so-topbar-sub { font-size: 12px; color: #9b98b8; font-weight: 400; margin-left: 6px; }
-    .so-topbar-right { display: flex; align-items: center; gap: 10px; }
-    
-    .so-btn { height: 36px; padding: 0 18px; border-radius: 7px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.18s; border: none; display: flex; align-items: center; gap: 7px; outline: none; }
-    .so-btn-primary { background: #099268; color: #ffffff; border: 1px solid transparent; }
-    .so-btn-primary:hover { background: #087f5b; }
-    
-    .so-body { flex: 1; display: flex; overflow: hidden; }
-    .so-sidebar { width: 260px; flex-shrink: 0; background: #fcfdfe; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 24px; }
-    .so-avatar-block { padding: 40px 20px 20px; display: flex; justify-content: center; align-items: center; }
-    .so-avatar-box { width: 140px; height: 140px; background: #dce4ed; border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
-    .so-avatar-initials { font-family: 'Sora', sans-serif; font-size: 38px; font-weight: 800; color: #576880; line-height: 1; margin-bottom: 8px; letter-spacing: -1px; }
-    .so-avatar-name { font-size: 14px; font-weight: 500; color: #576880; text-transform: lowercase; }
-    
-    .so-nav { padding: 0 20px 30px; display: flex; flex-direction: column; gap: 10px; }
-    .so-nav-link { display: flex; align-items: center; padding: 12px 16px; border-radius: 10px; font-size: 14.5px; font-weight: 500; color: #76879e; cursor: pointer; transition: all 0.2s; border: none; background: transparent; text-align: left; }
-    .so-nav-link:hover { color: #2e3a4f; background: #f1f5f9; }
-    .so-nav-link.active { background: #e8f7ee; color: #159a68; font-weight: 600; }
-    .so-sub-nav-link:hover { background: #f1f5f9; }
-    
-    .so-meta-divider { height: 1px; background: #eef2f6; margin: 0 20px 20px; }
-    .so-meta-list { padding: 0 20px; display: flex; flex-direction: column; gap: 20px; }
-    
-    .so-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
-    .so-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); }
-    .so-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
-    .so-card-header-left { display: flex; align-items: center; gap: 12px; }
-    .so-card-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
-    
-    .so-fg { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
-    .so-label { font-size: 12px; font-weight: 600; color: #475569; letter-spacing: 0.3px; }
-    .so-star { color: #ef4444; }
-    .so-input, .so-select { height: 38px; padding: 0 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
-    .so-input:focus, .so-select:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
-    
-    .checkbox-group { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-    .checkbox-group input[type="checkbox"] { width: 16px; height: 16px; accent-color: #099268; cursor: pointer; }
-    .checkbox-group label { font-size: 13px; color: #475569; cursor: pointer; }
-    
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-    .clp-section-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); overflow: visible; }
-    .clp-section-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid #f1f5f9; background: #fcfdff; border-radius: 12px 12px 0 0; }
-    .clp-section-header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .clp-section-number-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: #eff6ff; color: #2563eb; font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 700; flex-shrink: 0; border: 1px solid #dbeafe; }
-    .clp-section-title-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .clp-section-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
-    .clp-section-body { padding: 20px 24px; }
-    [data-theme="dark"] .clp-section-card { background: #1e293b; border-color: #334155; }
-    [data-theme="dark"] .clp-section-header { background: #1a2436; border-bottom-color: #334155; }
-    [data-theme="dark"] .clp-section-title { color: #f8fafc; }
-    [data-theme="dark"] .clp-section-number-badge { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border-color: rgba(59, 130, 246, 0.3); }
-    `;
+const css = `
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  /* ================================================================
+     THEME TOKENS: LIGHT THEME (DEFAULT) - MATCHING BOM
+     ================================================================ */
+  .pl-form-shell {
+    --pl-bg: #f8fafc;
+    --pl-header-bg: #ffffff;
+    --pl-header-border: #e2e8f0;
+    --pl-card-bg: #ffffff;
+    --pl-card-border: #e2e8f0;
+    --pl-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    --pl-card-title-color: #0f172a;
+    --pl-text: #0f172a;
+    --pl-text-muted: #64748b;
+    --pl-field-label: #475569;
+    --pl-input-bg: #ffffff;
+    --pl-input-border: #cbd5e1;
+    --pl-input-text: #0f172a;
+    --pl-table-wrapper-bg: #ffffff;
+    --pl-table-wrapper-border: #e2e8f0;
+    --pl-th-bg: #f8fafc;
+    --pl-th-color: #475569;
+    --pl-th-border: #e2e8f0;
+    --pl-td-border: #f1f5f9;
+    --pl-td-color: #334155;
+    --pl-td-hover: #f8fafc;
+    --pl-table-input-bg: #ffffff;
+    --pl-table-input-border: #cbd5e1;
+    --pl-table-input-text: #0f172a;
+    --pl-btn-secondary-bg: #ffffff;
+    --pl-btn-secondary-border: #cbd5e1;
+    --pl-btn-secondary-text: #334155;
+    --pl-btn-secondary-hover-bg: #f1f5f9;
+    --pl-back-bg: #ffffff;
+    --pl-back-border: #cbd5e1;
+    --pl-back-label: #0f172a;
+    --pl-checkbox-title: #0f172a;
+    --pl-checkbox-desc: #64748b;
+    --pl-scrollbar-thumb: #cbd5e1;
+    --clp-bg: #f8fafc;
+    --clp-card-bg: #ffffff;
+    --clp-card-header-bg: #ffffff;
+    --clp-border: #e2e8f0;
+    --clp-border-subtle: #f1f5f9;
+    --clp-input-bg: #ffffff;
+    --clp-input-border: #cbd5e1;
+    --clp-input-hover: #94a3b8;
+    --clp-text-primary: #0f172a;
+    --clp-text-secondary: #475569;
+    --clp-text-muted: #64748b;
+    --clp-primary: #2563eb;
+    --clp-primary-tint: #eff6ff;
+
+    background: var(--pl-bg);
+    min-height: calc(100vh - 72px);
+    display: flex;
+    flex-direction: column;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--pl-text);
+    font-size: 13.5px;
+  }
+
+  /* ================================================================
+     THEME TOKENS: DARK THEME (APPLIED WHEN [data-theme="dark"]) - MATCHING BOM
+     ================================================================ */
+  html[data-theme="dark"] .pl-form-shell,
+  [data-theme="dark"] .pl-form-shell {
+    color-scheme: dark;
+    --pl-bg: #0b0f19;
+    --pl-header-bg: #111726;
+    --pl-header-border: #1e293b;
+    --pl-card-bg: #111726;
+    --pl-card-border: #1e293b;
+    --pl-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    --pl-card-title-color: #ffffff;
+    --pl-text: #f1f5f9;
+    --pl-text-muted: #94a3b8;
+    --pl-field-label: #94a3b8;
+    --pl-input-bg: #0b0e17;
+    --pl-input-border: #263445;
+    --pl-input-text: #ffffff;
+    --pl-table-wrapper-bg: #0b0e17;
+    --pl-table-wrapper-border: #1e293b;
+    --pl-th-bg: #151d30;
+    --pl-th-color: #94a3b8;
+    --pl-th-border: #1e293b;
+    --pl-td-border: #172033;
+    --pl-td-color: #cbd5e1;
+    --pl-td-hover: #151e33;
+    --pl-table-input-bg: #111726;
+    --pl-table-input-border: #263445;
+    --pl-table-input-text: #ffffff;
+    --pl-btn-secondary-bg: #151d30;
+    --pl-btn-secondary-border: #263445;
+    --pl-btn-secondary-text: #cbd5e1;
+    --pl-btn-secondary-hover-bg: #1c2744;
+    --pl-back-bg: #151d30;
+    --pl-back-border: #263445;
+    --pl-back-label: #cbd5e1;
+    --pl-checkbox-title: #e2e8f0;
+    --pl-checkbox-desc: #64748b;
+    --pl-scrollbar-thumb: #334155;
+    --clp-bg: #0b0f19;
+    --clp-card-bg: #111726;
+    --clp-card-header-bg: #111726;
+    --clp-border: #1e293b;
+    --clp-border-subtle: #1e293b;
+    --clp-input-bg: #0b0e17;
+    --clp-input-border: #263445;
+    --clp-input-hover: #3e546e;
+    --clp-text-primary: #f1f5f9;
+    --clp-text-secondary: #94a3b8;
+    --clp-text-muted: #64748b;
+    --clp-primary: #00A878;
+    --clp-primary-tint: rgba(0, 168, 120, 0.15);
+  }
+
+  /* Header */
+  .clp-header, .pl-header {
+    height: 48px;
+    min-height: 48px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 40;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    width: 100%;
+    box-sizing: border-box;
+  }
+  html[data-theme="dark"] .clp-header,
+  [data-theme="dark"] .clp-header,
+  html[data-theme="dark"] .pl-header,
+  [data-theme="dark"] .pl-header {
+    background: #0D141D;
+    border-color: #263445;
+  }
+
+  .clp-header-left, .pl-header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  /* Back Button (Matching BOM / PickList) */
+  .uiverse-back-btn {
+    position: relative;
+    height: 28px;
+    width: 88px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 9px;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+    box-sizing: border-box;
+  }
+  .uiverse-back-btn:hover {
+    border-color: #2563eb;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+  }
+  .uiverse-back-btn .green-box,
+  .uiverse-back-btn .back-arrow-box {
+    position: absolute;
+    left: 2.5px;
+    top: 2.5px;
+    height: 21px;
+    width: 21px;
+    background: #2563eb;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 4.5px;
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 10;
+    box-sizing: border-box;
+  }
+  .uiverse-back-btn:hover .green-box,
+  .uiverse-back-btn:hover .back-arrow-box {
+    width: calc(100% - 5px);
+    background: #2563eb;
+  }
+  .uiverse-back-btn .back-arrow-icon {
+    width: 11px;
+    height: 11px;
+    fill: #ffffff;
+    stroke: none;
+    flex-shrink: 0;
+  }
+  .uiverse-back-btn .btn-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #1e293b;
+    z-index: 11;
+    transition: color 0.3s ease;
+    user-select: none;
+    position: relative;
+    pointer-events: none;
+    padding-left: 18px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+  html[data-theme="dark"] .uiverse-back-btn,
+  [data-theme="dark"] .uiverse-back-btn {
+    background: #111A24;
+    border-color: #263445;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover,
+  [data-theme="dark"] .uiverse-back-btn:hover {
+    border-color: #00A878;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25);
+  }
+  html[data-theme="dark"] .uiverse-back-btn .green-box,
+  [data-theme="dark"] .uiverse-back-btn .green-box,
+  html[data-theme="dark"] .uiverse-back-btn .back-arrow-box,
+  [data-theme="dark"] .uiverse-back-btn .back-arrow-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .green-box,
+  html[data-theme="dark"] .uiverse-back-btn:hover .back-arrow-box,
+  [data-theme="dark"] .uiverse-back-btn:hover .back-arrow-box {
+    background: #00A878;
+  }
+  html[data-theme="dark"] .uiverse-back-btn .btn-label,
+  [data-theme="dark"] .uiverse-back-btn .btn-label {
+    color: #CBD5E1;
+  }
+  html[data-theme="dark"] .uiverse-back-btn:hover .btn-label,
+  [data-theme="dark"] .uiverse-back-btn:hover .btn-label {
+    color: #ffffff;
+  }
+
+  .clp-title-row, .pl-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .clp-title, .pl-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: 'DM Sans', sans-serif;
+  }
+  html[data-theme="dark"] .clp-title,
+  [data-theme="dark"] .clp-title,
+  html[data-theme="dark"] .pl-title,
+  [data-theme="dark"] .pl-title {
+    color: #ffffff;
+  }
+
+  .clp-status-pill, .pl-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 9999px;
+    font-size: 9.5px;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .clp-status-dot, .pl-status-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #f59e0b;
+    flex-shrink: 0;
+  }
+  .clp-status-pill.status-submitted, .pl-status-pill.status-submitted {
+    background: rgba(16, 185, 129, 0.1);
+    color: #059669;
+    border-color: rgba(16, 185, 129, 0.2);
+  }
+  .clp-status-pill.status-submitted .clp-status-dot,
+  .pl-status-pill.status-submitted .pl-status-dot {
+    background: #10b981;
+  }
+  .clp-status-pill.status-cancelled, .pl-status-pill.status-cancelled {
+    background: rgba(239, 68, 68, 0.1);
+    color: #dc2626;
+    border-color: rgba(239, 68, 68, 0.2);
+  }
+  .clp-status-pill.status-cancelled .clp-status-dot,
+  .pl-status-pill.status-cancelled .pl-status-dot {
+    background: #ef4444;
+  }
+  html[data-theme="dark"] .clp-status-pill,
+  [data-theme="dark"] .clp-status-pill,
+  html[data-theme="dark"] .pl-status-pill,
+  [data-theme="dark"] .pl-status-pill {
+    background: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
+  }
+
+  .clp-header-actions, .pl-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-left: auto !important;
+  }
+
+  /* Red Cancel Button */
+  .cancel-btn {
+    background-color: #e3242b;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 0 12px;
+    height: 27px;
+    font-weight: 600;
+    font-size: 11px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 2px rgba(227, 36, 43, 0.2);
+    user-select: none;
+    outline: none;
+    white-space: nowrap;
+  }
+  .cancel-btn:hover:not(:disabled) {
+    background-color: #cf1d24;
+    box-shadow: 0 2px 6px rgba(227, 36, 43, 0.35);
+    transform: translateY(-0.5px);
+  }
+  .cancel-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* 3D Primary Button (Blue in Light Theme, Black in Dark Theme) */
+  .primary-btn-3d {
+    all: unset;
+    cursor: pointer;
+    position: relative;
+    border-radius: 6px;
+    display: inline-block;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .primary-btn-3d::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: calc(100% + 0.3em);
+    height: calc(100% + 0.3em);
+    top: -0.15em;
+    left: -0.15em;
+    border-radius: inherit;
+    background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%);
+    filter: blur(0.0125em);
+    opacity: 0.15;
+    mix-blend-mode: multiply;
+  }
+  .primary-btn-3d .button-outer {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    transition: box-shadow 300ms ease;
+  }
+  .primary-btn-3d .button-inner {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 0 11px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+    transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease;
+    overflow: clip;
+    clip-path: inset(0 0 0 0 round 6px);
+  }
+  .primary-btn-3d:hover .button-inner {
+    clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 6px);
+  }
+  .primary-btn-3d .button-inner span {
+    position: relative;
+    z-index: 4;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap !important;
+  }
+  .primary-btn-3d:hover .button-inner span {
+    transform: scale(0.975);
+  }
+  .primary-btn-3d:active .button-inner {
+    transform: scale(0.975);
+  }
+
+  html[data-theme="light"] .primary-btn-3d,
+  [data-theme="light"] .primary-btn-3d,
+  :root:not([data-theme="dark"]) .primary-btn-3d {
+    background-color: rgba(37, 99, 235, 0.25) !important;
+    box-shadow: -0.08em -0.08em 0.08em -0.04em rgba(37, 99, 235, 0.2), 0.025em 0.025em 0.05em 0 rgba(15, 23, 42, 0.12) !important;
+  }
+  html[data-theme="light"] .primary-btn-3d .button-outer,
+  [data-theme="light"] .primary-btn-3d .button-outer,
+  :root:not([data-theme="dark"]) .primary-btn-3d .button-outer {
+    box-shadow: 0 0.03em 0.03em -0.01em rgba(30, 58, 138, 0.35), 0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.25), 0.08em 0.15em 0.08em -0.01em rgba(37, 99, 235, 0.15) !important;
+  }
+  html[data-theme="light"] .primary-btn-3d:hover .button-outer,
+  [data-theme="light"] .primary-btn-3d:hover .button-outer,
+  :root:not([data-theme="dark"]) .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.6), 0 0 0 0 rgba(30, 58, 138, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important;
+  }
+  html[data-theme="light"] .primary-btn-3d .button-inner,
+  [data-theme="light"] .primary-btn-3d .button-inner,
+  :root:not([data-theme="dark"]) .primary-btn-3d .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow: 0 1px 4px rgba(37, 99, 235, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 1px rgba(15, 23, 42, 0.18) !important;
+  }
+  html[data-theme="light"] .primary-btn-3d .button-inner span,
+  [data-theme="light"] .primary-btn-3d .button-inner span,
+  :root:not([data-theme="dark"]) .primary-btn-3d .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+    font-weight: 600 !important;
+  }
+
+  html[data-theme="dark"] .primary-btn-3d,
+  [data-theme="dark"] .primary-btn-3d {
+    background-color: rgba(255, 255, 255, 0.04) !important;
+    box-shadow: -0.1em -0.1em 0.1em -0.05em rgba(255, 255, 255, 0.05), 0.03em 0.03em 0.06em 0 rgba(0, 0, 0, 0.6) !important;
+  }
+  html[data-theme="dark"] .primary-btn-3d .button-outer,
+  [data-theme="dark"] .primary-btn-3d .button-outer {
+    box-shadow: 0 0.03em 0.06em -0.01em rgba(0, 0, 0, 0.8), 0 0.01em 0.02em -0.01em rgba(0, 0, 0, 0.7), 0.1em 0.2em 0.1em -0.02em rgba(0, 0, 0, 0.5) !important;
+  }
+  html[data-theme="dark"] .primary-btn-3d:hover .button-outer,
+  [data-theme="dark"] .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(0, 0, 0, 1), 0 0 0 0 rgba(0, 0, 0, 0.9), 0 0 0 0 rgba(0, 0, 0, 0.7) !important;
+  }
+  html[data-theme="dark"] .primary-btn-3d .button-inner,
+  [data-theme="dark"] .primary-btn-3d .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+    background-image: linear-gradient(135deg, #182330 0%, #0d1520 50%, #080d14 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.15), inset 0 -1px 2px rgba(0, 0, 0, 0.8) !important;
+  }
+  html[data-theme="dark"] .primary-btn-3d:hover .button-outer,
+  [data-theme="dark"] .primary-btn-3d:hover .button-outer {
+    box-shadow: 0 0 0 0 rgba(0, 0, 0, 1), 0 0 0 0 rgba(0, 0, 0, 0.9), 0 0 0 0 rgba(0, 0, 0, 0.7) !important;
+  }
+  html[data-theme="dark"] .primary-btn-3d .button-inner,
+  [data-theme="dark"] .primary-btn-3d .button-inner {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 11px !important;
+    background-image: linear-gradient(135deg, #182330 0%, #0d1520 50%, #080d14 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.15), inset 0 -1px 2px rgba(0, 0, 0, 0.8) !important;
+  }
+  html[data-theme="dark"] .primary-btn-3d .button-inner span,
+  [data-theme="dark"] .primary-btn-3d .button-inner span {
+    font-size: 11px !important;
+    gap: 5px !important;
+    color: #ffffff !important;
+    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px !important;
+    font-weight: 600 !important;
+  }
+
+  /* Horizontal Tabs / Stepper Bar */
+  .clp-stepper-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding: 2px 2px 8px 2px;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch !important;
+    width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+  .clp-stepper-bar::-webkit-scrollbar { display: none !important; }
+
+  .clp-step-item {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    padding: 0 14px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    user-select: none;
+    white-space: nowrap !important;
+    flex: 1 0 auto !important;
+    min-width: max-content !important;
+    box-sizing: border-box;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  }
+  .clp-step-item:not(.active):hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+  .clp-step-item.active {
+    background: #eff6ff !important;
+    border: 1px solid #93c5fd !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15) !important;
+  }
+  .clp-step-badge {
+    width: 20px !important;
+    height: 20px !important;
+    border-radius: 50% !important;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-family: 'DM Sans', sans-serif !important;
+    flex-shrink: 0 !important;
+  }
+  .clp-step-item.active .clp-step-badge {
+    background: #2563eb !important;
+    color: #ffffff !important;
+  }
+  .clp-step-info {
+    min-width: max-content !important;
+    overflow: visible !important;
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+  }
+  .clp-step-title {
+    display: inline-block !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #0f172a;
+    font-family: 'DM Sans', sans-serif !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+  .clp-step-item.active .clp-step-title {
+    color: #1d4ed8 !important;
+    font-weight: 700;
+  }
+
+  /* Stepper Bar in Dark Mode */
+  html[data-theme="dark"] .clp-step-item,
+  [data-theme="dark"] .clp-step-item {
+    background: #111726;
+    border-color: #1e293b;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  html[data-theme="dark"] .clp-step-item:not(.active):hover,
+  [data-theme="dark"] .clp-step-item:not(.active):hover {
+    background: #151d30 !important;
+    border-color: #263445 !important;
+  }
+  html[data-theme="dark"] .clp-step-item:not(.active):hover .clp-step-title,
+  [data-theme="dark"] .clp-step-item:not(.active):hover .clp-step-title {
+    color: #f1f5f9 !important;
+  }
+  html[data-theme="dark"] .clp-step-item:not(.active):hover .clp-step-badge,
+  [data-theme="dark"] .clp-step-item:not(.active):hover .clp-step-badge {
+    background: #1e293b !important;
+    color: #94a3b8 !important;
+  }
+  html[data-theme="dark"] .clp-step-item.active,
+  [data-theme="dark"] .clp-step-item.active {
+    background: rgba(0, 168, 120, 0.15) !important;
+    border: 1px solid #00A878 !important;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25) !important;
+  }
+  html[data-theme="dark"] .clp-step-badge,
+  [data-theme="dark"] .clp-step-badge {
+    background: #1e293b;
+    color: #94a3b8;
+  }
+  html[data-theme="dark"] .clp-step-item.active .clp-step-badge,
+  [data-theme="dark"] .clp-step-item.active .clp-step-badge {
+    background: #00A878 !important;
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] .clp-step-title,
+  [data-theme="dark"] .clp-step-title {
+    color: #f1f5f9;
+  }
+  html[data-theme="dark"] .clp-step-item.active .clp-step-title,
+  [data-theme="dark"] .clp-step-item.active .clp-step-title {
+    color: #34D399 !important;
+    font-weight: 700;
+  }
+
+  /* Form Body & Unified Container */
+  .pl-body {
+    flex: 1;
+    overflow: visible;
+    padding: 20px 24px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+  }
+  .pl-body::-webkit-scrollbar { width: 6px; }
+  .pl-body::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
+
+  .pl-form-container {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    box-shadow: var(--pl-card-shadow);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* Reset any nested so-card container to avoid double borders/padding */
+  .pl-form-container .so-card,
+  .clp-section-card .so-card {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    margin-bottom: 0 !important;
+  }
+  .pl-form-container .so-card-header,
+  .clp-section-card .so-card-header {
+    display: none !important;
+  }
+
+  /* ================================================================
+     SECTION CARDS & GRID LAYOUT (MATCHING TERRITORY CREATE PAGE)
+     ================================================================ */
+  .clp-form-column {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-sizing: border-box;
+  }
+
+  .clp-section-card {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 10px;
+    box-shadow: var(--pl-card-shadow);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    overflow: visible;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .clp-section-card:hover {
+    border-color: var(--clp-input-hover);
+  }
+
+  .clp-section-header {
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: default;
+    user-select: none;
+    border-bottom: 1px solid var(--clp-border-subtle);
+    background: var(--clp-card-header-bg);
+    border-radius: 9px 9px 0 0;
+  }
+
+  .clp-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .clp-section-title {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: var(--pl-card-title-color) !important;
+    letter-spacing: -0.01em !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    word-break: break-word;
+    font-family: 'DM Sans', sans-serif !important;
+  }
+
+  .clp-section-desc {
+    font-size: 11px;
+    color: var(--pl-text-muted);
+    margin: 0;
+    word-break: break-word;
+  }
+
+  .clp-section-body {
+    padding: 14px 18px;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  /* ================================================================
+     HEADINGS & SECTION STYLES (MATCHING BOM / CREATE PO EXACTLY)
+     ================================================================ */
+  .pl-section-title {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: var(--pl-card-title-color) !important;
+    margin-bottom: 12px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    font-family: 'DM Sans', sans-serif !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+  }
+
+  .clp-section-number-badge {
+    width: 22px !important;
+    height: 22px !important;
+    border-radius: 5px !important;
+    background: #eff6ff !important;
+    color: #2563eb !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: 1px solid rgba(37, 99, 235, 0.25) !important;
+    flex-shrink: 0 !important;
+    font-family: 'DM Sans', sans-serif !important;
+  }
+  html[data-theme="dark"] .clp-section-number-badge,
+  [data-theme="dark"] .clp-section-number-badge {
+    background: rgba(0, 168, 120, 0.15) !important;
+    color: #00A878 !important;
+    border: 1px solid rgba(0, 168, 120, 0.25) !important;
+  }
+
+  .pl-section-divider {
+    border: 0;
+    border-top: 1px solid var(--pl-card-border);
+    margin: 18px 0;
+  }
+
+  .pl-grid-2,
+  .clp-grid-2:not([data-custom-grid-override="true"]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    column-gap: 24px;
+    row-gap: 14px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .pl-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .pl-field-group,
+  .clp-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    min-width: 0;
+  }
+  .pl-field-label, .so-label, .clp-label {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 3px !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    color: var(--pl-field-label) !important;
+    font-family: inherit !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+    margin-bottom: 0 !important;
+  }
+  .pl-field-label .req, .so-label .so-star, .clp-required-star {
+    color: #ef4444 !important;
+    margin-left: 2px !important;
+    font-weight: 600 !important;
+  }
+
+  /* ================================================================
+     INPUT FIELDS & SELECTS (MATCHING CREATE PURCHASE ORDER)
+     ================================================================ */
+  .pl-input, .pl-select, .so-input, .so-select, .clp-input, .clp-select {
+    height: 32px !important;
+    background: var(--pl-input-bg) !important;
+    border: 1px solid var(--pl-input-border) !important;
+    border-radius: 7px !important;
+    padding: 0 10px !important;
+    color: var(--pl-input-text) !important;
+    font-size: 12px !important;
+    outline: none !important;
+    transition: border-color 0.2s, box-shadow 0.2s !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    font-family: inherit !important;
+  }
+  .pl-input:focus, .pl-input.dropdown-open, .pl-select:focus, .so-input:focus, .so-select:focus, .clp-input:focus, .clp-select:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+  }
+  html[data-theme="dark"] .pl-input:focus,
+  [data-theme="dark"] .pl-input:focus,
+  html[data-theme="dark"] .pl-input.dropdown-open,
+  [data-theme="dark"] .pl-input.dropdown-open,
+  html[data-theme="dark"] .pl-select:focus,
+  [data-theme="dark"] .pl-select:focus,
+  html[data-theme="dark"] .so-input:focus,
+  [data-theme="dark"] .so-input:focus,
+  html[data-theme="dark"] .so-select:focus,
+  [data-theme="dark"] .so-select:focus,
+  html[data-theme="dark"] .clp-input:focus,
+  [data-theme="dark"] .clp-input:focus,
+  html[data-theme="dark"] .clp-select:focus,
+  [data-theme="dark"] .clp-select:focus {
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.25) !important;
+  }
+  .pl-input:disabled, .pl-input[readonly], .so-input:disabled, .so-input[readonly], .clp-input:disabled, .clp-input[readonly] {
+    background: #f8fafc !important;
+    color: #475569 !important;
+    cursor: not-allowed !important;
+    border-color: #e2e8f0 !important;
+  }
+  html[data-theme="dark"] .pl-input:disabled,
+  html[data-theme="dark"] .pl-input[readonly],
+  html[data-theme="dark"] .so-input:disabled,
+  html[data-theme="dark"] .so-input[readonly],
+  html[data-theme="dark"] .clp-input:disabled,
+  html[data-theme="dark"] .clp-input[readonly],
+  [data-theme="dark"] .pl-input:disabled,
+  [data-theme="dark"] .pl-input[readonly],
+  [data-theme="dark"] .so-input:disabled,
+  [data-theme="dark"] .so-input[readonly],
+  [data-theme="dark"] .clp-input:disabled,
+  [data-theme="dark"] .clp-input[readonly] {
+    background: #0b0e17 !important;
+    color: #94a3b8 !important;
+    border-color: #1e293b !important;
+  }
+  .pl-input[type="date"] {
+    position: relative;
+    cursor: pointer;
+  }
+  .pl-input[type="date"]::-webkit-calendar-picker-indicator {
+    display: block !important;
+    -webkit-appearance: auto !important;
+    opacity: 0.8 !important;
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0;
+    margin-right: -2px;
+  }
+  html[data-theme="dark"] .pl-input[type="date"],
+  [data-theme="dark"] .pl-input[type="date"] {
+    color-scheme: dark !important;
+  }
+  html[data-theme="dark"] .pl-input[type="date"]::-webkit-calendar-picker-indicator,
+  [data-theme="dark"] .pl-input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1) brightness(1.2) !important;
+  }
+
+  .pl-select option, .so-select option { background: var(--pl-input-bg); color: var(--pl-input-text); }
+
+  .pl-checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .pl-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: var(--pl-checkbox-title) !important;
+    user-select: none;
+    font-family: inherit;
+  }
+  .pl-checkbox,
+  .pl-form-shell input[type="checkbox"],
+  .so-table input[type="checkbox"] {
+    width: 15px !important;
+    height: 15px !important;
+    cursor: pointer;
+    accent-color: #2563eb !important;
+    border-radius: 4px;
+    margin: 0;
+  }
+  html[data-theme="dark"] .pl-checkbox,
+  [data-theme="dark"] .pl-checkbox,
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"],
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"],
+  html[data-theme="dark"] .so-table input[type="checkbox"],
+  [data-theme="dark"] .so-table input[type="checkbox"] {
+    accent-color: #00A878 !important;
+  }
+
+  /* Table styles matching Create Purchase Order */
+  .pl-table-wrapper, .so-table-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    width: 100% !important;
+    max-width: 100% !important;
+    border: 1px solid var(--pl-table-wrapper-border) !important;
+    border-radius: 8px !important;
+    background: var(--pl-table-wrapper-bg) !important;
+  }
+  .pl-table-wrapper::-webkit-scrollbar, .so-table-wrap::-webkit-scrollbar { height: 6px; }
+  .pl-table-wrapper::-webkit-scrollbar-thumb, .so-table-wrap::-webkit-scrollbar-thumb {
+    background: var(--pl-scrollbar-thumb);
+    border-radius: 3px;
+  }
+
+  .pl-table, .so-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 12px !important;
+    min-width: 780px;
+  }
+  .pl-table th, .so-table th {
+    background: var(--pl-th-bg) !important;
+    color: var(--pl-th-color) !important;
+    font-weight: 600 !important;
+    padding: 8px 12px !important;
+    border-bottom: 1px solid var(--pl-th-border) !important;
+    border-right: 1px solid var(--pl-th-border) !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+    font-size: 10.5px !important;
+    letter-spacing: 0.02em !important;
+    text-transform: uppercase !important;
+    font-family: inherit !important;
+  }
+  .pl-table th:last-child, .so-table th:last-child {
+    border-right: none !important;
+  }
+  .pl-table td, .so-table td {
+    padding: 6px 10px !important;
+    border-bottom: 1px solid var(--pl-td-border) !important;
+    border-right: 1px solid var(--pl-td-border) !important;
+    color: var(--pl-td-color) !important;
+    vertical-align: middle !important;
+    position: relative !important;
+    font-size: 12px !important;
+    background: transparent !important;
+  }
+  .pl-table td:last-child, .so-table td:last-child {
+    border-right: none !important;
+  }
+  .pl-table tr:last-child td, .so-table tr:last-child td {
+    border-bottom: none !important;
+  }
+  .pl-table tr:hover td, .so-table tr:hover td {
+    background: var(--pl-td-hover) !important;
+  }
+
+  /* Table Input Fields matching Create Purchase Order */
+  .pl-table-input, input.so-ti, .pst-input {
+    height: 28px !important;
+    background: var(--pl-table-input-bg) !important;
+    border: 1px solid var(--pl-table-input-border) !important;
+    border-radius: 6px !important;
+    padding: 0 8px !important;
+    color: var(--pl-table-input-text) !important;
+    font-size: 11.5px !important;
+    outline: none !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    font-family: inherit !important;
+    transition: border-color 0.15s, box-shadow 0.15s !important;
+  }
+  .pl-table-input:focus, input.so-ti:focus, .pst-input:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+  }
+  html[data-theme="dark"] .pl-table-input:focus,
+  [data-theme="dark"] .pl-table-input:focus,
+  html[data-theme="dark"] input.so-ti:focus,
+  [data-theme="dark"] input.so-ti:focus,
+  html[data-theme="dark"] .pst-input:focus,
+  [data-theme="dark"] .pst-input:focus {
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 2px rgba(0, 168, 120, 0.25) !important;
+  }
+
+  /* Rate Input Box Wrapper (div.so-ti) in Item Table */
+  div.so-ti {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    height: 28px !important;
+    padding: 0 8px !important;
+    background: var(--pl-table-input-bg) !important;
+    border: 1px solid var(--pl-table-input-border) !important;
+    border-radius: 6px !important;
+    box-sizing: border-box !important;
+    gap: 6px !important;
+    overflow: hidden !important;
+    transition: border-color 0.15s, box-shadow 0.15s !important;
+  }
+  div.so-ti:focus-within {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+  }
+  html[data-theme="dark"] div.so-ti:focus-within,
+  [data-theme="dark"] div.so-ti:focus-within {
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 2px rgba(0, 168, 120, 0.25) !important;
+  }
+  div.so-ti > span {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    font-size: 11px !important;
+    color: var(--pl-text-muted, #94a3b8) !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    user-select: none !important;
+  }
+  div.so-ti > input,
+  div.so-ti input[type="number"],
+  div.so-ti input {
+    height: 100% !important;
+    min-height: 24px !important;
+    line-height: 24px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    text-align: right !important;
+    font-size: 11.5px !important;
+    color: var(--pl-table-input-text, #0f172a) !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    flex: 1 1 auto !important;
+    box-shadow: none !important;
+    -moz-appearance: textfield !important;
+  }
+  div.so-ti input::-webkit-outer-spin-button,
+  div.so-ti input::-webkit-inner-spin-button {
+    -webkit-appearance: none !important;
+    margin: 0 !important;
+  }
+  html[data-theme="dark"] div.so-ti > input,
+  [data-theme="dark"] div.so-ti > input {
+    color: var(--pl-table-input-text, #ffffff) !important;
+  }
+
+  /* Table Select Dropdowns (Type, Account Head, Payment Term) matching Create Purchase Order */
+  select.so-ti,
+  select.pst-input {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    height: 28px !important;
+    background-color: var(--pl-table-input-bg) !important;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 8px center !important;
+    background-size: 12px 12px !important;
+    padding: 0 24px 0 8px !important;
+    border: 1px solid var(--pl-table-input-border) !important;
+    border-radius: 6px !important;
+    color: var(--pl-table-input-text) !important;
+    font-size: 11.5px !important;
+    font-family: inherit !important;
+    outline: none !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    cursor: pointer !important;
+    transition: border-color 0.15s, box-shadow 0.15s !important;
+  }
+  select.so-ti:focus,
+  select.pst-input:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+  }
+  html[data-theme="dark"] select.so-ti,
+  [data-theme="dark"] select.so-ti,
+  html[data-theme="dark"] select.pst-input,
+  [data-theme="dark"] select.pst-input {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    background-color: var(--pl-table-input-bg) !important;
+    border-color: var(--pl-table-input-border) !important;
+    color: var(--pl-table-input-text) !important;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 8px center !important;
+    background-size: 12px 12px !important;
+  }
+  html[data-theme="dark"] select.so-ti:focus,
+  [data-theme="dark"] select.so-ti:focus,
+  html[data-theme="dark"] select.pst-input:focus,
+  [data-theme="dark"] select.pst-input:focus {
+    border-color: #00A878 !important;
+    box-shadow: 0 0 0 2px rgba(0, 168, 120, 0.25) !important;
+  }
+  select.so-ti:has(option:checked[value=""]),
+  select.pst-input:has(option:checked[value=""]) {
+    color: var(--pl-text-muted) !important;
+  }
+  select.so-ti option,
+  select.pst-input option {
+    background: var(--pl-card-bg) !important;
+    color: var(--pl-text) !important;
+    font-size: 12px !important;
+    padding: 6px 10px !important;
+  }
+  html[data-theme="dark"] select.so-ti option,
+  [data-theme="dark"] select.so-ti option,
+  html[data-theme="dark"] select.pst-input option,
+  [data-theme="dark"] select.pst-input option {
+    background: #151D27 !important;
+    color: #F1F5F9 !important;
+  }
+  select.so-ti option[value="CREATE_NEW"],
+  select.pst-input option[value="CREATE_NEW"] {
+    font-weight: 600 !important;
+    color: #099268 !important;
+  }
+  html[data-theme="dark"] select.so-ti option[value="CREATE_NEW"],
+  [data-theme="dark"] select.so-ti option[value="CREATE_NEW"],
+  html[data-theme="dark"] select.pst-input option[value="CREATE_NEW"],
+  [data-theme="dark"] select.pst-input option[value="CREATE_NEW"] {
+    color: #00A878 !important;
+  }
+
+  .ro-cell {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    height: 28px !important;
+    padding: 0 8px !important;
+    font-size: 11.5px !important;
+    color: var(--pl-td-color) !important;
+    background: var(--pl-table-input-bg) !important;
+    border-radius: 6px !important;
+    border: 1px solid transparent !important;
+    box-sizing: border-box !important;
+    gap: 6px !important;
+  }
+  .ro-cell > span {
+    white-space: nowrap !important;
+    line-height: 1 !important;
+  }
+  .ro-cell > span:first-child {
+    flex-shrink: 0 !important;
+    font-size: 11px !important;
+  }
+  .ro-cell > span:last-child {
+    text-align: right !important;
+    flex: 1 1 auto !important;
+  }
+
+  .pl-row-action-btn, .del-btn {
+    background: transparent !important;
+    border: none !important;
+    color: var(--pl-text-muted) !important;
+    cursor: pointer !important;
+    padding: 4px !important;
+    border-radius: 4px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: all 0.15s !important;
+    font-size: 14px !important;
+  }
+  .pl-row-action-btn:hover, .del-btn:hover {
+    color: #ef4444 !important;
+    background: rgba(239, 68, 68, 0.12) !important;
+  }
+
+  /* Secondary Buttons */
+  .pl-btn-secondary, .so-btn-ghost {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 12px !important;
+    border-radius: 6px !important;
+    border: 1px solid var(--pl-btn-secondary-border);
+    background: var(--pl-btn-secondary-bg);
+    color: var(--pl-btn-secondary-text);
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    transition: all 0.15s ease !important;
+    outline: none !important;
+    white-space: nowrap !important;
+    font-family: inherit !important;
+  }
+  .pl-btn-secondary:hover, .so-btn-ghost:hover {
+    background: var(--pl-btn-secondary-hover-bg);
+    border-color: #94a3b8;
+  }
+
+  .pl-btn-submit {
+    color: #059669 !important;
+    border: 1px solid rgba(16, 185, 129, 0.3) !important;
+    background: rgba(16, 185, 129, 0.08) !important;
+  }
+  .pl-btn-submit:hover {
+    background: rgba(16, 185, 129, 0.16) !important;
+    border-color: rgba(16, 185, 129, 0.5) !important;
+    color: #047857 !important;
+  }
+
+  .pl-btn-cancel {
+    color: #dc2626 !important;
+    border: 1px solid rgba(239, 68, 68, 0.3) !important;
+    background: rgba(239, 68, 68, 0.08) !important;
+  }
+  .pl-btn-cancel:hover {
+    background: rgba(239, 68, 68, 0.16) !important;
+    border-color: rgba(239, 68, 68, 0.5) !important;
+    color: #b91c1c !important;
+  }
+
+  .pl-btn-amend {
+    color: #2563eb !important;
+    border: 1px solid rgba(37, 99, 235, 0.3) !important;
+    background: rgba(37, 99, 235, 0.08) !important;
+  }
+  .pl-btn-amend:hover {
+    background: rgba(37, 99, 235, 0.16) !important;
+    border-color: rgba(37, 99, 235, 0.5) !important;
+    color: #1d4ed8 !important;
+  }
+
+  .pl-btn-create {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border: 1px solid #1d4ed8 !important;
+    font-weight: 600;
+    transition: all 0.2s ease;
+  }
+  .pl-btn-create:hover {
+    background: #1d4ed8 !important;
+    border-color: #1e40af !important;
+  }
+  html[data-theme="dark"] .pl-btn-create,
+  [data-theme="dark"] .pl-btn-create,
+  .dark .pl-btn-create {
+    background: #00A878 !important;
+    border-color: #008f66 !important;
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] .pl-btn-create:hover,
+  [data-theme="dark"] .pl-btn-create:hover,
+  .dark .pl-btn-create:hover {
+    background: #009368 !important;
+    border-color: #007a57 !important;
+    color: #ffffff !important;
+  }
+
+  /* Dropdown styles matching Create Purchase Order */
+  .status-dropdown-menu,
+  .searchable-select-menu,
+  .item-table-dropdown {
+    background: var(--pl-card-bg) !important;
+    border: 1px solid var(--pl-card-border) !important;
+    border-radius: 8px !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15) !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    z-index: 99999 !important;
+  }
+  html[data-theme="dark"] .status-dropdown-menu,
+  [data-theme="dark"] .status-dropdown-menu,
+  html[data-theme="dark"] .searchable-select-menu,
+  [data-theme="dark"] .searchable-select-menu,
+  html[data-theme="dark"] .item-table-dropdown,
+  [data-theme="dark"] .item-table-dropdown {
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5) !important;
+  }
+
+  .status-dropdown-option,
+  .searchable-select-item,
+  .item-table-dropdown-item {
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+    cursor: pointer !important;
+    color: var(--pl-td-color) !important;
+    transition: background 0.15s, color 0.15s !important;
+    background: transparent !important;
+    white-space: nowrap !important;
+    text-align: left !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    border-bottom: 1px solid var(--pl-td-border) !important;
+    box-sizing: border-box !important;
+  }
+  .status-dropdown-option:hover,
+  .searchable-select-item:hover,
+  .item-table-dropdown-item:hover {
+    background: var(--pl-td-hover) !important;
+    color: var(--pl-text) !important;
+  }
+  .status-dropdown-option.selected,
+  .searchable-select-item.selected {
+    background: #eff6ff !important;
+    color: #2563eb !important;
+    font-weight: 600 !important;
+  }
+  html[data-theme="dark"] .status-dropdown-option.selected,
+  [data-theme="dark"] .status-dropdown-option.selected,
+  html[data-theme="dark"] .searchable-select-item.selected,
+  [data-theme="dark"] .searchable-select-item.selected {
+    background: rgba(59, 130, 246, 0.2) !important;
+    color: #60a5fa !important;
+  }
+
+  /* Create New Buttons in Dropdowns */
+  .status-dropdown-create-btn,
+  .searchable-select-action,
+  .item-table-dropdown-action {
+    display: flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    padding: 8px 12px !important;
+    border-top: 1px solid var(--pl-card-border) !important;
+    background: var(--pl-bg) !important;
+    color: #2563eb !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    transition: background 0.15s, color 0.15s !important;
+    user-select: none !important;
+    text-align: left !important;
+    box-sizing: border-box !important;
+  }
+  .status-dropdown-create-btn:hover,
+  .searchable-select-action:hover,
+  .item-table-dropdown-action:hover {
+    background: rgba(37, 99, 235, 0.08) !important;
+    color: #1d4ed8 !important;
+  }
+  html[data-theme="dark"] .status-dropdown-create-btn,
+  [data-theme="dark"] .status-dropdown-create-btn,
+  html[data-theme="dark"] .searchable-select-action,
+  [data-theme="dark"] .searchable-select-action,
+  html[data-theme="dark"] .item-table-dropdown-action,
+  [data-theme="dark"] .item-table-dropdown-action {
+    color: #00A878 !important;
+    background: var(--pl-bg) !important;
+    border-color: #263445 !important;
+  }
+  html[data-theme="dark"] .status-dropdown-create-btn:hover,
+  [data-theme="dark"] .status-dropdown-create-btn:hover,
+  html[data-theme="dark"] .searchable-select-action:hover,
+  [data-theme="dark"] .searchable-select-action:hover,
+  html[data-theme="dark"] .item-table-dropdown-action:hover,
+  [data-theme="dark"] .item-table-dropdown-action:hover {
+    background: rgba(0, 168, 120, 0.15) !important;
+    color: #34D399 !important;
+  }
+
+  /* ================================================================
+     CONNECTIONS CARD (MATCHING PICKLIST / DESIGN SPEC)
+     ================================================================ */
+  .mr-conn-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+  }
+  .mr-conn-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .mr-conn-header-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #2563eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .mr-conn-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+    font-family: 'DM Sans', sans-serif;
+    line-height: 1.3;
+  }
+  .mr-conn-subtitle {
+    font-size: 11.5px;
+    color: #64748b;
+    font-family: 'DM Sans', sans-serif;
+    margin-top: 2px;
+  }
+  .mr-conn-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    height: 52px;
+    border-bottom: 1px solid #f1f5f9;
+    transition: background 0.15s;
+  }
+  .mr-conn-row:last-child {
+    border-bottom: none;
+  }
+  .mr-conn-row:hover {
+    background: #f8fafc;
+  }
+  .mr-conn-label {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0f172a;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    flex: 1;
+    user-select: none;
+    transition: color 0.15s;
+  }
+  .mr-conn-label:hover {
+    color: #2563eb;
+  }
+  .mr-conn-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+    flex-shrink: 0;
+  }
+  .mr-conn-badge.has-count {
+    background: #2563eb;
+    color: #ffffff;
+  }
+  .mr-conn-plus {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    font-size: 18px;
+    font-weight: 400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    line-height: 1;
+    flex-shrink: 0;
+    padding: 0;
+  }
+  .mr-conn-plus:hover {
+    background: rgba(37, 99, 235, 0.1);
+    color: #2563eb;
+    border-color: #2563eb;
+  }
+
+  /* Connections Dark Mode Overrides */
+  html[data-theme="dark"] .mr-conn-card,
+  [data-theme="dark"] .mr-conn-card {
+    background: #111726 !important;
+    border-color: #1e293b !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important;
+  }
+  html[data-theme="dark"] .mr-conn-header,
+  [data-theme="dark"] .mr-conn-header {
+    border-color: #1e293b !important;
+  }
+  html[data-theme="dark"] .mr-conn-header-icon,
+  [data-theme="dark"] .mr-conn-header-icon {
+    background: rgba(0, 168, 120, 0.15) !important;
+    border-color: rgba(0, 168, 120, 0.35) !important;
+    color: #34D399 !important;
+  }
+  html[data-theme="dark"] .mr-conn-header-icon svg,
+  [data-theme="dark"] .mr-conn-header-icon svg {
+    stroke: #34D399 !important;
+    color: #34D399 !important;
+  }
+  html[data-theme="dark"] .mr-conn-title,
+  [data-theme="dark"] .mr-conn-title {
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] .mr-conn-subtitle,
+  [data-theme="dark"] .mr-conn-subtitle {
+    color: #94a3b8 !important;
+  }
+  html[data-theme="dark"] .mr-conn-row,
+  [data-theme="dark"] .mr-conn-row {
+    border-color: #172033 !important;
+  }
+  html[data-theme="dark"] .mr-conn-row:hover,
+  [data-theme="dark"] .mr-conn-row:hover {
+    background: #151e33 !important;
+  }
+  html[data-theme="dark"] .mr-conn-label,
+  [data-theme="dark"] .mr-conn-label {
+    color: #f1f5f9 !important;
+  }
+  html[data-theme="dark"] .mr-conn-label:hover,
+  [data-theme="dark"] .mr-conn-label:hover {
+    color: #34D399 !important;
+  }
+  html[data-theme="dark"] .mr-conn-badge,
+  [data-theme="dark"] .mr-conn-badge {
+    background: #1e293b !important;
+    color: #94a3b8 !important;
+  }
+  html[data-theme="dark"] .mr-conn-badge.has-count,
+  [data-theme="dark"] .mr-conn-badge.has-count {
+    background: #00A878 !important;
+    color: #ffffff !important;
+  }
+  html[data-theme="dark"] .mr-conn-plus,
+  [data-theme="dark"] .mr-conn-plus {
+    background: #111726 !important;
+    border-color: #263445 !important;
+    color: #94a3b8 !important;
+  }
+  html[data-theme="dark"] .mr-conn-plus:hover,
+  [data-theme="dark"] .mr-conn-plus:hover {
+    background: rgba(0, 168, 120, 0.2) !important;
+    color: #34D399 !important;
+    border-color: #00A878 !important;
+  }
+
+  /* Form Body & 2-Column Workspace (Exact from BOM Detail) */
+  .pl-layout {
+    display: flex;
+    gap: 24px;
+    width: 100%;
+    align-items: flex-start;
+    box-sizing: border-box;
+  }
+  .pl-main-column {
+    flex: 1 1 0;
+    min-width: 0;
+    width: 100%;
+  }
+  .pl-summary-column {
+    flex: 0 0 310px;
+    min-width: 290px;
+    position: sticky;
+    top: 16px;
+    align-self: flex-start;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    z-index: 20;
+  }
+
+  /* ===== ACCORDION LIVE SUMMARY & RECORD ACTIONS (EXACT FROM BOM DETAIL) ===== */
+  .ls-panel {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow-y: auto;
+    max-height: calc(100vh - 40px);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .ls-panel::-webkit-scrollbar { display: none; }
+  .ls-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px 11px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .ls-panel-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .ls-panel-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    flex-shrink: 0;
+    background: #eff6ff !important;
+    color: #2563eb !important;
+  }
+  .ls-panel-icon svg {
+    stroke: #2563eb !important;
+    color: #2563eb !important;
+  }
+  .ls-panel-heading {
+    font-size: 11px;
+    font-weight: 800;
+    color: #0f172a;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .ls-panel-id {
+    font-size: 11px;
+    font-weight: 600;
+    color: #94a3b8;
+    letter-spacing: 0.02em;
+    font-family: monospace;
+  }
+
+  .ls-section {
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .ls-section:last-child {
+    border-bottom: none;
+  }
+  .ls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    gap: 8px;
+    user-select: none;
+  }
+  .ls-row:hover {
+    background: #f8fafc;
+  }
+  .ls-row-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .ls-row-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #eff6ff !important;
+    color: #2563eb !important;
+  }
+  .ls-row-icon svg {
+    stroke: #2563eb !important;
+    color: #2563eb !important;
+  }
+  .ls-row-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+  }
+  .ls-row-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .ls-row-preview {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #64748b;
+    white-space: nowrap;
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ls-chevron {
+    width: 14px;
+    height: 14px;
+    color: #94a3b8;
+    flex-shrink: 0;
+    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .ls-chevron.open {
+    transform: rotate(90deg);
+  }
+
+  .ls-body {
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .ls-body.open {
+    max-height: 600px;
+  }
+  .ls-body-inner {
+    padding: 4px 16px 12px;
+    border-top: 1px solid #f1f5f9;
+  }
+  .ls-kv {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 5px 0;
+    border-bottom: 1px solid #f8fafc;
+    gap: 8px;
+  }
+  .ls-kv:last-child {
+    border-bottom: none;
+  }
+  .ls-k {
+    font-size: 11px;
+    color: #94a3b8;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .ls-v {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1e293b;
+    text-align: right;
+    word-break: break-word;
+    max-width: 160px;
+  }
+
+  /* Record Actions in sidebar - Single Unified Layer */
+  .ls-record-wrap {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    margin-top: 0;
+    border-top: 1px solid #f1f5f9;
+  }
+  .ls-record-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 16px 8px;
+    border-bottom: none;
+  }
+  .ls-record-heading {
+    font-size: 11px;
+    font-weight: 800;
+    color: #0f172a;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .ls-record-body {
+    padding: 0;
+  }
+  .ls-record-body .record-sidebar-root {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 16px 8px 16px !important;
+  }
+  .ls-record-body .record-sidebar-row {
+    padding: 9px 0 !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+  }
+  .ls-record-body .record-sidebar-row:last-child {
+    border-bottom: none !important;
+  }
+
+  /* Dark mode overrides for Live Summary */
+  html[data-theme="dark"] .ls-panel, [data-theme="dark"] .ls-panel { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+  html[data-theme="dark"] .ls-panel-head, [data-theme="dark"] .ls-panel-head { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-panel-heading, [data-theme="dark"] .ls-panel-heading { color: #F1F5F9; }
+  html[data-theme="dark"] .ls-panel-id, [data-theme="dark"] .ls-panel-id { color: #475569; }
+  html[data-theme="dark"] .ls-section, [data-theme="dark"] .ls-section { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-row:hover, [data-theme="dark"] .ls-row:hover { background: #182330; }
+  html[data-theme="dark"] .ls-row-label, [data-theme="dark"] .ls-row-label { color: #CBD5E1; }
+  html[data-theme="dark"] .ls-row-preview, [data-theme="dark"] .ls-row-preview { color: #64748B; }
+  html[data-theme="dark"] .ls-chevron, [data-theme="dark"] .ls-chevron { color: #475569; }
+  html[data-theme="dark"] .ls-body-inner, [data-theme="dark"] .ls-body-inner { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-kv, [data-theme="dark"] .ls-kv { border-color: #182330; }
+  html[data-theme="dark"] .ls-k, [data-theme="dark"] .ls-k { color: #475569; }
+  html[data-theme="dark"] .ls-v, [data-theme="dark"] .ls-v { color: #F1F5F9; }
+  html[data-theme="dark"] .ls-record-wrap, [data-theme="dark"] .ls-record-wrap { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-record-heading, [data-theme="dark"] .ls-record-heading { color: #F1F5F9; }
+  html[data-theme="dark"] .ls-record-body .record-sidebar-root, [data-theme="dark"] .ls-record-body .record-sidebar-root { background: transparent !important; border: none !important; }
+  html[data-theme="dark"] .ls-record-body .record-sidebar-row, [data-theme="dark"] .ls-record-body .record-sidebar-row { border-color: #1E293B !important; }
+  html[data-theme="dark"] .ls-panel-icon, html[data-theme="dark"] .ls-row-icon,
+  [data-theme="dark"] .ls-panel-icon, [data-theme="dark"] .ls-row-icon {
+    background: rgba(0, 168, 120, 0.18) !important;
+    color: #00A878 !important;
+  }
+  html[data-theme="dark"] .ls-panel-icon svg, html[data-theme="dark"] .ls-row-icon svg,
+  [data-theme="dark"] .ls-panel-icon svg, [data-theme="dark"] .ls-row-icon svg {
+    stroke: #00A878 !important;
+    color: #00A878 !important;
+  }
+
+  /* Responsive Rules matching BOM */
+  @media (max-width: 1080px) {
+    .pl-layout {
+      flex-direction: column;
+      gap: 20px;
+    }
+    .pl-summary-column {
+      flex: 1 1 auto;
+      width: 100%;
+      min-width: 0;
+      position: static;
+    }
+    .ls-panel {
+      max-height: none !important;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    .clp-header, .pl-header { padding: 0 16px !important; }
+    .pl-body { padding: 16px 16px 36px !important; }
+    .pl-form-container { padding: 20px 22px !important; }
+    .pl-grid-2, .clp-grid-2:not([data-custom-grid-override="true"]) { column-gap: 20px; }
+  }
+
+  @media (max-width: 900px) {
+    .clp-stepper-bar {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      -webkit-overflow-scrolling: touch !important;
+      scrollbar-width: none !important;
+      padding: 4px 0 12px 0 !important;
+      gap: 8px !important;
+      width: 100% !important;
+    }
+    .clp-stepper-bar::-webkit-scrollbar {
+      display: none !important;
+    }
+    #root .pl-form-shell .po-step-item,
+    #root .pl-form-shell .clp-step-item,
+    .po-step-item,
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      white-space: nowrap !important;
+      padding: 0 14px !important;
+      height: 36px !important;
+      gap: 7px !important;
+    }
+    .clp-step-badge {
+      width: 18px !important;
+      height: 18px !important;
+      font-size: 10px !important;
+      flex-shrink: 0 !important;
+    }
+    #root .pl-form-shell .po-step-info,
+    #root .pl-form-shell .clp-step-info,
+    .po-step-info,
+    .clp-step-info {
+      display: inline-flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      min-width: max-content !important;
+      overflow: visible !important;
+    }
+    .clp-step-title {
+      display: inline-block !important;
+      font-size: 12px !important;
+      font-weight: 600 !important;
+      white-space: nowrap !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .clp-header, .pl-header {
+      height: 48px !important;
+      min-height: 48px !important;
+      max-height: 48px !important;
+      padding: 0 12px !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      flex-wrap: nowrap !important;
+      gap: 8px !important;
+      overflow: visible !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    .clp-header-left, .pl-header-left {
+      flex: 1 1 auto !important;
+      width: auto !important;
+      min-width: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      flex-wrap: nowrap !important;
+      gap: 8px !important;
+      overflow: hidden !important;
+    }
+    .clp-title-row, .pl-title-row {
+      display: flex !important;
+      align-items: center !important;
+      flex-wrap: nowrap !important;
+      min-width: 0 !important;
+      width: auto !important;
+      gap: 8px !important;
+      overflow: hidden !important;
+    }
+    .uiverse-back-btn {
+      display: inline-flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      flex-shrink: 0 !important;
+      width: 86px !important;
+      min-width: 86px !important;
+      max-width: 86px !important;
+      height: 28px !important;
+      box-sizing: border-box !important;
+    }
+    .uiverse-back-btn .btn-label {
+      display: inline-block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      font-size: 10.5px !important;
+      padding-left: 17px !important;
+      white-space: nowrap !important;
+    }
+    .uiverse-back-btn .green-box,
+    .uiverse-back-btn .back-arrow-box {
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      width: 20px !important;
+      height: 20px !important;
+      left: 2.5px !important;
+      top: 2.5px !important;
+    }
+    .uiverse-back-btn .back-arrow-icon {
+      display: block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      width: 11px !important;
+      height: 11px !important;
+    }
+    .clp-title, .pl-title {
+      font-size: 13px !important;
+      line-height: 1.2 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      min-width: 0 !important;
+      flex: 0 1 auto !important;
+    }
+    .clp-status-pill, .pl-status-pill {
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+      font-size: 9.5px !important;
+      padding: 2px 6px !important;
+    }
+    .clp-header-actions, .pl-header-actions {
+      flex: 0 0 auto !important;
+      width: auto !important;
+      margin-left: auto !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+    }
+    .pl-layout {
+      flex-direction: column !important;
+      gap: 16px !important;
+    }
+    .pl-main-column {
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+    .pl-summary-column {
+      width: 100% !important;
+      min-width: 0 !important;
+      flex: 1 1 auto !important;
+      position: static !important;
+    }
+    .pl-grid-2,
+    .clp-grid-2:not([data-custom-grid-override="true"]) {
+      grid-template-columns: 1fr !important;
+      column-gap: 0 !important;
+      row-gap: 14px !important;
+    }
+    .pl-body {
+      padding: 12px 10px 32px !important;
+      gap: 12px !important;
+    }
+    .pl-form-container {
+      padding: 16px 12px !important;
+      border-radius: 10px !important;
+    }
+    .clp-form-column {
+      gap: 12px !important;
+    }
+    .clp-section-header {
+      padding: 10px 14px !important;
+    }
+    .clp-section-body {
+      padding: 12px 14px !important;
+    }
+    .clp-stepper-bar {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      -webkit-overflow-scrolling: touch !important;
+      scrollbar-width: none !important;
+      padding: 4px 0 10px 0 !important;
+      gap: 7px !important;
+      width: 100% !important;
+    }
+    .clp-stepper-bar::-webkit-scrollbar {
+      display: none !important;
+    }
+    #root .pl-form-shell .po-step-item,
+    #root .pl-form-shell .clp-step-item,
+    .po-step-item,
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      min-width: max-content !important;
+      white-space: nowrap !important;
+      padding: 0 13px !important;
+      height: 34px !important;
+      gap: 7px !important;
+    }
+    .clp-step-badge {
+      width: 18px !important;
+      height: 18px !important;
+      font-size: 10px !important;
+      flex-shrink: 0 !important;
+    }
+    #root .pl-form-shell .po-step-info,
+    #root .pl-form-shell .clp-step-info,
+    .po-step-info,
+    .clp-step-info {
+      display: inline-flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      min-width: max-content !important;
+      overflow: visible !important;
+    }
+    .clp-step-title {
+      font-size: 11.5px !important;
+      font-weight: 600 !important;
+      display: inline-block !important;
+      white-space: nowrap !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+    }
+    .pl-section-divider {
+      margin: 14px 0 10px 0 !important;
+    }
+    .ls-panel {
+      max-height: none !important;
+      border-radius: 10px !important;
+    }
+    .ls-panel-head {
+      padding: 10px 12px !important;
+      font-size: 12px !important;
+    }
+    .ls-row {
+      padding: 8px 10px !important;
+    }
+    .ls-row-label {
+      font-size: 11px !important;
+    }
+    .ls-row-preview {
+      font-size: 10.5px !important;
+    }
+    .ls-kv {
+      font-size: 11px !important;
+    }
+    .ls-k {
+      font-size: 10.5px !important;
+    }
+    .ls-v {
+      font-size: 11px !important;
+    }
+  }
+
+  /* HIGH-SPECIFICITY OVERRIDES - GUARANTEES STEPPER TAB NAMES ALWAYS VISIBLE ON ALL SCREENS */
+  #root .pl-form-shell .po-stepper-bar,
+  #root .pl-form-shell .clp-stepper-bar,
+  .pl-form-shell .po-stepper-bar,
+  .pl-form-shell .clp-stepper-bar,
+  div.pl-form-shell .po-stepper-bar,
+  div.pl-form-shell .clp-stepper-bar,
+  .po-stepper-bar,
+  .clp-stepper-bar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    padding: 4px 0 12px 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+  }
+  #root .pl-form-shell .po-stepper-bar::-webkit-scrollbar,
+  #root .pl-form-shell .clp-stepper-bar::-webkit-scrollbar,
+  .pl-form-shell .po-stepper-bar::-webkit-scrollbar,
+  .pl-form-shell .clp-stepper-bar::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  #root .pl-form-shell .po-step-item,
+  #root .pl-form-shell .clp-step-item,
+  #root .pl-form-shell .clp-stepper-bar .po-step-item,
+  #root .pl-form-shell .clp-stepper-bar .clp-step-item,
+  .pl-form-shell .po-step-item,
+  .pl-form-shell .clp-step-item,
+  div.pl-form-shell .po-step-item,
+  div.pl-form-shell .clp-step-item,
+  .po-step-item,
+  .clp-step-item {
+    flex: 1 0 auto !important;
+    width: auto !important;
+    min-width: max-content !important;
+    max-width: none !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 14px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+    border-radius: 9px !important;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+  }
+
+  #root .pl-form-shell .po-step-info,
+  #root .pl-form-shell .clp-step-info,
+  #root .pl-form-shell .po-step-item .po-step-info,
+  #root .pl-form-shell .clp-step-item .clp-step-info,
+  .pl-form-shell .po-step-info,
+  .pl-form-shell .clp-step-info,
+  div.pl-form-shell .po-step-info,
+  div.pl-form-shell .clp-step-info,
+  .po-step-info,
+  .clp-step-info {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    min-width: max-content !important;
+    width: auto !important;
+    overflow: visible !important;
+  }
+
+  #root .pl-form-shell .po-step-title,
+  #root .pl-form-shell .clp-step-title,
+  #root .pl-form-shell .po-step-item .po-step-title,
+  #root .pl-form-shell .clp-step-item .clp-step-title,
+  .pl-form-shell .po-step-title,
+  .pl-form-shell .clp-step-title,
+  div.pl-form-shell .po-step-title,
+  div.pl-form-shell .clp-step-title,
+  .po-step-title,
+  .clp-step-title {
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    width: auto !important;
+    color: #0f172a !important;
+    font-family: 'DM Sans', sans-serif !important;
+  }
+
+  #root .pl-form-shell .po-step-item.active,
+  #root .pl-form-shell .clp-step-item.active,
+  .pl-form-shell .po-step-item.active,
+  .pl-form-shell .clp-step-item.active,
+  .po-step-item.active,
+  .clp-step-item.active {
+    background: #eff6ff !important;
+    border: 1px solid #93c5fd !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15) !important;
+  }
+
+  #root .pl-form-shell .po-step-item.active .po-step-title,
+  #root .pl-form-shell .clp-step-item.active .clp-step-title,
+  .pl-form-shell .po-step-item.active .po-step-title,
+  .pl-form-shell .clp-step-item.active .clp-step-title,
+  .po-step-item.active .po-step-title,
+  .clp-step-item.active .clp-step-title {
+    color: #1d4ed8 !important;
+    font-weight: 700 !important;
+  }
+
+  #root .pl-form-shell .po-step-badge,
+  #root .pl-form-shell .clp-step-badge,
+  .pl-form-shell .po-step-badge,
+  .pl-form-shell .clp-step-badge,
+  .po-step-badge,
+  .clp-step-badge {
+    width: 20px !important;
+    height: 20px !important;
+    border-radius: 50% !important;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+
+  #root .pl-form-shell .po-step-item.active .po-step-badge,
+  #root .pl-form-shell .clp-step-item.active .clp-step-badge,
+  .pl-form-shell .po-step-item.active .po-step-badge,
+  .pl-form-shell .clp-step-item.active .clp-step-badge,
+  .po-step-item.active .po-step-badge,
+  .clp-step-item.active .clp-step-badge {
+    background: #2563eb !important;
+    color: #ffffff !important;
+  }
+
+  html[data-theme="dark"] #root .pl-form-shell .po-step-item,
+  [data-theme="dark"] #root .pl-form-shell .po-step-item,
+  html[data-theme="dark"] #root .pl-form-shell .clp-step-item,
+  [data-theme="dark"] #root .pl-form-shell .clp-step-item,
+  html[data-theme="dark"] .po-step-item,
+  [data-theme="dark"] .po-step-item,
+  html[data-theme="dark"] .clp-step-item,
+  [data-theme="dark"] .clp-step-item {
+    background: #111726 !important;
+    border: 1px solid #1e293b !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+
+  html[data-theme="dark"] #root .pl-form-shell .po-step-item:not(.active):hover,
+  [data-theme="dark"] #root .pl-form-shell .po-step-item:not(.active):hover,
+  html[data-theme="dark"] #root .pl-form-shell .clp-step-item:not(.active):hover,
+  [data-theme="dark"] #root .pl-form-shell .clp-step-item:not(.active):hover {
+    background: #151d30 !important;
+    border-color: #263445 !important;
+  }
+
+  html[data-theme="dark"] #root .pl-form-shell .po-step-item.active,
+  [data-theme="dark"] #root .pl-form-shell .po-step-item.active,
+  html[data-theme="dark"] #root .pl-form-shell .clp-step-item.active,
+  [data-theme="dark"] #root .pl-form-shell .clp-step-item.active,
+  html[data-theme="dark"] .po-step-item.active,
+  [data-theme="dark"] .po-step-item.active,
+  html[data-theme="dark"] .clp-step-item.active,
+  [data-theme="dark"] .clp-step-item.active {
+    background: rgba(0, 168, 120, 0.15) !important;
+    border: 1px solid #00A878 !important;
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25) !important;
+  }
+
+  html[data-theme="dark"] #root .pl-form-shell .po-step-badge,
+  [data-theme="dark"] #root .pl-form-shell .po-step-badge,
+  html[data-theme="dark"] #root .pl-form-shell .clp-step-badge,
+  [data-theme="dark"] #root .pl-form-shell .clp-step-badge {
+    background: #1e293b !important;
+    color: #94a3b8 !important;
+  }
+
+  html[data-theme="dark"] #root .pl-form-shell .po-step-item.active .po-step-badge,
+  [data-theme="dark"] #root .pl-form-shell .po-step-item.active .po-step-badge,
+  html[data-theme="dark"] #root .pl-form-shell .clp-step-item.active .clp-step-badge,
+  [data-theme="dark"] #root .pl-form-shell .clp-step-item.active .clp-step-badge {
+    background: #00A878 !important;
+    color: #ffffff !important;
+  }
+
+  html[data-theme="dark"] #root .pl-form-shell .po-step-title,
+  [data-theme="dark"] #root .pl-form-shell .po-step-title,
+  html[data-theme="dark"] #root .pl-form-shell .clp-step-title,
+  [data-theme="dark"] #root .pl-form-shell .clp-step-title,
+  html[data-theme="dark"] .po-step-title,
+  [data-theme="dark"] .po-step-title,
+  html[data-theme="dark"] .clp-step-title,
+  [data-theme="dark"] .clp-step-title {
+    color: #f1f5f9 !important;
+  }
+
+  html[data-theme="dark"] #root .pl-form-shell .po-step-item.active .po-step-title,
+  [data-theme="dark"] #root .pl-form-shell .po-step-item.active .po-step-title,
+  html[data-theme="dark"] #root .pl-form-shell .clp-step-item.active .clp-step-title,
+  [data-theme="dark"] #root .pl-form-shell .clp-step-item.active .clp-step-title,
+  html[data-theme="dark"] .po-step-item.active .po-step-title,
+  [data-theme="dark"] .po-step-item.active .po-step-title,
+  html[data-theme="dark"] .clp-step-item.active .clp-step-title,
+  [data-theme="dark"] .clp-step-item.active .clp-step-title {
+    color: #34D399 !important;
+    font-weight: 700 !important;
+  }
+
+  @media (max-width: 600px) {
+    #root .pl-form-shell .po-stepper-bar,
+    #root .pl-form-shell .clp-stepper-bar,
+    .po-stepper-bar,
+    .clp-stepper-bar {
+      gap: 7px !important;
+      padding: 3px 0 10px 0 !important;
+      display: flex !important;
+      overflow-x: auto !important;
+      width: 100% !important;
+    }
+    #root .pl-form-shell .po-step-item,
+    #root .pl-form-shell .clp-step-item,
+    .po-step-item,
+    .clp-step-item {
+      flex: 0 0 auto !important;
+      width: auto !important;
+      min-width: max-content !important;
+      max-width: none !important;
+      height: 34px !important;
+      min-height: 34px !important;
+      padding: 0 12px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 7px !important;
+    }
+    #root .pl-form-shell .po-step-info,
+    #root .pl-form-shell .clp-step-info,
+    .po-step-info,
+    .clp-step-info {
+      display: inline-flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      min-width: max-content !important;
+      width: auto !important;
+    }
+    #root .pl-form-shell .po-step-title,
+    #root .pl-form-shell .clp-step-title,
+    .po-step-title,
+    .clp-step-title {
+      font-size: 11.5px !important;
+      font-weight: 600 !important;
+      display: inline-block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      white-space: nowrap !important;
+      width: auto !important;
+    }
+    #root .pl-form-shell .po-step-badge,
+    #root .pl-form-shell .clp-step-badge,
+    .po-step-badge,
+    .clp-step-badge {
+      width: 18px !important;
+      height: 18px !important;
+      font-size: 10px !important;
+      flex-shrink: 0 !important;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .clp-header, .pl-header {
+      height: 44px !important;
+      min-height: 44px !important;
+      max-height: 44px !important;
+      padding: 0 8px !important;
+      gap: 6px !important;
+    }
+    .clp-header-left, .pl-header-left,
+    .clp-title-row, .pl-title-row {
+      gap: 6px !important;
+    }
+    .uiverse-back-btn {
+      width: 78px !important;
+      min-width: 78px !important;
+      max-width: 78px !important;
+      height: 26px !important;
+      padding-right: 6px !important;
+    }
+    .uiverse-back-btn .btn-label {
+      font-size: 9.5px !important;
+      padding-left: 15px !important;
+    }
+    .uiverse-back-btn .green-box,
+    .uiverse-back-btn .back-arrow-box {
+      width: 18px !important;
+      height: 18px !important;
+      left: 2px !important;
+      top: 2px !important;
+      padding-left: 3.5px !important;
+    }
+    .clp-title, .pl-title {
+      font-size: 11.5px !important;
+    }
+    .clp-status-pill, .pl-status-pill {
+      font-size: 8.5px !important;
+      padding: 1.5px 5px !important;
+    }
+    .clp-save-btn-compact .button-inner {
+      height: 26px !important;
+      min-height: 26px !important;
+      padding: 0 8px !important;
+    }
+    .clp-save-btn-compact .button-inner span {
+      font-size: 10px !important;
+      gap: 4px !important;
+    }
+    #root .pl-form-shell .po-stepper-bar,
+    #root .pl-form-shell .clp-stepper-bar,
+    .po-stepper-bar,
+    .clp-stepper-bar {
+      gap: 6px !important;
+      padding: 2px 0 8px 0 !important;
+    }
+    #root .pl-form-shell .po-step-item,
+    #root .pl-form-shell .clp-step-item,
+    #root .pl-form-shell .clp-stepper-bar .po-step-item,
+    #root .pl-form-shell .clp-stepper-bar .clp-step-item,
+    .pl-form-shell .po-step-item,
+    .pl-form-shell .clp-step-item,
+    .po-step-item,
+    .clp-step-item {
+      padding: 0 11px !important;
+      height: 32px !important;
+      min-height: 32px !important;
+      width: auto !important;
+      min-width: max-content !important;
+      gap: 6px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+    }
+    #root .pl-form-shell .po-step-info,
+    #root .pl-form-shell .clp-step-info,
+    #root .pl-form-shell .po-step-item .po-step-info,
+    #root .pl-form-shell .clp-step-item .clp-step-info,
+    .pl-form-shell .po-step-info,
+    .pl-form-shell .clp-step-info,
+    .po-step-info,
+    .clp-step-info {
+      display: inline-flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      min-width: max-content !important;
+      width: auto !important;
+    }
+    #root .pl-form-shell .po-step-title,
+    #root .pl-form-shell .clp-step-title,
+    #root .pl-form-shell .po-step-item .po-step-title,
+    #root .pl-form-shell .clp-step-item .clp-step-title,
+    .pl-form-shell .po-step-title,
+    .pl-form-shell .clp-step-title,
+    .po-step-title,
+    .clp-step-title {
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      white-space: nowrap !important;
+      display: inline-block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+      width: auto !important;
+    }
+    #root .pl-form-shell .po-step-badge,
+    #root .pl-form-shell .clp-step-badge,
+    .po-step-badge,
+    .clp-step-badge {
+      width: 17px !important;
+      height: 17px !important;
+      font-size: 9.5px !important;
+      flex-shrink: 0 !important;
+    }
+  }
+
+  /* ================================================================
+     SECTION, GRID & FIELD ALIASES (MATCHING CREATE PAGE EXACTLY)
+     ================================================================ */
+  .pl-form-shell .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 18px;
+    width: 100%;
+  }
+  @media (max-width: 768px) {
+    .pl-form-shell .grid-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+  .pl-form-shell .so-fg {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .pl-form-shell .so-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--pl-field-label, #475569);
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin: 0;
+  }
+  .pl-form-shell .so-star {
+    color: #ef4444;
+    font-weight: 700;
+  }
+  .pl-form-shell .so-input {
+    width: 100%;
+    height: 34px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    color: var(--pl-input-text, #0f172a);
+    background: var(--pl-input-bg, #ffffff);
+    border: 1px solid var(--pl-input-border, #cbd5e1);
+    border-radius: 7px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    box-sizing: border-box;
+  }
+  .pl-form-shell .so-input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2.5px rgba(59, 130, 246, 0.12);
+  }
+  .pl-form-shell textarea.so-input {
+    height: auto;
+    min-height: 70px;
+  }
+  .pl-form-shell input[type="number"] {
+    text-align: right;
+  }
+  .pl-form-shell .checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .pl-form-shell .checkbox-group input[type="checkbox"] {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    position: relative;
+    width: 38px !important;
+    height: 20px !important;
+    border-radius: 6px !important;
+    background: #e2e8f0 !important;
+    border: 1.2px solid #cbd5e1 !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+    cursor: pointer;
+    transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    flex-shrink: 0;
+    margin: 0;
+  }
+  .pl-form-shell .checkbox-group input[type="checkbox"]::before {
+    content: "×";
+    position: absolute;
+    right: 5px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    line-height: 1;
+  }
+  .pl-form-shell .checkbox-group input[type="checkbox"]::after {
+    content: "|||";
+    position: absolute;
+    left: 1.5px;
+    top: 1px;
+    width: 16px;
+    height: 16px;
+    border-radius: 4.5px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 0.5px 1px rgba(0, 0, 0, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 7px;
+    letter-spacing: 0.5px;
+    color: #cbd5e1;
+    font-weight: 700;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .pl-form-shell .checkbox-group input[type="checkbox"]:checked {
+    background: #16a34a !important;
+    border-color: #15803d !important;
+    box-shadow: 0 1.5px 5px rgba(22, 163, 74, 0.28);
+  }
+  .pl-form-shell .checkbox-group input[type="checkbox"]:checked::before {
+    content: "✓";
+    left: 5px;
+    right: auto;
+    color: #ffffff;
+    font-size: 11px;
+  }
+  .pl-form-shell .checkbox-group input[type="checkbox"]:checked::after {
+    transform: translateX(17.5px);
+  }
+  .pl-form-shell .checkbox-group input[type="checkbox"]:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .pl-form-shell .checkbox-group label {
+    font-size: 12px !important;
+    font-weight: 500;
+    color: var(--pl-checkbox-title) !important;
+    cursor: pointer;
+    margin: 0;
+    user-select: none;
+    line-height: 1.3;
+  }
+  html[data-theme="dark"] .pl-form-shell .checkbox-group input[type="checkbox"],
+  [data-theme="dark"] .pl-form-shell .checkbox-group input[type="checkbox"] {
+    background: #1E293B !important;
+    border-color: #334155 !important;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+  html[data-theme="dark"] .pl-form-shell .checkbox-group input[type="checkbox"]::before,
+  [data-theme="dark"] .pl-form-shell .checkbox-group input[type="checkbox"]::before {
+    color: #94A3B8;
+  }
+  html[data-theme="dark"] .pl-form-shell .checkbox-group input[type="checkbox"]::after,
+  [data-theme="dark"] .pl-form-shell .checkbox-group input[type="checkbox"]::after {
+    background: #F8FAFC;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    color: #94A3B8;
+  }
+  html[data-theme="dark"] .pl-form-shell .checkbox-group input[type="checkbox"]:checked,
+  [data-theme="dark"] .pl-form-shell .checkbox-group input[type="checkbox"]:checked {
+    background: #16a34a !important;
+    border-color: #22c55e !important;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.4);
+  }
+  html[data-theme="dark"] .pl-form-shell .checkbox-group input[type="checkbox"]:checked::before,
+  [data-theme="dark"] .pl-form-shell .checkbox-group input[type="checkbox"]:checked::before {
+    color: #ffffff;
+  }
+  .ls-record-sidebar-wrap > div {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 8px !important;
+  }
+  .pl-form-shell table input[type="checkbox"] {
+    appearance: auto !important;
+    -webkit-appearance: checkbox !important;
+    width: 15px !important;
+    height: 15px !important;
+    border-radius: 4px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    accent-color: #2563eb !important;
+  }
+  .pl-form-shell table input[type="checkbox"]::before,
+  .pl-form-shell table input[type="checkbox"]::after {
+    display: none !important;
+    content: none !important;
+  }
+  html[data-theme="dark"] .pl-form-shell table input[type="checkbox"],
+  [data-theme="dark"] .pl-form-shell table input[type="checkbox"] {
+    accent-color: #00A878 !important;
+  }
+
+  /* ── Connections Body, Grid & Cards ── */
+  .connections-body {
+    padding: 16px 20px;
+  }
+  .connections-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .connection-card {
+    background: var(--clp-card-subtle, var(--lp-bg-card-secondary, #f8fafc));
+    border: 1px solid var(--clp-border, var(--lp-border, #e2e8f0));
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.15s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  }
+  .connection-card:hover {
+    border-color: var(--clp-input-hover, #94a3b8);
+  }
+  .connection-card-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    flex: 1;
+    min-width: 0;
+  }
+  .connection-icon-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .connection-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--clp-text-primary, var(--lp-text-primary, #0f172a));
+  }
+  .connection-subtitle {
+    font-size: 11px;
+    color: var(--clp-text-muted, var(--lp-text-muted, #64748b));
+    margin-top: 2px;
+  }
+  .connection-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .connection-count-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffffff;
+    padding: 2px 8px;
+    border-radius: 10px;
+    min-width: 20px;
+    text-align: center;
+  }
+  .connection-add-btn {
+    background: var(--clp-card-bg, var(--lp-btn-secondary-bg, #ffffff));
+    border: 1px solid var(--clp-border, var(--lp-btn-secondary-border, #e2e8f0));
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--clp-text-secondary, var(--lp-text-secondary, #475569));
+    transition: all 0.15s;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1;
+  }
+  .connection-add-btn:hover {
+    border-color: var(--clp-primary, #2563eb);
+    color: var(--clp-primary, #2563eb);
+  }
+  .clp-section-desc {
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--clp-text-muted);
+    line-height: 1.35;
+  }
+`;
 
     return (
         <>
             <style>{css}</style>
-            <div className="so-shell">
-                <div className="so-topbar">
-                    <div className="so-topbar-left">
-                        <div className="so-topbar-icon">
-                            <svg viewBox="0 0 24 24" style={{ width: 15, height: 15, stroke: "#fff", fill: "none", strokeWidth: 2 }}>
-                                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                                <line x1="12" y1="22.08" x2="12" y2="12" />
-                            </svg>
-                        </div>
-                        <span className="so-topbar-title">
-                            Purchase Invoice: {id}
-                        </span>
-                    </div>
-                    <div className="so-topbar-right">
-                        {/* 3-Dots Action Menu */}
-                        <div style={{ position: 'relative' }}>
+            <div className="pl-form-shell">
+                <div className="clp-header pl-header">
+                    <div className="clp-header-left pl-header-left">
+                        <div className="clp-title-row pl-title-row">
                             <button
                                 type="button"
-                                className="so-btn-icon"
-                                onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
-                                title="More Options"
-                                style={{ width: '36px', height: '36px', borderRadius: '7px', background: '#ffffff', border: '1px solid #e2e8f0', color: '#64748b', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                className="uiverse-back-btn"
+                                onClick={() => navigate("/purchase-invoices")}
+                                title="Back to Purchase Invoices"
                             >
-                                <MoreVertical size={16} />
-                            </button>
-                            {isMoreMenuOpen && (
-                                <div style={{
-                                    position: 'absolute', top: 'calc(100% + 4px)', right: 0,
-                                    background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '10px',
-                                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 99,
-                                    minWidth: '170px', padding: '6px'
-                                }}>
-
-                                    <div
-                                        onClick={() => { setIsMoreMenuOpen(false); navigate(`/print/Purchase%20Invoice/${id}`); }}
-                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}
-                                        onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                                    >
-                                        Print
-                                    </div>
+                                <div className="green-box">
+                                    <svg className="back-arrow-icon" viewBox="0 0 1024 1024">
+                                        <path d="M872 474H286.9l255.1-255c16.6-16.6 16.6-43.7 0-60.3-16.6-16.6-43.7-16.6-60.3 0L123.3 481.1c-8.3 8.3-12.5 19.2-12.5 30.1s4.2 21.8 12.5 30.1l358.4 358.4c16.6 16.6 43.7 16.6 60.3 0 16.6-16.6 16.6-43.7 0-60.3L286.9 550H872c23.2 0 42-18.8 42-42s-18.8-34-42-34z" />
+                                    </svg>
                                 </div>
-                            )}
-                        </div>
+                                <span className="btn-label"> Go Back</span>
+                            </button>
 
+                            <h1 className="clp-title pl-title">
+                                Purchase Invoice #{form.series || id}
+                            </h1>
+
+                            <div className="clp-status-pill pl-status-pill">
+                                <div
+                                    className="clp-status-dot pl-status-dot"
+                                    style={{
+                                        background: form.status === "Submitted" ? "#10b981" : form.status === "Cancelled" ? "#ef4444" : "#f59e0b"
+                                    }}
+                                />
+                                {form.status || "Draft"}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="clp-header-actions pl-header-actions">
                         {form.status !== "Submitted" && form.status !== "Cancelled" && (
-                            <div style={{ display: "flex", gap: "10px" }}>
-                                <PermissionGuard doctype="Purchase Invoice" action="write">
-                                    <button className="so-btn" style={{ background: '#cbd5e1', color: '#1e293b' }} onClick={() => handleSave()}>
-                                        Save
-                                    </button>
-                                </PermissionGuard>
-                                <PermissionGuard doctype="Purchase Invoice" action="submit">
-                                    <button className="so-btn so-btn-primary" onClick={() => handleSave("Submitted")}>
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                            <polyline points="20 6 9 17 4 12" />
-                                        </svg>
-                                        Submit
-                                    </button>
-                                </PermissionGuard>
+                            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                                {isAmendedDraft ? (
+                                    <PermissionGuard doctype="Purchase Invoice" action="write">
+                                        <button
+                                            type="button"
+                                            className="pl-btn-secondary"
+                                            onClick={() => handleSave()}
+                                            title="Save Purchase Invoice"
+                                        >
+                                            Save
+                                        </button>
+                                    </PermissionGuard>
+                                ) : (
+                                    <PermissionGuard doctype="Purchase Invoice" action="submit">
+                                        <button
+                                            type="button"
+                                            className="pl-btn-secondary pl-btn-submit"
+                                            onClick={() => handleSave("Submitted")}
+                                            style={{
+                                                color: "#059669",
+                                                borderColor: "rgba(16, 185, 129, 0.3)",
+                                                background: "rgba(16, 185, 129, 0.08)"
+                                            }}
+                                            title="Submit Purchase Invoice"
+                                        >
+                                            Submit
+                                        </button>
+                                    </PermissionGuard>
+                                )}
                             </div>
                         )}
+
                         {form.status === "Submitted" && (
-                            <div style={{ display: "flex", gap: "10px", position: "relative" }}>
-                                <button
-                                    className="so-btn so-btn-primary"
-                                    style={{ background: "#099268", display: "flex", alignItems: "center", gap: "4px" }}
-                                    onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
-                                    onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
-                                >
-                                    Create
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                        <polyline points="6 9 12 15 18 9" />
-                                    </svg>
-                                </button>
-                                {isCreateDropdownOpen && (
-                                    <div style={{
-                                        position: "absolute", top: "100%", right: 0, marginTop: "4px",
-                                        background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px",
-                                        boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
-                                    }}>
+                            <div style={{ display: "flex", gap: "8px", alignItems: "center", position: "relative" }}>
+                                <div style={{ position: "relative" }}>
+                                    <button
+                                        type="button"
+                                        className="pl-btn-secondary pl-btn-create"
+                                        onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
+                                        onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
+                                    >
+                                        Create
+                                        <ChevronDown size={14} />
+                                    </button>
+                                    {isCreateDropdownOpen && (
                                         <div
-                                            style={{ padding: "10px 16px", cursor: "pointer", borderRadius: "8px", fontSize: "14px", color: "#334155" }}
-                                            onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
-                                            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                                            onMouseDown={() => navigate('/payment-entries/new', { state: { sourceData: { ...form, items, taxes, payment_schedule, advances, isFromPurchaseInvoice: true } } })}
+                                            className="status-dropdown-menu"
+                                            style={{
+                                                position: "absolute",
+                                                top: "calc(100% + 4px)",
+                                                right: 0,
+                                                minWidth: "160px",
+                                                zIndex: 999
+                                            }}
                                         >
-                                            Payment Entry
+                                            <div
+                                                className="status-dropdown-option"
+                                                onMouseDown={handleCreatePaymentEntry}
+                                            >
+                                                Payment Entry
+                                            </div>
+                                            <div
+                                                className="status-dropdown-option"
+                                                onMouseDown={handleCreateDebitNote}
+                                            >
+                                                Debit Note
+                                            </div>
                                         </div>
-                                        <div
-                                            style={{ padding: "10px 16px", cursor: "pointer", borderRadius: "8px", fontSize: "14px", color: "#334155" }}
-                                            onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
-                                            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                                            onMouseDown={() => navigate('/purchase-invoices/new', { state: { sourceData: { ...form, items, taxes, payment_schedule, addresses, isFromPurchaseInvoice: true, is_return: true, original_invoice_id: id } } })}
-                                        >
-                                            Debit Note
-                                        </div>
-                                    </div>
-                                )}
+                                    )}
+                                </div>
                                 <PermissionGuard doctype="Purchase Invoice" action="cancel">
-                                    <button className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={() => handleSave("Cancelled")}>
+                                    <button
+                                        type="button"
+                                        className="pl-btn-secondary"
+                                        style={{ color: "#ef4444", borderColor: "rgba(239, 68, 68, 0.3)", background: "rgba(239, 68, 68, 0.08)" }}
+                                        onClick={() => handleSave("Cancelled")}
+                                    >
                                         Cancel
                                     </button>
                                 </PermissionGuard>
                             </div>
                         )}
+
                         {form.status === "Cancelled" && (
                             <PermissionGuard doctype="Purchase Invoice" action="amend">
-                                <button className="so-btn so-btn-primary" style={{ background: "#3b82f6" }} onClick={handleAmendDocument}>
+                                <button
+                                    type="button"
+                                    className="pl-btn-secondary"
+                                    style={{ color: "#3b82f6", borderColor: "rgba(59, 130, 246, 0.3)", background: "rgba(59, 130, 246, 0.08)" }}
+                                    onClick={handleAmendDocument}
+                                >
                                     Amend
                                 </button>
                             </PermissionGuard>
                         )}
+
+                        {/* 3-Dots Action Menu */}
+                        <div style={{ position: "relative" }}>
+                            <button
+                                type="button"
+                                className="pl-btn-secondary"
+                                onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
+                                title="More Options"
+                                style={{ padding: "0 8px", height: "32px", display: "flex", alignItems: "center", justifyContent: "center" }}
+                            >
+                                <MoreVertical size={16} />
+                            </button>
+                            {isMoreMenuOpen && (
+                                <div
+                                    className="status-dropdown-menu"
+                                    style={{
+                                        position: "absolute",
+                                        top: "calc(100% + 4px)",
+                                        right: 0,
+                                        minWidth: "160px",
+                                        zIndex: 999
+                                    }}
+                                >
+                                    <div
+                                        className="status-dropdown-option"
+                                        onClick={() => { setIsMoreMenuOpen(false); navigate(`/print/Purchase%20Invoice/${id}`); }}
+                                    >
+                                        Print
+                                    </div>
+                                    <div
+                                        className="status-dropdown-option"
+                                        onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
+                                    >
+                                        Customize Form
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
 
-                <div className="so-body">
-                    <aside className="so-sidebar">
-                        <div className="so-avatar-block">
-                            <div className="so-avatar-box">
-                                <span className="so-avatar-initials">PI</span>
-                                <span className="so-avatar-name">{form.supplier || getDoctypeAlias('Purchase Invoice')}</span>
+                <div className="pl-body">
+                    <div className="clp-stepper-bar po-stepper-bar" role="tablist">
+                        {navLinks.map((link, idx) => (
+                            <div
+                                key={link}
+                                role="tab"
+                                aria-selected={activeTab === link}
+                                className={`clp-step-item po-step-item ${activeTab === link ? "active" : ""}`}
+                                onClick={() => setActiveTab(link)}
+                            >
+                                <div className="clp-step-badge po-step-badge">{String(idx + 1).padStart(2, '0')}</div>
+                                <div className="po-step-info">
+                                    <span className="clp-step-title po-step-title">{link}</span>
+                                </div>
                             </div>
-                        </div>
+                        ))}
+                    </div>
 
-                        <div className="so-nav">
-                            {navLinks.map(link => (
-                                <button
-                                    type="button"
-                                    key={link}
-                                    className={`so-nav-link ${activeTab === link ? "active" : ""}`}
-                                    onClick={() => setActiveTab(link)}
-                                >
-                                    {link}
-                                </button>
-                            ))}
-                            {/* Connections */}
-                            <div style={{ display: "flex", flexDirection: "column", marginTop: "4px" }}>
-                                <button
-                                    type="button"
-                                    className="so-nav-link"
-                                    onClick={() => setIsSidebarConnectionsOpen(!isSidebarConnectionsOpen)}
-                                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}
-                                >
-                                    <span>Connections</span>
-                                    <ChevronDown
-                                        size={16}
-                                        style={{ transform: isSidebarConnectionsOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }}
-                                    />
-                                </button>
-
-                                {isSidebarConnectionsOpen && (
-                                    <div style={{ display: "flex", flexDirection: "column", paddingLeft: "16px", marginTop: "4px", gap: "4px", paddingRight: "16px" }}>
-
-                                        {/* Payment Entry */}
-                                        <div
-                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
-                                            className="so-sub-nav-link"
-                                        >
-                                            <span onClick={() => { navigate(`/payment-entries?purchase_invoice_id=${form.series || id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Payment Entry</span>
-                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{paymentEntryCount}</span>
-                                                <button type="button" onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    navigate('/payment-entries/new', { state: { sourceData: { ...form, items, taxes, payment_schedule, advances, isFromPurchaseInvoice: true } } });
-                                                }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
-                                            </div>
-                                        </div>
-
-                                        {/* Debit Note */}
-                                        <div
-                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
-                                            className="so-sub-nav-link"
-                                        >
-                                            <span onClick={() => { navigate(`/purchase-invoices?is_return=true&return_against=${form.series || id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Debit Note</span>
-                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{debitNoteCount}</span>
-                                                <button type="button" onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    navigate('/purchase-invoices/new', { state: { sourceData: { ...form, is_return: true, return_against: form.series || id } } });
-                                                }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
-                                            </div>
-                                        </div>
-
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
-                        <div className="so-meta-divider"></div>
-
-                        <div className="so-meta-list">
-                            <RecordSidebar
-                                doctype="purchase-invoices"
-                                docId={id || "new"}
-                                assignedTo={assignedTo}
-                                onAssignedTo={setAssignedTo}
-                                ownerOptions={[]}
-                                tags={tags.join(", ")}
-                                onTagsChange={(newTags) => setTags(newTags.split(",").map(t => t.trim()).filter(Boolean))}
-                                pendingAttachments={pendingAttachments}
-                                onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
-                                onRemovePendingAttachment={() => { }}
-                                refreshTrigger={sidebarRefresh}
-                            />
-                        </div>
-                    </aside>
-
-                    <main className="so-main" id="purchase-invoice-form">
-                        <fieldset disabled={form.status === "Submitted" || form.status === "Cancelled"} style={{ border: 'none', padding: 0, margin: 0, minWidth: 0 }}>
+                    <div className="pl-layout">
+                        <div className="pl-main-column" id="purchase-invoice-form">
+                        <fieldset disabled={form.status === "Submitted" || form.status === "Cancelled"} style={{ border: 'none', padding: 0, margin: 0, minWidth: 0, width: '100%' }}>
                             <div style={{ display: activeTab === "Details" ? "flex" : "none", flexDirection: "column", gap: "16px" }}>
                                 {/* 1. Details */}
                                 {!isSectionHidden('primary_details') && (
@@ -1202,7 +4217,7 @@ const PurchaseInvoiceDetail = () => {
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="edit_posting_date_and_time" label="Edit Posting Date and Time" section="primary_details" customization={purchaseInvoiceCustom} defaultOrder={6} showLabel={false}>
                                                     {!isFieldHidden('edit_posting_date_and_time') && (
-                                                        <div className="checkbox-group" style={{ marginTop: '8px', order: getFieldOrder('edit_posting_date_and_time', 6) }}>
+                                                        <div className="checkbox-group" style={{ marginTop: '24px', height: '34px', marginBottom: 0, order: getFieldOrder('edit_posting_date_and_time', 6) }}>
                                                             <input type="checkbox" id="edit_posting" checked={form.edit_posting_date_and_time} onChange={e => handleChange("edit_posting_date_and_time", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('edit_posting_date_and_time')} />
                                                             <label htmlFor="edit_posting">{getFieldProperty('edit_posting_date_and_time', { label: 'Edit Posting Date and Time' }).label}</label>
                                                         </div>
@@ -1211,7 +4226,7 @@ const PurchaseInvoiceDetail = () => {
                                             </div>
                                         </div>
 
-                                        <div style={{ marginTop: '12px' }}>
+                                        <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '24px' }}>
                                             <CustomFormField fieldname="is_paid" label="Is Paid" section="primary_details" customization={purchaseInvoiceCustom} defaultOrder={7} showLabel={false}>
                                                 {!isFieldHidden('is_paid') && (
                                                     <div className="checkbox-group" style={{ order: getFieldOrder('is_paid', 7) }}>
@@ -1503,7 +4518,7 @@ const PurchaseInvoiceDetail = () => {
                                                             </div>
                                                         )}
                                                     </CustomFormField>
-                                                    <div>
+                                                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '24px', marginTop: '24px' }}>
                                                         <CustomFormField fieldname="update_stock" label="Update Stock" section="items" customization={purchaseInvoiceCustom} defaultOrder={2} showLabel={false}>
                                                             {!isFieldHidden('update_stock') && (
                                                                 <div className="checkbox-group" style={{ order: getFieldOrder('update_stock', 2) }}>
@@ -1547,7 +4562,7 @@ const PurchaseInvoiceDetail = () => {
                                         </div>
                                         {isTaxesOpen && (
                                             <div className="clp-section-body">
-                                                <div className="grid-2" style={{ gridTemplateColumns: "1fr 1fr 1fr", marginBottom: "16px" }}>
+                                                <div className="grid-2" style={{ marginBottom: "16px" }}>
                                                     <CustomFormField fieldname="tax_category" label="Tax Category" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
                                                         {!isFieldHidden('tax_category') && (
                                                             <div className="so-fg" style={{ order: getFieldOrder('tax_category', 1) }}>
@@ -1581,27 +4596,27 @@ const PurchaseInvoiceDetail = () => {
                                                             </div>
                                                         )}
                                                     </CustomFormField>
+                                                    <CustomFormField fieldname="purchase_taxes_and_charges_template" label="Purchase Taxes and Charges Template" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={4} showLabel={false}>
+                                                        {!isFieldHidden('purchase_taxes_and_charges_template') && (
+                                                            <div className="so-fg" style={{ order: getFieldOrder('purchase_taxes_and_charges_template', 4) }}>
+                                                                <label className="so-label">{getFieldProperty('purchase_taxes_and_charges_template', { label: 'Purchase Taxes and Charges Template' }).label}{isFieldRequired('purchase_taxes_and_charges_template') && <span className="so-star">*</span>}</label>
+                                                                <SearchableSelect
+                                                                    options={purchaseTaxesTemplates.map(t => ({ value: t.name || t.title || t.id, label: t.name || t.title || t.id || JSON.stringify(t) }))}
+                                                                    value={form.purchase_taxes_and_charges_template}
+                                                                    onChange={(val) => {
+                                                                        handleChange("purchase_taxes_and_charges_template", val);
+                                                                        fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setTaxes);
+                                                                    }}
+                                                                    placeholder="Select Template..."
+                                                                    isReadOnly={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('purchase_taxes_and_charges_template')}
+                                                                    onCreateNew={() => navigate('/purchase-taxes-templates/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                                    createNewText="+ Create a new Template"
+                                                                    disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('purchase_taxes_and_charges_template')}
+                                                                />
+                                                            </div>
+                                                        )}
+                                                    </CustomFormField>
                                                 </div>
-                                                <CustomFormField fieldname="purchase_taxes_and_charges_template" label="Purchase Taxes and Charges Template" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={4} showLabel={false}>
-                                                    {!isFieldHidden('purchase_taxes_and_charges_template') && (
-                                                        <div className="so-fg" style={{ width: "33%", order: getFieldOrder('purchase_taxes_and_charges_template', 4) }}>
-                                                            <label className="so-label">{getFieldProperty('purchase_taxes_and_charges_template', { label: 'Purchase Taxes and Charges Template' }).label}{isFieldRequired('purchase_taxes_and_charges_template') && <span className="so-star">*</span>}</label>
-                                                            <SearchableSelect
-                                                                options={purchaseTaxesTemplates.map(t => ({ value: t.name || t.title || t.id, label: t.name || t.title || t.id || JSON.stringify(t) }))}
-                                                                value={form.purchase_taxes_and_charges_template}
-                                                                onChange={(val) => {
-                                                                    handleChange("purchase_taxes_and_charges_template", val);
-                                                                    fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setTaxes);
-                                                                }}
-                                                                placeholder="Select Template..."
-                                                                isReadOnly={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('purchase_taxes_and_charges_template')}
-                                                                onCreateNew={() => navigate('/purchase-taxes-templates/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
-                                                                createNewText="+ Create a new Template"
-                                                                disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('purchase_taxes_and_charges_template')}
-                                                            />
-                                                        </div>
-                                                    )}
-                                                </CustomFormField>
 
                                                 <div className="so-fg" style={{ marginTop: "16px" }}>
                                                     <label className="so-label" style={{ textTransform: "none" }}>Purchase Taxes and Charges</label>
@@ -1613,33 +4628,31 @@ const PurchaseInvoiceDetail = () => {
                                                     />
                                                 </div>
 
-                                                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '24px' }}>
-                                                    <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                                                        <CustomFormField fieldname="taxes_and_charges_added" label="Taxes and Charges Added" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={5} showLabel={false}>
-                                                            {!isFieldHidden('taxes_and_charges_added') && (
-                                                                <div className="so-fg" style={{ order: getFieldOrder('taxes_and_charges_added', 5) }}>
-                                                                    <label className="so-label">{getFieldProperty('taxes_and_charges_added', { label: 'Taxes and Charges Added' }).label} ({form?.currency || companyCurrency || ''})</label>
-                                                                    <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.taxes_and_charges_added} />
-                                                                </div>
-                                                            )}
-                                                        </CustomFormField>
-                                                        <CustomFormField fieldname="taxes_and_charges_deducted" label="Taxes and Charges Deducted" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={6} showLabel={false}>
-                                                            {!isFieldHidden('taxes_and_charges_deducted') && (
-                                                                <div className="so-fg" style={{ order: getFieldOrder('taxes_and_charges_deducted', 6) }}>
-                                                                    <label className="so-label">{getFieldProperty('taxes_and_charges_deducted', { label: 'Taxes and Charges Deducted' }).label} ({form?.currency || companyCurrency || ''})</label>
-                                                                    <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.taxes_and_charges_deducted} />
-                                                                </div>
-                                                            )}
-                                                        </CustomFormField>
-                                                        <CustomFormField fieldname="total_taxes_and_charges" label="Total Taxes and Charges" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={7} showLabel={false}>
-                                                            {!isFieldHidden('total_taxes_and_charges') && (
-                                                                <div className="so-fg" style={{ order: getFieldOrder('total_taxes_and_charges', 7) }}>
-                                                                    <label className="so-label">{getFieldProperty('total_taxes_and_charges', { label: 'Total Taxes and Charges' }).label} ({form?.currency || companyCurrency || ''})</label>
-                                                                    <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.total_taxes_and_charges} />
-                                                                </div>
-                                                            )}
-                                                        </CustomFormField>
-                                                    </div>
+                                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '16px', marginTop: '20px', width: '100%' }}>
+                                                    <CustomFormField fieldname="taxes_and_charges_added" label="Taxes and Charges Added" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={5} showLabel={false}>
+                                                        {!isFieldHidden('taxes_and_charges_added') && (
+                                                            <div className="so-fg" style={{ order: getFieldOrder('taxes_and_charges_added', 5) }}>
+                                                                <label className="so-label">{getFieldProperty('taxes_and_charges_added', { label: 'Taxes and Charges Added' }).label} ({form?.currency || companyCurrency || ''})</label>
+                                                                <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent", textAlign: "right" }} readOnly value={form.taxes_and_charges_added} />
+                                                            </div>
+                                                        )}
+                                                    </CustomFormField>
+                                                    <CustomFormField fieldname="taxes_and_charges_deducted" label="Taxes and Charges Deducted" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={6} showLabel={false}>
+                                                        {!isFieldHidden('taxes_and_charges_deducted') && (
+                                                            <div className="so-fg" style={{ order: getFieldOrder('taxes_and_charges_deducted', 6) }}>
+                                                                <label className="so-label">{getFieldProperty('taxes_and_charges_deducted', { label: 'Taxes and Charges Deducted' }).label} ({form?.currency || companyCurrency || ''})</label>
+                                                                <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent", textAlign: "right" }} readOnly value={form.taxes_and_charges_deducted} />
+                                                            </div>
+                                                        )}
+                                                    </CustomFormField>
+                                                    <CustomFormField fieldname="total_taxes_and_charges" label="Total Taxes and Charges" section="taxes_and_charges" customization={purchaseInvoiceCustom} defaultOrder={7} showLabel={false}>
+                                                        {!isFieldHidden('total_taxes_and_charges') && (
+                                                            <div className="so-fg" style={{ order: getFieldOrder('total_taxes_and_charges', 7) }}>
+                                                                <label className="so-label">{getFieldProperty('total_taxes_and_charges', { label: 'Total Taxes and Charges' }).label} ({form?.currency || companyCurrency || ''})</label>
+                                                                <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent", textAlign: "right" }} readOnly value={form.total_taxes_and_charges} />
+                                                            </div>
+                                                        )}
+                                                    </CustomFormField>
                                                 </div>
                                                 {renderCustomFieldsForSection('taxes_and_charges')}
                                             </div>
@@ -1662,33 +4675,31 @@ const PurchaseInvoiceDetail = () => {
                                         </div>
                                         {isTotalsOpen && (
                                             <div className="clp-section-body">
-                                                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                                                    <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                                                        <CustomFormField fieldname="grand_total" label="Grand Total" section="totals" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
-                                                            {!isFieldHidden('grand_total') && (
-                                                                <div className="so-fg" style={{ order: getFieldOrder('grand_total', 1) }}>
-                                                                    <label className="so-label">{getFieldProperty('grand_total', { label: 'Grand Total' }).label} ({form?.currency || companyCurrency || ''})</label>
-                                                                    <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.grand_total} />
-                                                                </div>
-                                                            )}
-                                                        </CustomFormField>
-                                                        <CustomFormField fieldname="use_company_default_round_off_cost_center" label="Use Company Default Round Off Cost Center" section="totals" customization={purchaseInvoiceCustom} defaultOrder={2} showLabel={false}>
-                                                            {!isFieldHidden('use_company_default_round_off_cost_center') && (
-                                                                <div className="checkbox-group" style={{ order: getFieldOrder('use_company_default_round_off_cost_center', 2) }}>
-                                                                    <input type="checkbox" id="round_off" checked={form.use_company_default_round_off_cost_center} onChange={e => handleChange("use_company_default_round_off_cost_center", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('use_company_default_round_off_cost_center')} />
-                                                                    <label htmlFor="round_off">{getFieldProperty('use_company_default_round_off_cost_center', { label: 'Use Company Default Round Off Cost Center' }).label}</label>
-                                                                </div>
-                                                            )}
-                                                        </CustomFormField>
-                                                        <CustomFormField fieldname="total_advance" label="Total Advance" section="totals" customization={purchaseInvoiceCustom} defaultOrder={3} showLabel={false}>
-                                                            {!isFieldHidden('total_advance') && (
-                                                                <div className="so-fg" style={{ order: getFieldOrder('total_advance', 3) }}>
-                                                                    <label className="so-label">{getFieldProperty('total_advance', { label: 'Total Advance' }).label} ({form?.currency || companyCurrency || ''})</label>
-                                                                    <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.total_advance} />
-                                                                </div>
-                                                            )}
-                                                        </CustomFormField>
-                                                    </div>
+                                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '16px', alignItems: 'end', width: '100%' }}>
+                                                    <CustomFormField fieldname="grand_total" label="Grand Total" section="totals" customization={purchaseInvoiceCustom} defaultOrder={1} showLabel={false}>
+                                                        {!isFieldHidden('grand_total') && (
+                                                            <div className="so-fg" style={{ order: getFieldOrder('grand_total', 1) }}>
+                                                                <label className="so-label">{getFieldProperty('grand_total', { label: 'Grand Total' }).label} ({form?.currency || companyCurrency || ''})</label>
+                                                                <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent", textAlign: "right" }} readOnly value={form.grand_total} />
+                                                            </div>
+                                                        )}
+                                                    </CustomFormField>
+                                                    <CustomFormField fieldname="use_company_default_round_off_cost_center" label="Use Company Default Round Off Cost Center" section="totals" customization={purchaseInvoiceCustom} defaultOrder={2} showLabel={false}>
+                                                        {!isFieldHidden('use_company_default_round_off_cost_center') && (
+                                                            <div className="checkbox-group" style={{ order: getFieldOrder('use_company_default_round_off_cost_center', 2), height: '34px', marginBottom: 0 }}>
+                                                                <input type="checkbox" id="round_off" checked={form.use_company_default_round_off_cost_center} onChange={e => handleChange("use_company_default_round_off_cost_center", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('use_company_default_round_off_cost_center')} />
+                                                                <label htmlFor="round_off">{getFieldProperty('use_company_default_round_off_cost_center', { label: 'Use Company Default Round Off Cost Center' }).label}</label>
+                                                            </div>
+                                                        )}
+                                                    </CustomFormField>
+                                                    <CustomFormField fieldname="total_advance" label="Total Advance" section="totals" customization={purchaseInvoiceCustom} defaultOrder={3} showLabel={false}>
+                                                        {!isFieldHidden('total_advance') && (
+                                                            <div className="so-fg" style={{ order: getFieldOrder('total_advance', 3) }}>
+                                                                <label className="so-label">{getFieldProperty('total_advance', { label: 'Total Advance' }).label} ({form?.currency || companyCurrency || ''})</label>
+                                                                <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent", textAlign: "right" }} readOnly value={form.total_advance} />
+                                                            </div>
+                                                        )}
+                                                    </CustomFormField>
                                                 </div>
                                                 {renderCustomFieldsForSection('totals')}
                                             </div>
@@ -1728,7 +4739,7 @@ const PurchaseInvoiceDetail = () => {
                                                             {!isFieldHidden('additional_discount_percentage') && (
                                                                 <div className="so-fg" style={{ order: getFieldOrder('additional_discount_percentage', 2) }}>
                                                                     <label className="so-label">{getFieldProperty('additional_discount_percentage', { label: 'Additional Discount Percentage' }).label}</label>
-                                                                    <input type="text" className="so-input" value={form.additional_discount_percentage} onChange={e => handleChange("additional_discount_percentage", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('additional_discount_percentage')} />
+                                                                    <input type="text" className="so-input" style={{ textAlign: "right" }} value={form.additional_discount_percentage} onChange={e => handleChange("additional_discount_percentage", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('additional_discount_percentage')} />
                                                                 </div>
                                                             )}
                                                         </CustomFormField>
@@ -1736,7 +4747,7 @@ const PurchaseInvoiceDetail = () => {
                                                             {!isFieldHidden('additional_discount_amount') && (
                                                                 <div className="so-fg" style={{ order: getFieldOrder('additional_discount_amount', 3) }}>
                                                                     <label className="so-label">{getFieldProperty('additional_discount_amount', { label: 'Additional Discount Amount' }).label} ({form?.currency || companyCurrency || ''})</label>
-                                                                    <input type="text" className="so-input" value={form.additional_discount_amount} onChange={e => handleChange("additional_discount_amount", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('additional_discount_amount')} />
+                                                                    <input type="text" className="so-input" style={{ textAlign: "right" }} value={form.additional_discount_amount} onChange={e => handleChange("additional_discount_amount", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('additional_discount_amount')} />
                                                                 </div>
                                                             )}
                                                         </CustomFormField>
@@ -1948,9 +4959,9 @@ const PurchaseInvoiceDetail = () => {
                                         </div>
                                         <div className="clp-section-body">
                                         <div style={{ marginBottom: '24px' }}>
-                                            <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsStatusOpen(!isStatusOpen)}>
-                                                <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Status</h3>
-                                                {isStatusOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", marginBottom: "12px" }} onClick={() => setIsStatusOpen(!isStatusOpen)}>
+                                                <h3 className="clp-section-title" style={{ margin: 0 }}>Status</h3>
+                                                {isStatusOpen ? <ChevronUp size={16} color="#64748b" /> : <ChevronDown size={16} color="#64748b" />}
                                             </div>
                                             {isStatusOpen && (
                                                 <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
@@ -1980,9 +4991,9 @@ const PurchaseInvoiceDetail = () => {
                                         </div>
 
                                         <div style={{ marginBottom: '24px' }}>
-                                            <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsAccountingOpen(!isAccountingOpen)}>
-                                                <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}> {getDoctypeAlias('Accounting')} Details </h3>
-                                                {isAccountingOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", marginBottom: "12px" }} onClick={() => setIsAccountingOpen(!isAccountingOpen)}>
+                                                <h3 className="clp-section-title" style={{ margin: 0 }}> {getDoctypeAlias('Accounting')} Details </h3>
+                                                {isAccountingOpen ? <ChevronUp size={16} color="#64748b" /> : <ChevronDown size={16} color="#64748b" />}
                                             </div>
                                             {isAccountingOpen && (
                                                 <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
@@ -2021,9 +5032,9 @@ const PurchaseInvoiceDetail = () => {
                                         </div>
 
                                         <div style={{ marginBottom: '24px' }}>
-                                            <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsVatDetailsOpen(!isVatDetailsOpen)}>
-                                                <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}> {getDoctypeAlias('VAT')} Details </h3>
-                                                {isVatDetailsOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", marginBottom: "12px" }} onClick={() => setIsVatDetailsOpen(!isVatDetailsOpen)}>
+                                                <h3 className="clp-section-title" style={{ margin: 0 }}> {getDoctypeAlias('VAT')} Details </h3>
+                                                {isVatDetailsOpen ? <ChevronUp size={16} color="#64748b" /> : <ChevronDown size={16} color="#64748b" />}
                                             </div>
                                             {isVatDetailsOpen && (
                                                 <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
@@ -2057,9 +5068,9 @@ const PurchaseInvoiceDetail = () => {
                                         </div>
 
                                         <div style={{ marginBottom: '24px' }}>
-                                            <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsGstDetailsOpen(!isGstDetailsOpen)}>
-                                                <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}> {getDoctypeAlias('GST')} Details </h3>
-                                                {isGstDetailsOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", marginBottom: "12px" }} onClick={() => setIsGstDetailsOpen(!isGstDetailsOpen)}>
+                                                <h3 className="clp-section-title" style={{ margin: 0 }}> {getDoctypeAlias('GST')} Details </h3>
+                                                {isGstDetailsOpen ? <ChevronUp size={16} color="#64748b" /> : <ChevronDown size={16} color="#64748b" />}
                                             </div>
                                             {isGstDetailsOpen && (
                                                 <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
@@ -2143,9 +5154,9 @@ const PurchaseInvoiceDetail = () => {
                                         </div>
 
                                         <div style={{ marginBottom: '24px' }}>
-                                            <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsAdditionalInfoOpen(!isAdditionalInfoOpen)}>
-                                                <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Additional Info</h3>
-                                                {isAdditionalInfoOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", marginBottom: "12px" }} onClick={() => setIsAdditionalInfoOpen(!isAdditionalInfoOpen)}>
+                                                <h3 className="clp-section-title" style={{ margin: 0 }}>Additional Info</h3>
+                                                {isAdditionalInfoOpen ? <ChevronUp size={16} color="#64748b" /> : <ChevronDown size={16} color="#64748b" />}
                                             </div>
                                             {isAdditionalInfoOpen && (
                                                 <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
@@ -2169,10 +5180,10 @@ const PurchaseInvoiceDetail = () => {
                                                     </div>
                                                     <CustomFormField fieldname="is_internal_supplier" label="Is Internal Supplier" section="more_info" customization={purchaseInvoiceCustom} defaultOrder={6} showLabel={false}>
                                                         {!isFieldHidden('is_internal_supplier') && (
-                                                            <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#334155", cursor: "pointer", order: getFieldOrder('is_internal_supplier', 6) }}>
-                                                                <input type="checkbox" checked={form.is_internal_supplier} onChange={(e) => handleChange("is_internal_supplier", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('is_internal_supplier')} style={{ width: "16px", height: "16px" }} />
-                                                                {getFieldProperty('is_internal_supplier', { label: 'Is Internal Supplier' }).label}
-                                                            </label>
+                                                            <div className="checkbox-group" style={{ marginTop: "8px", order: getFieldOrder('is_internal_supplier', 6) }}>
+                                                                <input type="checkbox" id="is_internal_supplier" checked={form.is_internal_supplier} onChange={(e) => handleChange("is_internal_supplier", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled" || isFieldReadOnly('is_internal_supplier')} />
+                                                                <label htmlFor="is_internal_supplier">{getFieldProperty('is_internal_supplier', { label: 'Is Internal Supplier' }).label}</label>
+                                                            </div>
                                                         )}
                                                     </CustomFormField>
                                                 </div>
@@ -2184,9 +5195,327 @@ const PurchaseInvoiceDetail = () => {
                                 )}
                             </div>
                         </fieldset>
-</main>
+
+                        {activeTab === "More Info" && (
+                            /* Connections Card (Outside disabled fieldset, inside More Info Tab Only) */
+                            <div
+                                className={`clp-section-card${!isSidebarConnectionsOpen ? " is-collapsed" : ""}`}
+                                style={{ marginTop: "20px" }}
+                            >
+                                <div
+                                    className="clp-section-header"
+                                    onClick={() => setIsSidebarConnectionsOpen(!isSidebarConnectionsOpen)}
+                                >
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-number-badge">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="12" height="12">
+                                                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <div className="clp-section-title">Connections</div>
+                                            <div className="clp-section-desc">
+                                                Linked Payment Entry ({paymentEntryCount}), Debit Note ({debitNoteCount}) records
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {isSidebarConnectionsOpen ? <ChevronUp size={16} color="#64748b" /> : <ChevronDown size={16} color="#64748b" />}
+                                </div>
+
+                                {isSidebarConnectionsOpen && (
+                                    <div className="connections-body">
+                                        <div className="connections-grid">
+                                            {/* Card 1: Payment Entry */}
+                                            <div className="connection-card">
+                                                <div
+                                                    className="connection-card-left"
+                                                    onClick={() => navigate(`/payment-entries?purchase_invoice_id=${encodeURIComponent(form.series || id || '')}`, {
+                                                        state: {
+                                                            purchaseInvoiceId: id,
+                                                            purchaseInvoiceSeries: form.series || '',
+                                                            linkedPaymentEntryIds: linkedPaymentEntries.map(pe => pe.id)
+                                                        }
+                                                    })}
+                                                    title="View linked Payment Entries"
+                                                >
+                                                    <div
+                                                        className="connection-icon-box"
+                                                        style={{ color: "#2563eb", background: "rgba(37, 99, 235, 0.12)" }}
+                                                    >
+                                                        <CreditCard size={17} />
+                                                    </div>
+                                                    <div style={{ minWidth: 0 }}>
+                                                        <div className="connection-title">Payment Entry</div>
+                                                        <div className="connection-subtitle">
+                                                            {paymentEntryCount} {paymentEntryCount === 1 ? "record" : "records"}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="connection-actions">
+                                                    <span
+                                                        className="connection-count-badge"
+                                                        style={{ background: paymentEntryCount > 0 ? "#2563eb" : "#94a3b8" }}
+                                                    >
+                                                        {paymentEntryCount}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        className="connection-add-btn"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleCreatePaymentEntry();
+                                                        }}
+                                                        title="Create Payment Entry"
+                                                    >
+                                                        <Plus size={14} />
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            {/* Card 2: Debit Note */}
+                                            <div className="connection-card">
+                                                <div
+                                                    className="connection-card-left"
+                                                    onClick={() => navigate(`/purchase-invoices?debit_note_against=${encodeURIComponent(form.series || id || '')}&is_return=1`, {
+                                                        state: {
+                                                            debitNoteAgainstId: id,
+                                                            debitNoteAgainstSeries: form.series || '',
+                                                            linkedDebitNoteIds: linkedDebitNotes.map(dn => dn.id)
+                                                        }
+                                                    })}
+                                                    title="View linked Debit Notes"
+                                                >
+                                                    <div
+                                                        className="connection-icon-box"
+                                                        style={{ color: "#10b981", background: "rgba(16, 185, 129, 0.12)" }}
+                                                    >
+                                                        <FileText size={17} />
+                                                    </div>
+                                                    <div style={{ minWidth: 0 }}>
+                                                        <div className="connection-title">Debit Note</div>
+                                                        <div className="connection-subtitle">
+                                                            {debitNoteCount} {debitNoteCount === 1 ? "record" : "records"}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="connection-actions">
+                                                    <span
+                                                        className="connection-count-badge"
+                                                        style={{ background: debitNoteCount > 0 ? "#10b981" : "#94a3b8" }}
+                                                    >
+                                                        {debitNoteCount}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        className="connection-add-btn"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleCreateDebitNote();
+                                                        }}
+                                                        title="Create Debit Note"
+                                                    >
+                                                        <Plus size={14} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        </div>
+
+                        {/* RIGHT COLUMN: LIVE SUMMARY SIDEBAR (Matching DetailPurchaseOrder) */}
+                        <aside className="pl-summary-column">
+                            <div className="ls-panel">
+                                <div className="ls-panel-head">
+                                    <div className="ls-panel-title-wrap">
+                                        <div className="ls-panel-icon">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
+                                                <rect x="3" y="3" width="18" height="18" rx="3" />
+                                                <path d="M9 9h6M9 12h6M9 15h4" />
+                                            </svg>
+                                        </div>
+                                        <span className="ls-panel-heading">Live Summary</span>
+                                    </div>
+                                    <span className="ls-panel-id" title={form.series || id}>
+                                        {form.series || (id ? `#${id}` : "PI")}
+                                    </span>
+                                </div>
+
+                                <div className="ls-section">
+                                    <div className="ls-row" onClick={() => toggleLiveSummarySection("overview")}>
+                                        <div className="ls-row-left">
+                                            <div className="ls-row-icon">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 12, height: 12 }}>
+                                                    <circle cx="12" cy="12" r="10" />
+                                                    <path d="M12 16v-4M12 8h.01" />
+                                                </svg>
+                                            </div>
+                                            <span className="ls-row-label">Quick Overview</span>
+                                        </div>
+                                        <div className="ls-row-right">
+                                            <span className="ls-row-preview">{form.status || "Draft"}</span>
+                                            <svg className={`ls-chevron ${liveSummaryOpen.overview ? "open" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                                <polyline points="9 18 15 12 9 6" />
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    <div className={`ls-body ${liveSummaryOpen.overview ? "open" : ""}`}>
+                                        <div className="ls-body-inner">
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Status</span>
+                                                <span className={`pl-status-pill ${form.status === "Submitted" ? "status-submitted" : form.status === "Cancelled" ? "status-cancelled" : ""}`} style={{ fontSize: "8.5px", padding: "2px 8px", borderRadius: "6px" }}>
+                                                    {form.status || "Draft"}
+                                                </span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Supplier</span>
+                                                <span className="ls-v">{form.supplier || "—"}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Date</span>
+                                                <span className="ls-v">{form.date || "—"}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Due Date</span>
+                                                <span className="ls-v">{form.due_date || "—"}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Currency</span>
+                                                <span className="ls-v">{form.currency || companyCurrency || "—"}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Grand Total</span>
+                                                <span className="ls-v" style={{ color: "var(--pl-text, #0f172a)", fontWeight: 700 }}>
+                                                    {(form.currency || companyCurrency || "")} {Number(form.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="ls-section">
+                                    <div className="ls-row" onClick={() => toggleLiveSummarySection("totals")}>
+                                        <div className="ls-row-left">
+                                            <div className="ls-row-icon">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 12, height: 12 }}>
+                                                    <line x1="12" y1="1" x2="12" y2="23" />
+                                                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                                                </svg>
+                                            </div>
+                                            <span className="ls-row-label">Totals &amp; Taxes</span>
+                                        </div>
+                                        <div className="ls-row-right">
+                                            <span className="ls-row-preview">
+                                                {(form.currency || companyCurrency || "")} {Number(form.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            </span>
+                                            <svg className={`ls-chevron ${liveSummaryOpen.totals ? "open" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                                <polyline points="9 18 15 12 9 6" />
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    <div className={`ls-body ${liveSummaryOpen.totals ? "open" : ""}`}>
+                                        <div className="ls-body-inner">
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Total Qty</span>
+                                                <span className="ls-v">{parseFloat(form.total_quantity || 0).toLocaleString()}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Total Taxes</span>
+                                                <span className="ls-v">{Number(form.total_taxes_and_charges || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Total Advance</span>
+                                                <span className="ls-v">{Number(form.total_advance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="ls-section">
+                                    <div className="ls-row" onClick={() => toggleLiveSummarySection("logistics")}>
+                                        <div className="ls-row-left">
+                                            <div className="ls-row-icon">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 12, height: 12 }}>
+                                                    <rect x="1" y="3" width="15" height="13" />
+                                                    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                                                    <circle cx="5.5" cy="18.5" r="2.5" />
+                                                    <circle cx="18.5" cy="18.5" r="2.5" />
+                                                </svg>
+                                            </div>
+                                            <span className="ls-row-label">Logistics &amp; Details</span>
+                                        </div>
+                                        <div className="ls-row-right">
+                                            <span className="ls-row-preview">{form.supplier_invoice_no || "—"}</span>
+                                            <svg className={`ls-chevron ${liveSummaryOpen.logistics ? "open" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                                <polyline points="9 18 15 12 9 6" />
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    <div className={`ls-body ${liveSummaryOpen.logistics ? "open" : ""}`}>
+                                        <div className="ls-body-inner">
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Supplier Inv No</span>
+                                                <span className="ls-v">{form.supplier_invoice_no || "—"}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Cost Center</span>
+                                                <span className="ls-v">{form.cost_center || "—"}</span>
+                                            </div>
+                                            <div className="ls-kv">
+                                                <span className="ls-k">Update Stock</span>
+                                                <span className="ls-v">{form.update_stock ? "Yes" : "No"}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="ls-section">
+                                    <div className="ls-row" style={{ cursor: "default" }}>
+                                        <div className="ls-row-left">
+                                            <div className="ls-row-icon">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 12, height: 12 }}>
+                                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                                    <circle cx="12" cy="7" r="4" />
+                                                </svg>
+                                            </div>
+                                            <span className="ls-panel-heading">RECORD ACTIONS</span>
+                                        </div>
+                                    </div>
+                                    <div className="ls-record-sidebar-wrap" style={{ padding: "0 4px 8px" }}>
+                                        <RecordSidebar
+                                            doctype="purchase-invoices"
+                                            docId={id || "new"}
+                                            assignedTo={assignedTo}
+                                            onAssignedTo={setAssignedTo}
+                                            ownerOptions={[]}
+                                            tags={tags.join(", ")}
+                                            onTagsChange={(newTags) => setTags(newTags.split(",").map(t => t.trim()).filter(Boolean))}
+                                            pendingAttachments={pendingAttachments}
+                                            onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
+                                            onRemovePendingAttachment={() => { }}
+                                            refreshTrigger={sidebarRefresh}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </aside>
+                    </div>
                 </div>
             </div>
+
+            <CustomizeFormModal
+                isOpen={showCustomizeModal}
+                onClose={() => setShowCustomizeModal(false)}
+                doctype="Purchase Invoice"
+                defaultSections={discoveredSections}
+                onSave={() => {
+                    if (typeof purchaseInvoiceCustom?.refetchCustomFields === "function") {
+                        purchaseInvoiceCustom.refetchCustomFields();
+                    }
+                }}
+            />
 
             {/* Account Modal for Credit To */}
             <AccountModal

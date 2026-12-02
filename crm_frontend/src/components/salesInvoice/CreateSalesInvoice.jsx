@@ -15,6 +15,7 @@ import PaymentScheduleTable from "../payment/PaymentScheduleTable";
 import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
@@ -77,7 +78,14 @@ const CreateSalesInvoice = () => {
             data.date = new Date().toISOString().split('T')[0];
             data.posting_time = new Date().toTimeString().split(' ')[0];
             data.sales_order = salesOrderIdParam || data.sales_order || "";
-            data.delivery_note = deliveryNoteIdParam || "";
+            data.delivery_note = deliveryNoteIdParam || data.delivery_note || "";
+            if (location.state.sourceData.return_against || location.state.sourceData.return_against_series) {
+                data.custom_fields = {
+                    ...(data.custom_fields || {}),
+                    ...(location.state.sourceData.return_against ? { return_against: String(location.state.sourceData.return_against) } : {}),
+                    ...(location.state.sourceData.return_against_series ? { return_against_series: String(location.state.sourceData.return_against_series) } : {})
+                };
+            }
             if (location.state.sourceData && location.state.sourceData.currency) {
                 data.currency = location.state.sourceData.currency;
             }
@@ -338,13 +346,36 @@ const CreateSalesInvoice = () => {
                     "Authorization": `Bearer ${token}`
                 };
 
-                const [addrRes, contactsRes, creditRes] = await Promise.all([
+                const [addrRes, globalAddrRes, contactsRes, creditRes] = await Promise.all([
                     fetch(`${API_BASE_URL}/customers/${customerId}/addresses`, { headers }),
+                    fetch(`${API_BASE_URL}/addresses?limit=500`, { headers }),
                     fetch(`${API_BASE_URL}/contacts`, { headers }),
                     fetch(`${API_BASE_URL}/customers/${customerId}/credit-status`, { headers })
                 ]);
 
                 const custAddrs = addrRes.ok ? await addrRes.json() : [];
+                let globalAddrs = [];
+                if (globalAddrRes.ok) {
+                    const gData = await globalAddrRes.json();
+                    const allAddrs = Array.isArray(gData) ? gData : (gData.data || []);
+                    const customerMatchValues = [
+                        customerId,
+                        selectedCustomerObj?.name,
+                        selectedCustomerObj?.customer_name,
+                        selectedCustomerObj?.customerName,
+                        formData.customer,
+                    ]
+                        .filter(Boolean)
+                        .map(v => String(v).trim().toLowerCase());
+
+                    globalAddrs = allAddrs.filter(a => Array.isArray(a.links) && a.links.some(l => {
+                        const doctype = String(l.link_doctype || "").trim().toLowerCase();
+                        const linkName = String(l.link_name || "").trim().toLowerCase();
+                        const linkTitle = String(l.link_title || "").trim().toLowerCase();
+                        return (doctype === 'customer' || doctype === 'lead') &&
+                            (customerMatchValues.includes(linkName) || (linkTitle && customerMatchValues.includes(linkTitle)));
+                    }));
+                }
                 let contactData = contactsRes.ok ? await contactsRes.json() : [];
                 if (contactData.data) contactData = contactData.data;
 
@@ -370,6 +401,26 @@ const CreateSalesInvoice = () => {
                     is_billing_address: a.is_billing_address || false,
                     postal_code: a.postal_code || '',
                 }));
+
+                globalAddrs.forEach(a => {
+                    if (!mappedLinkedAddresses.some(m => String(m.id) === String(a.id) || (m.address_title && a.address_title && m.address_title.toLowerCase() === a.address_title.toLowerCase()))) {
+                        mappedLinkedAddresses.push({
+                            id: a.id,
+                            address_id: a.id,
+                            address_title: a.address_title || '',
+                            address_type: a.address_type || 'Billing',
+                            city: a.city || '',
+                            state: a.state || '',
+                            country: a.country || 'India',
+                            address_line1: a.address_line1 || '',
+                            address_line2: a.address_line2 || '',
+                            is_primary_address: a.is_primary_address || false,
+                            is_shipping_address: a.is_shipping_address || false,
+                            is_billing_address: a.is_billing_address || false,
+                            postal_code: a.postal_code || '',
+                        });
+                    }
+                });
 
                 setCustomerAddresses(mappedLinkedAddresses);
                 setCustomerContacts(contactData);
@@ -1163,7 +1214,7 @@ const CreateSalesInvoice = () => {
                         setPendingAttachments([]);
                         setSidebarRefresh(prev => prev + 1);
                     }
-                    navigate(`/sales-invoices/${currentInvoiceId}`);
+                    navigate(location.state?.returnTo || `/sales-invoices/${currentInvoiceId}`);
                 } else {
                     const errorData = await response.json().catch(() => ({}));
                     alert(errorData.detail || "Failed to save document");
@@ -1810,12 +1861,28 @@ const CreateSalesInvoice = () => {
                                                                             onClick={(e) => { if (formData.edit_posting_date && !isReadOnly && !isFieldReadOnly('posting_time') && e.target.showPicker) e.target.showPicker(); }}
                                                                         />
                                                                         <div className="so-checkbox-row" style={{ marginTop: 8 }}>
-                                                                            <input type="checkbox" id="edit_posting_date" name="edit_posting_date" checked={formData.edit_posting_date || false} onChange={handleChange} disabled={isReadOnly} />
-                                                                            <label htmlFor="edit_posting_date" style={{ fontSize: '12px', color: '#475569' }}>Edit Posting Date &amp; Time</label>
+                                                                            <ToggleSwitch
+                                                                                id="edit_posting_date"
+                                                                                name="edit_posting_date"
+                                                                                checked={formData.edit_posting_date || false}
+                                                                                onChange={handleChange}
+                                                                                disabled={isReadOnly}
+                                                                                label="Edit Posting Date & Time"
+                                                                                labelClassName=""
+                                                                                labelStyle={{ fontSize: '12px', color: '#475569' }}
+                                                                            />
                                                                         </div>
                                                                         <div className="so-checkbox-row" style={{ marginTop: 6 }}>
-                                                                            <input type="checkbox" id="is_return" name="is_return" checked={formData.is_return || false} onChange={handleChange} disabled={isReadOnly} />
-                                                                            <label htmlFor="is_return" style={{ fontSize: '12px', color: '#475569', fontWeight: 'bold' }}>Is Return (Credit Note)</label>
+                                                                            <ToggleSwitch
+                                                                                id="is_return"
+                                                                                name="is_return"
+                                                                                checked={formData.is_return || false}
+                                                                                onChange={handleChange}
+                                                                                disabled={isReadOnly}
+                                                                                label="Is Return (Credit Note)"
+                                                                                labelClassName=""
+                                                                                labelStyle={{ fontSize: '12px', color: '#475569', fontWeight: 'bold' }}
+                                                                            />
                                                                         </div>
                                                                     </div>
                                                                 )}
@@ -2126,18 +2193,21 @@ const CreateSalesInvoice = () => {
                                                             <CustomFormField fieldname="update_stock" section="item_details" customization={salesInvoiceCustom} label="Update Stock" defaultOrder={2} showLabel={false}>
                                                                 {!isFieldHidden('update_stock') && (
                                                                     <div className="so-checkbox-row" style={{ marginTop: 24, order: getFieldOrder('update_stock', 2) }}>
-                                                                        <input
-                                                                            type="checkbox"
+                                                                        <ToggleSwitch
                                                                             id="update_stock"
                                                                             name="update_stock"
                                                                             checked={formData.update_stock}
                                                                             onChange={handleChange}
                                                                             disabled={isReadOnly || isFieldReadOnly('update_stock')}
+                                                                            labelClassName=""
+                                                                            labelStyle={{ fontWeight: 600 }}
+                                                                            label={
+                                                                                <>
+                                                                                    {getFieldProperty('update_stock', { label: 'Update Stock' }).label}
+                                                                                    {isFieldRequired('update_stock') && <span className="clp-required-star">*</span>}
+                                                                                </>
+                                                                            }
                                                                         />
-                                                                        <label htmlFor="update_stock" style={{ fontWeight: 600, cursor: 'pointer' }}>
-                                                                            {getFieldProperty('update_stock', { label: 'Update Stock' }).label}
-                                                                            {isFieldRequired('update_stock') && <span className="clp-required-star">*</span>}
-                                                                        </label>
                                                                     </div>
                                                                 )}
                                                             </CustomFormField>
@@ -2313,18 +2383,19 @@ const CreateSalesInvoice = () => {
                                                                 {!isFieldHidden('use_default_cost_center') && (
                                                                     <div className="clp-form-group" style={{ gridColumn: 'span 2', order: getFieldOrder('use_default_cost_center', 3) }}>
                                                                         <div className="so-checkbox-row" style={{ marginTop: 4 }}>
-                                                                            <input
-                                                                                type="checkbox"
+                                                                            <ToggleSwitch
                                                                                 id="use_default_cost"
                                                                                 name="use_default_cost_center"
                                                                                 checked={formData.use_default_cost_center || false}
                                                                                 onChange={handleChange}
                                                                                 disabled={isReadOnly || isFieldReadOnly('use_default_cost_center')}
+                                                                                label={
+                                                                                    <>
+                                                                                        {getFieldProperty('use_default_cost_center', { label: 'Use Company default Cost Center for Round off' }).label}
+                                                                                        {isFieldRequired('use_default_cost_center') && <span className="clp-required-star">*</span>}
+                                                                                    </>
+                                                                                }
                                                                             />
-                                                                            <label htmlFor="use_default_cost" className="clp-label" style={{ marginBottom: 0, cursor: 'pointer' }}>
-                                                                                {getFieldProperty('use_default_cost_center', { label: 'Use Company default Cost Center for Round off' }).label}
-                                                                                {isFieldRequired('use_default_cost_center') && <span className="clp-required-star">*</span>}
-                                                                            </label>
                                                                         </div>
                                                                     </div>
                                                                 )}
@@ -2482,18 +2553,20 @@ const CreateSalesInvoice = () => {
                                                             <CustomFormField fieldname="is_cash_or_non_trade" section="additional_discount" customization={salesInvoiceCustom} label="Is Cash or Non Trade Discount" defaultOrder={5} showLabel={false}>
                                                                 {!isFieldHidden('is_cash_or_non_trade') && (
                                                                     <div className="so-checkbox-row" style={{ alignItems: 'flex-start', marginTop: 8, gridColumn: 'span 2', order: getFieldOrder('is_cash_or_non_trade', 5) }}>
-                                                                        <input
-                                                                            type="checkbox"
+                                                                        <ToggleSwitch
                                                                             id="cash_discount"
                                                                             name="is_cash_or_non_trade"
                                                                             checked={formData.is_cash_or_non_trade}
                                                                             onChange={handleChange}
                                                                             disabled={isReadOnly || isFieldReadOnly('is_cash_or_non_trade')}
+                                                                            labelClassName=""
+                                                                            label={
+                                                                                <>
+                                                                                    {getFieldProperty('is_cash_or_non_trade', { label: 'Is Cash or Non Trade Discount' }).label}
+                                                                                    {isFieldRequired('is_cash_or_non_trade') && <span className="clp-required-star">*</span>}
+                                                                                </>
+                                                                            }
                                                                         />
-                                                                        <label htmlFor="cash_discount" style={{ cursor: 'pointer' }}>
-                                                                            {getFieldProperty('is_cash_or_non_trade', { label: 'Is Cash or Non Trade Discount' }).label}
-                                                                            {isFieldRequired('is_cash_or_non_trade') && <span className="clp-required-star">*</span>}
-                                                                        </label>
                                                                     </div>
                                                                 )}
                                                             </CustomFormField>
@@ -2547,18 +2620,21 @@ const CreateSalesInvoice = () => {
                                                         <CustomFormField fieldname="allocate_advances_automatically" section="advance_payments" customization={salesInvoiceCustom} label="Allocate Advances Automatically (FIFO)" defaultOrder={1} showLabel={false}>
                                                             {!isFieldHidden('allocate_advances_automatically') && (
                                                                 <div className="so-checkbox-row" style={{ marginBottom: 16, order: getFieldOrder('allocate_advances_automatically', 1) }}>
-                                                                    <input
-                                                                        type="checkbox"
+                                                                    <ToggleSwitch
                                                                         id="allocate_advances"
                                                                         name="allocate_advances_automatically"
                                                                         checked={formData.allocate_advances_automatically || false}
                                                                         onChange={handleChange}
                                                                         disabled={isReadOnly || isFieldReadOnly('allocate_advances_automatically')}
+                                                                        labelClassName=""
+                                                                        labelStyle={{ fontWeight: 600 }}
+                                                                        label={
+                                                                            <>
+                                                                                {getFieldProperty('allocate_advances_automatically', { label: 'Allocate Advances Automatically (FIFO)' }).label}
+                                                                                {isFieldRequired('allocate_advances_automatically') && <span className="clp-required-star">*</span>}
+                                                                            </>
+                                                                        }
                                                                     />
-                                                                    <label htmlFor="allocate_advances" style={{ fontWeight: 600, cursor: 'pointer' }}>
-                                                                        {getFieldProperty('allocate_advances_automatically', { label: 'Allocate Advances Automatically (FIFO)' }).label}
-                                                                        {isFieldRequired('allocate_advances_automatically') && <span className="clp-required-star">*</span>}
-                                                                    </label>
                                                                 </div>
                                                             )}
                                                         </CustomFormField>
@@ -2660,18 +2736,21 @@ const CreateSalesInvoice = () => {
                                                         <CustomFormField fieldname="redeem_loyalty_points" section="loyalty_points" customization={salesInvoiceCustom} label="Redeem Loyalty Points" defaultOrder={1} showLabel={false}>
                                                             {!isFieldHidden('redeem_loyalty_points') && (
                                                                 <div className="so-checkbox-row" style={{ marginBottom: 16, order: getFieldOrder('redeem_loyalty_points', 1) }}>
-                                                                    <input
-                                                                        type="checkbox"
+                                                                    <ToggleSwitch
                                                                         id="redeem_loyalty_points"
                                                                         name="redeem_loyalty_points"
                                                                         checked={formData.redeem_loyalty_points || false}
                                                                         onChange={handleChange}
                                                                         disabled={isReadOnly || isFieldReadOnly('redeem_loyalty_points')}
+                                                                        labelClassName=""
+                                                                        labelStyle={{ fontWeight: 600 }}
+                                                                        label={
+                                                                            <>
+                                                                                {getFieldProperty('redeem_loyalty_points', { label: 'Redeem Loyalty Points' }).label}
+                                                                                {isFieldRequired('redeem_loyalty_points') && <span className="clp-required-star">*</span>}
+                                                                            </>
+                                                                        }
                                                                     />
-                                                                    <label htmlFor="redeem_loyalty_points" style={{ fontWeight: 600, cursor: 'pointer' }}>
-                                                                        {getFieldProperty('redeem_loyalty_points', { label: 'Redeem Loyalty Points' }).label}
-                                                                        {isFieldRequired('redeem_loyalty_points') && <span className="clp-required-star">*</span>}
-                                                                    </label>
                                                                 </div>
                                                             )}
                                                         </CustomFormField>

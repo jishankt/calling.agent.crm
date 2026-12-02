@@ -23,6 +23,7 @@ import AccountModal from "../accounts/AccountModal";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const INITIAL_FORM = {
@@ -1388,54 +1389,37 @@ export default function WarehouseModal({
                                                     }}
                                                 >
                                                     {warehouseCustom.isFieldVisible("is_group") && (
-                                                    <label className="wh-checkbox-label">
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={formData.is_group}
-                                                            onChange={(e) =>
-                                                                handleChange("is_group", e.target.checked)
-                                                            }
-                                                            disabled={warehouseCustom.isFieldReadOnly("is_group")}
-                                                        />
-                                                        <span className="wh-checkbox-text">
-                                                            {warehouseCustom.getFieldLabel("is_group", "Is Group Warehouse")}
-                                                        </span>
-                                                    </label>
+                                                    <ToggleSwitch
+                                                        id="wh-is-group"
+                                                        name="is_group"
+                                                        checked={!!formData.is_group}
+                                                        onChange={(e) => handleChange("is_group", e.target.checked)}
+                                                        disabled={warehouseCustom.isFieldReadOnly("is_group")}
+                                                        label={warehouseCustom.getFieldLabel("is_group", "Is Group Warehouse")}
+                                                    />
                                                     )}
 
                                                     {warehouseCustom.isFieldVisible("disabled") && (
-                                                    <label className="wh-checkbox-label">
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={formData.disabled}
-                                                            onChange={(e) =>
-                                                                handleChange("disabled", e.target.checked)
-                                                            }
-                                                            disabled={warehouseCustom.isFieldReadOnly("disabled")}
-                                                        />
-                                                        <span className="wh-checkbox-text text-danger">
-                                                            {warehouseCustom.getFieldLabel("disabled", "Disabled")}
-                                                        </span>
-                                                    </label>
+                                                    <ToggleSwitch
+                                                        id="wh-disabled"
+                                                        name="disabled"
+                                                        checked={!!formData.disabled}
+                                                        onChange={(e) => handleChange("disabled", e.target.checked)}
+                                                        disabled={warehouseCustom.isFieldReadOnly("disabled")}
+                                                        label={warehouseCustom.getFieldLabel("disabled", "Disabled")}
+                                                        labelStyle={{ color: "#dc2626" }}
+                                                    />
                                                     )}
 
                                                     {warehouseCustom.isFieldVisible("is_rejected_warehouse") && (
-                                                    <label className="wh-checkbox-label">
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={formData.is_rejected_warehouse}
-                                                            onChange={(e) =>
-                                                                handleChange(
-                                                                    "is_rejected_warehouse",
-                                                                    e.target.checked
-                                                                )
-                                                            }
-                                                            disabled={warehouseCustom.isFieldReadOnly("is_rejected_warehouse")}
-                                                        />
-                                                        <span className="wh-checkbox-text">
-                                                            {warehouseCustom.getFieldLabel("is_rejected_warehouse", "Is Rejected Warehouse")}
-                                                        </span>
-                                                    </label>
+                                                    <ToggleSwitch
+                                                        id="wh-is-rejected"
+                                                        name="is_rejected_warehouse"
+                                                        checked={!!formData.is_rejected_warehouse}
+                                                        onChange={(e) => handleChange("is_rejected_warehouse", e.target.checked)}
+                                                        disabled={warehouseCustom.isFieldReadOnly("is_rejected_warehouse")}
+                                                        label={warehouseCustom.getFieldLabel("is_rejected_warehouse", "Is Rejected Warehouse")}
+                                                    />
                                                     )}
                                                 </div>
                                             </div>

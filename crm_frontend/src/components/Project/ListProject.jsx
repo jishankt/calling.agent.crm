@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Plus,
   Search,
@@ -27,7 +27,10 @@ export default function ListProject() {
 
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchParams] = useSearchParams();
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get("search") || "");
+  const customerIdFilter = searchParams.get("customer_id");
+  const customerNameFilter = (searchParams.get("customer_name") || "").trim().toLowerCase();
   const [currentPage, setCurrentPage] = useState(1);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [statusFilter, setStatusFilter] = useState("All Status");
@@ -36,7 +39,7 @@ export default function ListProject() {
   const [canDelete, setCanDelete] = useState(true);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
-  const itemsPerPage = 12;
+  const [itemsPerPage, setItemsPerPage] = useState(12);
 
   const fetchProjects = async () => {
     setLoading(true);
@@ -111,8 +114,9 @@ export default function ListProject() {
     const seriesMatch = project.series?.toLowerCase().includes(term);
     const companyMatch = project.company?.toLowerCase().includes(term);
     const typeMatch = project.project_type?.toLowerCase().includes(term);
+    const customerMatch = project.customer?.toLowerCase().includes(term);
 
-    const matchesSearch = !searchTerm || nameMatch || seriesMatch || companyMatch || typeMatch;
+    const matchesSearch = !searchTerm || nameMatch || seriesMatch || companyMatch || typeMatch || customerMatch;
 
     let matchesStatus = true;
     if (statusFilter !== "All Status") {
@@ -124,7 +128,14 @@ export default function ListProject() {
       matchesPriority = project.priority?.toLowerCase() === priorityFilter.toLowerCase();
     }
 
-    return matchesSearch && matchesStatus && matchesPriority;
+    const matchesCustomer = (!customerIdFilter && !customerNameFilter) ||
+      (customerIdFilter && String(project.customer_id || "") === String(customerIdFilter)) ||
+      (customerNameFilter && (
+        (project.customer || "").trim().toLowerCase() === customerNameFilter ||
+        (project.customer_name || "").trim().toLowerCase() === customerNameFilter
+      ));
+
+    return matchesSearch && matchesStatus && matchesPriority && matchesCustomer;
   });
 
   const totalPages = Math.ceil(filteredProjects.length / itemsPerPage);

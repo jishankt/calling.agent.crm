@@ -176,6 +176,63 @@ def validate_invoice_submission(db: Session, invoice_data: dict, customer_record
         )
 
 
+def _sync_invoice_addresses(db: Session, db_invoice: models.SalesInvoice, addresses_payload):
+    """Sync AddressLink records for a Sales Invoice without duplicating links."""
+    if addresses_payload is None:
+        return
+
+    db.query(models.AddressLink).filter(
+        models.AddressLink.link_doctype == "Sales Invoice",
+        models.AddressLink.link_name == str(db_invoice.id)
+    ).delete(synchronize_session=False)
+
+    seen_addr_ids = set()
+    for addr_payload in addresses_payload:
+        addr_id = addr_payload.get('address_id') or addr_payload.get('id')
+        if addr_id:
+            if str(addr_id).startswith("temp_") or str(addr_id).startswith("lead_addr_"):
+                addr_id = None
+            else:
+                existing_addr = db.query(models.Address).filter(models.Address.id == addr_id).first()
+                if not existing_addr:
+                    addr_id = None
+                else:
+                    if 'address_type' in addr_payload:
+                        existing_addr.address_type = addr_payload['address_type']
+                    if 'is_primary_address' in addr_payload:
+                        existing_addr.is_primary_address = addr_payload['is_primary_address']
+                    if 'is_shipping_address' in addr_payload:
+                        existing_addr.is_shipping_address = addr_payload['is_shipping_address']
+        if not addr_id:
+            db_address = models.Address(
+                address_title=addr_payload.get('address_title') or f"Address for {db_invoice.series}",
+                address_type=addr_payload.get('address_type'),
+                address_line1=addr_payload.get('address_line1', ''),
+                address_line2=addr_payload.get('address_line2'),
+                city=addr_payload.get('city', ''),
+                state=addr_payload.get('state', ''),
+                country=addr_payload.get('country', 'India'),
+                postal_code=addr_payload.get('postal_code', ''),
+                is_primary_address=addr_payload.get('is_primary_address', False),
+                is_shipping_address=addr_payload.get('is_shipping_address', False)
+            )
+            db.add(db_address)
+            db.flush()
+            addr_id = db_address.id
+
+        if addr_id in seen_addr_ids:
+            continue
+        seen_addr_ids.add(addr_id)
+
+        db_link = models.AddressLink(
+            address_id=addr_id,
+            link_doctype="Sales Invoice",
+            link_name=str(db_invoice.id),
+            link_title=db_invoice.series
+        )
+        db.add(db_link)
+
+
 @router.post("/", response_model=schemas.SalesInvoice)
 def create_sales_invoice(sales_invoice: schemas.SalesInvoiceCreate, db: Session = Depends(get_db), current_user: Optional[Any] = Depends(get_current_user)):
     check_doc_permission(db, current_user, "SalesInvoice", "create")
@@ -306,6 +363,9 @@ def create_sales_invoice(sales_invoice: schemas.SalesInvoiceCreate, db: Session 
             db_advance = models.SalesInvoiceAdvance(**advance_data, sales_invoice_id=db_invoice.id)
             db.add(db_advance)
 
+        # Addresses
+        _sync_invoice_addresses(db, db_invoice, sales_invoice.addresses)
+
         # Stock processing on direct submission
         if db_invoice.doc_status == "Submitted":
             _process_stock_for_invoice(db, db_invoice, sales_invoice.items, user_email)
@@ -403,7 +463,20 @@ def count_invoices_by_delivery_note(delivery_note_id: str, request: Request = No
 @router.get("/count-returns/{invoice_id}")
 def count_returns_by_sales_invoice(invoice_id: str, request: Request = None, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     check_doc_permission(db, current_user, "SalesInvoice", "read")
-    return {"count": 0}
+    from sqlalchemy import text
+    schema = getattr(db, 'active_schema', 'public')
+    query_str = f"""
+        SELECT count(*) FROM {schema}.sales_invoices
+        WHERE is_return = true
+          AND (
+              (custom_fields->>'return_against') = :inv_id
+              OR (custom_fields->>'return_against_series') = :inv_id
+              OR (custom_fields->>'return_against') IN (SELECT id::text FROM {schema}.sales_invoices WHERE series = :inv_id)
+              OR (custom_fields->>'return_against') IN (SELECT series FROM {schema}.sales_invoices WHERE id::text = :inv_id)
+          )
+    """
+    result = db.execute(text(query_str), {"inv_id": invoice_id}).scalar()
+    return {"count": result or 0}
 
 
 @router.get("/{invoice_id}", response_model=schemas.SalesInvoice)
@@ -580,45 +653,7 @@ def update_sales_invoice(
         for advance in payload.advances:
             db.add(models.SalesInvoiceAdvance(**advance.model_dump(), sales_invoice_id=db_invoice.id))
             
-        if payload.addresses:
-            for addr_payload in payload.addresses:
-                addr_id = addr_payload.get('address_id') or addr_payload.get('id')
-                if addr_id:
-                    if str(addr_id).startswith("temp_") or str(addr_id).startswith("lead_addr_"):
-                        addr_id = None
-                    else:
-                        existing_addr = db.query(models.Address).filter(models.Address.id == addr_id).first()
-                        if not existing_addr:
-                            addr_id = None
-                        else:
-                            if 'address_type' in addr_payload:
-                                existing_addr.address_type = addr_payload['address_type']
-                            if 'is_primary_address' in addr_payload:
-                                existing_addr.is_primary_address = addr_payload['is_primary_address']
-                            if 'is_shipping_address' in addr_payload:
-                                existing_addr.is_shipping_address = addr_payload['is_shipping_address']
-                if not addr_id:
-                    db_address = models.Address(
-                        address_title=addr_payload.get('address_title') or f"Address for {db_invoice.series}",
-                        address_type=addr_payload.get('address_type'),
-                        address_line1=addr_payload.get('address_line1', ''),
-                        address_line2=addr_payload.get('address_line2'),
-                        city=addr_payload.get('city', ''),
-                        state=addr_payload.get('state', ''),
-                        country=addr_payload.get('country', 'India'),
-                        is_primary_address=addr_payload.get('is_primary_address', False),
-                        is_shipping_address=addr_payload.get('is_shipping_address', False)
-                    )
-                    db.add(db_address)
-                    db.flush()
-                    addr_id = db_address.id
-                db_link = models.AddressLink(
-                    address_id=addr_id,
-                    link_doctype="Sales Invoice",
-                    link_name=str(db_invoice.id),
-                    link_title=db_invoice.series
-                )
-                db.add(db_link)
+        _sync_invoice_addresses(db, db_invoice, payload.addresses)
 
         # Process stock updates on submission
         if is_submitting:

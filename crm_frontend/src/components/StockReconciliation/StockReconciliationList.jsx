@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import PermissionGuard from "../PermissionGuard";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const css = `
 
@@ -1395,6 +1397,9 @@ const css = `
 `;
 
 export default function StockReconciliationList() {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
     const navigate = useNavigate();
     const [entries, setEntries] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -1631,7 +1636,8 @@ export default function StockReconciliationList() {
                                 ) : (
                                     <>
                                         {viewMode === 'table' && (
-                                            <table className="data-table">
+                                            <>
+<table className="data-table">
                                                 <thead>
                                                     <tr>
                                                         <th style={{ width: '40px', textAlign: 'center' }}><input type="checkbox" checked={selectedEntries.length === filteredEntries.length && filteredEntries.length > 0} onChange={toggleAll} /></th>
@@ -1653,7 +1659,7 @@ export default function StockReconciliationList() {
                                                             </td>
                                                         </tr>
                                                     ) : (
-                                                        filteredEntries.map(entry => {
+                                                        paginateItems(filteredEntries, __pgPage, __pgSize).map(entry => {
                                                             const statusStyle = getStatusStyle(entry.status);
                                                             return (
                                                                 <tr key={entry.id} onClick={() => navigate(`/stock-reconciliation/${entry.id}`)} className="cursor-pointer">
@@ -1678,6 +1684,14 @@ export default function StockReconciliationList() {
                                                         }))}
                                                 </tbody>
                                             </table>
+      <PaginationBar
+        totalItems={(filteredEntries || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                                         )}
 
                                         {viewMode === 'kanban' && (

@@ -1,10 +1,10 @@
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { DELIVERY_NOTE_DEFAULT_SECTIONS } from "./DeliveryNoteDefaults";
-import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
+import { useCompanyCurrency, formatListCurrency } from "../../hooks/useCompanyCurrency";
 import PermissionGuard from "../PermissionGuard";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
@@ -577,10 +577,15 @@ const css = `
     font-size: 10.5px;
     color: #38bdf8;
     background: #0b0e17;
-    padding: 2px 6px;
+    height: 26px;
+    min-width: 155px;
+    padding: 0 10px;
     border-radius: 5px;
     border: 1px solid #1e2638;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
     font-weight: 600;
     white-space: nowrap;
   }
@@ -591,7 +596,7 @@ const css = `
     align-items: center;
     justify-content: center;
     height: 26px;
-    min-width: 90px;
+    min-width: 155px;
     padding: 0 10px;
     border-radius: 9999px;
     font-size: 10px;
@@ -1343,10 +1348,8 @@ const mapDeliveryNote = (raw, companyCurrency = '') => {
     const customerInitial = raw.customer?.[0]?.toUpperCase() || '?';
     const initials = customerInitial;
 
-    const currency = raw.currency || companyCurrency || '';
     const grandTotalVal = raw.grand_total != null ? Number(raw.grand_total) : (raw.total_aed != null ? Number(raw.total_aed) : 0);
-    const currencyPrefix = currency ? `${currency} ` : '';
-    const grandTotalStr = `${currencyPrefix}${grandTotalVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const grandTotalStr = formatListCurrency(grandTotalVal, raw.currency, companyCurrency);
 
     const status = raw.doc_status || (raw.docstatus === 1 ? 'Submitted' : raw.docstatus === 2 ? 'Cancelled' : 'Draft');
 
@@ -1384,7 +1387,16 @@ const ListDeliveryNote = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [viewMode, setViewMode] = useState('table');
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchParams] = useSearchParams();
+    const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '');
+    const customerIdFilter = searchParams.get('customer_id');
+    const customerNameFilter = (searchParams.get('customer_name') || '').trim().toLowerCase();
+    const salesOrderIdFilter = searchParams.get('sales_order_id');
+    const salesOrderPkFilter = searchParams.get('sales_order_pk');
+    const salesInvoiceIdFilter = searchParams.get('sales_invoice_id');
+    const salesInvoicePkFilter = searchParams.get('sales_invoice_pk');
+    const returnAgainstFilter = searchParams.get('return_against');
+    const returnAgainstSeriesFilter = searchParams.get('return_against_series');
     const [statusFilter, setStatusFilter] = useState('all');
     const [sortField, setSortField] = useState('date');
     const [sortDirection, setSortDirection] = useState('desc');
@@ -1465,7 +1477,12 @@ const ListDeliveryNote = () => {
             let dnData = [];
             let srData = [];
 
-            if (dnResponse.ok) dnData = await dnResponse.json();
+            if (dnResponse.ok) {
+                dnData = await dnResponse.json();
+            } else {
+                const errBody = await dnResponse.json().catch(() => ({}));
+                setError(errBody.detail || `Failed to load delivery notes (HTTP ${dnResponse.status})`);
+            }
             if (srResponse.ok) srData = await srResponse.json();
 
             const combined = [
@@ -1620,7 +1637,26 @@ const ListDeliveryNote = () => {
             note.series?.toLowerCase().includes(searchTerm.toLowerCase());
 
         const matchesStatus = statusFilter === 'all' || note.status === statusFilter;
-        return matchesSearch && matchesStatus;
+        const matchesCustomer = (!customerIdFilter && !customerNameFilter) ||
+            (customerIdFilter && String(note.customer_id || '') === String(customerIdFilter)) ||
+            (customerNameFilter && (
+                (note.customer || '').trim().toLowerCase() === customerNameFilter ||
+                (note.customer_name || '').trim().toLowerCase() === customerNameFilter
+            ));
+        const noteSo = String(note.sales_order || note.sales_order_id || '');
+        const matchesSalesOrder = (!salesOrderIdFilter && !salesOrderPkFilter) ||
+            (salesOrderIdFilter && noteSo === String(salesOrderIdFilter)) ||
+            (salesOrderPkFilter && noteSo === String(salesOrderPkFilter));
+        const noteCf = note.custom_fields || {};
+        const noteSiCandidates = [note.sales_invoice, note.sales_invoice_id, noteCf.sales_invoice_id, noteCf.sales_invoice_pk, noteCf.sales_invoice_series].filter(Boolean).map(String);
+        const matchesSalesInvoice = (!salesInvoiceIdFilter && !salesInvoicePkFilter) ||
+            (salesInvoiceIdFilter && noteSiCandidates.includes(String(salesInvoiceIdFilter))) ||
+            (salesInvoicePkFilter && noteSiCandidates.includes(String(salesInvoicePkFilter)));
+        const noteReturnCandidates = [note.return_against, noteCf.return_against, noteCf.return_against_series].filter(Boolean).map(String);
+        const matchesReturnAgainst = (!returnAgainstFilter && !returnAgainstSeriesFilter) ||
+            (returnAgainstFilter && noteReturnCandidates.includes(String(returnAgainstFilter))) ||
+            (returnAgainstSeriesFilter && noteReturnCandidates.includes(String(returnAgainstSeriesFilter)));
+        return matchesSearch && matchesStatus && matchesCustomer && matchesSalesOrder && matchesSalesInvoice && matchesReturnAgainst;
     });
 
     const sortedNotes = [...filteredNotes].sort((a, b) => {
@@ -1868,7 +1904,7 @@ const ListDeliveryNote = () => {
                                                 <th onClick={() => handleSort('customer')}>Customer / Party</th>
                                                 <th onClick={() => handleSort('status')}>Status</th>
                                                 <th className="col-qtn-date" onClick={() => handleSort('date')}>Date</th>
-                                                <th onClick={() => handleSort('grandTotal')}>Grand Total</th>
+                                                <th style={{ textAlign: 'right' }} onClick={() => handleSort('grandTotal')}>Grand Total</th>
                                                 <th onClick={() => handleSort('series')}>ID</th>
                                                 <th style={{ width: 44, textAlign: 'center' }}>Action</th>
                                             </tr>
@@ -1928,7 +1964,7 @@ const ListDeliveryNote = () => {
                                                         <td className="col-qtn-date" style={{ color: '#94a3b8' }}>
                                                             {note.date}
                                                         </td>
-                                                        <td style={{ fontWeight: 700, color: 'inherit' }}>
+                                                        <td className="crm-currency-cell" style={{ fontWeight: 700, color: 'inherit', textAlign: 'right' }}>
                                                             {note.grandTotal}
                                                         </td>
                                                         <td>
@@ -1955,9 +1991,9 @@ const ListDeliveryNote = () => {
                                 </div>
 
                                 {/* Table Pagination */}
-                                {totalPages > 1 && (
-                                    <div className="pagination">
+                                <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                      {totalPages > 1 && (<>
                                         <button
                                             className="page-btn"
                                             disabled={currentPage === 1}
@@ -1981,8 +2017,9 @@ const ListDeliveryNote = () => {
                                         >
                                             Next
                                         </button>
+                                    
+                                      </>)}
                                     </div>
-                                )}
                             </div>
                         </div>
                     )}
@@ -2051,9 +2088,9 @@ const ListDeliveryNote = () => {
                             </div>
 
                             {/* Card View Pagination */}
-                            {totalPages > 1 && (
-                                <div className="pagination" style={{ marginTop: '12px' }}>
+                            <div className="pagination" style={{ marginTop: '12px' }}>
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                  {totalPages > 1 && (<>
                                     <button
                                         className="page-btn"
                                         disabled={currentPage === 1}
@@ -2095,8 +2132,9 @@ const ListDeliveryNote = () => {
                                     >
                                         Next
                                     </button>
+                                
+                                  </>)}
                                 </div>
-                            )}
                         </div>
                     )}
 

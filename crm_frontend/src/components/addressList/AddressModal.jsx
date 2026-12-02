@@ -1,4 +1,5 @@
 import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -1689,60 +1690,49 @@ export default function AddressModal({
                     <div className="clp-section-body">
                       <div className="addr-checkbox-grid">
                         {!addressCustom?.isFieldHidden("is_primary_address") && (
-                          <label className="addr-checkbox-label" data-fieldname="is_primary_address">
-                            <input
-                              type="checkbox"
+                          <div data-fieldname="is_primary_address">
+                            <ToggleSwitch
                               checked={formData.is_primary_address}
                               onChange={(e) =>
                                 handleChange("is_primary_address", e.target.checked)
                               }
+                              label={addressCustom?.getFieldLabel("is_primary_address", "Preferred Billing Address")}
                             />
-                            <span className="addr-checkbox-text">
-                              {addressCustom?.getFieldLabel("is_primary_address", "Preferred Billing Address")}
-                            </span>
-                          </label>
+                          </div>
                         )}
                         {!addressCustom?.isFieldHidden("is_shipping_address") && (
-                          <label className="addr-checkbox-label" data-fieldname="is_shipping_address">
-                            <input
-                              type="checkbox"
+                          <div data-fieldname="is_shipping_address">
+                            <ToggleSwitch
                               checked={formData.is_shipping_address}
                               onChange={(e) =>
                                 handleChange("is_shipping_address", e.target.checked)
                               }
+                              label={addressCustom?.getFieldLabel("is_shipping_address", "Preferred Shipping Address")}
                             />
-                            <span className="addr-checkbox-text">
-                              {addressCustom?.getFieldLabel("is_shipping_address", "Preferred Shipping Address")}
-                            </span>
-                          </label>
+                          </div>
                         )}
                         {!addressCustom?.isFieldHidden("is_company_address") && (
-                          <label className="addr-checkbox-label" data-fieldname="is_company_address">
-                            <input
-                              type="checkbox"
+                          <div data-fieldname="is_company_address">
+                            <ToggleSwitch
                               checked={formData.is_company_address}
                               onChange={(e) =>
                                 handleChange("is_company_address", e.target.checked)
                               }
+                              label={addressCustom?.getFieldLabel("is_company_address", "Is Your Company Address")}
                             />
-                            <span className="addr-checkbox-text">
-                              {addressCustom?.getFieldLabel("is_company_address", "Is Your Company Address")}
-                            </span>
-                          </label>
+                          </div>
                         )}
                         {!addressCustom?.isFieldHidden("disabled") && (
-                          <label className="addr-checkbox-label" data-fieldname="disabled">
-                            <input
-                              type="checkbox"
+                          <div data-fieldname="disabled">
+                            <ToggleSwitch
                               checked={formData.disabled}
                               onChange={(e) =>
                                 handleChange("disabled", e.target.checked)
                               }
+                              label={addressCustom?.getFieldLabel("disabled", "Disabled")}
+                              labelStyle={{ color: "#dc2626" }}
                             />
-                            <span className="addr-checkbox-text text-danger">
-                              {addressCustom?.getFieldLabel("disabled", "Disabled")}
-                            </span>
-                          </label>
+                          </div>
                         )}
                       </div>
                       <div className="clp-grid-2" style={{ marginTop: '12px' }}>

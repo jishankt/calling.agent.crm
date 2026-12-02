@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListDepartment = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -281,7 +286,8 @@ const ListDepartment = () => {
                     <div className="ld-spinner"></div>
                   </div>
                 ) : (
-                  <table className="ld-table">
+                  <>
+<table className="ld-table">
                     <thead>
                       <tr>
                         <th style={{ width: "30%" }}>Department Name</th>
@@ -291,7 +297,7 @@ const ListDepartment = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredDepartments.map((dept) => (
+                      {paginateItems(filteredDepartments, __pgPage, __pgSize).map((dept) => (
                         <tr 
                           key={dept.id} 
                           onClick={() => navigate(`/departments/${dept.id}`)}
@@ -348,6 +354,14 @@ const ListDepartment = () => {
                       )}
                     </tbody>
                   </table>
+      <PaginationBar
+        totalItems={(filteredDepartments || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                 )}
               </div>
             </div>

@@ -1,14 +1,28 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { SALES_ORDER_DEFAULT_SECTIONS } from "./CreateSalesOrder";
 import PermissionGuard from "../PermissionGuard";
 import ExportReportModal from "../common/ExportReportModal";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
+import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 
 const ListSalesOrder = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
+  const location = useLocation();
+  const queryParams = new URLSearchParams(location.search);
+  const leadIdParam = queryParams.get("lead_id");
+  const customerIdParam = queryParams.get("customer_id");
+  const customerNameParam = (queryParams.get("customer_name") || "").trim().toLowerCase();
+  const quotationIdParam = queryParams.get("quotation_id");
+  const quotationSeriesParam = queryParams.get("quotation_series");
+  const searchParam = (queryParams.get("search") || "").trim().toLowerCase();
   const [orders, setOrders] = useState([]);
   const [showExportModal, setShowExportModal] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -83,7 +97,7 @@ const ListSalesOrder = () => {
 
   useEffect(() => {
     fetchOrders();
-  }, []);
+  }, [leadIdParam]);
 
   const fetchOrders = async () => {
     try {
@@ -93,7 +107,10 @@ const ListSalesOrder = () => {
         "Authorization": `Bearer ${token}`
       };
 
-      const response = await fetch(`${API_BASE_URL}/sales-orders/`, {
+      const url = leadIdParam
+        ? `${API_BASE_URL}/sales-orders/?lead_id=${encodeURIComponent(leadIdParam)}`
+        : `${API_BASE_URL}/sales-orders/`;
+      const response = await fetch(url, {
         method: "GET",
         headers: headers
       });
@@ -194,6 +211,28 @@ const ListSalesOrder = () => {
   };
 
   const filteredOrders = orders.filter((order) => {
+    if (quotationIdParam || quotationSeriesParam) {
+      const orderQuots = [order.quotation_id, order.quotation, order.custom_fields?.quotation_id, order.custom_fields?.quotation_series].filter(Boolean).map(String);
+      const qMatch = (quotationIdParam && orderQuots.includes(String(quotationIdParam))) ||
+        (quotationSeriesParam && orderQuots.includes(String(quotationSeriesParam)));
+      if (!qMatch) return false;
+    }
+    if (customerIdParam || customerNameParam) {
+      const idMatch = customerIdParam && String(order.customer_id || "") === String(customerIdParam);
+      const nameMatch = customerNameParam && (
+        String(order.customer_name || "").trim().toLowerCase() === customerNameParam ||
+        String(order.customer || "").trim().toLowerCase() === customerNameParam ||
+        String(order.party_name || "").trim().toLowerCase() === customerNameParam
+      );
+      if (!idMatch && !nameMatch) return false;
+    }
+    if (searchParam) {
+      const sMatch =
+        String(order.series || order.id || "").toLowerCase().includes(searchParam) ||
+        String(order.customer || order.customer_name || "").toLowerCase().includes(searchParam) ||
+        String(order.company || "").toLowerCase().includes(searchParam);
+      if (!sMatch) return false;
+    }
     if (filters.id && !String(order.series || order.id).toLowerCase().includes(filters.id.toLowerCase())) return false;
     if (filters.customer && !String(order.customer || "").toLowerCase().includes(filters.customer.toLowerCase())) return false;
     if (filters.company && !String(order.company || "").toLowerCase().includes(filters.company.toLowerCase())) return false;
@@ -1594,7 +1633,22 @@ const ListSalesOrder = () => {
                   <PermissionGuard doctype="Sales Order" action="delete">
                     <button
                       className="btn-primary-pill"
-                      style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
+                      style={{
+                        background: '#ef4444',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: '8px',
+                        padding: '0 12px',
+                        height: '30px',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)',
+                        transition: 'background 0.15s ease, transform 0.15s ease',
+                      }}
                       onClick={handleDeleteSelected}
                     >
                       Delete ({selectedOrders.length})
@@ -1774,7 +1828,8 @@ const ListSalesOrder = () => {
                 ) : (
                   <>
                     {viewMode === 'table' && (
-                      <table className="data-table">
+                      <>
+<table className="data-table">
                         <thead>
                           <tr>
                             <th>
@@ -1785,7 +1840,7 @@ const ListSalesOrder = () => {
                                 checked={filteredOrders.length > 0 && selectedOrders.length === filteredOrders.length}
                               />
                             </th>
-                            <th>Order ID</th>
+                            <th>ID</th>
                             <th>Customer</th>
                             <th>Date</th>
                             <th>Order Type</th>
@@ -1796,7 +1851,7 @@ const ListSalesOrder = () => {
                         </thead>
                         {filteredOrders.length > 0 && (
                           <tbody>
-                            {filteredOrders.map((order) => {
+                            {paginateItems(filteredOrders, __pgPage, __pgSize).map((order) => {
                               const isSelected = selectedOrders.includes(order.id);
                               return (
                                 <tr
@@ -1849,8 +1904,8 @@ const ListSalesOrder = () => {
                                       </span>
                                     </div>
                                   </td>
-                                  <td style={{ textAlign: "right", fontWeight: 600 }}>
-                                    {order.currency} {Number(order.grand_total || 0).toFixed(2)}
+                                  <td className="crm-currency-cell" style={{ textAlign: "right", fontWeight: 600 }}>
+                                    {formatListCurrency(order.grand_total || 0, order.currency)}
                                   </td>
                                   <td>
                                     <PermissionGuard doctype="Sales Order" action="delete">
@@ -1871,6 +1926,14 @@ const ListSalesOrder = () => {
                           </tbody>
                         )}
                       </table>
+      <PaginationBar
+        totalItems={(filteredOrders || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                     )}
 
                     {viewMode === 'kanban' && filteredOrders.length > 0 && (
@@ -1963,7 +2026,7 @@ const ListSalesOrder = () => {
                         <table className="report-table">
                           <thead>
                             <tr>
-                              <th>Order ID</th>
+                              <th>ID</th>
                               <th>Customer</th>
                               <th>Company</th>
                               <th>Date</th>
@@ -1981,7 +2044,7 @@ const ListSalesOrder = () => {
                                 <td>{order.current_date || "N/A"}</td>
                                 <td>{order.order_type || "N/A"}</td>
                                 <td>{order.doc_status || 'Draft'}</td>
-                                <td style={{ color: '#10b981', fontWeight: 600 }}>{order.currency} {Number(order.grand_total || 0).toFixed(2)}</td>
+                                <td className="crm-currency-cell" style={{ color: '#10b981', fontWeight: 600, textAlign: 'right' }}>{formatListCurrency(order.grand_total || 0, order.currency)}</td>
                               </tr>
                             ))}
                           </tbody>

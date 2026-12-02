@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import PermissionGuard from "../PermissionGuard";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1391,6 +1393,9 @@ const css = `
 `;
 
 export default function StockEntryList() {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
     const navigate = useNavigate();
     const [entries, setEntries] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -1508,7 +1513,7 @@ export default function StockEntryList() {
                                 <table className="data-table">
                                 <thead>
                                     <tr>
-                                        <th>Entry No / ID</th>
+                                        <th>ID</th>
                                         <th>Entry Type</th>
                                         <th>Posting Date</th>
                                         <th>Status</th>
@@ -1523,7 +1528,7 @@ export default function StockEntryList() {
                                             </td>
                                         </tr>
                                     ) : filteredEntries.length > 0 ? (
-                                        filteredEntries.map(entry => (
+                                        paginateItems(filteredEntries, __pgPage, __pgSize).map(entry => (
                                             <tr key={entry.id} onClick={() => {
                                                 if (entry.status === 'Draft') {
                                                     navigate(`/stock-entries/edit/${entry.id}`);
@@ -1574,6 +1579,13 @@ export default function StockEntryList() {
                                 </tbody>
                             </table>
                             </div>
+      <PaginationBar
+        totalItems={(filteredEntries || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
                         </div>
                     </div>
                 </div>

@@ -448,7 +448,7 @@ export default function SupplierList() {
                               checked={filteredSuppliers.length > 0 && filteredSuppliers.every((s) => selectedSuppliers.includes(s.id))} 
                             />
                           </th>
-                          <th style={{ width: '14%' }}>Code</th>
+                          <th style={{ width: '14%' }}>ID</th>
                           <th style={{ width: '24%' }}>Supplier Moniker Name</th>
                           <th style={{ width: '10%' }}>Type</th>
                           <th style={{ width: '14%' }}>Group Matrix</th>
@@ -651,7 +651,7 @@ export default function SupplierList() {
                       <table className="report-table">
                         <thead>
                           <tr>
-                            <th>Code</th>
+                            <th>ID</th>
                             <th>Supplier Name</th>
                             <th>Legal Name</th>
                             <th>Type</th>

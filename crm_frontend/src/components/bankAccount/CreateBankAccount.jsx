@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 const CreateBankAccount = () => {
     const navigate = useNavigate();
@@ -153,8 +154,9 @@ const CreateBankAccount = () => {
             if (res.ok) {
                 const responseData = await res.json();
                 alert("Bank Account Created Successfully!");
-                if (location.state?.returnTo) {
-                    navigate(location.state.returnTo, {
+                const returnTarget = location.state?.returnTo || location.state?.returnUrl;
+                if (returnTarget) {
+                    navigate(returnTarget, {
                         state: {
                             newBankAccount: responseData.account_name || responseData.name,
                             targetField: location.state.targetField
@@ -920,46 +922,34 @@ const CreateBankAccount = () => {
                                                 <div className="clp-form-group">
                                                     <label className="clp-label" style={{ marginBottom: '4px' }}>Account Status &amp; Type</label>
                                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                            <input
-                                                                type="checkbox"
-                                                                id="bank_account_disabled"
-                                                                name="disabled"
-                                                                checked={formData.disabled}
-                                                                onChange={handleChange}
-                                                            />
-                                                            <label htmlFor="bank_account_disabled" className="bank-checkbox-label" style={{ cursor: 'pointer' }}>
-                                                                Disabled
-                                                            </label>
-                                                        </div>
+                                                        <ToggleSwitch
+                                                            id="bank_account_disabled"
+                                                            name="disabled"
+                                                            checked={formData.disabled}
+                                                            onChange={handleChange}
+                                                            label="Disabled"
+                                                            labelClassName="bank-checkbox-label"
+                                                        />
 
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                            <input
-                                                                type="checkbox"
-                                                                id="bank_account_default"
-                                                                name="is_default_account"
-                                                                checked={formData.is_default_account}
-                                                                onChange={handleChange}
-                                                            />
-                                                            <label htmlFor="bank_account_default" className="bank-checkbox-label" style={{ cursor: 'pointer' }}>
-                                                                Is Default Account
-                                                            </label>
-                                                        </div>
+                                                        <ToggleSwitch
+                                                            id="bank_account_default"
+                                                            name="is_default_account"
+                                                            checked={formData.is_default_account}
+                                                            onChange={handleChange}
+                                                            label="Is Default Account"
+                                                            labelClassName="bank-checkbox-label"
+                                                        />
 
                                                         <div>
-                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                                <input
-                                                                    type="checkbox"
-                                                                    id="bank_account_is_company"
-                                                                    name="is_company_account"
-                                                                    checked={formData.is_company_account}
-                                                                    onChange={handleChange}
-                                                                />
-                                                                <label htmlFor="bank_account_is_company" className="bank-checkbox-label" style={{ cursor: 'pointer' }}>
-                                                                    Is Company Account
-                                                                </label>
-                                                            </div>
-                                                            <div className="bank-helper-text" style={{ marginLeft: '24px', marginTop: '3px' }}>
+                                                            <ToggleSwitch
+                                                                id="bank_account_is_company"
+                                                                name="is_company_account"
+                                                                checked={formData.is_company_account}
+                                                                onChange={handleChange}
+                                                                label="Is Company Account"
+                                                                labelClassName="bank-checkbox-label"
+                                                            />
+                                                            <div className="bank-helper-text" style={{ marginLeft: '42px', marginTop: '3px' }}>
                                                                 Setting the account as a Company Account is necessary for Bank Reconciliation
                                                             </div>
                                                         </div>

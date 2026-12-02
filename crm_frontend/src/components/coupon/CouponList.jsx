@@ -2,8 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from "../../config";
 import { Trash2 } from 'lucide-react';
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const CouponList = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
     const [coupons, setCoupons] = useState([]);
     const [loading, setLoading] = useState(true);
     const navigate = useNavigate();
@@ -884,7 +889,7 @@ const CouponList = () => {
                                                 </td>
                                             </tr>
                                         ) : (
-                                            filteredCoupons.map((coupon) => (
+                                            paginateItems(filteredCoupons, __pgPage, __pgSize).map((coupon) => (
                                                 <tr
                                                     key={coupon.id}
                                                     onClick={() => navigate(`/coupons/${coupon.id}`, { state: { coupon } })}
@@ -928,6 +933,13 @@ const CouponList = () => {
                                     </tbody>
                                 </table>
                             </div>
+      <PaginationBar
+        totalItems={(filteredCoupons || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
                         </div>
                     </div>
                 </div>

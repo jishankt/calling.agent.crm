@@ -2,8 +2,13 @@
 import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
 import { Menu, Plus, Search, Trash2 } from "lucide-react";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListDriver = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
     const navigate = useNavigate();
     const [drivers, setDrivers] = useState([]);
     const [search, setSearch] = useState("");
@@ -126,7 +131,8 @@ const ListDriver = () => {
                             {loading ? (
                                 <div style={{ padding: '30px', textAlign: 'center', color: '#64748b' }}>Loading...</div>
                             ) : (
-                                <div style={{ overflowX: 'auto' }}>
+                                <>
+<div style={{ overflowX: 'auto' }}>
                                     <table className="so-table">
                                         <thead>
                                             <tr>
@@ -144,7 +150,7 @@ const ListDriver = () => {
                                                     <td colSpan="5" style={{ textAlign: 'center', padding: '30px', color: '#64748b' }}>No drivers found</td>
                                                 </tr>
                                             ) : (
-                                                filtered.map(driver => (
+                                                paginateItems(filtered, __pgPage, __pgSize).map(driver => (
                                                     <tr key={driver.id} onClick={() => navigate(`/drivers/${driver.id}`)}>
                                                         <td onClick={e => e.stopPropagation()}><input type="checkbox" /></td>
                                                         <td style={{ fontWeight: 500 }}>{driver.full_name}</td>
@@ -162,6 +168,14 @@ const ListDriver = () => {
                                         </tbody>
                                     </table>
                                 </div>
+      <PaginationBar
+        totalItems={(filtered || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                             )}
                         </div>
                     </main>

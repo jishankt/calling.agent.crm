@@ -88,6 +88,7 @@ def _build_note(data: schemas.DeliveryNoteCreate) -> models.DeliveryNote:
         group_same_items=data.group_same_items,
         attachments=data.attachments,
         doc_status=data.doc_status,
+        custom_fields=data.custom_fields or {},
     )
 
 
@@ -279,8 +280,43 @@ def count_delivery_notes_by_sales_invoice(
     current_user: dict = Depends(get_current_user)
 ):
     check_doc_permission(db, current_user, "DeliveryNote", "read")
-    # Placeholder for avoiding 404
-    return {"count": 0}
+    from sqlalchemy import text
+    schema = getattr(db, 'active_schema', 'public')
+    query_str = f"""
+        SELECT count(*) FROM {schema}.delivery_notes
+        WHERE (custom_fields->>'sales_invoice_id') = :si_id
+           OR (custom_fields->>'sales_invoice_pk') = :si_id
+           OR (custom_fields->>'sales_invoice_series') = :si_id
+           OR (custom_fields->>'sales_invoice_id') IN (SELECT id::text FROM {schema}.sales_invoices WHERE series = :si_id)
+           OR (custom_fields->>'sales_invoice_id') IN (SELECT series FROM {schema}.sales_invoices WHERE id::text = :si_id)
+           OR (custom_fields->>'sales_invoice_pk') IN (SELECT id::text FROM {schema}.sales_invoices WHERE series = :si_id)
+           OR (custom_fields->>'sales_invoice_series') IN (SELECT series FROM {schema}.sales_invoices WHERE id::text = :si_id)
+    """
+    result = db.execute(text(query_str), {"si_id": sales_invoice_id}).scalar()
+    return {"count": result or 0}
+
+
+@router.get("/api/delivery-notes/count-returns/{note_id}")
+def count_returns_by_delivery_note(
+    note_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    check_doc_permission(db, current_user, "DeliveryNote", "read")
+    from sqlalchemy import text
+    schema = getattr(db, 'active_schema', 'public')
+    query_str = f"""
+        SELECT count(*) FROM {schema}.delivery_notes
+        WHERE is_return = true
+          AND (
+              (custom_fields->>'return_against') = :dn_id
+              OR (custom_fields->>'return_against_series') = :dn_id
+              OR (custom_fields->>'return_against') IN (SELECT id::text FROM {schema}.delivery_notes WHERE series = :dn_id)
+              OR (custom_fields->>'return_against') IN (SELECT series FROM {schema}.delivery_notes WHERE id::text = :dn_id)
+          )
+    """
+    result = db.execute(text(query_str), {"dn_id": note_id}).scalar()
+    return {"count": result or 0}
 
 
 # ──────────────────────────────────────────────────────────────

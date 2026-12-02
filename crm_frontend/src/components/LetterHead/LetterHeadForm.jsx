@@ -9,6 +9,8 @@ import {
   fetchCompanies,
 } from "../../services/letterHeadService";
 import LetterHeadPreview from "./LetterHeadPreview";
+import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 function RichHtmlEditor({ value, onChange, placeholder }) {
   const [sourceMode, setSourceMode] = useState(false);
@@ -282,12 +284,16 @@ export default function LetterHeadForm() {
                 </div>
               </div>
               <div style={{ display: "flex", gap: "20px", marginTop: "12px" }}>
-                <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", cursor: "pointer" }}>
-                  <input type="checkbox" checked={form.is_default} onChange={(e) => setForm({ ...form, is_default: e.target.checked })} /> Default Letter Head
-                </label>
-                <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", cursor: "pointer" }}>
-                  <input type="checkbox" checked={form.is_disabled} onChange={(e) => setForm({ ...form, is_disabled: e.target.checked, is_default: e.target.checked ? false : form.is_default })} /> Disabled
-                </label>
+                <ToggleSwitch
+                  checked={form.is_default}
+                  onChange={(e) => setForm({ ...form, is_default: e.target.checked })}
+                  label="Default Letter Head"
+                />
+                <ToggleSwitch
+                  checked={form.is_disabled}
+                  onChange={(e) => setForm({ ...form, is_disabled: e.target.checked, is_default: e.target.checked ? false : form.is_default })}
+                  label="Disabled"
+                />
               </div>
             </div>
 
@@ -313,9 +319,14 @@ export default function LetterHeadForm() {
                         <Trash2 size={13} /> Remove
                       </button>
                     )}
-                    <label style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "5px", fontSize: "12px", color: "#475569", cursor: "pointer" }}>
-                      <input type="checkbox" checked={keepHeaderRatio} onChange={(e) => setKeepHeaderRatio(e.target.checked)} /> Maintain aspect ratio
-                    </label>
+                    <div style={{ marginLeft: "auto" }}>
+                      <ToggleSwitch
+                        checked={keepHeaderRatio}
+                        onChange={(e) => setKeepHeaderRatio(e.target.checked)}
+                        label="Maintain aspect ratio"
+                        labelStyle={{ fontSize: "12px", color: "#475569" }}
+                      />
+                    </div>
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
                     <div>
@@ -366,9 +377,14 @@ export default function LetterHeadForm() {
                         <Trash2 size={13} /> Remove
                       </button>
                     )}
-                    <label style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "5px", fontSize: "12px", color: "#475569", cursor: "pointer" }}>
-                      <input type="checkbox" checked={keepFooterRatio} onChange={(e) => setKeepFooterRatio(e.target.checked)} /> Maintain aspect ratio
-                    </label>
+                    <div style={{ marginLeft: "auto" }}>
+                      <ToggleSwitch
+                        checked={keepFooterRatio}
+                        onChange={(e) => setKeepFooterRatio(e.target.checked)}
+                        label="Maintain aspect ratio"
+                        labelStyle={{ fontSize: "12px", color: "#475569" }}
+                      />
+                    </div>
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
                     <div>

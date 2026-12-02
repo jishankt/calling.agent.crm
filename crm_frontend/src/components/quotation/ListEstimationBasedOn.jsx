@@ -3,6 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const listCss = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -129,6 +131,9 @@ const listCss = `
 `;
 
 const ListEstimationBasedOn = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
     const [types, setTypes] = useState([]);
     const [loading, setLoading] = useState(true);
     const navigate = useNavigate();
@@ -202,7 +207,7 @@ const ListEstimationBasedOn = () => {
                                     ) : types.length === 0 ? (
                                         <tr><td colSpan="3" style={{ textAlign: 'center' }}>No types found</td></tr>
                                     ) : (
-                                        types.map(t => (
+                                        paginateItems(types, __pgPage, __pgSize).map(t => (
                                             <tr key={t.id}>
                                                 <td>{t.id}</td>
                                                 <td style={{ fontWeight: 600 }}>{t.name}</td>
@@ -217,6 +222,13 @@ const ListEstimationBasedOn = () => {
                                 </tbody>
                             </table>
                         </div>
+      <PaginationBar
+        totalItems={(types || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
                     </div>
                 </div>
             </div>

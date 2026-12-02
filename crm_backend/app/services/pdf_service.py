@@ -1,16 +1,27 @@
 # app/services/pdf_service.py
 import re
 from typing import Optional
-from playwright.sync_api import sync_playwright
 
 _playwright_ctx = None
 _browser_instance = None
+
+
+def _get_sync_playwright():
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError as exc:
+        raise RuntimeError(
+            "Playwright is required for PDF generation. Install it with "
+            "`pip install playwright && playwright install chromium`."
+        ) from exc
+    return sync_playwright
 
 
 def _get_browser():
     """Lazily launch and reuse a single headless Chromium browser instance."""
     global _playwright_ctx, _browser_instance
     if _browser_instance is None or not _browser_instance.is_connected():
+        sync_playwright = _get_sync_playwright()
         _playwright_ctx = sync_playwright().start()
         _browser_instance = _playwright_ctx.chromium.launch(
             headless=True,
@@ -76,6 +87,7 @@ def generate_pdf_bytes(
     hdr_tpl = f'<div style="width:100%;font-size:9px;padding:0 {margin_left}mm;box-sizing:border-box;">{safe_header}</div>'
     ftr_tpl = f'<div style="width:100%;font-size:9px;padding:0 {margin_left}mm;display:flex;justify-content:space-between;box-sizing:border-box;"><span>{safe_footer}</span>{page_num_html}</div>'
 
+    sync_playwright = _get_sync_playwright()
     with sync_playwright() as p:
         browser = p.chromium.launch(
             headless=True,

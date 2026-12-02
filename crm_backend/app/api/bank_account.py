@@ -11,6 +11,7 @@ router = APIRouter(
     tags=["Bank Accounts"]
 )
 
+@router.post("", response_model=schemas.BankAccountResponse, status_code=status.HTTP_201_CREATED)
 @router.post("/", response_model=schemas.BankAccountResponse, status_code=status.HTTP_201_CREATED)
 def create_bank_account(account: schemas.BankAccountCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     check_doc_permission(db, current_user, "BankAccount", "create")
@@ -27,6 +28,7 @@ def create_bank_account(account: schemas.BankAccountCreate, db: Session = Depend
         raise HTTPException(status_code=400, detail=str(e))
     return db_account
 
+@router.get("", response_model=List[schemas.BankAccountResponse])
 @router.get("/", response_model=List[schemas.BankAccountResponse])
 def get_bank_accounts(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     check_doc_permission(db, current_user, "BankAccount", "read")

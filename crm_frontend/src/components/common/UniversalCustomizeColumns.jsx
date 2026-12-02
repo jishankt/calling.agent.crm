@@ -1094,6 +1094,13 @@ function resolveDocTypeFromPath(pathname) {
     if (clean === "items") return "ItemMaster";
     if (clean === "leadlist" || clean === "leads") return "Lead";
 
+    // Strip "-list" / "_list" route suffixes (e.g. /contact-list -> Contact, /supplier-list -> Supplier)
+    // while preserving genuine DocTypes whose names end with "list"
+    const listDocTypes = ["price-list", "pick-list", "leave-block-list", "packing-list"];
+    if ((clean.endsWith("-list") || clean.endsWith("_list")) && !listDocTypes.includes(clean)) {
+        clean = clean.slice(0, -5);
+    }
+
     // Common singularizations
     if (clean.endsWith("ies")) {
         clean = clean.slice(0, -3) + "y";

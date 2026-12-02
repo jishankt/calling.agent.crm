@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -27,8 +27,12 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import UOMModal from "./UOMModal";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 export default function UOMList() {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
   const navigate = useNavigate();
   const [uoms, setUoms] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -237,12 +241,12 @@ const calculateDashboardData = async (uomData) => {
 
   const getUOMTypeIcon = (type) => {
     switch(type?.toLowerCase()) {
-      case 'packaging': return <Package size={16} />;
-      case 'weight': return <Scale size={16} />;
-      case 'volume': return <FlaskConical size={16} />;
-      case 'length': return <Ruler size={16} />;
-      case 'time': return <Clock size={16} />;
-      default: return <Tag size={16} />;
+      case 'packaging': return <Package size={12} />;
+      case 'weight': return <Scale size={12} />;
+      case 'volume': return <FlaskConical size={12} />;
+      case 'length': return <Ruler size={12} />;
+      case 'time': return <Clock size={12} />;
+      default: return <Tag size={12} />;
     }
   };
 
@@ -259,354 +263,448 @@ const calculateDashboardData = async (uomData) => {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center', background: '#f8fafc' }}>
+      <div className="app-container" style={{ alignItems: 'center', justifyContent: 'center' }}>
+        <style>{`
+          .app-container { display: flex; height: 100%; min-height: 100%; background: #0b0e17; color: #f8fafc; font-family: 'Inter', sans-serif; }
+          html[data-theme="light"] .app-container, [data-theme="light"] .app-container { background: #f8fafc !important; color: #0f172a !important; }
+          @keyframes spin { to { transform: rotate(360deg); } }
+        `}</style>
         <div style={{ textAlign: 'center' }}>
-          <RefreshCw size={48} style={{ animation: 'spin 1s linear infinite', color: '#0e8a66' }} />
-          <div style={{ marginTop: '16px', color: '#64748b', fontSize: '16px' }}>Loading UOMs...</div>
+          <RefreshCw size={32} style={{ animation: 'spin 1s linear infinite', color: '#2563eb' }} />
+          <div style={{ marginTop: '12px', color: '#64748b', fontSize: '13px', fontWeight: 500 }}>Loading UOMs...</div>
         </div>
       </div>
     );
   }
 
   return (
-    <div style={{ display: 'flex', height: '100vh', background: '#f8fafc' }}>
-            
-      <div style={{ flex: 1, overflowY: 'auto', padding: '32px 40px' }}>
-        <style>{`
-          @keyframes spin {
-            to { transform: rotate(360deg); }
-          }
-          .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 16px;
-            margin-bottom: 24px;
-          }
-          .stat-card {
-            background: white;
-            padding: 20px 24px;
-            border-radius: 12px;
-            border: 1px solid #e2e8f0;
-            transition: all 0.2s;
-          }
-          .stat-card:hover {
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-            transform: translateY(-2px);
-          }
-          .stat-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 8px;
-          }
-          .stat-label {
-            font-size: 11px;
-            color: #94a3b8;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-          }
-          .stat-value {
-            font-size: 28px;
-            font-weight: 700;
-            color: #0f172a;
-          }
-          .stat-sub {
-            font-size: 12px;
-            color: #64748b;
-            margin-top: 4px;
-          }
-          .filter-bar {
-            background: white;
-            padding: 16px 24px;
-            border-radius: 12px;
-            border: 1px solid #e2e8f0;
-            margin-bottom: 24px;
-          }
-          .filter-row {
-            display: flex;
-            gap: 16px;
-            flex-wrap: wrap;
-            align-items: center;
-          }
-          .filter-input {
-            flex: 1;
-            min-width: 200px;
-            padding: 10px 14px;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            font-size: 14px;
-            outline: none;
-            transition: all 0.2s;
-          }
-          .filter-input:focus {
-            border-color: #0e8a66;
-            box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
-          }
-          .filter-select {
-            padding: 10px 14px;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            font-size: 14px;
-            background: white;
-            min-width: 140px;
-            outline: none;
-          }
-          .filter-select:focus {
-            border-color: #0e8a66;
-            box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
-          }
-          .filter-checkbox {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 14px;
-            color: #475569;
-          }
-          .table-container {
-            background: white;
-            border-radius: 12px;
-            border: 1px solid #e2e8f0;
-            overflow: hidden;
-          }
-          .table-scroll {
-            overflow-x: auto;
-          }
-          .uom-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 14px;
-          }
-          .uom-table th {
-            padding: 14px 20px;
-            text-align: left;
-            font-weight: 600;
-            color: #475569;
-            border-bottom: 1px solid #e2e8f0;
-            background: #f8fafc;
-          }
-          .uom-table td {
-            padding: 14px 20px;
-            border-bottom: 1px solid #f1f5f9;
-          }
-          .uom-table tr:last-child td {
-            border-bottom: none;
-          }
-          .uom-table tr:hover td {
-            background: #f8fafc;
-          }
-          .action-btn {
-            padding: 6px;
-            border: none;
-            background: transparent;
-            cursor: pointer;
-            color: #64748b;
-            transition: all 0.2s;
-          }
-          .action-btn:hover {
-            color: #0e8a66;
-          }
-          .bulk-delete-btn {
-            padding: 10px 20px;
-            background: #ef4444;
-            color: white;
-            border: none;
-            border-radius: 10px;
-            font-weight: 600;
-            font-size: 14px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.2s;
-          }
-          .bulk-delete-btn:hover {
-            background: #dc2626;
-          }
-          .bulk-delete-btn:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-          }
-          .create-btn {
-            padding: 10px 20px;
-            background: #0e8a66;
-            color: white;
-            border: none;
-            border-radius: 10px;
-            font-weight: 600;
-            font-size: 14px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.2s;
-          }
-          .create-btn:hover {
-            background: #0a6b50;
-            transform: translateY(-1px);
-          }
-          .toggle-filters-btn {
-            padding: 8px 16px;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            background: white;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 13px;
-            color: #64748b;
-            transition: all 0.2s;
-          }
-          .toggle-filters-btn:hover {
-            border-color: #0e8a66;
-            color: #0e8a66;
-          }
-          @media (max-width: 768px) {
-            .stats-grid {
-              grid-template-columns: repeat(2, 1fr);
-            }
-            .filter-row {
-              flex-direction: column;
-              align-items: stretch;
-            }
-            .filter-input, .filter-select {
-              min-width: 100%;
-            }
-          }
-        `}</style>
+    <>
+      <style>{`
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .app-container {
+          display: flex;
+          height: 100%;
+          min-height: 100%;
+          background: #0b0e17;
+          color: #f8fafc;
+          overflow: hidden;
+          font-family: 'Inter', sans-serif;
+        }
+        .main-content {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          overflow-y: auto;
+          background: #0b0e17;
+          padding: 20px 24px;
+          gap: 14px;
+          min-width: 0;
+          height: 100%;
+          box-sizing: border-box;
+        }
+        .page-action-bar {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-end;
+          background: transparent;
+          padding: 0;
+          min-height: 48px;
+          flex-shrink: 0;
+        }
+        .header-titles { display: flex; flex-direction: column; gap: 2px; }
+        .page-title {
+          font-family: 'Sora', sans-serif;
+          font-size: 26px;
+          font-weight: 800;
+          color: #ffffff;
+          letter-spacing: -0.02em;
+          margin: 0;
+        }
+        .page-subtitle { font-size: 13px; color: #94a3b8; font-weight: 500; margin: 0; }
+        .action-group { display: flex; gap: 8px; align-items: center; }
+        .icon-btn {
+          width: 30px;
+          height: 30px;
+          background: #151b2b;
+          border: 1px solid #263044;
+          cursor: pointer;
+          color: #94a3b8;
+          padding: 0;
+          border-radius: 8px;
+          transition: all 0.2s;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          box-sizing: border-box;
+          flex-shrink: 0;
+        }
+        .icon-btn:hover { background: #1e293b; color: #ffffff; border-color: #3b4d6e; }
+        .icon-btn svg { width: 14px; height: 14px; }
+        .btn-primary-pill {
+          height: 30px;
+          background: #ef4444;
+          color: white;
+          padding: 0 12px;
+          border-radius: 9999px;
+          border: none;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          box-shadow: 0 10px 20px -5px rgba(239, 68, 68, 0.4);
+          transition: all 0.2s;
+          white-space: nowrap;
+        }
+        .btn-primary-pill:hover { filter: brightness(1.08); transform: translateY(-1px); }
+        .btn-primary-pill:disabled { opacity: 0.6; cursor: not-allowed; }
+        .primary-btn-3d {
+          all: unset;
+          cursor: pointer;
+          position: relative;
+          border-radius: 100em;
+          background-color: rgba(0, 0, 0, 0.75);
+          box-shadow: -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25), 0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
+          display: inline-block;
+          flex-shrink: 0 !important;
+          white-space: nowrap !important;
+        }
+        .primary-btn-3d .button-outer {
+          position: relative;
+          z-index: 1;
+          border-radius: inherit;
+          transition: box-shadow 300ms ease;
+          box-shadow: 0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1), 0.01em 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5), 0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
+        }
+        .primary-btn-3d:hover .button-outer { box-shadow: none; }
+        .primary-btn-3d .button-inner {
+          position: relative;
+          z-index: 1;
+          border-radius: inherit;
+          padding: 0 13px !important;
+          height: 30px !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          background-image: linear-gradient(135deg, #1e293b, #0f172a);
+          border: 1px solid rgba(255, 255, 255, 0.15);
+          transition: all 250ms ease;
+        }
+        .primary-btn-3d .button-inner span {
+          font-family: "Inter", sans-serif;
+          letter-spacing: -0.02em;
+          font-weight: 700;
+          font-size: 12px !important;
+          color: #ffffff;
+          display: flex;
+          align-items: center;
+          gap: 5px !important;
+          white-space: nowrap !important;
+          transition: transform 250ms ease;
+        }
+        .primary-btn-3d:hover .button-inner span { transform: scale(0.975); }
 
-        {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
-          <div>
-            <h1 style={{ fontSize: '28px', fontWeight: '700', color: '#0f172a', margin: '0 0 4px 0' }}>
-              Unit of Measurement
-            </h1>
-            <p style={{ fontSize: '15px', color: '#64748b', margin: 0 }}>
-              Manage measurement units, conversions, and packaging hierarchies
-            </p>
-          </div>
-          <div style={{ display: 'flex', gap: '12px' }}>
-            {selectedIds.length > 0 && (
-              <button
-                onClick={handleBulkDelete}
-                disabled={isBulkDeleting}
-                className="bulk-delete-btn"
-              >
-                <TrashIcon size={18} /> 
-                {isBulkDeleting ? 'Deleting...' : `Delete ${selectedIds.length} Selected`}
+        .stats-grid {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 12px;
+          flex-shrink: 0;
+        }
+        .stat-card {
+          background: #131827;
+          padding: 12px 14px;
+          border-radius: 12px;
+          border: 1px solid #1e2638;
+          transition: all 0.2s;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+        .stat-card:hover { border-color: #3b4d6e; transform: translateY(-1px); }
+        .stat-icon {
+          width: 34px;
+          height: 34px;
+          border-radius: 9px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .stat-label { font-size: 10.5px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+        .stat-value { font-size: 16px; font-weight: 700; color: #f8fafc; line-height: 1.2; margin-top: 2px; }
+        .stat-sub { font-size: 11px; color: #64748b; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .filter-bar {
+          background: #151d27;
+          border: 1px solid #1e2638;
+          border-radius: 12px;
+          padding: 8px 14px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px;
+          min-height: 50px;
+          flex-shrink: 0;
+        }
+        .filter-group-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 0; }
+        .filter-group-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .filter-input, .status-select {
+          height: 36px;
+          border: 1px solid #263044;
+          border-radius: 8px;
+          font-size: 12px;
+          font-weight: 500;
+          font-family: inherit;
+          background: #0b0e17;
+          color: #f8fafc;
+          outline: none;
+          transition: all 0.2s;
+          box-sizing: border-box;
+          padding: 0 12px;
+        }
+        .filter-input.search-field { width: 240px; padding-left: 34px !important; }
+        .filter-input::placeholder { color: #64748b; }
+        .filter-input:focus, .status-select:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2); }
+        .status-select {
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+          background-repeat: no-repeat;
+          background-position: right 10px center;
+          background-size: 14px;
+          appearance: none;
+          padding-right: 28px;
+          min-width: 130px;
+          cursor: pointer;
+        }
+        .filter-pill-check {
+          height: 36px;
+          padding: 0 12px;
+          border: 1px solid #263044;
+          border-radius: 8px;
+          background: #0b0e17;
+          color: #cbd5e1;
+          font-size: 12px;
+          font-weight: 500;
+          font-family: inherit;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          cursor: pointer;
+          user-select: none;
+          box-sizing: border-box;
+        }
+
+        .table-wrapper { flex: 1; min-height: 300px; display: flex; flex-direction: column; }
+        .table-card {
+          background: #131827;
+          border: 1px solid #1e2638;
+          border-radius: 14px;
+          box-shadow: 0 15px 20px -5px rgba(0, 0, 0, 0.3);
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          flex: 1;
+        }
+        .table-scroll-container { overflow: auto; flex: 1; }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        .data-table thead { background: #151b2b; border-bottom: 1px solid #1e2638; position: sticky; top: 0; z-index: 2; }
+        .data-table th {
+          padding: 11px 14px;
+          text-align: left;
+          font-size: 11px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
+          color: #94a3b8;
+          border-bottom: 1px solid #1e2638;
+          white-space: nowrap;
+        }
+        .data-table tbody tr { border-bottom: 1px solid #1e2638; transition: background 0.15s; cursor: pointer; }
+        .data-table tbody tr:last-child { border-bottom: none; }
+        .data-table tbody tr:hover { background: #171e30; }
+        .data-table tbody tr.selected-row { background: #1b1428; border-left: 3px solid #2563eb; }
+        .data-table td { padding: 10px 14px; color: #e2e8f0; vertical-align: middle; }
+        .row-checkbox { width: 15px; height: 15px; accent-color: #2563eb; cursor: pointer; }
+        .terr-name-cell { display: flex; align-items: center; gap: 10px; }
+        .terr-avatar {
+          width: 30px; height: 30px; border-radius: 8px;
+          background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+          border: 1px solid #334155; color: #60a5fa;
+          font-size: 11px; font-weight: 700;
+          display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .terr-info-text { display: flex; flex-direction: column; min-width: 0; }
+        .terr-name { font-size: 13px; font-weight: 600; color: #f8fafc; }
+        .terr-sub { font-size: 11px; color: #94a3b8; }
+        .data-table .series-badge,
+        .data-table .unit-badge,
+        .data-table .status-badge {
+          min-width: 96px;
+          height: 26px;
+          padding: 0 10px;
+          border-radius: 6px;
+          font-family: inherit;
+          font-size: 11.5px;
+          font-weight: 600;
+          line-height: 1;
+          text-transform: none;
+          letter-spacing: 0;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 5px;
+          box-sizing: border-box;
+          white-space: nowrap;
+        }
+        .data-table .series-badge {
+          background: #1e293b; color: #93c5fd; border: 1px solid #334155;
+        }
+        .data-table .unit-badge {
+          background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
+        }
+        .status-active { background: rgba(22, 163, 74, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+        .status-inactive { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+        .edit-btn, .delete-btn {
+          width: 28px; height: 28px; border-radius: 7px; border: 1px solid #263044;
+          background: #151b2b; color: #94a3b8; cursor: pointer;
+          display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s;
+        }
+        .edit-btn:hover { color: #60a5fa; border-color: #2563eb; background: #1e293b; }
+        .delete-btn:hover { color: #f87171; border-color: #ef4444; background: #1e293b; }
+
+        /* Light Theme Overrides matching TerritoryListPage */
+        html[data-theme="light"] .app-container, [data-theme="light"] .app-container,
+        html[data-theme="light"] .main-content, [data-theme="light"] .main-content { background: #f8fafc !important; color: #0f172a !important; }
+        html[data-theme="light"] .page-title, [data-theme="light"] .page-title { color: #0f172a !important; }
+        html[data-theme="light"] .page-subtitle, [data-theme="light"] .page-subtitle { color: #64748b !important; }
+        html[data-theme="light"] .icon-btn, [data-theme="light"] .icon-btn {
+          background: #ffffff !important; border-color: #cbd5e1 !important; color: #334155 !important;
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+        }
+        html[data-theme="light"] .icon-btn:hover, [data-theme="light"] .icon-btn:hover {
+          background: #f8fafc !important; border-color: #2563eb !important; color: #2563eb !important;
+        }
+        html[data-theme="light"] .stat-card, [data-theme="light"] .stat-card {
+          background: #ffffff !important; border-color: #e2e8f0 !important;
+          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+        }
+        html[data-theme="light"] .stat-value, [data-theme="light"] .stat-value { color: #0f172a !important; }
+        html[data-theme="light"] .filter-bar, [data-theme="light"] .filter-bar {
+          background: #ffffff !important; border: 1px solid #e2e8f0 !important;
+          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+        }
+        html[data-theme="light"] .filter-input, [data-theme="light"] .filter-input,
+        html[data-theme="light"] .status-select, [data-theme="light"] .status-select,
+        html[data-theme="light"] .filter-pill-check, [data-theme="light"] .filter-pill-check {
+          background-color: #ffffff !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important;
+        }
+        html[data-theme="light"] .table-card, [data-theme="light"] .table-card {
+          background: #ffffff !important; border: 1px solid #e2e8f0 !important;
+          box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.05), 0 2px 4px -1px rgba(15, 23, 42, 0.03) !important;
+        }
+        html[data-theme="light"] .data-table thead, [data-theme="light"] .data-table thead,
+        html[data-theme="light"] .data-table th, [data-theme="light"] .data-table th {
+          background: #f1f5f9 !important; color: #475569 !important; border-bottom: 1px solid #e2e8f0 !important;
+        }
+        html[data-theme="light"] .data-table tbody tr, [data-theme="light"] .data-table tbody tr {
+          background: #ffffff !important; border-bottom: 1px solid #f1f5f9 !important;
+        }
+        html[data-theme="light"] .data-table tbody tr:hover, [data-theme="light"] .data-table tbody tr:hover { background: #f8fafc !important; }
+        html[data-theme="light"] .data-table tbody tr.selected-row, [data-theme="light"] .data-table tbody tr.selected-row {
+          background: #eff6ff !important; border-left: 3px solid #2563eb !important;
+        }
+        html[data-theme="light"] .data-table td, [data-theme="light"] .data-table td { color: #1e293b !important; }
+        html[data-theme="light"] .terr-name, [data-theme="light"] .terr-name { color: #0f172a !important; font-weight: 700 !important; }
+        html[data-theme="light"] .terr-avatar, [data-theme="light"] .terr-avatar {
+          background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
+          color: #2563eb !important; border: 1px solid #bfdbfe !important;
+        }
+        html[data-theme="light"] .series-badge, [data-theme="light"] .series-badge {
+          background: #f1f5f9 !important; color: #0369a1 !important; border: 1px solid #e2e8f0 !important;
+        }
+        html[data-theme="light"] .unit-badge, [data-theme="light"] .unit-badge {
+          background: #f1f5f9 !important; color: #475569 !important; border: 1px solid #e2e8f0 !important;
+        }
+        html[data-theme="light"] .status-active, [data-theme="light"] .status-active {
+          background: #dcfce7 !important; color: #15803d !important; border: 1px solid #bbf7d0 !important;
+        }
+        html[data-theme="light"] .status-inactive, [data-theme="light"] .status-inactive {
+          background: #fee2e2 !important; color: #b91c1c !important; border: 1px solid #fecaca !important;
+        }
+        html[data-theme="light"] .edit-btn, [data-theme="light"] .edit-btn,
+        html[data-theme="light"] .delete-btn, [data-theme="light"] .delete-btn {
+          background: #ffffff !important; border-color: #e2e8f0 !important; color: #64748b !important;
+        }
+        html[data-theme="light"] .edit-btn:hover, [data-theme="light"] .edit-btn:hover {
+          border-color: #2563eb !important; color: #2563eb !important; background: #eff6ff !important;
+        }
+        html[data-theme="light"] .delete-btn:hover, [data-theme="light"] .delete-btn:hover {
+          border-color: #ef4444 !important; color: #dc2626 !important; background: #fef2f2 !important;
+        }
+        @media (max-width: 1100px) {
+          .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+      `}</style>
+
+      <div className="app-container">
+        <div className="main-content">
+          {/* Page Action Bar */}
+          <div className="page-action-bar">
+            <div className="header-titles">
+              <h1 className="page-title">Unit of Measurement</h1>
+              <span className="page-subtitle">
+                Manage measurement units, conversions, and packaging hierarchies
+              </span>
+            </div>
+
+            <div className="action-group">
+              <button className="icon-btn" onClick={fetchUOMs} title="Refresh">
+                <RefreshCw size={14} />
               </button>
-            )}
-            <button
-              onClick={handleOpenCreate}
-              className="create-btn"
-            >
-              <Plus size={18} /> New UOM
-            </button>
-          </div>
-        </div>
 
-        {/* Dashboard Section */}
-        <div style={{ marginBottom: '32px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-            <BarChart2 size={20} color="#0e8a66" />
-            <h2 style={{ fontSize: '18px', fontWeight: '600', color: '#0f172a', margin: 0 }}>
-              UOM Overview
-            </h2>
-          </div>
-          <div className="stats-grid">
-            <div className="stat-card">
-              <div className="stat-icon" style={{ background: '#e0f2fe' }}>
-                <Package size={20} color="#0284c7" />
-              </div>
-              <div className="stat-label">Active UOMs</div>
-              <div className="stat-value">{dashboardData?.totalActive || 0}</div>
-              <div className="stat-sub">of {dashboardData?.totalUOMs || 0} total</div>
-            </div>
+              {selectedIds.length > 0 && (
+                <button
+                  onClick={handleBulkDelete}
+                  disabled={isBulkDeleting}
+                  className="btn-primary-pill"
+                >
+                  <TrashIcon size={13} />
+                  {isBulkDeleting ? 'Deleting...' : `Delete (${selectedIds.length})`}
+                </button>
+              )}
 
-            <div className="stat-card">
-              <div className="stat-icon" style={{ background: '#fef3c7' }}>
-                <TrendingUp size={20} color="#d97706" />
-              </div>
-              <div className="stat-label">Most Used UOM</div>
-              <div className="stat-value" style={{ fontSize: '20px' }}>{dashboardData?.mostUsedUOM || '—'}</div>
-              <div className="stat-sub">{dashboardData?.maxUsage || 0} UOMs in this category</div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-icon" style={{ background: '#f0fdf4' }}>
-                <Layers size={20} color="#16a34a" />
-              </div>
-              <div className="stat-label">Packaging Levels</div>
-              <div className="stat-value" style={{ fontSize: '18px' }}>
-                L0: {dashboardData?.packagingLevelUsage?.[0] || 0} · L1: {dashboardData?.packagingLevelUsage?.[1] || 0} · L2: {dashboardData?.packagingLevelUsage?.[2] || 0}
-              </div>
-              <div className="stat-sub">UOMs by packaging level</div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-icon" style={{ background: '#fee2e2' }}>
-                <AlertCircle size={20} color="#dc2626" />
-              </div>
-              <div className="stat-label">Conversion Errors</div>
-              <div className="stat-value">{dashboardData?.uomsWithoutConversions?.length || 0}</div>
-              <div className="stat-sub">
-                {dashboardData?.uomsWithoutConversions?.length > 0 
-                  ? `Missing: ${dashboardData.uomsWithoutConversions.join(', ')}`
-                  : 'All UOMs have conversions'}
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-icon" style={{ background: '#f3e8ff' }}>
-                <BarChart2 size={20} color="#9333ea" />
-              </div>
-              <div className="stat-label">Usage Statistics</div>
-              <div className="stat-value" style={{ fontSize: '18px' }}>
-                {dashboardData?.totalUOMs || 0} total · {dashboardData?.totalConversions || 0} conversions
-              </div>
-              <div className="stat-sub">
-                {dashboardData?.totalUOMs > 0 ? `${Math.round((dashboardData.totalConversions / dashboardData.totalUOMs) * 100)}% UOMs have conversions` : 'No UOMs with conversions'}
-              </div>
+              <button type="button" className="primary-btn-3d" onClick={handleOpenCreate}>
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <Plus size={13} strokeWidth={2.5} /> Add UOM
+                    </span>
+                  </div>
+                </div>
+              </button>
             </div>
           </div>
-        </div>
 
-        {/* Filter Section */}
-        <div className="filter-bar">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: showFilters ? '16px' : 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Filter size={16} color="#64748b" />
-              <span style={{ fontSize: '14px', fontWeight: '500', color: '#475569' }}>Filters</span>
-            </div>
-            <button 
-              className="toggle-filters-btn"
-              onClick={() => setShowFilters(!showFilters)}
-            >
-              {showFilters ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-            </button>
-          </div>
-          {showFilters && (
-            <div className="filter-row">
-              <div style={{ position: 'relative', flex: 1, minWidth: '200px' }}>
-                <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+          {/* Filter Bar */}
+          <div className="filter-bar">
+            <div className="filter-group-left">
+              <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+                <Search size={14} style={{ position: 'absolute', left: '10px', color: '#94a3b8', pointerEvents: 'none' }} />
                 <input
                   type="text"
                   placeholder="Search UOMs..."
                   value={filters.search}
-                  onChange={e => setFilters({...filters, search: e.target.value})}
-                  className="filter-input"
-                  style={{ paddingLeft: '40px' }}
+                  onChange={e => setFilters({ ...filters, search: e.target.value })}
+                  className="filter-input search-field"
+                  style={{ paddingLeft: '32px' }}
                 />
               </div>
 
               <select
                 value={filters.uom_type}
-                onChange={e => setFilters({...filters, uom_type: e.target.value})}
-                className="filter-select"
+                onChange={e => setFilters({ ...filters, uom_type: e.target.value })}
+                className="status-select"
               >
                 <option value="">All Types</option>
                 <option value="Packaging">Packaging</option>
@@ -617,172 +715,162 @@ const calculateDashboardData = async (uomData) => {
                 <option value="Count">Count</option>
               </select>
 
-              <label className="filter-checkbox">
+              <label className="filter-pill-check">
                 <input
                   type="checkbox"
                   checked={filters.is_packaging_uom}
-                  onChange={e => setFilters({...filters, is_packaging_uom: e.target.checked})}
+                  onChange={e => setFilters({ ...filters, is_packaging_uom: e.target.checked })}
                 /> Packaging
               </label>
-              <label className="filter-checkbox">
+              <label className="filter-pill-check">
                 <input
                   type="checkbox"
                   checked={filters.is_weight_uom}
-                  onChange={e => setFilters({...filters, is_weight_uom: e.target.checked})}
+                  onChange={e => setFilters({ ...filters, is_weight_uom: e.target.checked })}
                 /> Weight
               </label>
-              <label className="filter-checkbox">
+              <label className="filter-pill-check">
                 <input
                   type="checkbox"
                   checked={filters.is_volume_uom}
-                  onChange={e => setFilters({...filters, is_volume_uom: e.target.checked})}
+                  onChange={e => setFilters({ ...filters, is_volume_uom: e.target.checked })}
                 /> Volume
               </label>
-
-              <button
-                onClick={() => setFilters({...filters, is_active: !filters.is_active})}
-                style={{
-                  padding: '8px 16px',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  background: filters.is_active ? '#f0fdf4' : '#fef2f2',
-                  color: filters.is_active ? '#16a34a' : '#dc2626',
-                  fontSize: '14px',
-                  cursor: 'pointer',
-                  fontWeight: '500'
-                }}
-              >
-                {filters.is_active ? 'Active' : 'Inactive'}
-              </button>
             </div>
-          )}
-        </div>
 
-        {/* UOM Table */}
-        <div className="table-container">
-          <div className="table-scroll">
-            <table className="uom-table">
-              <thead>
-                <tr>
-                  <th style={{ width: '40px' }}>
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.length === uoms.length && uoms.length > 0}
-                      onChange={handleSelectAll}
-                      style={{ width: '18px', height: '18px', accentColor: '#0e8a66' }}
-                    />
-                  </th>
-                  <th>UOM Name</th>
-                  <th>Code</th>
-                  <th>Type</th>
-                  <th>Level</th>
-                  <th>Precision</th>
-                  <th style={{ textAlign: 'center' }}>Status</th>
-                  <th style={{ textAlign: 'right' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {uoms.length === 0 ? (
-                  <tr>
-                    <td colSpan="8" style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>
-                      <Package size={48} style={{ margin: '0 auto 16px', display: 'block', opacity: 0.3 }} />
-                      <div style={{ fontSize: '16px', fontWeight: '500' }}>No UOMs found</div>
-                      <div style={{ fontSize: '14px', marginTop: '4px' }}>Create your first UOM to get started.</div>
-                    </td>
-                  </tr>
-                ) : (
-                  uoms.map((uom) => (
-                    <tr 
-                      key={uom.id} 
-                      onClick={(e) => handleRowClick(uom.id, e)}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <td>
+            <div className="filter-group-right">
+              <select
+                className="status-select"
+                value={filters.is_active ? "active" : "inactive"}
+                onChange={e => setFilters({ ...filters, is_active: e.target.value === "active" })}
+              >
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+
+          {/* UOM Table */}
+          <div className="table-wrapper">
+            <div className="table-card">
+              <div className="table-scroll-container">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: '44px', textAlign: 'center' }}>
                         <input
                           type="checkbox"
-                          checked={selectedIds.includes(uom.id)}
-                          onChange={() => handleSelectOne(uom.id)}
-                          onClick={(e) => e.stopPropagation()}
-                          style={{ width: '18px', height: '18px', accentColor: '#0e8a66' }}
+                          className="row-checkbox"
+                          checked={selectedIds.length === uoms.length && uoms.length > 0}
+                          onChange={handleSelectAll}
                         />
-                      </td>
-                      <td style={{ fontWeight: '500' }}>
-                        {uom.uom_name}
-                        {uom.uom_short_name && <span style={{ fontSize: '12px', color: '#94a3b8', marginLeft: '8px' }}>({uom.uom_short_name})</span>}
-                      </td>
-                      <td>{uom.uom_code || '—'}</td>
-                      <td>
-                        <span className={getUOMTypeColor(uom.uom_type)} style={{
-                          padding: '4px 12px',
-                          borderRadius: '20px',
-                          fontSize: '12px',
-                          fontWeight: '500',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px'
-                        }}>
-                          {getUOMTypeIcon(uom.uom_type)}
-                          {uom.uom_type || 'General'}
-                        </span>
-                      </td>
-                      <td>Level {uom.packaging_level}</td>
-                      <td>
-                        {uom.decimal_precision} {uom.allow_fraction ? '(fraction allowed)' : '(whole numbers only)'}
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <span style={{
-                          padding: '4px 12px',
-                          borderRadius: '20px',
-                          fontSize: '12px',
-                          fontWeight: '500',
-                          background: uom.is_active ? '#f0fdf4' : '#fef2f2',
-                          color: uom.is_active ? '#16a34a' : '#dc2626',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px'
-                        }}>
-                          {uom.is_active ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
-                          {uom.is_active ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenEdit(uom);
-                          }}
-                          className="action-btn"
-                          title="Edit"
-                        >
-                          <Edit3 size={18} />
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDelete(uom.id, uom.uom_name);
-                          }}
-                          className="action-btn"
-                          title="Delete"
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      </td>
+                      </th>
+                      <th>UOM Name</th>
+                      <th>Code</th>
+                      <th>Type</th>
+                      <th>Level</th>
+                      <th>Precision</th>
+                      <th style={{ textAlign: 'center' }}>Status</th>
+                      <th style={{ width: '90px', textAlign: 'center' }}>Action</th>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  </thead>
+                  <tbody>
+                    {uoms.length === 0 ? (
+                      <tr>
+                        <td colSpan="8" style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
+                          <Package size={36} style={{ margin: '0 auto 10px', display: 'block', opacity: 0.35 }} />
+                          <div style={{ fontSize: '14px', fontWeight: '600' }}>No UOMs found</div>
+                          <div style={{ fontSize: '12px', marginTop: '4px' }}>Create your first UOM to get started.</div>
+                        </td>
+                      </tr>
+                    ) : (
+                      paginateItems(uoms, __pgPage, __pgSize).map((uom) => {
+                        const isSelected = selectedIds.includes(uom.id);
+                        return (
+                          <tr
+                            key={uom.id}
+                            className={isSelected ? "selected-row" : ""}
+                            onClick={(e) => handleRowClick(uom.id, e)}
+                          >
+                            <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                              <input
+                                type="checkbox"
+                                className="row-checkbox"
+                                checked={isSelected}
+                                onChange={() => handleSelectOne(uom.id)}
+                              />
+                            </td>
+                            <td>
+                              <div className="terr-info-text">
+                                <span className="terr-name">{uom.uom_name}</span>
+                              </div>
+                            </td>
+                            <td>
+                              <span className="series-badge">{uom.uom_code || '—'}</span>
+                            </td>
+                            <td>
+                              <span className="unit-badge">
+                                {getUOMTypeIcon(uom.uom_type)}
+                                {uom.uom_type || 'General'}
+                              </span>
+                            </td>
+                            <td>
+                              <span className="unit-badge">Level {uom.packaging_level}</span>
+                            </td>
+                            <td>
+                              {uom.decimal_precision} {uom.allow_fraction ? '(fraction allowed)' : '(whole numbers only)'}
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span className={`status-badge ${uom.is_active ? 'status-active' : 'status-inactive'}`}>
+                                {uom.is_active ? 'Active' : 'Inactive'}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                              <div style={{ display: 'inline-flex', gap: '4px', alignItems: 'center' }}>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEdit(uom)}
+                                  className="edit-btn"
+                                  title="Edit"
+                                >
+                                  <Edit3 size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDelete(uom.id, uom.uom_name)}
+                                  className="delete-btn"
+                                  title="Delete"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <PaginationBar
+                totalItems={(uoms || []).length}
+                currentPage={__pgPage}
+                pageSize={__pgSize}
+                onPageChange={__setPgPage}
+                onPageSizeChange={__setPgSize}
+              />
+            </div>
           </div>
         </div>
-      </div>
 
-      <UOMModal
-        isOpen={isModalOpen}
-        onClose={handleCloseModal}
-        initialData={editingUOM}
-        isEditing={isEditing}
-        onSuccess={fetchUOMs}
-      />
-    </div>
+        <UOMModal
+          isOpen={isModalOpen}
+          onClose={handleCloseModal}
+          initialData={editingUOM}
+          isEditing={isEditing}
+          onSuccess={fetchUOMs}
+        />
+      </div>
+    </>
   );
 }

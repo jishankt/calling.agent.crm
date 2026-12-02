@@ -1,4 +1,5 @@
 import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -372,14 +373,11 @@ export default function TaxCategoryModal({ isOpen = true, onClose, onSubmit, ini
                         {/* Status */}
                         <div className="clp-form-group">
                           <label className="clp-label">Status</label>
-                          <label className="tc-checkbox-wrap">
-                            <input
-                              type="checkbox"
-                              checked={formData.is_active}
-                              onChange={e => handleChange("is_active", e.target.checked)}
-                            />
-                            <span>Active</span>
-                          </label>
+                          <ToggleSwitch
+                            checked={formData.is_active}
+                            onChange={e => handleChange("is_active", e.target.checked)}
+                            label="Active"
+                          />
                         </div>
 
                         {/* Description */}

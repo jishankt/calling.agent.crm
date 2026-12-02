@@ -9,6 +9,7 @@ import { usePermissions } from "../../hooks/usePermissions";
 import PermissionGuard from "../PermissionGuard";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
+import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1246,8 +1247,8 @@ const mapQuotation = (raw) => {
   const initials = customerInitial;
 
   const grandTotal = raw.grand_total != null
-    ? `₹${Number(raw.grand_total).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
-    : '₹0.00';
+    ? formatListCurrency(raw.grand_total, raw.currency)
+    : formatListCurrency(0, raw.currency);
 
   const status = raw.status || 'Draft';
 
@@ -1275,7 +1276,7 @@ const QuotationList = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [viewMode, setViewMode] = useState('table');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get('search') || '');
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortField, setSortField] = useState('date');
   const [sortDirection, setSortDirection] = useState('desc');
@@ -1295,6 +1296,9 @@ const QuotationList = () => {
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const oppIdParam = queryParams.get('opportunity_id');
+  const leadIdParam = queryParams.get('lead_id');
+  const customerIdParam = queryParams.get('customer_id');
+  const customerNameParam = (queryParams.get('customer_name') || '').trim().toLowerCase();
 
   // Dynamic responsive itemsPerPage calculation
   const updateItemsPerPage = useCallback(() => {
@@ -1456,7 +1460,10 @@ const QuotationList = () => {
         return;
       }
 
-      const quotsPromise = fetch(`${API_BASE_URL}/quotations`, { headers: { 'Authorization': `Bearer ${token}` } });
+      const quotsUrl = leadIdParam
+        ? `${API_BASE_URL}/quotations/?lead_id=${encodeURIComponent(leadIdParam)}`
+        : `${API_BASE_URL}/quotations`;
+      const quotsPromise = fetch(quotsUrl, { headers: { 'Authorization': `Bearer ${token}` } });
       const custPromise = fetch(`${API_BASE_URL}/customers`, { headers: { 'Authorization': `Bearer ${token}` } }).catch(() => null);
       const leadsPromise = fetch(`${API_BASE_URL}/leads`, { headers: { 'Authorization': `Bearer ${token}` } }).catch(() => null);
 
@@ -1524,7 +1531,14 @@ const QuotationList = () => {
       quotation.series?.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesStatus = statusFilter === 'all' || quotation.status === statusFilter;
-    return matchesSearch && matchesStatus;
+    const matchesCustomer = (!customerIdParam && !customerNameParam) ||
+      (customerIdParam && (String(quotation.customer_id || '') === String(customerIdParam) || String(quotation.customer || '') === String(customerIdParam))) ||
+      (customerNameParam && (
+        (quotation.customer || '').trim().toLowerCase() === customerNameParam ||
+        (quotation.customer_name || '').trim().toLowerCase() === customerNameParam ||
+        (quotation.party_name || '').trim().toLowerCase() === customerNameParam
+      ));
+    return matchesSearch && matchesStatus && matchesCustomer;
   });
 
   const sortedQuotations = [...filteredQuotations].sort((a, b) => {
@@ -1893,7 +1907,7 @@ const QuotationList = () => {
                             <td className="col-qtn-date" style={{ color: '#94a3b8' }}>
                               {quotation.date}
                             </td>
-                            <td style={{ fontWeight: 700, color: '#38bdf8' }}>
+                            <td className="crm-currency-cell" style={{ fontWeight: 700, color: '#38bdf8', textAlign: 'right' }}>
                               {quotation.grandTotal}
                             </td>
                             <td>
@@ -1918,9 +1932,9 @@ const QuotationList = () => {
                 </div>
 
                 {/* Table Pagination */}
-                {totalPages > 1 && (
-                  <div className="pagination">
+                <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                    {totalPages > 1 && (<>
                     <button
                       className="page-btn"
                       disabled={currentPage === 1}
@@ -1944,8 +1958,9 @@ const QuotationList = () => {
                     >
                       Next
                     </button>
+                  
+                    </>)}
                   </div>
-                )}
               </div>
             </div>
           )}
@@ -2010,9 +2025,9 @@ const QuotationList = () => {
               </div>
 
               {/* Card View Pagination */}
-              {totalPages > 1 && (
-                <div className="pagination" style={{ marginTop: '12px' }}>
+              <div className="pagination" style={{ marginTop: '12px' }}>
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                  {totalPages > 1 && (<>
                   <button
                     className="page-btn"
                     disabled={currentPage === 1}
@@ -2054,8 +2069,9 @@ const QuotationList = () => {
                   >
                     Next
                   </button>
+                
+                  </>)}
                 </div>
-              )}
             </div>
           )}
 

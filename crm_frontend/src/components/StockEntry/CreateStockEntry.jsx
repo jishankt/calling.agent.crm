@@ -10,6 +10,8 @@ import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 const css = `\n
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -1096,18 +1098,26 @@ export default function CreateStockEntry() {
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', paddingTop: '28px' }}>
                                             {stockEntryCustom?.isFieldVisible?.("edit_posting_date_and_time") !== false && (
                                             <div className="se-field" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px' }}>
-                                                <input type="checkbox" name="edit_posting_date_and_time" checked={formData.edit_posting_date_and_time} onChange={handleInputChange} id="edit_posting" disabled={stockEntryCustom?.isFieldReadOnly?.("edit_posting_date_and_time")} style={{ width: '16px', height: '16px', accentColor: 'var(--se-primary)', cursor: 'pointer', borderRadius: '4px' }} />
-                                                <label htmlFor="edit_posting" className="se-label" style={{ margin: 0, fontSize: '13px', fontWeight: '500', color: 'var(--se-text-primary)', cursor: 'pointer' }}>
-                                                    {stockEntryCustom?.getFieldLabel?.("edit_posting_date_and_time", "Edit Posting Date and Time") || "Edit Posting Date and Time"}
-                                                </label>
+                                                <ToggleSwitch
+                                                    id="edit_posting"
+                                                    name="edit_posting_date_and_time"
+                                                    checked={formData.edit_posting_date_and_time}
+                                                    onChange={handleInputChange}
+                                                    disabled={stockEntryCustom?.isFieldReadOnly?.("edit_posting_date_and_time")}
+                                                    label={stockEntryCustom?.getFieldLabel?.("edit_posting_date_and_time", "Edit Posting Date and Time") || "Edit Posting Date and Time"}
+                                                />
                                             </div>
                                             )}
                                             {stockEntryCustom?.isFieldVisible?.("inspection_required") !== false && (
                                             <div className="se-field" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px', marginTop: '14px' }}>
-                                                <input type="checkbox" name="inspection_required" checked={formData.inspection_required} onChange={handleInputChange} id="inspection_req" disabled={stockEntryCustom?.isFieldReadOnly?.("inspection_required")} style={{ width: '16px', height: '16px', accentColor: 'var(--se-primary)', cursor: 'pointer', borderRadius: '4px' }} />
-                                                <label htmlFor="inspection_req" className="se-label" style={{ margin: 0, fontSize: '13px', fontWeight: '500', color: 'var(--se-text-primary)', cursor: 'pointer' }}>
-                                                    {stockEntryCustom?.getFieldLabel?.("inspection_required", "Inspection Required") || "Inspection Required"}
-                                                </label>
+                                                <ToggleSwitch
+                                                    id="inspection_req"
+                                                    name="inspection_required"
+                                                    checked={formData.inspection_required}
+                                                    onChange={handleInputChange}
+                                                    disabled={stockEntryCustom?.isFieldReadOnly?.("inspection_required")}
+                                                    label={stockEntryCustom?.getFieldLabel?.("inspection_required", "Inspection Required") || "Inspection Required"}
+                                                />
                                             </div>
                                             )}
                                         </div>
@@ -1145,10 +1155,14 @@ export default function CreateStockEntry() {
                                     <div className="clp-section-body">
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                                             <div className="se-field" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px' }}>
-                                                <input type="checkbox" name="from_bom" checked={formData.from_bom} onChange={handleInputChange} id="from_bom" disabled={stockEntryCustom?.isFieldReadOnly?.("from_bom")} style={{ width: '16px', height: '16px', accentColor: 'var(--se-primary)', cursor: 'pointer', borderRadius: '4px' }} />
-                                                <label htmlFor="from_bom" className="se-label" style={{ margin: 0, fontSize: '13px', fontWeight: '500', color: 'var(--se-text-primary)', cursor: 'pointer' }}>
-                                                    {stockEntryCustom?.getFieldLabel?.("from_bom", "From BOM") || "From BOM"}
-                                                </label>
+                                                <ToggleSwitch
+                                                    id="from_bom"
+                                                    name="from_bom"
+                                                    checked={formData.from_bom}
+                                                    onChange={handleInputChange}
+                                                    disabled={stockEntryCustom?.isFieldReadOnly?.("from_bom")}
+                                                    label={stockEntryCustom?.getFieldLabel?.("from_bom", "From BOM") || "From BOM"}
+                                                />
                                             </div>
                                         </div>
                                     </div>
@@ -1591,12 +1605,18 @@ export default function CreateStockEntry() {
                                         </div>
                                     </div>
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingTop: '28px' }}>
-                                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--se-text-secondary)', cursor: 'pointer' }}>
-                                            <input type="checkbox" checked={formData.items[editingRowIndex].is_finished_item || false} onChange={(e) => handleItemChange(editingRowIndex, "is_finished_item", e.target.checked)} style={{ width: '14px', height: '14px' }} /> Is Finished Item
-                                        </label>
-                                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--se-text-secondary)', cursor: 'pointer' }}>
-                                            <input type="checkbox" checked={formData.items[editingRowIndex].is_scrap_item || false} onChange={(e) => handleItemChange(editingRowIndex, "is_scrap_item", e.target.checked)} style={{ width: '14px', height: '14px' }} /> Is Scrap Item
-                                        </label>
+                                        <ToggleSwitch
+                                            checked={formData.items[editingRowIndex].is_finished_item || false}
+                                            onChange={(e) => handleItemChange(editingRowIndex, "is_finished_item", e.target.checked)}
+                                            label="Is Finished Item"
+                                            labelStyle={{ fontSize: '13px', color: 'var(--se-text-secondary)' }}
+                                        />
+                                        <ToggleSwitch
+                                            checked={formData.items[editingRowIndex].is_scrap_item || false}
+                                            onChange={(e) => handleItemChange(editingRowIndex, "is_scrap_item", e.target.checked)}
+                                            label="Is Scrap Item"
+                                            labelStyle={{ fontSize: '13px', color: 'var(--se-text-secondary)' }}
+                                        />
                                     </div>
                                 </div>
 
@@ -1619,9 +1639,12 @@ export default function CreateStockEntry() {
                                             <input type="text" className="se-input" value={formData.items[editingRowIndex].uom || ''} onChange={(e) => handleItemChange(editingRowIndex, "uom", e.target.value)} style={{ padding: '0 12px', height: '36px', border: '1px solid var(--se-input-border)', borderRadius: '6px', background: 'var(--se-input-bg)', color: 'var(--se-text-primary)' }} />
                                         </div>
                                         <div style={{ display: 'flex', alignItems: 'center' }}>
-                                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--se-text-secondary)', cursor: 'pointer' }}>
-                                                <input type="checkbox" checked={formData.items[editingRowIndex].retain_sample || false} onChange={(e) => handleItemChange(editingRowIndex, "retain_sample", e.target.checked)} style={{ width: '14px', height: '14px' }} /> Retain Sample
-                                            </label>
+                                            <ToggleSwitch
+                                                checked={formData.items[editingRowIndex].retain_sample || false}
+                                                onChange={(e) => handleItemChange(editingRowIndex, "retain_sample", e.target.checked)}
+                                                label="Retain Sample"
+                                                labelStyle={{ fontSize: '13px', color: 'var(--se-text-secondary)' }}
+                                            />
                                         </div>
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                                             <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -1665,9 +1688,12 @@ export default function CreateStockEntry() {
                                         <div></div>
                                     </div>
 
-                                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--se-text-secondary)', cursor: 'pointer' }}>
-                                        <input type="checkbox" checked={formData.items[editingRowIndex].allow_zero_valuation_rate || false} onChange={(e) => handleItemChange(editingRowIndex, "allow_zero_valuation_rate", e.target.checked)} style={{ width: '14px', height: '14px' }} /> Allow Zero Valuation Rate
-                                    </label>
+                                    <ToggleSwitch
+                                        checked={formData.items[editingRowIndex].allow_zero_valuation_rate || false}
+                                        onChange={(e) => handleItemChange(editingRowIndex, "allow_zero_valuation_rate", e.target.checked)}
+                                        label="Allow Zero Valuation Rate"
+                                        labelStyle={{ fontSize: '13px', color: 'var(--se-text-secondary)' }}
+                                    />
                                 </div>
 
                                 <div style={{ borderTop: '1px solid var(--se-border)', paddingTop: '24px' }}>
@@ -1675,9 +1701,12 @@ export default function CreateStockEntry() {
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                                             <button className="se-btn se-btn-ghost" style={{ width: 'fit-content', background: 'var(--se-primary-tint)', color: 'var(--se-primary)', border: 'none' }}>Add Serial / Batch No</button>
-                                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--se-text-secondary)', cursor: 'pointer' }}>
-                                                <input type="checkbox" checked={formData.items[editingRowIndex].use_serial_no_batch_fields || false} onChange={(e) => handleItemChange(editingRowIndex, "use_serial_no_batch_fields", e.target.checked)} style={{ width: '14px', height: '14px' }} /> Use Serial No / Batch Fields
-                                            </label>
+                                            <ToggleSwitch
+                                                checked={formData.items[editingRowIndex].use_serial_no_batch_fields || false}
+                                                onChange={(e) => handleItemChange(editingRowIndex, "use_serial_no_batch_fields", e.target.checked)}
+                                                label="Use Serial No / Batch Fields"
+                                                labelStyle={{ fontSize: '13px', color: 'var(--se-text-secondary)' }}
+                                            />
                                         </div>
                                         <div className="se-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                                             <label className="se-label" style={{ fontSize: '12.5px', fontWeight: '500', color: 'var(--se-text-secondary)' }}>Serial and Batch Bundle</label>

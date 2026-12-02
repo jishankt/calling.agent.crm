@@ -6,7 +6,9 @@ import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import "../../styles/clp-theme.css";
 
 const DetailProject = () => {
   const { id } = useParams();
@@ -623,7 +625,7 @@ const DetailProject = () => {
                               <td style={{ color: "#64748b" }}>{idx + 1}</td>
                               <td><input type="text" className="prj-table-input" value={u.user} onChange={(e) => handleUserChange(u.id, "user", e.target.value)} /></td>
                               <td><input type="text" className="prj-table-input" value={u.fullName} onChange={(e) => handleUserChange(u.id, "fullName", e.target.value)} /></td>
-                              <td style={{ textAlign: 'center' }}><input type="checkbox" checked={u.viewAttachments} onChange={(e) => handleUserChange(u.id, "viewAttachments", e.target.checked)} /></td>
+                              <td style={{ textAlign: 'center' }}><div style={{ display: 'inline-flex', justifyContent: 'center' }}><ToggleSwitch id={`prj-detail-attach-${u.id}`} checked={u.viewAttachments} onChange={(e) => handleUserChange(u.id, "viewAttachments", e.target.checked)} /></div></td>
                               <td style={{ textAlign: 'center' }}><button type="button" onClick={() => handleRemoveUserRow(u.id)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#ef4444' }}>✕</button></td>
                             </tr>
                           ))
@@ -766,10 +768,16 @@ const DetailProject = () => {
               {sections.monitor && (
                 <div>
                   {!projectCustom?.isFieldHidden('collect_progress') && (
-                  <label className="prj-checkbox-wrap">
-                    <input type="checkbox" name="collectProgress" checked={formData.collectProgress} onChange={handleChange} disabled={projectCustom?.isFieldReadOnly?.('collect_progress')} />
-                    <span>{projectCustom?.getFieldLabel('collect_progress', 'Collect Progress')}</span>
-                  </label>
+                  <div className="prj-checkbox-wrap">
+                    <ToggleSwitch
+                      id="prj-detail-collect-progress"
+                      name="collectProgress"
+                      checked={formData.collectProgress}
+                      onChange={handleChange}
+                      disabled={projectCustom?.isFieldReadOnly?.('collect_progress')}
+                      label={projectCustom?.getFieldLabel('collect_progress', 'Collect Progress')}
+                    />
+                  </div>
                   )}
 
                   {formData.collectProgress && (

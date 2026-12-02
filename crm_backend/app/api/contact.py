@@ -7,6 +7,23 @@ from app import models, schemas
 
 router = APIRouter()
 
+
+def _normalize_gender_for_db(raw_gender: str | None) -> str | None:
+    if not raw_gender or not raw_gender.strip():
+        return None
+    val = raw_gender.strip()
+    mapping = {
+        "male": "MALE",
+        "female": "FEMALE",
+        "other": "OTHER",
+        "prefer not to say": "PREFER_NOT_TO_SAY",
+    }
+    if val.lower() in mapping:
+        return mapping[val.lower()]
+    if val.upper() in {"MALE", "FEMALE", "OTHER", "PREFER_NOT_TO_SAY"}:
+        return val.upper()
+    return val
+
 @router.post("/api/contacts", response_model=schemas.ContactResponseSchema, status_code=status.HTTP_201_CREATED)
 def create_contact_with_child_tables(payload: schemas.ContactCreateSchema, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     check_doc_permission(db, current_user, "Contact", "create")
@@ -17,6 +34,10 @@ def create_contact_with_child_tables(payload: schemas.ContactCreateSchema, db: S
     if duplicate:
         raise HTTPException(status_code=400, detail="A contact profile with this email address already exists.")
 
+    normalized_gender = _normalize_gender_for_db(payload.gender)
+    if not normalized_gender:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Gender is required.")
+
     # 2. Build the parent record dictionary
     db_contact = models.ContactModel(
         first_name=payload.first_name.strip(),
@@ -24,8 +45,8 @@ def create_contact_with_child_tables(payload: schemas.ContactCreateSchema, db: S
         last_name=payload.last_name.strip(),
         email_address=payload.email_address.lower().strip(),
         designation=payload.designation.strip() if payload.designation else None,
-        gender=payload.gender.strip() if payload.gender else "Prefer not to say",
-        status=payload.status,
+        gender=normalized_gender,
+        status=models.ContactStatusEnum(payload.status.value if hasattr(payload.status, "value") else payload.status),
         company_name=payload.company_name.strip() if payload.company_name else None,
         address_id=payload.address_id,
         supplier_id=payload.supplier_id
@@ -112,14 +133,18 @@ def update_contact_with_child_tables(contact_id: int, payload: schemas.ContactCr
         if duplicate:
             raise HTTPException(status_code=400, detail="A contact profile with this email address already exists.")
 
+    normalized_gender = _normalize_gender_for_db(payload.gender)
+    if not normalized_gender:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Gender is required.")
+
     # Update parent record fields
     contact.first_name = payload.first_name.strip()
     contact.middle_name = payload.middle_name.strip() if payload.middle_name else None
     contact.last_name = payload.last_name.strip()
     contact.email_address = payload.email_address.lower().strip()
     contact.designation = payload.designation.strip() if payload.designation else None
-    contact.gender = payload.gender.strip() if payload.gender else "Prefer not to say"
-    contact.status = payload.status
+    contact.gender = normalized_gender
+    contact.status = models.ContactStatusEnum(payload.status.value if hasattr(payload.status, "value") else payload.status)
     contact.company_name = payload.company_name.strip() if payload.company_name else None
     contact.address_id = payload.address_id
     contact.supplier_id = payload.supplier_id

@@ -1157,8 +1157,11 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
           navigate("/cost-centers");
         }
       } else {
-        const err = await res.json();
-        alert(err.detail || "Failed to save cost center.");
+        const err = await res.json().catch(() => ({}));
+        const msg = Array.isArray(err.detail)
+          ? err.detail.map(d => `${d.loc?.slice(-1)[0] || 'field'}: ${d.msg}`).join(', ')
+          : (err.detail || "Failed to save cost center.");
+        alert(msg);
       }
     } catch (err) {
       console.error(err);

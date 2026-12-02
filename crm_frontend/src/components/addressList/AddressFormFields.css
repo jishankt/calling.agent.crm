@@ -241,7 +241,7 @@
 .searchable-wrapper {
   position: relative;
   width: 100%;
-  z-index: 10000;
+  z-index: 20;
 }
 
 .address-fixed-dropdown {

@@ -62,6 +62,9 @@ const CreatePaymentEntry = () => {
 
         if (location.state && location.state.sourceData) {
             const sd = location.state.sourceData;
+            const urlParams = new URLSearchParams(location.search);
+            const soParam = urlParams.get("sales_order_id") || sd.sales_order_id || sd.series || "";
+            const soPk = sd.sales_order_pk || (sd.isFromSalesOrder ? sd.id : "") || "";
             initial.party_type = "Customer";
             initial.party = sd.customer || "";
             initial.party_name = sd.customer_name || sd.customer || "";
@@ -70,6 +73,12 @@ const CreatePaymentEntry = () => {
             initial.cost_center = sd.cost_center || "";
             initial.sales_taxes_template = sd.sales_taxes_template || "";
             initial.account_currency = sd.currency || "";
+            initial.custom_fields = {
+                ...(initial.custom_fields || {}),
+                ...(soParam ? { sales_order_id: String(soParam) } : {}),
+                ...(soPk ? { sales_order_pk: String(soPk) } : {}),
+                ...(sd.series ? { sales_order_series: String(sd.series) } : {})
+            };
             return initial;
         }
 
@@ -195,7 +204,7 @@ const CreatePaymentEntry = () => {
             .catch(err => console.error("Error fetching payment modes:", err));
 
         // 2. Fetch Accounts
-        fetch(`${API_BASE_URL}/accounts?is_group=false&disabled=false`, { method: "GET", headers })
+        fetch(`${API_BASE_URL}/accounts/?disabled=false&limit=500`, { method: "GET", headers })
             .then(res => res.ok ? res.json() : [])
             .then(data => {
                 if (Array.isArray(data)) setAccounts(data);
@@ -205,7 +214,7 @@ const CreatePaymentEntry = () => {
             .catch(err => console.error("Error fetching accounts:", err));
 
         // 2.5 Fetch Bank Accounts
-        fetch(`${API_BASE_URL}/bank-accounts`, { method: "GET", headers })
+        fetch(`${API_BASE_URL}/bank-accounts/`, { method: "GET", headers })
             .then(res => res.ok ? res.json() : [])
             .then(data => {
                 if (Array.isArray(data)) setBankAccounts(data);
@@ -622,10 +631,23 @@ const CreatePaymentEntry = () => {
                 .then(res => res.ok ? res.json() : [])
                 .then(data => setParties(Array.isArray(data) ? data : data.data || []))
                 .catch(err => console.error("Error fetching suppliers:", err));
+        } else if (formData.party_type === "Employee") {
+            fetch(`${API_BASE_URL}/employees/`, { headers })
+                .then(res => res.ok ? res.json() : [])
+                .then(data => setParties(Array.isArray(data) ? data : data.data || []))
+                .catch(err => console.error("Error fetching employees:", err));
         } else {
             setParties([]);
         }
     }, [formData.party_type, API_BASE_URL]);
+
+    const getPartyCreatePath = (partyType) => {
+        const t = (partyType || "").toLowerCase();
+        if (t === "customer") return "/customers/new";
+        if (t === "supplier") return "/create-supplier";
+        if (t === "employee") return "/employee-create";
+        return "/customers/new";
+    };
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
@@ -635,7 +657,7 @@ const CreatePaymentEntry = () => {
             if (name === "series") {
                 navigate("/naming-series", { state: { returnTo: location.pathname } });
             } else if (name === "party") {
-                navigate(formData.party_type === "Customer" ? "/customers/new" : "/create-supplier", { state: { returnUrl: location.pathname, returnTo: location.pathname } });
+                navigate(getPartyCreatePath(formData.party_type), { state: { returnUrl: location.pathname, returnTo: location.pathname } });
             } else if (name === "mode_of_payment") {
                 navigate("/mode-of-payment/new", { state: { returnUrl: location.pathname, returnTo: location.pathname } });
             } else if (name === "account_paid_from" || name === "account_paid_to") {
@@ -799,12 +821,16 @@ const CreatePaymentEntry = () => {
 
             if (res.ok) {
                 const data = await res.json();
+                const wasCreate = !isSaved;
                 setEntryId(data.id);
                 setIsSaved(true);
                 setIsDirty(false);
                 sessionStorage.removeItem('peFormData');
                 sessionStorage.removeItem('peAdvanceTaxes');
-                alert(`Payment Entry ${!isSaved ? "Created" : "Updated"} Successfully!`);
+                alert(`Payment Entry ${wasCreate ? "Created" : "Updated"} Successfully!`);
+                if (wasCreate && data?.id) {
+                    navigate(location.state?.returnTo || `/payment-entries/${data.id}`, { replace: true });
+                }
             } else {
                 const err = await res.json();
                 alert(`Failed to save: ${err.detail || JSON.stringify(err)}`);
@@ -947,12 +973,12 @@ const CreatePaymentEntry = () => {
 
     .so-card {
         background: var(--clp-card-bg, #ffffff);
-        border: 1px solid var(--clp-card-border, #e2e8f0);
-        border-radius: 12px;
-        box-shadow: var(--clp-card-shadow, 0 1px 3px rgba(15, 23, 42, 0.04));
-        margin-bottom: 16px;
-        padding: 20px 24px;
-        transition: border-color 0.2s, box-shadow 0.2s;
+        border: 1px solid var(--clp-border, #e2e8f0);
+        border-radius: 10px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+        margin-bottom: 12px;
+        padding: 13px 18px;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
         width: 100%;
         box-sizing: border-box;
         overflow: visible;
@@ -961,9 +987,9 @@ const CreatePaymentEntry = () => {
     .so-card-header {
         display: flex;
         align-items: center;
-        gap: 12px;
-        margin-bottom: 20px;
-        padding-bottom: 14px;
+        gap: 10px;
+        margin-bottom: 12px;
+        padding-bottom: 8px;
         border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
     }
 
@@ -971,10 +997,10 @@ const CreatePaymentEntry = () => {
         background: #eff6ff;
         color: #2563eb;
         border: 1px solid #dbeafe;
-        width: 28px;
-        height: 28px;
-        border-radius: 8px;
-        font-size: 12px;
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        font-size: 11px;
         font-weight: 700;
         display: flex;
         align-items: center;
@@ -983,7 +1009,7 @@ const CreatePaymentEntry = () => {
     }
 
     .so-card-title {
-        font-size: 14px;
+        font-size: 12.5px;
         font-weight: 700;
         color: var(--clp-text-primary, #0f172a);
         letter-spacing: -0.01em;
@@ -992,7 +1018,7 @@ const CreatePaymentEntry = () => {
     .so-two-col {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px 24px;
+        gap: 12px 18px;
     }
 
     @media (max-width: 900px) {
@@ -1000,26 +1026,30 @@ const CreatePaymentEntry = () => {
             padding: 12px 14px 24px;
         }
         .so-card {
-            padding: 16px;
+            padding: 13px 14px;
         }
         .so-two-col {
             grid-template-columns: 1fr;
-            gap: 14px;
+            gap: 12px;
         }
     }
 
     .so-fg {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 5px;
     }
 
     .so-label {
-        font-size: 11px;
-        font-weight: 700;
-        color: var(--clp-text-muted, #64748b);
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--clp-text-secondary, #475569);
+        text-transform: none;
+        letter-spacing: 0.01em;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        margin-bottom: 0;
     }
 
     .so-star {
@@ -1027,11 +1057,11 @@ const CreatePaymentEntry = () => {
     }
 
     .so-input, .so-select {
-        height: 36px;
-        padding: 0 12px;
+        height: 30px;
+        padding: 0 10px;
         border: 1px solid var(--clp-input-border, #cbd5e1);
-        border-radius: 8px;
-        font-size: 13px;
+        border-radius: 6px;
+        font-size: 12px;
         font-family: inherit;
         color: var(--clp-text-primary, #1e293b);
         background: var(--clp-input-bg, #ffffff);
@@ -1243,15 +1273,6 @@ const CreatePaymentEntry = () => {
                 </div>
 
                 <div className="clp-header-actions">
-                    <button
-                        type="button"
-                        className="clp-btn clp-btn-secondary"
-                        onClick={handleOpenCustomize}
-                        style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-                    >
-                        <Settings size={14} /> Customize Form
-                    </button>
-
                     {docStatus === "Draft" && (
                         <button
                             type="button"
@@ -1276,6 +1297,15 @@ const CreatePaymentEntry = () => {
                             </div>
                         </button>
                     )}
+
+                    <button
+                        type="button"
+                        className="clp-btn clp-btn-secondary"
+                        onClick={handleOpenCustomize}
+                        style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                    >
+                        <Settings size={14} /> Customize Form
+                    </button>
 
                     {docStatus === "Draft" && isSaved && (
                         <PermissionGuard doctype="Payment Entry" action="submit">
@@ -1424,10 +1454,9 @@ const CreatePaymentEntry = () => {
                                                 </div>
                                             </div>
                                         )}
-                                        {!paymentEntryCustom?.isFieldHidden('company_bank_account') && (
+                                        {!paymentEntryCustom?.isFieldHidden('company_bank_account') && formData.party && (
                                             <div className="so-fg" data-fieldname="company_bank_account" data-fieldtype="Link" data-original-label="Company Bank Account">
-                                                {formData.party && (
-                                                    <div style={{ marginBottom: '16px' }}>
+                                                <div style={{ marginBottom: '16px' }}>
                                                         <label className="so-label">
                                                             {paymentEntryCustom?.getFieldProperty('company_bank_account', { label: 'Company Bank Account' })?.label || 'Company Bank Account'}
                                                             {paymentEntryCustom?.isFieldRequired('company_bank_account', false) && <span className="so-star"> *</span>}
@@ -1445,7 +1474,6 @@ const CreatePaymentEntry = () => {
                                                             <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Bank Account</option>
                                                         </select>
                                                     </div>
-                                                )}
                                             </div>
                                         )}
                                         {!paymentEntryCustom?.isFieldHidden('party') && (
@@ -1460,21 +1488,17 @@ const CreatePaymentEntry = () => {
                                                         value={formData.party || ""}
                                                         onChange={(val) => {
                                                             if (val === "CREATE_NEW") {
-                                                                let pType = formData.party_type;
-                                                                if (!pType) return;
-                                                                let pPath = pType.toLowerCase() === "customer" ? "/customers/new" : "/suppliers/new";
-                                                                navigate(pPath, { state: { returnUrl: "/payment-entries/new" } });
+                                                                if (!formData.party_type) return;
+                                                                navigate(getPartyCreatePath(formData.party_type), { state: { returnUrl: "/payment-entries/new", returnTo: "/payment-entries/new" } });
                                                             } else {
                                                                 handleChange({ target: { name: "party", value: val } });
                                                             }
                                                         }}
-                                                        options={parties.map(p => ({ value: p.id, label: p.full_name || p.customer_name || p.supplier_name || p.name || p.id }))}
+                                                        options={parties.map(p => ({ value: p.id, label: p.full_name || p.employee_name || p.customer_name || p.supplier_name || p.name || p.id }))}
                                                         placeholder="Select Party..."
                                                         isReadOnly={isReadOnly || !formData.party_type || paymentEntryCustom?.isFieldReadOnly('party')}
                                                         onCreateNew={formData.party_type ? () => {
-                                                            let pType = formData.party_type;
-                                                            let pPath = pType.toLowerCase() === "customer" ? "/customers/new" : "/suppliers/new";
-                                                            navigate(pPath, { state: { returnUrl: "/payment-entries/new" } });
+                                                            navigate(getPartyCreatePath(formData.party_type), { state: { returnUrl: "/payment-entries/new", returnTo: "/payment-entries/new" } });
                                                         } : undefined}
                                                         createNewText={formData.party_type ? `+ Create a new ${formData.party_type}` : ""}
                                                     />
@@ -1494,7 +1518,8 @@ const CreatePaymentEntry = () => {
                                                             value={formData.party_bank_account || ""}
                                                             onChange={(val) => {
                                                                 if (val === "CREATE_NEW") {
-                                                                    navigate("/bank-accounts/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                                    sessionStorage.setItem('bankAccountTargetField', 'party_bank_account');
+                                                                    navigate("/bank-accounts/new", { state: { returnTo: "/payment-entries/new", returnUrl: "/payment-entries/new", targetField: "party_bank_account" } });
                                                                 } else {
                                                                     handleChange({ target: { name: "party_bank_account", value: val } });
                                                                 }
@@ -1502,7 +1527,10 @@ const CreatePaymentEntry = () => {
                                                             options={bankAccounts.map(acc => ({ value: acc.account_name || acc.name || acc.id, label: acc.account_name || acc.name || acc.id }))}
                                                             placeholder="Select Party Bank Account..."
                                                             isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('party_bank_account')}
-                                                            onCreateNew={() => navigate("/bank-accounts/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                            onCreateNew={() => {
+                                                                sessionStorage.setItem('bankAccountTargetField', 'party_bank_account');
+                                                                navigate("/bank-accounts/new", { state: { returnTo: "/payment-entries/new", returnUrl: "/payment-entries/new", targetField: "party_bank_account" } });
+                                                            }}
                                                             createNewText="+ Create a new Bank Account"
                                                         />
                                                     </div>
@@ -1587,7 +1615,9 @@ const CreatePaymentEntry = () => {
                                                         value={formData.account_paid_from || ""}
                                                         onChange={(val) => {
                                                             if (val === "CREATE_NEW") {
-                                                                navigate("/accounts/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                                sessionStorage.setItem('accountTargetField', 'account_paid_from');
+                                                                sessionStorage.setItem('existingAccountIds', JSON.stringify(accounts.map(a => a.id)));
+                                                                navigate("/accounts/new", { state: { returnUrl: "/payment-entries/new", returnTo: "/payment-entries/new" } });
                                                             } else {
                                                                 handleChange({ target: { name: "account_paid_from", value: val } });
                                                             }
@@ -1595,7 +1625,11 @@ const CreatePaymentEntry = () => {
                                                         options={accounts.map(acc => ({ value: acc.name || acc.account_name || acc.id, label: acc.name || acc.account_name || acc.id }))}
                                                         placeholder="Select Account..."
                                                         isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_paid_from')}
-                                                        onCreateNew={() => navigate("/accounts/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                        onCreateNew={() => {
+                                                            sessionStorage.setItem('accountTargetField', 'account_paid_from');
+                                                            sessionStorage.setItem('existingAccountIds', JSON.stringify(accounts.map(a => a.id)));
+                                                            navigate("/accounts/new", { state: { returnUrl: "/payment-entries/new", returnTo: "/payment-entries/new" } });
+                                                        }}
                                                         createNewText="+ Create a new Account"
                                                     />
                                                 </div>
@@ -1809,7 +1843,7 @@ const CreatePaymentEntry = () => {
                                                     value={formData.project || ""}
                                                     onChange={(val) => {
                                                         if (val === "CREATE_NEW") {
-                                                            navigate("/projects/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                            navigate("/projects/new", { state: { returnTo: location.pathname, returnUrl: location.pathname } });
                                                         } else {
                                                             handleChange({ target: { name: "project", value: val } });
                                                         }
@@ -1817,7 +1851,7 @@ const CreatePaymentEntry = () => {
                                                     options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
                                                     placeholder="Select Project..."
                                                     isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('project')}
-                                                    onCreateNew={() => navigate("/projects/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                    onCreateNew={() => navigate("/projects/new", { state: { returnTo: location.pathname, returnUrl: location.pathname } })}
                                                     createNewText="+ Create a new Project"
                                                 />
                                             </div>

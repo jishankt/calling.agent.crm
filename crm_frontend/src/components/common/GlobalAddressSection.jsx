@@ -378,6 +378,7 @@ export default function GlobalAddressSection({ addresses, setAddresses, isReadOn
                 } else {
                   setAddressOptions(prev => [...prev, newAddress]);
                   selectExistingAddressRow(newAddress);
+                  setAddressSearchQuery(newAddress.address_title || newAddress.name || newAddress.address_line1 || '');
                 }
               }
               setShowAddressModal(false);

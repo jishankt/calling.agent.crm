@@ -825,6 +825,10 @@ const css = `
       padding: 2px 6px;
       border-radius: 4px;
       display: inline-block;
+      width: 150px;
+      justify-content: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
       margin-right: 4px;
       margin-bottom: 2px;
       white-space: nowrap;
@@ -1812,7 +1816,7 @@ export default function CountryList() {
                                                             {/* 1. ID Badge */}
                                                             <td>
                                                                 <span className="lead-id-code" title={String(doc.id)}>
-                                                                    #{doc.id}
+                                                                    {doc.id}
                                                                 </span>
                                                             </td>
 
@@ -1917,7 +1921,7 @@ export default function CountryList() {
                                                     >
                                                         <div className="order-card-header">
                                                             <div>
-                                                                <div className="order-card-id">#{doc.id}</div>
+                                                                <div className="order-card-id">{doc.id}</div>
                                                                 <div className="order-card-customer">{doc.country_name}</div>
                                                             </div>
                                                             {doc.code && <span className="code-tag">{doc.code}</span>}
@@ -2026,7 +2030,7 @@ export default function CountryList() {
                                                                 onClick={() => handleNavigate(doc)}
                                                                 style={{ cursor: "pointer" }}
                                                             >
-                                                                <td><span className="lead-id-code">#{doc.id}</span></td>
+                                                                <td><span className="lead-id-code">{doc.id}</span></td>
                                                                 <td className="country-name-text">{doc.country_name}</td>
                                                                 <td>{doc.code ? <span className="code-tag">{doc.code}</span> : "—"}</td>
                                                                 <td style={{ fontFamily: "'JetBrains Mono', monospace" }}>{doc.phone_code || "—"}</td>

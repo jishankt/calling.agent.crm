@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import PaymentTermModal from "./PaymentTermModal";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 const INITIAL_ROW = {
   payment_term_id: "",
@@ -1530,14 +1531,13 @@ export default function PaymentTermsTemplateModal({ isOpen = true, onClose, init
                         {/* Status */}
                         <div className="clp-form-group">
                           <label className="clp-label">Status</label>
-                          <label className="ptt-checkbox-wrap">
-                            <input
-                              type="checkbox"
-                              checked={formData.is_active}
-                              onChange={e => handleChange("is_active", e.target.checked)}
-                            />
-                            <span>Active</span>
-                          </label>
+                          <ToggleSwitch
+                            id="ptt-modal-active"
+                            checked={formData.is_active}
+                            onChange={e => handleChange("is_active", e.target.checked)}
+                            label="Active"
+                            labelClassName="ptt-checkbox-wrap"
+                          />
                         </div>
 
                         {/* Description */}
@@ -1555,14 +1555,13 @@ export default function PaymentTermsTemplateModal({ isOpen = true, onClose, init
                         {/* Allocation Rule */}
                         <div className="clp-form-group">
                           <label className="clp-label">Allocation Rule</label>
-                          <label className="ptt-checkbox-wrap">
-                            <input
-                              type="checkbox"
-                              checked={formData.allocate_payment_based_on_terms}
-                              onChange={e => handleChange("allocate_payment_based_on_terms", e.target.checked)}
-                            />
-                            <span>Allocate Payment Based On Payment Terms</span>
-                          </label>
+                          <ToggleSwitch
+                            id="ptt-modal-allocate"
+                            checked={formData.allocate_payment_based_on_terms}
+                            onChange={e => handleChange("allocate_payment_based_on_terms", e.target.checked)}
+                            label="Allocate Payment Based On Payment Terms"
+                            labelClassName="ptt-checkbox-wrap"
+                          />
                           <span className="ptt-helper-text">
                             Automatically split payments according to term percentages
                           </span>

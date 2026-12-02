@@ -2,7 +2,8 @@ import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { ChevronDown, Plus, ChevronLeft, ChevronRight, FileText, DollarSign, Calendar, User, TrendingUp, Copy, Check, Sparkles, Phone, Mail, Edit3, Trash2, MapPin, Package, Info, MoreVertical, Settings, Printer, Share2, Barcode } from "lucide-react";
+import { ChevronDown, Plus, ChevronLeft, ChevronRight, FileText, DollarSign, Calendar, User, TrendingUp, Copy, Check, Sparkles, Phone, Mail, Edit3, Trash2, MapPin, Package, Info, MoreVertical, Settings, Printer, Share2, Barcode, ShoppingBag, Truck, CreditCard, RotateCcw } from "lucide-react";
+import ConnectionsSection from "../common/ConnectionsSection";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
@@ -14,6 +15,7 @@ import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import CustomerModal from "../customer/CustomerModal";
 import SearchableSelect from "../common/SearchableSelect";
+import ToggleSwitch from "../common/ToggleSwitch";
 import ClickToCopy from "../common/ClickToCopy";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
@@ -483,42 +485,87 @@ const DetailsSalesInvoice = () => {
     const [addressOptions, setAddressOptions] = useState([]);
 
     useEffect(() => {
-        if (!formData.customer || !customers || customers.length === 0) {
+        if (!formData.customer && !id) {
             setCustomerAddresses([]);
             setCustomerContacts([]);
             return;
         }
 
+        let ignore = false;
         const fetchCustomerData = async () => {
             try {
                 setIsAddressLoading(true);
 
-                const selectedCustomerObj = customers.find(c =>
-                    (c.customer_name === formData.customer) ||
-                    (c.customerName === formData.customer) ||
-                    (c.name === formData.customer) ||
-                    (c.id === formData.customer)
+                const customerStr = String(formData.customer || "").trim().toLowerCase();
+                const selectedCustomerObj = (customers || []).find(c =>
+                    (c.customer_name && String(c.customer_name).trim().toLowerCase() === customerStr) ||
+                    (c.customerName && String(c.customerName).trim().toLowerCase() === customerStr) ||
+                    (c.name && String(c.name).trim().toLowerCase() === customerStr) ||
+                    (c.id !== undefined && String(c.id) === String(formData.customer))
                 );
 
-                if (!selectedCustomerObj) {
-                    setIsAddressLoading(false);
-                    return;
-                }
-
-                const customerId = selectedCustomerObj.id;
+                const customerId = formData.customer_id || (selectedCustomerObj ? selectedCustomerObj.id : null);
                 const token = localStorage.getItem("access_token") || localStorage.getItem("token");
                 const headers = {
                     "Content-Type": "application/json",
                     "Authorization": `Bearer ${token}`
                 };
 
-                const [addrRes, contactsRes, creditRes] = await Promise.all([
-                    fetch(`${API_BASE_URL}/customers/${customerId}/addresses`, { headers }),
-                    fetch(`${API_BASE_URL}/contacts`, { headers }),
-                    fetch(`${API_BASE_URL}/customers/${customerId}/credit-status`, { headers })
+                const [addrRes, globalAddrRes, contactsRes, creditRes] = await Promise.all([
+                    customerId
+                        ? fetch(`${API_BASE_URL}/customers/${customerId}/addresses`, { headers })
+                        : Promise.resolve({ ok: false }),
+                    fetch(`${API_BASE_URL}/addresses?limit=500`, { headers }),
+                    formData.customer
+                        ? fetch(`${API_BASE_URL}/contacts`, { headers })
+                        : Promise.resolve({ ok: false }),
+                    customerId
+                        ? fetch(`${API_BASE_URL}/customers/${customerId}/credit-status`, { headers })
+                        : Promise.resolve({ ok: false })
                 ]);
 
+                if (ignore) return;
+
                 const custAddrs = addrRes.ok ? await addrRes.json() : [];
+                let globalAddrs = [];
+                if (globalAddrRes.ok) {
+                    const gData = await globalAddrRes.json();
+                    const allAddrs = Array.isArray(gData) ? gData : (gData.data || []);
+
+                    const customerMatchValues = [
+                        customerId,
+                        selectedCustomerObj?.name,
+                        selectedCustomerObj?.customer_name,
+                        selectedCustomerObj?.customerName,
+                        formData.customer,
+                    ]
+                        .filter(Boolean)
+                        .map(v => String(v).trim().toLowerCase());
+
+                    const invoiceMatchValues = [
+                        id,
+                        formData.id,
+                        formData.series,
+                        formData.name,
+                    ]
+                        .filter(Boolean)
+                        .map(v => String(v).trim().toLowerCase());
+
+                    globalAddrs = allAddrs.filter(a => Array.isArray(a.links) && a.links.some(l => {
+                        const doctype = String(l.link_doctype || "").trim().toLowerCase();
+                        const linkName = String(l.link_name || "").trim().toLowerCase();
+                        const linkTitle = String(l.link_title || "").trim().toLowerCase();
+
+                        if (doctype === 'sales invoice' || doctype === 'salesinvoice') {
+                            return invoiceMatchValues.includes(linkName) || (linkTitle && invoiceMatchValues.includes(linkTitle));
+                        }
+                        if (doctype === 'customer' || doctype === 'lead') {
+                            return customerMatchValues.includes(linkName) || (linkTitle && customerMatchValues.includes(linkTitle));
+                        }
+                        return false;
+                    }));
+                }
+
                 let contactData = contactsRes.ok ? await contactsRes.json() : [];
                 if (contactData.data) contactData = contactData.data;
 
@@ -545,42 +592,71 @@ const DetailsSalesInvoice = () => {
                     postal_code: a.postal_code || '',
                 }));
 
+                globalAddrs.forEach(a => {
+                    if (!mappedLinkedAddresses.some(m => String(m.id) === String(a.id) || (m.address_title && a.address_title && m.address_title.toLowerCase() === a.address_title.toLowerCase()))) {
+                        mappedLinkedAddresses.push({
+                            id: a.id,
+                            address_id: a.id,
+                            address_title: a.address_title || '',
+                            address_type: a.address_type || 'Billing',
+                            city: a.city || '',
+                            state: a.state || '',
+                            country: a.country || 'India',
+                            address_line1: a.address_line1 || '',
+                            address_line2: a.address_line2 || '',
+                            is_primary_address: a.is_primary_address || false,
+                            is_shipping_address: a.is_shipping_address || false,
+                            is_billing_address: a.is_billing_address || false,
+                            postal_code: a.postal_code || '',
+                        });
+                    }
+                });
+
                 setCustomerAddresses(mappedLinkedAddresses);
                 setCustomerContacts(contactData);
 
                 const primaryAddress = mappedLinkedAddresses.find(a => a.is_primary_address) || mappedLinkedAddresses[0] || null;
                 const shippingAddress = mappedLinkedAddresses.find(a => a.is_shipping_address) || primaryAddress || null;
 
-                setAddresses(mappedLinkedAddresses);
+                setAddresses(prev => {
+                    const merged = [...prev];
+                    mappedLinkedAddresses.forEach(la => {
+                        if (!merged.some(pa => String(pa.id) === String(la.id) || (la.address_title && pa.address_title && pa.address_title.toLowerCase() === la.address_title.toLowerCase()))) {
+                            merged.push(la);
+                        }
+                    });
+                    return merged;
+                });
 
                 const linkedContacts = contactData.filter(c => c.company_name === formData.customer);
                 const primaryContact = linkedContacts.find(c => c.is_primary_contact) || linkedContacts[0] || null;
 
                 setFormData(prev => ({
                     ...prev,
-                    customer_address: primaryAddress ? (primaryAddress.address_title || primaryAddress.name || primaryAddress.id) : prev.customer_address,
-                    contact_person: primaryContact ? (primaryContact.first_name || primaryContact.name || primaryContact.id) : prev.contact_person,
-                    shipping_address_name: shippingAddress ? (shippingAddress.address_title || shippingAddress.name || shippingAddress.id) : prev.shipping_address_name,
-                    dispatch_address_name: primaryAddress ? (primaryAddress.address_title || primaryAddress.name || primaryAddress.id) : prev.dispatch_address_name,
-                    customer_gstin: selectedCustomerObj.tax_registration_no || prev.customer_gstin || "",
+                    customer_address: prev.customer_address || (primaryAddress ? (primaryAddress.address_title || primaryAddress.name || primaryAddress.id) : ""),
+                    contact_person: prev.contact_person || (primaryContact ? (primaryContact.first_name || primaryContact.name || primaryContact.id) : ""),
+                    shipping_address_name: prev.shipping_address_name || (shippingAddress ? (shippingAddress.address_title || shippingAddress.name || shippingAddress.id) : ""),
+                    dispatch_address_name: prev.dispatch_address_name || (primaryAddress ? (primaryAddress.address_title || primaryAddress.name || primaryAddress.id) : ""),
+                    customer_gstin: selectedCustomerObj?.tax_registration_no || prev.customer_gstin || "",
                     company_address_name: prev.company_address_name || "",
                     company_contact_person: prev.company_contact_person || "",
                     company_trn: prev.company_trn || "",
                     company_address_display: prev.company_address_display || "",
-                    price_list: prev.price_list || selectedCustomerObj.price_list || "",
-                    debit_to: prev.debit_to || selectedCustomerObj.default_receivable_account || selectedCustomerObj.receivable_account || prev.receivable_account || "",
-                    receivable_account: prev.receivable_account || selectedCustomerObj.default_receivable_account || selectedCustomerObj.receivable_account || prev.debit_to || ""
+                    price_list: prev.price_list || selectedCustomerObj?.price_list || "",
+                    debit_to: prev.debit_to || selectedCustomerObj?.default_receivable_account || selectedCustomerObj?.receivable_account || prev.receivable_account || "",
+                    receivable_account: prev.receivable_account || selectedCustomerObj?.default_receivable_account || selectedCustomerObj?.receivable_account || prev.debit_to || ""
                 }));
 
             } catch (err) {
                 console.error("Error auto-fetching customer address & contact:", err);
             } finally {
-                setIsAddressLoading(false);
+                if (!ignore) setIsAddressLoading(false);
             }
         };
 
         fetchCustomerData();
-    }, [formData.customer, customers]);
+        return () => { ignore = true; };
+    }, [id, formData.id, formData.series, formData.customer, formData.customer_id, customers]);
 
     // Auto-calculate Due Date based on Customer's Payment Term and Invoice Date
     useEffect(() => {
@@ -990,6 +1066,7 @@ const DetailsSalesInvoice = () => {
                     incentives: parseFloat(st.incentives) || 0
                 })),
                 advances: advances.filter(adv => adv.advance_amount > 0),
+                addresses: addresses,
                 assigned_to: assignedTo,
                 tags: Array.isArray(tags) ? tags.join(",") : tags,
                 doc_status: docStatus,
@@ -1051,6 +1128,7 @@ const DetailsSalesInvoice = () => {
                 payment_amount: Number(ps.payment_amount || 0)
             }));
             payload.sales_team = salesTeam.filter(team => team.sales_person);
+            payload.addresses = addresses;
             payload.advances = advances.filter(adv => adv.advance_amount > 0);
 
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
@@ -1096,6 +1174,7 @@ const DetailsSalesInvoice = () => {
                 payment_amount: Number(ps.payment_amount || 0)
             }));
             payload.sales_team = salesTeam.filter(team => team.sales_person);
+            payload.addresses = addresses;
             payload.advances = advances.filter(adv => adv.advance_amount > 0);
 
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
@@ -2369,12 +2448,28 @@ const DetailsSalesInvoice = () => {
                                                                 <style>{".hide-time-icon::-webkit-calendar-picker-indicator { display: none; }"}</style>
                                                                 <input className="clp-input hide-time-icon" type="time" step="1" name="posting_time" value={formData.posting_time} onChange={handleChange} readOnly={!formData.edit_posting_date} style={!formData.edit_posting_date ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }} onClick={(e) => { if (formData.edit_posting_date && e.target.showPicker) e.target.showPicker(); }} />
                                                                 <div className="so-checkbox-row" style={{ marginTop: 8 }}>
-                                                                    <input type="checkbox" id="edit_posting_date" name="edit_posting_date" checked={formData.edit_posting_date || false} onChange={handleChange} />
-                                                                    <label htmlFor="edit_posting_date" style={{ fontSize: '12px', color: '#475569' }}>Edit Posting Date &amp; Time</label>
+                                                                    <ToggleSwitch
+                                                                        id="edit_posting_date"
+                                                                        name="edit_posting_date"
+                                                                        checked={formData.edit_posting_date || false}
+                                                                        onChange={handleChange}
+                                                                        disabled={isReadOnly}
+                                                                        label="Edit Posting Date & Time"
+                                                                        labelClassName=""
+                                                                        labelStyle={{ fontSize: '12px', color: '#475569' }}
+                                                                    />
                                                                 </div>
                                                                 <div className="so-checkbox-row" style={{ marginTop: 6 }}>
-                                                                    <input type="checkbox" id="is_return" name="is_return" checked={formData.is_return || false} onChange={handleChange} />
-                                                                    <label htmlFor="is_return" style={{ fontSize: '12px', color: '#475569', fontWeight: 'bold' }}>Is Return (Credit Note)</label>
+                                                                    <ToggleSwitch
+                                                                        id="is_return"
+                                                                        name="is_return"
+                                                                        checked={formData.is_return || false}
+                                                                        onChange={handleChange}
+                                                                        disabled={isReadOnly}
+                                                                        label="Is Return (Credit Note)"
+                                                                        labelClassName=""
+                                                                        labelStyle={{ fontSize: '12px', color: '#475569', fontWeight: 'bold' }}
+                                                                    />
                                                                 </div>
                                                             </div>
                                                         </CustomFormField>
@@ -2635,8 +2730,16 @@ const DetailsSalesInvoice = () => {
                                                         </CustomFormField>
                                                         <CustomFormField fieldname="update_stock" section="item_details" customization={salesInvoiceCustom} label="Update Stock" defaultOrder={2} showLabel={false}>
                                                             <div className="so-checkbox-row" style={{ marginTop: 24 }}>
-                                                                <input type="checkbox" id="update_stock" name="update_stock" checked={formData.update_stock} onChange={handleChange} />
-                                                                <label htmlFor="update_stock" style={{ fontWeight: 600 }}>{getFieldProperty('update_stock', { label: 'Update Stock' }).label}</label>
+                                                                <ToggleSwitch
+                                                                    id="update_stock"
+                                                                    name="update_stock"
+                                                                    checked={formData.update_stock}
+                                                                    onChange={handleChange}
+                                                                    disabled={isReadOnly}
+                                                                    labelClassName=""
+                                                                    labelStyle={{ fontWeight: 600 }}
+                                                                    label={getFieldProperty('update_stock', { label: 'Update Stock' }).label}
+                                                                />
                                                             </div>
                                                         </CustomFormField>
                                                     </div>
@@ -2786,8 +2889,14 @@ const DetailsSalesInvoice = () => {
                                                         <CustomFormField fieldname="use_default_cost_center" section="totals" customization={salesInvoiceCustom} label="Use Company default Cost Center for Round off" defaultOrder={3} showLabel={false}>
                                                             <div className="clp-form-group" style={{ gridColumn: 'span 2' }}>
                                                                 <div className="so-checkbox-row" style={{ marginTop: 4 }}>
-                                                                    <input type="checkbox" id="use_default_cost" name="use_default_cost_center" checked={formData.use_default_cost_center || false} onChange={handleChange} />
-                                                                    <label htmlFor="use_default_cost" className="clp-label" style={{ marginBottom: 0, cursor: 'pointer' }}>{getFieldProperty('use_default_cost_center', { label: 'Use Company default Cost Center for Round off' }).label}</label>
+                                                                    <ToggleSwitch
+                                                                        id="use_default_cost"
+                                                                        name="use_default_cost_center"
+                                                                        checked={formData.use_default_cost_center || false}
+                                                                        onChange={handleChange}
+                                                                        disabled={isReadOnly}
+                                                                        label={getFieldProperty('use_default_cost_center', { label: 'Use Company default Cost Center for Round off' }).label}
+                                                                    />
                                                                 </div>
                                                             </div>
                                                         </CustomFormField>
@@ -2883,8 +2992,15 @@ const DetailsSalesInvoice = () => {
                                                         </CustomFormField>
                                                         <CustomFormField fieldname="is_cash_or_non_trade" section="additional_discount" customization={salesInvoiceCustom} label="Is Cash or Non Trade Discount" defaultOrder={5} showLabel={false}>
                                                             <div className="so-checkbox-row" style={{ alignItems: 'flex-start', marginTop: 8, gridColumn: 'span 2' }}>
-                                                                <input type="checkbox" id="cash_discount" name="is_cash_or_non_trade" checked={formData.is_cash_or_non_trade} onChange={handleChange} />
-                                                                <label htmlFor="cash_discount">{getFieldProperty('is_cash_or_non_trade', { label: 'Is Cash or Non Trade Discount' }).label}</label>
+                                                                <ToggleSwitch
+                                                                    id="cash_discount"
+                                                                    name="is_cash_or_non_trade"
+                                                                    checked={formData.is_cash_or_non_trade}
+                                                                    onChange={handleChange}
+                                                                    disabled={isReadOnly}
+                                                                    labelClassName=""
+                                                                    label={getFieldProperty('is_cash_or_non_trade', { label: 'Is Cash or Non Trade Discount' }).label}
+                                                                />
                                                             </div>
                                                         </CustomFormField>
 
@@ -2930,8 +3046,16 @@ const DetailsSalesInvoice = () => {
                                                 <div className="clp-section-body">
                                                     <CustomFormField fieldname="allocate_advances_automatically" section="advance_payments" customization={salesInvoiceCustom} label="Allocate Advances Automatically (FIFO)" defaultOrder={1} showLabel={false}>
                                                         <div className="so-checkbox-row" style={{ marginBottom: 16 }}>
-                                                            <input type="checkbox" id="allocate_advances" name="allocate_advances_automatically" checked={formData.allocate_advances_automatically || false} onChange={handleChange} />
-                                                            <label htmlFor="allocate_advances" style={{ fontWeight: 600 }}>{getFieldProperty('allocate_advances_automatically', { label: 'Allocate Advances Automatically (FIFO)' }).label}</label>
+                                                            <ToggleSwitch
+                                                                id="allocate_advances"
+                                                                name="allocate_advances_automatically"
+                                                                checked={formData.allocate_advances_automatically || false}
+                                                                onChange={handleChange}
+                                                                disabled={isReadOnly}
+                                                                labelClassName=""
+                                                                labelStyle={{ fontWeight: 600 }}
+                                                                label={getFieldProperty('allocate_advances_automatically', { label: 'Allocate Advances Automatically (FIFO)' }).label}
+                                                            />
                                                         </div>
                                                     </CustomFormField>
 
@@ -3030,8 +3154,16 @@ const DetailsSalesInvoice = () => {
                                                 <div className="clp-section-body">
                                                     <CustomFormField fieldname="redeem_loyalty_points" section="loyalty_points" customization={salesInvoiceCustom} label="Redeem Loyalty Points" defaultOrder={1} showLabel={false}>
                                                         <div className="so-checkbox-row" style={{ marginBottom: 16 }}>
-                                                            <input type="checkbox" id="redeem_loyalty_points" name="redeem_loyalty_points" checked={formData.redeem_loyalty_points || false} onChange={handleChange} />
-                                                            <label htmlFor="redeem_loyalty_points" style={{ fontWeight: 600 }}>{getFieldProperty('redeem_loyalty_points', { label: 'Redeem Loyalty Points' }).label}</label>
+                                                            <ToggleSwitch
+                                                                id="redeem_loyalty_points"
+                                                                name="redeem_loyalty_points"
+                                                                checked={formData.redeem_loyalty_points || false}
+                                                                onChange={handleChange}
+                                                                disabled={isReadOnly}
+                                                                labelClassName=""
+                                                                labelStyle={{ fontWeight: 600 }}
+                                                                label={getFieldProperty('redeem_loyalty_points', { label: 'Redeem Loyalty Points' }).label}
+                                                            />
                                                         </div>
                                                     </CustomFormField>
 
@@ -3317,6 +3449,49 @@ const DetailsSalesInvoice = () => {
                                 {renderNavButtons()}
 
                             </fieldset>
+
+                            <ConnectionsSection
+                                connections={[
+                                    {
+                                        key: "delivery_note",
+                                        label: "Delivery Note",
+                                        count: deliveryNoteCount,
+                                        unitSingular: "delivery",
+                                        unitPlural: "deliveries",
+                                        color: "#059669",
+                                        bgColor: "#ecfdf5",
+                                        icon: <Truck size={18} />,
+                                        onClick: () => navigate(`/delivery-notes?sales_invoice_id=${encodeURIComponent(formData.series || id)}&sales_invoice_pk=${encodeURIComponent(id)}`),
+                                        onCreate: () => navigate('/delivery-notes/new', {
+                                            state: {
+                                                sourceData: { ...formData, id, items, taxes, sales_team: salesTeam, isFromSalesInvoice: true, sales_invoice_id: formData.series || id, sales_invoice_pk: id },
+                                                returnTo: `/sales-invoices/${id}`
+                                            }
+                                        }),
+                                        createTitle: "Create Delivery Note",
+                                        viewTitle: "View linked Delivery Notes"
+                                    },
+                                    {
+                                        key: "payment_entry",
+                                        label: "Payment Entry",
+                                        count: paymentEntryCount,
+                                        unitSingular: "payment",
+                                        unitPlural: "payments",
+                                        color: "#2563eb",
+                                        bgColor: "#eff6ff",
+                                        icon: <CreditCard size={18} />,
+                                        onClick: () => navigate(`/payment-entries?sales_invoice_id=${encodeURIComponent(formData.series || id)}&sales_invoice_pk=${encodeURIComponent(id)}`),
+                                        onCreate: () => navigate('/payment-entries/new', {
+                                            state: {
+                                                sourceData: { ...formData, id, items, taxes, payment_schedule, advances, isFromSalesInvoice: true },
+                                                returnTo: `/sales-invoices/${id}`
+                                            }
+                                        }),
+                                        createTitle: "Create Payment Entry",
+                                        viewTitle: "View linked Payment Entries"
+                                    }
+                                ]}
+                            />
                         </div>
 
                         {/* RIGHT COLUMN: Activity Sidebar & Connections */}

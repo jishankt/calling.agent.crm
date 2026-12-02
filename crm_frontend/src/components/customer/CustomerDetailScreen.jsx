@@ -10,10 +10,11 @@ import {
   Activity, ChevronRight as ChevronRightIcon, Eye, Download,
   TrendingUp, DollarSign, Package, MessageCircle, AlertCircle,
   ChevronDown, Paperclip, Tag, Share2, Heart, MessageSquare,
-  Building, Save, Layers, RefreshCw, Settings
+  Building, Save, Layers, RefreshCw, Settings, ShoppingBag, Receipt, Truck, FolderKanban
 } from "lucide-react";
 
 // Import all necessary modal components
+import ConnectionsSection from "../common/ConnectionsSection";
 import SearchableSelect from "../common/SearchableSelect";
 import RecordSidebar from "../common/RecordSidebar";
 import NewSourcePage from "../subModals/NewSourcePage";
@@ -1966,6 +1967,13 @@ export default function CustomerDetailScreen() {
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const [currentUserEmail, setCurrentUserEmail] = useState("");
   const [currencyLocked, setCurrencyLocked] = useState(false);
+  const [opportunityCount, setOpportunityCount] = useState(0);
+  const [quotationCount, setQuotationCount] = useState(0);
+  const [salesOrderCount, setSalesOrderCount] = useState(0);
+  const [salesInvoiceCount, setSalesInvoiceCount] = useState(0);
+  const [deliveryNoteCount, setDeliveryNoteCount] = useState(0);
+  const [paymentEntryCount, setPaymentEntryCount] = useState(0);
+  const [projectCount, setProjectCount] = useState(0);
 
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [openSections, setOpenSections] = useState({
@@ -2380,6 +2388,75 @@ export default function CustomerDetailScreen() {
         }
       } catch (e) {
         console.error("Error checking transactions:", e);
+      }
+
+      // Fetch Connections counts for this customer
+      try {
+        const custName = (data.customer_name || "").trim().toLowerCase();
+        const custIdStr = String(data.id ?? id);
+        const matchCustomer = (row) => {
+          if (!row) return false;
+          if (row.customer_id !== undefined && row.customer_id !== null && String(row.customer_id) === custIdStr) return true;
+          if (row.party_id !== undefined && row.party_id !== null && String(row.party_id) === custIdStr) return true;
+          if (row.customer !== undefined && row.customer !== null && String(row.customer) === custIdStr) return true;
+          if (row.party !== undefined && row.party !== null && String(row.party) === custIdStr) return true;
+          const rowCust = (
+            row.customer_name ||
+            row.customer ||
+            row.party_name ||
+            row.party ||
+            (row.opportunity_from === "Customer" ? (row.lead_name || row.company) : "") ||
+            ""
+          ).trim().toLowerCase();
+          return Boolean(custName && rowCust === custName);
+        };
+        const headers = { Authorization: `Bearer ${token}` };
+        const [oppsRes, quotesRes, soRes, siRes, dnRes, peRes, projRes] = await Promise.allSettled([
+          fetch(`${API_BASE_URL}/opportunities/`, { headers }),
+          fetch(`${API_BASE_URL}/quotations/`, { headers }),
+          fetch(`${API_BASE_URL}/sales-orders/`, { headers }),
+          fetch(`${API_BASE_URL}/sales-invoices/`, { headers }),
+          fetch(`${API_BASE_URL}/delivery-notes/`, { headers }),
+          fetch(`${API_BASE_URL}/payment-entries/`, { headers }),
+          fetch(`${API_BASE_URL}/projects/`, { headers })
+        ]);
+        if (oppsRes.status === "fulfilled" && oppsRes.value.ok) {
+          const d = await oppsRes.value.json();
+          const list = Array.isArray(d) ? d : (d.opportunities || d.items || []);
+          setOpportunityCount(list.filter(matchCustomer).length);
+        }
+        if (quotesRes.status === "fulfilled" && quotesRes.value.ok) {
+          const d = await quotesRes.value.json();
+          const list = Array.isArray(d) ? d : (d.quotations || d.items || []);
+          setQuotationCount(list.filter(matchCustomer).length);
+        }
+        if (soRes.status === "fulfilled" && soRes.value.ok) {
+          const d = await soRes.value.json();
+          const list = Array.isArray(d) ? d : (d.sales_orders || d.items || []);
+          setSalesOrderCount(list.filter(matchCustomer).length);
+        }
+        if (siRes.status === "fulfilled" && siRes.value.ok) {
+          const d = await siRes.value.json();
+          const list = Array.isArray(d) ? d : (d.sales_invoices || d.items || []);
+          setSalesInvoiceCount(list.filter(matchCustomer).length);
+        }
+        if (dnRes.status === "fulfilled" && dnRes.value.ok) {
+          const d = await dnRes.value.json();
+          const list = Array.isArray(d) ? d : (d.delivery_notes || d.data || d.items || []);
+          setDeliveryNoteCount(list.filter(matchCustomer).length);
+        }
+        if (peRes.status === "fulfilled" && peRes.value.ok) {
+          const d = await peRes.value.json();
+          const list = Array.isArray(d) ? d : (d.payment_entries || d.data || d.items || []);
+          setPaymentEntryCount(list.filter(matchCustomer).length);
+        }
+        if (projRes.status === "fulfilled" && projRes.value.ok) {
+          const d = await projRes.value.json();
+          const list = Array.isArray(d) ? d : (d.projects || d.data || d.items || []);
+          setProjectCount(list.filter(matchCustomer).length);
+        }
+      } catch (e) {
+        console.error("Error fetching customer connections:", e);
       }
     } catch (err) {
       setError(err.message);
@@ -3368,6 +3445,165 @@ export default function CustomerDetailScreen() {
                     <div className="info-field" style={{ marginTop: 16 }}><label className="info-label">Internal Notes</label><textarea className="field-textarea" value={form.notes} onChange={e => handleChange("notes", e.target.value)} rows={3} /></div>
                   </div>
                 </div>
+
+                <ConnectionsSection
+                  connections={[
+                    {
+                      key: "opportunity",
+                      label: "Opportunity",
+                      count: opportunityCount,
+                      unitSingular: "opp",
+                      unitPlural: "opps",
+                      color: "#059669",
+                      bgColor: "#ecfdf5",
+                      icon: <TrendingUp size={18} />,
+                      onClick: () => navigate(`/opportunity?customer_id=${id}&customer_name=${encodeURIComponent(form.customer_name || "")}`),
+                      onCreate: () => navigate("/opportunities/new", {
+                        state: {
+                          initialData: {
+                            opportunity_from: "Customer",
+                            opportunityFrom: "Customer",
+                            party: form.customer_name,
+                            party_id: id,
+                            customer_id: id,
+                            customer_name: form.customer_name,
+                            company: form.customer_name,
+                            email: form.email_id,
+                            contactPhone: form.mobile_no
+                          },
+                          returnTo: `/customers/${id}`
+                        }
+                      }),
+                      createTitle: "Create Opportunity",
+                      viewTitle: "View linked Opportunities"
+                    },
+                    {
+                      key: "quotation",
+                      label: "Quotation",
+                      count: quotationCount,
+                      unitSingular: "quote",
+                      unitPlural: "quotes",
+                      color: "#2563eb",
+                      bgColor: "#eff6ff",
+                      icon: <FileText size={18} />,
+                      onClick: () => navigate(`/quotations?customer_id=${id}&customer_name=${encodeURIComponent(form.customer_name || "")}`),
+                      onCreate: () => navigate("/quotations/new", {
+                        state: {
+                          quotation_to: "Customer",
+                          quotationTo: "Customer",
+                          customer: form.customer_name,
+                          party_name: form.customer_name,
+                          partyName: form.customer_name,
+                          customerId: id,
+                          customerName: form.customer_name,
+                          returnTo: `/customers/${id}`
+                        }
+                      }),
+                      createTitle: "Create Quotation",
+                      viewTitle: "View linked Quotations"
+                    },
+                    {
+                      key: "sales_order",
+                      label: "Sales Order",
+                      count: salesOrderCount,
+                      unitSingular: "order",
+                      unitPlural: "orders",
+                      color: "#ea580c",
+                      bgColor: "#fff7ed",
+                      icon: <ShoppingBag size={18} />,
+                      onClick: () => navigate(`/sales-orders?customer_id=${id}&customer_name=${encodeURIComponent(form.customer_name || "")}`),
+                      onCreate: () => navigate("/sales-orders/new", {
+                        state: {
+                          soPrefillData: {
+                            customer: form.customer_name,
+                            customer_id: id,
+                            customer_name: form.customer_name
+                          },
+                          returnTo: `/customers/${id}`
+                        }
+                      }),
+                      createTitle: "Create Sales Order",
+                      viewTitle: "View linked Sales Orders"
+                    },
+                    {
+                      key: "sales_invoice",
+                      label: "Sales Invoice",
+                      count: salesInvoiceCount,
+                      unitSingular: "invoice",
+                      unitPlural: "invoices",
+                      color: "#7c3aed",
+                      bgColor: "#f5f3ff",
+                      icon: <Receipt size={18} />,
+                      onClick: () => navigate(`/sales-invoices?customer_id=${id}&customer_name=${encodeURIComponent(form.customer_name || "")}`),
+                      onCreate: () => navigate("/sales-invoices/new", {
+                        state: {
+                          sourceData: { customer: form.customer_name, customer_name: form.customer_name },
+                          returnTo: `/customers/${id}`
+                        }
+                      }),
+                      createTitle: "Create Sales Invoice",
+                      viewTitle: "View linked Sales Invoices"
+                    },
+                    {
+                      key: "delivery_note",
+                      label: "Delivery Note",
+                      count: deliveryNoteCount,
+                      unitSingular: "delivery",
+                      unitPlural: "deliveries",
+                      color: "#0284c7",
+                      bgColor: "#f0f9ff",
+                      icon: <Truck size={18} />,
+                      onClick: () => navigate(`/delivery-notes?customer_id=${id}&customer_name=${encodeURIComponent(form.customer_name || "")}`),
+                      onCreate: () => navigate("/delivery-notes/new", {
+                        state: {
+                          sourceData: { customer: form.customer_name, customer_name: form.customer_name },
+                          returnTo: `/customers/${id}`
+                        }
+                      }),
+                      createTitle: "Create Delivery Note",
+                      viewTitle: "View linked Delivery Notes"
+                    },
+                    {
+                      key: "payment_entry",
+                      label: "Payment Entry",
+                      count: paymentEntryCount,
+                      unitSingular: "payment",
+                      unitPlural: "payments",
+                      color: "#16a34a",
+                      bgColor: "#f0fdf4",
+                      icon: <CreditCard size={18} />,
+                      onClick: () => navigate(`/payment-entries?customer_id=${id}&customer_name=${encodeURIComponent(form.customer_name || "")}`),
+                      onCreate: () => navigate("/payment-entries/new", {
+                        state: {
+                          sourceData: { party_type: "Customer", party: form.customer_name, party_name: form.customer_name },
+                          returnTo: `/customers/${id}`
+                        }
+                      }),
+                      createTitle: "Create Payment Entry",
+                      viewTitle: "View linked Payment Entries"
+                    },
+                    {
+                      key: "project",
+                      label: "Project",
+                      count: projectCount,
+                      unitSingular: "project",
+                      unitPlural: "projects",
+                      color: "#d97706",
+                      bgColor: "#fffbeb",
+                      icon: <FolderKanban size={18} />,
+                      onClick: () => navigate(`/projects?customer_id=${id}&customer_name=${encodeURIComponent(form.customer_name || "")}`),
+                      onCreate: () => navigate("/projects/new", {
+                        state: {
+                          customer: form.customer_name,
+                          customer_id: id,
+                          returnTo: `/customers/${id}`
+                        }
+                      }),
+                      createTitle: "Create Project",
+                      viewTitle: "View linked Projects"
+                    }
+                  ]}
+                />
               </>
             )}
 

@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
+import ToggleSwitch from "../common/ToggleSwitch";
+import "../../styles/clp-theme.css";
 import {
   CreditCard,
   Building2,
@@ -2160,30 +2162,26 @@ export default function PaymentTermsTemplateDetail({
           </div>
 
           <div className="pl-checkbox-group">
-            <label className="pl-checkbox-label">
-              <input
-                type="checkbox"
-                className="pl-checkbox"
-                checked={Boolean(editForm.allocate_payment_based_on_terms)}
-                onChange={(e) => setEditForm(prev => ({ ...prev, allocate_payment_based_on_terms: e.target.checked }))}
-              />
-              <span>Allocate Payment Based on Terms</span>
-            </label>
+            <ToggleSwitch
+              id="ptt-detail-allocate"
+              checked={Boolean(editForm.allocate_payment_based_on_terms)}
+              onChange={(e) => setEditForm(prev => ({ ...prev, allocate_payment_based_on_terms: e.target.checked }))}
+              label="Allocate Payment Based on Terms"
+              labelClassName="pl-checkbox-label"
+            />
           </div>
         </div>
 
         {/* Right Column */}
         <div className="pl-col">
           <div className="pl-checkbox-group">
-            <label className="pl-checkbox-label">
-              <input
-                type="checkbox"
-                className="pl-checkbox"
-                checked={Boolean(editForm.is_active)}
-                onChange={(e) => setEditForm(prev => ({ ...prev, is_active: e.target.checked }))}
-              />
-              <span>Active</span>
-            </label>
+            <ToggleSwitch
+              id="ptt-detail-active"
+              checked={Boolean(editForm.is_active)}
+              onChange={(e) => setEditForm(prev => ({ ...prev, is_active: e.target.checked }))}
+              label="Active"
+              labelClassName="pl-checkbox-label"
+            />
           </div>
 
           <div className="pl-field-group">

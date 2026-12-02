@@ -13,8 +13,13 @@ import {
 } from 'lucide-react';
 import { getClientScripts, toggleClientScript, deleteClientScript } from '../../services/clientScriptService';
 import { invalidateScriptCache } from '../../clientScriptEngine';
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 export default function ClientScriptList() {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
   const [scripts, setScripts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -528,7 +533,8 @@ export default function ClientScriptList() {
             </button>
           </div>
         ) : (
-          <table className="data-table">
+          <>
+<table className="data-table">
             <thead>
               <tr>
                 <th style={{ width: '40px', paddingLeft: '16px' }}>#</th>
@@ -541,7 +547,7 @@ export default function ClientScriptList() {
               </tr>
             </thead>
             <tbody>
-              {filteredScripts.map((s, idx) => (
+              {paginateItems(filteredScripts, __pgPage, __pgSize).map((s, idx) => (
                 <tr
                   key={s.id}
                   onClick={() => navigate(`/client-scripts/edit/${s.id}`)}
@@ -616,6 +622,14 @@ export default function ClientScriptList() {
               ))}
             </tbody>
           </table>
+      <PaginationBar
+        totalItems={(filteredScripts || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
         )}
       </div>
     </div>

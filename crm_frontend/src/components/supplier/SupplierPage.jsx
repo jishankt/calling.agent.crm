@@ -590,6 +590,20 @@ export default function SupplierPage() {
       return;
     }
 
+    if (!formData.supplier_name || !formData.supplier_name.trim()) {
+      setActiveTab('identity');
+      setErrorMessage("Validation Error: Supplier Name is required.");
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (!formData.currency || !formData.currency.trim()) {
+      setActiveTab('financial');
+      setErrorMessage("Validation Error: Operating Base Currency is required (see Tax & Banking tab).");
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     setSubmitting(true);
     try {
       const token = localStorage.getItem('access_token');
@@ -777,8 +791,23 @@ export default function SupplierPage() {
             <button
               type="button"
               className="uiverse-back-btn"
-              onClick={() => targetId ? navigate(`/supplier-details/${targetId}`) : navigate('/supplier-list')}
-              title={`Return to ${getDoctypeAlias('Supplier')} List`}
+              onClick={() => {
+                if (location.state && location.state.returnTo && !targetId) {
+                  navigate(location.state.returnTo, { state: location.state, replace: true });
+                  return;
+                }
+                const itemReturnUrl = sessionStorage.getItem('itemReturnUrl');
+                if (itemReturnUrl && !targetId) {
+                  navigate(itemReturnUrl, { replace: true });
+                  return;
+                }
+                if (targetId) {
+                  navigate(`/supplier-details/${targetId}`);
+                } else {
+                  navigate('/supplier-list');
+                }
+              }}
+              title="Go Back"
             >
               <div className="green-box back-arrow-box">
                 <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -865,7 +894,7 @@ export default function SupplierPage() {
           ))}
         </div>
 
-        <form id="supplier-comprehensive-form" onSubmit={handleSubmitPipeline}>
+        <form id="supplier-comprehensive-form" onSubmit={handleSubmitPipeline} noValidate>
 
           {/* TAB 1: IDENTITY & CONTACT */}
           <div

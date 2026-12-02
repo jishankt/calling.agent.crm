@@ -2,8 +2,13 @@ import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
 import { Menu, Plus, Search } from "lucide-react";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListVehicle = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
     const navigate = useNavigate();
     const [vehicles, setVehicles] = useState([]);
     const [search, setSearch] = useState("");
@@ -104,7 +109,8 @@ const ListVehicle = () => {
                             {loading ? (
                                 <div style={{ padding: '30px', textAlign: 'center', color: '#64748b' }}>Loading...</div>
                             ) : (
-                                <div style={{ overflowX: 'auto' }}>
+                                <>
+<div style={{ overflowX: 'auto' }}>
                                     <table className="so-table">
                                         <thead>
                                             <tr>
@@ -121,7 +127,7 @@ const ListVehicle = () => {
                                                     <td colSpan="5" style={{ textAlign: 'center', padding: '30px', color: '#64748b' }}>No vehicles found</td>
                                                 </tr>
                                             ) : (
-                                                filtered.map(vehicle => (
+                                                paginateItems(filtered, __pgPage, __pgSize).map(vehicle => (
                                                     <tr key={vehicle.id} onClick={() => navigate(`/vehicles/${vehicle.id}`)}>
                                                         <td onClick={e => e.stopPropagation()}><input type="checkbox" /></td>
                                                         <td style={{ fontWeight: 600 }}>{vehicle.license_plate}</td>
@@ -134,6 +140,14 @@ const ListVehicle = () => {
                                         </tbody>
                                     </table>
                                 </div>
+      <PaginationBar
+        totalItems={(filtered || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                             )}
                         </div>
                     </main>

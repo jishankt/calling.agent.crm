@@ -1919,7 +1919,7 @@ class ContactBaseSchema(BaseModel):
     last_name: str = Field(..., max_length=100)
     email_address: EmailStr
     designation: Optional[str] = Field(None, max_length=150)
-    gender: Optional[str] = "Prefer not to say"
+    gender: Optional[str] = None
     status: ContactStatus = ContactStatus.OPEN
     company_name: Optional[str] = Field(None, max_length=200)
     address_id: Optional[str] = None
@@ -4269,6 +4269,7 @@ class DeliveryNoteCreate(BaseModel):
     group_same_items:              bool = False
 
     doc_status: str = "Draft"
+    custom_fields: Optional[Dict[str, Any]] = {}
 
     # Nested
     items:       List[DeliveryNoteItemSchema] = []
@@ -4380,6 +4381,7 @@ class SalesReturnCreate(BaseModel):
     group_same_items:              bool = False
 
     doc_status: str = "Draft"
+    custom_fields: Optional[Dict[str, Any]] = {}
 
     # Nested
     items:       List[SalesReturnItemSchema] = []

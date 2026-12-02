@@ -2,8 +2,13 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, Search } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 export default function IntegrationList() {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
     const [integrations, setIntegrations] = useState([]);
     const navigate = useNavigate();
 
@@ -100,7 +105,7 @@ export default function IntegrationList() {
                         </tr>
                     </thead>
                     <tbody>
-                        {combinedIntegrations.map(intg => {
+                        {paginateItems(combinedIntegrations, __pgPage, __pgSize).map(intg => {
                             const isConfigured = intg.is_configured !== false;
                             return (
                                 <tr
@@ -167,6 +172,13 @@ export default function IntegrationList() {
                     </tbody>
                 </table>
             </div>
+      <PaginationBar
+        totalItems={(combinedIntegrations || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
         </div>
     );
 }

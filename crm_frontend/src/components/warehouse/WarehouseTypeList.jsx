@@ -13,8 +13,13 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import WarehouseTypeModal from "./WarehouseTypeModal";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 export default function WarehouseTypeList({ currentModule, onModuleChange }) {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
     const navigate = useNavigate();
     const location = useLocation();
     const [warehouseTypes, setWarehouseTypes] = useState([]);
@@ -418,7 +423,8 @@ export default function WarehouseTypeList({ currentModule, onModuleChange }) {
                                     <div className="spinner"></div>
                                 </div>
                             ) : (
-                                <table className="data-table">
+                                <>
+<table className="data-table">
                                     <thead>
                                         <tr>
                                             <th style={{ width: '40%' }}>Warehouse Type Name</th>
@@ -427,7 +433,7 @@ export default function WarehouseTypeList({ currentModule, onModuleChange }) {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {filteredWarehouseTypes.map((wt) => (
+                                        {paginateItems(filteredWarehouseTypes, __pgPage, __pgSize).map((wt) => (
                                             <tr
                                                 key={wt.id}
                                                 onClick={() => handleRowClick(wt.id)}
@@ -477,6 +483,14 @@ export default function WarehouseTypeList({ currentModule, onModuleChange }) {
                                         )}
                                     </tbody>
                                 </table>
+      <PaginationBar
+        totalItems={(filteredWarehouseTypes || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                             )}
                         </div>
 

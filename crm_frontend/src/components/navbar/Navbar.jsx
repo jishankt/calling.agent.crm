@@ -19,7 +19,7 @@ const navbarCss = `
   .navbar {
     position: sticky;
     top: 0;
-    z-index: 100;
+    z-index: 1200;
     background: #0b0f19;
     border-bottom: 1px solid #1f2937;
     box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.4);
@@ -2538,7 +2538,7 @@ export default function Navbar() {
           });
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [user]);
 
   useEffect(() => {
@@ -2553,26 +2553,78 @@ export default function Navbar() {
 
 
   useEffect(() => {
-    const token = localStorage.getItem("token") || localStorage.getItem("access_token");
-    if (token) {
+    let trialEndMs = null;
+
+    const computeDaysFromMs = (endMs) => {
+      if (!endMs || Number.isNaN(endMs)) return 0;
+      const remainingMs = endMs - Date.now();
+      return remainingMs > 0 ? Math.ceil(remainingMs / (1000 * 60 * 60 * 24)) : 0;
+    };
+
+    const syncFromToken = () => {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      if (!token) return null;
       try {
         const decoded = JSON.parse(atob(token.split('.')[1]));
-
-        console.log("Decoded Token Data:", decoded);
-
         if (decoded.trial_ends_at) {
-          const trialEndsAt = new Date(decoded.trial_ends_at);
-          const today = new Date();
-          const diffTime = trialEndsAt - today;
-          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-          setDaysLeft(diffDays > 0 ? diffDays : 0);
-        } else {
-          console.log("Trial date is missing in token!");
+          const endMs = new Date(decoded.trial_ends_at).getTime();
+          if (!Number.isNaN(endMs)) {
+            trialEndMs = endMs;
+            setDaysLeft(computeDaysFromMs(endMs));
+          }
         }
+        return token;
       } catch (err) {
         console.error("Error decoding token:", err);
+        return token;
       }
-    }
+    };
+
+    const fetchBackendTrialStatus = async () => {
+      const token = syncFromToken();
+      if (!token) return;
+      try {
+        const res = await fetch(`${API_BASE_URL}/auth/trial-status`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.trial_ends_at) {
+            const endMs = new Date(data.trial_ends_at).getTime();
+            if (!Number.isNaN(endMs)) {
+              trialEndMs = endMs;
+            }
+          }
+          if (typeof data.remaining_days === "number") {
+            setDaysLeft(Math.max(0, data.remaining_days));
+          } else if (trialEndMs !== null) {
+            setDaysLeft(computeDaysFromMs(trialEndMs));
+          }
+        }
+      } catch {
+        if (trialEndMs !== null) {
+          setDaysLeft(computeDaysFromMs(trialEndMs));
+        }
+      }
+    };
+
+    fetchBackendTrialStatus();
+
+    const tickInterval = setInterval(() => {
+      if (trialEndMs !== null) {
+        setDaysLeft(computeDaysFromMs(trialEndMs));
+      }
+    }, 60000);
+
+    const handleFocus = () => fetchBackendTrialStatus();
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("storage", handleFocus);
+
+    return () => {
+      clearInterval(tickInterval);
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("storage", handleFocus);
+    };
   }, []);
 
 
@@ -2790,8 +2842,8 @@ export default function Navbar() {
 
           {/* Left: Logo + Path */}
           <div className="navbar-left">
-            <a 
-              href="https://app.octopussuites.com" 
+            <a
+              href="https://app.octopussuites.com"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -2901,16 +2953,16 @@ export default function Navbar() {
             {daysLeft !== null && (
               <div
                 className="navbar-trial-badge"
-                title={daysLeft > 0 ? `${daysLeft} days trial left` : 'Trial expired'}
+                title={daysLeft > 0 ? `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} trial left` : '0 days trial left'}
               >
                 <span className="navbar-trial-dot-container">
                   <span className="navbar-trial-dot" />
                 </span>
                 <span className="navbar-trial-text">
-                  {daysLeft > 0 ? `${daysLeft} days trial left` : 'Trial expired'}
+                  {daysLeft > 0 ? `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} trial left` : '0 days trial left'}
                 </span>
                 <span className="navbar-trial-compact-text">
-                  {daysLeft > 0 ? `${daysLeft}d` : 'Exp'}
+                  {`${daysLeft}d`}
                 </span>
               </div>
             )}

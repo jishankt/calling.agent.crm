@@ -4,6 +4,8 @@ import axios from 'axios';
 import { ChevronLeft, ChevronRight, ChevronDown, Menu, MoreVertical, Printer, Save, Plus, X, Trash2, Edit2, Check, AlertCircle } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
 import RecordSidebar from '../common/RecordSidebar';
+import '../../styles/clp-theme.css';
+import ToggleSwitch from '../common/ToggleSwitch';
 const DetailSalesTaxesTemplate = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -329,9 +331,21 @@ const DetailSalesTaxesTemplate = () => {
                           <input className="field-input" value={form.tax_category} onChange={e => handleFormChange('tax_category', e.target.value)} placeholder="e.g., Goods" />
                         </div>
                         <div className="form-group" style={{ gap: 12 }}>
-                          <label className="checkbox-row"><input type="checkbox" checked={form.is_default} onChange={e => handleFormChange('is_default', e.target.checked)} /> Default Template</label>
-                          <label className="checkbox-row"><input type="checkbox" checked={form.disabled} onChange={e => handleFormChange('disabled', e.target.checked)} /> Disabled</label>
-                          <label className="checkbox-row"><input type="checkbox" checked={form.is_inter_state} onChange={e => handleFormChange('is_inter_state', e.target.checked)} /> Is Inter State</label>
+                          <ToggleSwitch
+                            checked={form.is_default}
+                            onChange={e => handleFormChange('is_default', e.target.checked)}
+                            label="Default Template"
+                          />
+                          <ToggleSwitch
+                            checked={form.disabled}
+                            onChange={e => handleFormChange('disabled', e.target.checked)}
+                            label="Disabled"
+                          />
+                          <ToggleSwitch
+                            checked={form.is_inter_state}
+                            onChange={e => handleFormChange('is_inter_state', e.target.checked)}
+                            label="Is Inter State"
+                          />
                         </div>
                       </div>
                     </div>

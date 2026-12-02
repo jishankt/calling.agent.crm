@@ -265,3 +265,146 @@ aside::-webkit-scrollbar-button,
   width: 0 !important;
   height: 0 !important;
 }
+
+/* Global Doctype List Rows: hide secondary child text/subtitle below main title */
+table tbody td [class*="info-text"]> :not(:first-child),
+table tbody td [class*="-name-cell"]>div:not([class*="avatar"])> :not(:first-child),
+table tbody td .lead-company,
+table tbody td [class*="-sub"]:not([class*="status"]):not([class*="submit"]),
+table tbody td .cell-sub,
+table tbody td .sub-text,
+table tbody td .item-sub,
+table tbody td .row-sub {
+  display: none !important;
+}
+
+/* Global Doctype List Rows: right-align currency headers and values on the exact same right edge */
+table tbody td.crm-currency-cell,
+table:has(tbody tr td:nth-child(1).crm-currency-cell) thead th:nth-child(1),
+table:has(tbody tr td:nth-child(2).crm-currency-cell) thead th:nth-child(2),
+table:has(tbody tr td:nth-child(3).crm-currency-cell) thead th:nth-child(3),
+table:has(tbody tr td:nth-child(4).crm-currency-cell) thead th:nth-child(4),
+table:has(tbody tr td:nth-child(5).crm-currency-cell) thead th:nth-child(5),
+table:has(tbody tr td:nth-child(6).crm-currency-cell) thead th:nth-child(6),
+table:has(tbody tr td:nth-child(7).crm-currency-cell) thead th:nth-child(7),
+table:has(tbody tr td:nth-child(8).crm-currency-cell) thead th:nth-child(8),
+table:has(tbody tr td:nth-child(9).crm-currency-cell) thead th:nth-child(9),
+table:has(tbody tr td:nth-child(10).crm-currency-cell) thead th:nth-child(10),
+table:has(tbody tr td:nth-child(11).crm-currency-cell) thead th:nth-child(11),
+table:has(tbody tr td:nth-child(12).crm-currency-cell) thead th:nth-child(12) {
+  text-align: right !important;
+  white-space: nowrap !important;
+  font-variant-numeric: tabular-nums;
+  padding-right: 16px !important;
+  justify-content: flex-end !important;
+}
+
+table:has(tbody tr td:nth-child(1).crm-currency-cell) thead th:nth-child(1)>*,
+table:has(tbody tr td:nth-child(2).crm-currency-cell) thead th:nth-child(2)>*,
+table:has(tbody tr td:nth-child(3).crm-currency-cell) thead th:nth-child(3)>*,
+table:has(tbody tr td:nth-child(4).crm-currency-cell) thead th:nth-child(4)>*,
+table:has(tbody tr td:nth-child(5).crm-currency-cell) thead th:nth-child(5)>*,
+table:has(tbody tr td:nth-child(6).crm-currency-cell) thead th:nth-child(6)>*,
+table:has(tbody tr td:nth-child(7).crm-currency-cell) thead th:nth-child(7)>*,
+table:has(tbody tr td:nth-child(8).crm-currency-cell) thead th:nth-child(8)>*,
+table:has(tbody tr td:nth-child(9).crm-currency-cell) thead th:nth-child(9)>*,
+table:has(tbody tr td:nth-child(10).crm-currency-cell) thead th:nth-child(10)>*,
+table:has(tbody tr td:nth-child(11).crm-currency-cell) thead th:nth-child(11)>*,
+table:has(tbody tr td:nth-child(12).crm-currency-cell) thead th:nth-child(12)>* {
+  justify-content: flex-end !important;
+  text-align: right !important;
+}
+
+/* Global Doctype List Rows: slightly enhance color highlighting & visibility without changing size, padding, or layout */
+table tbody td .status-badge,
+table tbody td .type-badge,
+table tbody td .priority-badge,
+table tbody td .stage-badge,
+table tbody td [class*="status-pill"],
+table tbody td [class*="-badge"]:not(.series-badge):not(.flag-badge) {
+  border-color: color-mix(in srgb, currentColor 45%, transparent) !important;
+  filter: saturate(1.45) contrast(1.14);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+html[data-theme="dark"] table tbody td .status-badge,
+html[data-theme="dark"] table tbody td .type-badge,
+html[data-theme="dark"] table tbody td .priority-badge,
+html[data-theme="dark"] table tbody td .stage-badge,
+html[data-theme="dark"] table tbody td [class*="status-pill"],
+html[data-theme="dark"] table tbody td [class*="-badge"]:not(.series-badge):not(.flag-badge),
+[data-theme="dark"] table tbody td .status-badge,
+[data-theme="dark"] table tbody td .type-badge,
+[data-theme="dark"] table tbody td .priority-badge,
+[data-theme="dark"] table tbody td .stage-badge,
+[data-theme="dark"] table tbody td [class*="status-pill"],
+[data-theme="dark"] table tbody td [class*="-badge"]:not(.series-badge):not(.flag-badge) {
+  border-color: color-mix(in srgb, currentColor 55%, transparent) !important;
+  filter: saturate(1.5) brightness(1.16) contrast(1.08);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+/* Global Doctype List Rows: standardize height of all boxed labels, badges, and ID tags */
+table tbody td .status-badge,
+table tbody td .type-badge,
+table tbody td .priority-badge,
+table tbody td .stage-badge,
+table tbody td .struct-badge,
+table tbody td .series-badge,
+table tbody td .flag-badge,
+table tbody td .lead-id-code,
+table tbody td .id-code,
+table tbody td [class*="status-pill"],
+table tbody td [class*="-badge"],
+table tbody td [class*="-id-code"],
+table tbody td .code-tag {
+  height: 24px !important;
+  min-height: 24px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  line-height: 1 !important;
+  box-sizing: border-box !important;
+  vertical-align: middle;
+}
+
+/* Global Doctype List Rows: consistent width per boxed field category */
+table tbody td .lead-id-code,
+table tbody td .id-code,
+table tbody td [class*="-id-code"],
+table tbody td .series-badge {
+  width: 140px !important;
+  justify-content: center !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+table tbody td [class*="-code"]:not(.lead-id-code):not(.id-code):not([class*="-id-code"]),
+table tbody td .code-tag {
+  width: 96px !important;
+  justify-content: center !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+table tbody td .status-badge,
+table tbody td [class*="status-pill"] {
+  width: 120px !important;
+  justify-content: center !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+table tbody td .type-badge,
+table tbody td .struct-badge,
+table tbody td [class*="type-badge"] {
+  width: 100px !important;
+  justify-content: center !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

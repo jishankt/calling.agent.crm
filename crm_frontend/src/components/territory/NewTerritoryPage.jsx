@@ -18,6 +18,7 @@ import ItemGroupCreate from "../item/ItemGroupCreate";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 function SearchableDropdown({ options = [], value, onChange, placeholder, loading = false }) {
@@ -1076,23 +1077,18 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
                                 marginTop: "4px",
                               }}
                             >
-                              <input
-                                type="checkbox"
+                              <ToggleSwitch
+                                id="territory-new-is-group"
                                 checked={isGroup}
                                 onChange={(e) => setIsGroup(e.target.checked)}
                                 disabled={territoryCustom?.isFieldReadOnly("is_group")}
-                                style={{
-                                  width: "16px",
-                                  height: "16px",
-                                  cursor: "pointer",
-                                }}
+                                label={
+                                  territoryCustom?.getFieldLabel?.(
+                                    "is_group",
+                                    "Group Territory (Contains sub-sectors beneath it; cannot be directly assigned to individual leads)"
+                                  ) || "Group Territory (Contains sub-sectors beneath it; cannot be directly assigned to individual leads)"
+                                }
                               />
-                              <span>
-                                {territoryCustom?.getFieldLabel?.(
-                                  "is_group",
-                                  "Group Territory (Contains sub-sectors beneath it; cannot be directly assigned to individual leads)"
-                                ) || "Group Territory (Contains sub-sectors beneath it; cannot be directly assigned to individual leads)"}
-                              </span>
                             </label>
                           </div>
                         )}

@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import RecordSidebar from "../common/RecordSidebar";
 import { API_BASE_URL } from "../../config";
+import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -1769,15 +1771,11 @@ export default function TaxCategoryDetail() {
                       {/* Right Column */}
                       <div className="pl-col">
                         <div className="pl-checkbox-group">
-                          <label className="pl-checkbox-label">
-                            <input
-                              type="checkbox"
-                              className="pl-checkbox"
-                              checked={formData.is_active}
-                              onChange={(e) => handleFieldChange("is_active", e.target.checked)}
-                            />
-                            <span>Active</span>
-                          </label>
+                          <ToggleSwitch
+                            checked={formData.is_active}
+                            onChange={(e) => handleFieldChange("is_active", e.target.checked)}
+                            label="Active"
+                          />
                         </div>
                       </div>
                     </div>

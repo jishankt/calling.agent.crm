@@ -16,8 +16,13 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import CurrencyCreateForm from "./CurrencyCreateForm";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 export default function CurrencyList() {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const [showCreateModal, setShowCreateModal] = useState(false);
   const navigate = useNavigate();
   const [currencies, setCurrencies] = useState([]);
@@ -448,7 +453,8 @@ export default function CurrencyList() {
             <p style={{ color: '#64748b', fontWeight: 500 }}>Syncing financial standards...</p>
           </div>
         ) : filteredCurrencies.length > 0 ? (
-          <table className="premium-table">
+          <>
+<table className="premium-table">
             <thead>
               <tr>
                 <th><div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>Currency <ArrowUpDown size={14} /></div></th>
@@ -460,7 +466,7 @@ export default function CurrencyList() {
               </tr>
             </thead>
             <tbody>
-              {filteredCurrencies.map(curr => (
+              {paginateItems(filteredCurrencies, __pgPage, __pgSize).map(curr => (
                 <tr key={curr.id} onClick={() => navigate(`/currencies/${curr.id}`)} style={{ cursor: 'pointer' }}>
                   <td>
                     <div className="currency-main-cell">
@@ -515,6 +521,14 @@ export default function CurrencyList() {
               ))}
             </tbody>
           </table>
+      <PaginationBar
+        totalItems={(filteredCurrencies || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
         ) : (
           <div className="empty-illustration">
             <Coins size={64} strokeWidth={1} color="#cbd5e1" />

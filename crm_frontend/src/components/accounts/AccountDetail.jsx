@@ -17,6 +17,7 @@ import DynamicCustomField from "../common/DynamicCustomField";
 import RecordSidebar from "../common/RecordSidebar";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -2066,17 +2067,16 @@ export default function AccountDetail() {
 
                       {!accountCustom?.isFieldHidden("disabled") && (
                         <div className="pl-checkbox-group" data-fieldname="disabled" style={{ marginTop: 6 }}>
-                          <label className="pl-checkbox-label">
-                            <input
-                              type="checkbox"
-                              className="pl-checkbox"
-                              checked={formData.disabled}
-                              onChange={(e) => handleFieldChange("disabled", e.target.checked)}
-                              disabled={accountCustom?.isFieldReadOnly("disabled")}
-                            />
-                            <span>{accountCustom?.getFieldLabel("disabled", "Disabled")}</span>
-                          </label>
-                          <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: "22px" }}>
+                          <ToggleSwitch
+                            id="acc-detail-disabled"
+                            name="disabled"
+                            checked={formData.disabled}
+                            onChange={(e) => handleFieldChange("disabled", e.target.checked)}
+                            disabled={accountCustom?.isFieldReadOnly("disabled")}
+                            label={accountCustom?.getFieldLabel("disabled", "Disabled")}
+                            labelClassName="pl-checkbox-label"
+                          />
+                          <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: "42px" }}>
                             Disables this account from general ledger postings and selection.
                           </span>
                         </div>
@@ -2121,17 +2121,16 @@ export default function AccountDetail() {
 
                       {!accountCustom?.isFieldHidden("is_group") && (
                         <div className="pl-checkbox-group" data-fieldname="is_group" style={{ marginTop: 4 }}>
-                          <label className="pl-checkbox-label">
-                            <input
-                              type="checkbox"
-                              className="pl-checkbox"
-                              checked={formData.is_group}
-                              onChange={(e) => handleFieldChange("is_group", e.target.checked)}
-                              disabled={accountCustom?.isFieldReadOnly("is_group")}
-                            />
-                            <span>{accountCustom?.getFieldLabel("is_group", "Is Group Account")}</span>
-                          </label>
-                          <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: "22px" }}>
+                          <ToggleSwitch
+                            id="acc-detail-is-group"
+                            name="is_group"
+                            checked={formData.is_group}
+                            onChange={(e) => handleFieldChange("is_group", e.target.checked)}
+                            disabled={accountCustom?.isFieldReadOnly("is_group")}
+                            label={accountCustom?.getFieldLabel("is_group", "Is Group Account")}
+                            labelClassName="pl-checkbox-label"
+                          />
+                          <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: "42px" }}>
                             Group accounts can contain sub-accounts, but cannot receive direct ledger entries.
                           </span>
                         </div>
@@ -2196,17 +2195,16 @@ export default function AccountDetail() {
 
                       {!accountCustom?.isFieldHidden("include_in_gross") && (
                         <div className="pl-checkbox-group" data-fieldname="include_in_gross" style={{ marginTop: 4 }}>
-                          <label className="pl-checkbox-label">
-                            <input
-                              type="checkbox"
-                              className="pl-checkbox"
-                              checked={formData.include_in_gross}
-                              onChange={(e) => handleFieldChange("include_in_gross", e.target.checked)}
-                              disabled={accountCustom?.isFieldReadOnly("include_in_gross")}
-                            />
-                            <span>{accountCustom?.getFieldLabel("include_in_gross", "Include in Gross")}</span>
-                          </label>
-                          <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: "22px" }}>
+                          <ToggleSwitch
+                            id="acc-detail-include-gross"
+                            name="include_in_gross"
+                            checked={formData.include_in_gross}
+                            onChange={(e) => handleFieldChange("include_in_gross", e.target.checked)}
+                            disabled={accountCustom?.isFieldReadOnly("include_in_gross")}
+                            label={accountCustom?.getFieldLabel("include_in_gross", "Include in Gross")}
+                            labelClassName="pl-checkbox-label"
+                          />
+                          <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: "42px" }}>
                             Include balance in gross profit calculations.
                           </span>
                         </div>

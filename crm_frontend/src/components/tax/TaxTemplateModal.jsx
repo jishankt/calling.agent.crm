@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { X, Tag, AlertCircle, CheckCircle2 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 export default function TaxTemplateModal({ isOpen, onClose, onSuccess, initialData, isEditing }) {
     const [formData, setFormData] = useState({
@@ -404,15 +406,12 @@ export default function TaxTemplateModal({ isOpen, onClose, onSuccess, initialDa
                             </div>
 
                             <div className="tt-group">
-                                <label className="tt-checkbox">
-                                    <input
-                                        type="checkbox"
-                                        checked={formData.is_active}
-                                        onChange={(e) => handleChange("is_active", e.target.checked)}
-                                        disabled={saving || success}
-                                    />
-                                    <span>Active</span>
-                                </label>
+                                <ToggleSwitch
+                                    checked={formData.is_active}
+                                    onChange={(e) => handleChange("is_active", e.target.checked)}
+                                    disabled={saving || success}
+                                    label="Active"
+                                />
                             </div>
                         </div>
 

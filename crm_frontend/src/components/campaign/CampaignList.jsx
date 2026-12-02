@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -1569,7 +1569,7 @@ export default function CampaignList() {
                                 />
                               </td>
                               <td>
-                                <span className="series-badge">#{camp.id}</span>
+                                <span className="series-badge">{camp.id}</span>
                               </td>
                               <td>
                                 <div className="camp-name-cell">
@@ -1628,9 +1628,9 @@ export default function CampaignList() {
                 </div>
 
                 {/* Table Pagination */}
-                {totalPages > 1 && (
-                  <div className="pagination">
+                <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                    {totalPages > 1 && (<>
                     <button
                       className="page-btn"
                       disabled={currentPage === 1}
@@ -1654,8 +1654,9 @@ export default function CampaignList() {
                     >
                       Next
                     </button>
+                  
+                    </>)}
                   </div>
-                )}
               </div>
             </div>
           )}
@@ -1685,7 +1686,7 @@ export default function CampaignList() {
                             <div className="camp-avatar">{getInitials(campName)}</div>
                             <div className="camp-card-title">
                               <h3>{campName}</h3>
-                              <p>ID: #{camp.id}</p>
+                              <p>ID: {camp.id}</p>
                             </div>
                           </div>
                           <span className={`status-badge ${getStatusClass(status)}`}>
@@ -1734,9 +1735,9 @@ export default function CampaignList() {
                 )}
               </div>
 
-              {totalPages > 1 && (
-                <div className="pagination" style={{ borderRadius: '12px', marginTop: 'auto' }}>
+              <div className="pagination" style={{ borderRadius: '12px', marginTop: 'auto' }}>
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                  {totalPages > 1 && (<>
                   <button
                     className="page-btn"
                     disabled={currentPage === 1}
@@ -1760,8 +1761,9 @@ export default function CampaignList() {
                   >
                     Next
                   </button>
+                
+                  </>)}
                 </div>
-              )}
             </div>
           )}
 
@@ -1790,7 +1792,7 @@ export default function CampaignList() {
                             onClick={() => navigate(`/campaigns/${camp.id}`)}
                           >
                             <div className="kanban-card-title">{campName}</div>
-                            <div className="kanban-card-sub">ID: #{camp.id} • {scheduleCount} stages</div>
+                            <div className="kanban-card-sub">ID: {camp.id} • {scheduleCount} stages</div>
                             <div className="kanban-card-value">Registered: {formatDate(camp.created_at)}</div>
                           </div>
                         );

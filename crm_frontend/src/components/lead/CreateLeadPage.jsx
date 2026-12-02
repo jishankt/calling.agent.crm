@@ -3473,7 +3473,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
       if (onSubmit) {
         onSubmit(saved);
       } else {
-        navigate("/leadlist");
+        navigate(location.state?.returnTo || "/leadlist");
       }
     } catch (err) {
       setError(err.message);

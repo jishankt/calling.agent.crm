@@ -211,23 +211,33 @@ def create_all_tables_in_all_schemas():
             # Auto-sync any model columns that are missing from PostgreSQL tables in this schema
             try:
                 schema_cols_rows = conn.execute(text(
-                    f"SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = '{schema}'"
+                    f"SELECT table_name, column_name, data_type FROM information_schema.columns WHERE table_schema = '{schema}'"
                 )).fetchall()
                 existing_table_cols = {}
-                for r_tbl, r_col in schema_cols_rows:
+                existing_table_col_types = {}
+                for r_tbl, r_col, r_dtype in schema_cols_rows:
                     if r_tbl not in existing_table_cols:
                         existing_table_cols[r_tbl] = set()
+                        existing_table_col_types[r_tbl] = {}
                     existing_table_cols[r_tbl].add(r_col)
+                    existing_table_col_types[r_tbl][r_col] = (r_dtype or "").lower()
 
                 for table_name, table in models.Base.metadata.tables.items():
                     if table_name not in existing_table_cols:
                         continue
                     existing_cols = existing_table_cols[table_name]
+                    col_types = existing_table_col_types[table_name]
                     for col in table.columns:
                         if col.name not in existing_cols:
                             compiled_type = col.type.compile(engine.dialect)
                             conn.execute(text(f'ALTER TABLE "{schema}"."{table_name}" ADD COLUMN IF NOT EXISTS "{col.name}" {compiled_type} NULL'))
                             existing_cols.add(col.name)
+                        elif table_name.startswith("delivery_note") and col.type.__class__.__name__ in ("Float", "Numeric") and col_types.get(col.name) in ("text", "character varying"):
+                            conn.execute(text(
+                                f'ALTER TABLE "{schema}"."{table_name}" ALTER COLUMN "{col.name}" TYPE DOUBLE PRECISION '
+                                f'USING CASE WHEN TRIM("{col.name}"::text) ~ \'^-?[0-9]+(\\.[0-9]+)?$\' '
+                                f'THEN TRIM("{col.name}"::text)::double precision ELSE 0.0 END'
+                            ))
             except Exception as table_err:
                 pass
             
@@ -252,17 +262,15 @@ def get_db(request: Request = None):
                     cache_key = (user_id, jwt_company_id, schema_override if role == "super_admin" else None)
                     
                     # 0. Fast-path: check in-memory cache
-                    schema_resolved_from_cache = False
+                    schema_resolved = False
                     if not schema_override and cache_key in _USER_SCHEMA_CACHE:
                         cached_schema = _USER_SCHEMA_CACHE[cache_key]
                         if cached_schema in known_schemas:
                             db.active_schema = cached_schema
                             db.execute(text(f'SET search_path TO "{cached_schema}", public'))
-                            schema_resolved_from_cache = True
-                    
-                    if not schema_resolved_from_cache:
+                            schema_resolved = True
+                    if not schema_resolved:
                         schema_name = None
-
                         # Never allow non-super_admin users to override company_id or schema via query params
                         is_super_admin_role = str(role or "").strip().lower() in ("super_admin", "superadmin")
                         effective_cid = (request.query_params.get("company_id") if is_super_admin_role else None) or jwt_company_id
@@ -283,7 +291,6 @@ def get_db(request: Request = None):
                         # 1. If role is super_admin and company_schema override or company_id is provided
                         if role == "super_admin" and schema_override:
                             schema_name = schema_override
-
                         company_id_param = request.query_params.get("company_id")
                         if role == "super_admin" and company_id_param:
                             creator = db.execute(
@@ -346,6 +353,7 @@ def get_db(request: Request = None):
                         
                 except Exception as e:
                     try:
+                        db.rollback()
                         db.active_schema = "public"
                         db.execute(text("SET search_path TO public"))
                     except:

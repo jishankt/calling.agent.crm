@@ -4,8 +4,13 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
  
 import { API_BASE_URL } from '../../config';
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListPurchaseChargeTemplate = ({ currentModule }) => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -502,7 +507,8 @@ const ListPurchaseChargeTemplate = ({ currentModule }) => {
               </div>
             </div>
           ) : (
-            <div className="table-container">
+            <>
+<div className="table-container">
               <table className="data-table">
                 <thead>
                   <tr>
@@ -525,7 +531,7 @@ const ListPurchaseChargeTemplate = ({ currentModule }) => {
                       </td>
                     </tr>
                   ) : (
-                    filteredTemplates.map((template) => (
+                    paginateItems(filteredTemplates, __pgPage, __pgSize).map((template) => (
                       <tr key={template.id} onClick={() => navigate(`/purchase-taxes-templates/${template.id}`)}>
                         <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}>
                           <input type="checkbox" />
@@ -560,6 +566,14 @@ const ListPurchaseChargeTemplate = ({ currentModule }) => {
                 </tbody>
               </table>
             </div>
+      <PaginationBar
+        totalItems={(filteredTemplates || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
           )}
         </div>
       </div>

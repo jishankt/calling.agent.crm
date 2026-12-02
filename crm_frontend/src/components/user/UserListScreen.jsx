@@ -2257,9 +2257,9 @@ export default function UserListScreen({ currentModule }) {
                                     </table>
                                 </div>
 
-                                {totalPages > 1 && (
-                                    <div className="pagination">
+                                <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                      {totalPages > 1 && (<>
                                         <button
                                             type="button"
                                             className="page-btn"
@@ -2288,8 +2288,9 @@ export default function UserListScreen({ currentModule }) {
                                         >
                                             Next
                                         </button>
+                                    
+                                      </>)}
                                     </div>
-                                )}
                             </div>
                         </div>
                     )}
@@ -2356,9 +2357,9 @@ export default function UserListScreen({ currentModule }) {
                                 </div>
                             ))}
 
-                            {totalPages > 1 && (
-                                <div className="pagination" style={{ gridColumn: '1 / -1', borderRadius: '10px' }}>
+                            <div className="pagination" style={{ gridColumn: '1 / -1', borderRadius: '10px' }}>
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                  {totalPages > 1 && (<>
                                     <button
                                         type="button"
                                         className="page-btn"
@@ -2387,8 +2388,9 @@ export default function UserListScreen({ currentModule }) {
                                     >
                                         Next
                                     </button>
+                                
+                                  </>)}
                                 </div>
-                            )}
                         </div>
                     )}
 
@@ -2490,9 +2492,9 @@ export default function UserListScreen({ currentModule }) {
                                         </table>
                                     </div>
                                 </div>
-                                {totalPages > 1 && (
-                                    <div className="pagination">
+                                <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                      {totalPages > 1 && (<>
                                         <span>Page {currentPage} of {totalPages}</span>
                                         <div style={{ display: 'flex', gap: '4px' }}>
                                             <button
@@ -2512,8 +2514,9 @@ export default function UserListScreen({ currentModule }) {
                                                 Next
                                             </button>
                                         </div>
+                                    
+                                      </>)}
                                     </div>
-                                )}
                             </div>
                         )
                     )}

@@ -11512,7 +11512,7 @@ export default function LeadScreen() {
     sessionStorage.removeItem('oppFormData');
     sessionStorage.removeItem('oppItemsData');
     sessionStorage.removeItem('oppAddressesData');
-    navigate('/opportunities/new', { state: { initialData: opportunityData } });
+    navigate('/opportunities/new', { state: { initialData: opportunityData, returnTo: `/lead/${id}` } });
   };
 
   useEffect(() => {
@@ -14988,7 +14988,7 @@ export default function LeadScreen() {
                           Connections
                         </h2>
                         <p className="clp-section-desc">
-                          Linked customer ({customerCount}), quotation ({quotationCount}), opportunity ({opportunityCount}), and sales order ({salesOrderCount}) records
+                          Linked customer ({customerCount}), quotation ({quotationCount}), and opportunity ({opportunityCount}) records
                         </p>
                       </div>
                     </div>
@@ -15022,7 +15022,7 @@ export default function LeadScreen() {
                             style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 1, minWidth: 0 }}
                             onClick={() => {
                               sessionStorage.setItem('returnToLeadScreen', 'true');
-                              navigate(`/customers?search=${encodeURIComponent(form?.organizationName || fullName || form?.firstName || '')}`);
+                              navigate(`/customers?lead_id=${id}`);
                             }}
                             title="View linked customers"
                           >
@@ -15169,7 +15169,7 @@ export default function LeadScreen() {
                                 };
                                 sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
                                 saveCurrentState();
-                                navigate(`/quotations/new?lead_id=${id}`);
+                                navigate(`/quotations/new?lead_id=${id}`, { state: { returnTo: `/lead/${id}` } });
                               }}
                               style={{
                                 background: 'var(--lp-btn-secondary-bg)',
@@ -15266,107 +15266,6 @@ export default function LeadScreen() {
                                 transition: 'all 0.15s'
                               }}
                               title="Create Opportunity from Lead"
-                            >
-                              <Plus size={14} />
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Sales Order Connection Card */}
-                        <div
-                          style={{
-                            background: 'var(--lp-bg-card-secondary)',
-                            border: '1px solid var(--lp-border)',
-                            borderRadius: '10px',
-                            padding: '12px 14px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            transition: 'all 0.15s ease',
-                            boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
-                          }}
-                        >
-                          <div
-                            style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 1, minWidth: 0 }}
-                            onClick={() => {
-                              sessionStorage.setItem('returnToLeadScreen', 'true');
-                              navigate(`/sales-orders?lead_id=${id}`);
-                            }}
-                            title="View linked sales orders"
-                          >
-                            <div style={{
-                              width: '34px',
-                              height: '34px',
-                              borderRadius: '8px',
-                              background: 'rgba(245, 158, 11, 0.12)',
-                              color: '#f59e0b',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              flexShrink: 0
-                            }}>
-                              <Briefcase size={16} />
-                            </div>
-                            <div style={{ minWidth: 0 }}>
-                              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Sales Order</div>
-                              <div style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>
-                                {salesOrderCount} {salesOrderCount === 1 ? 'order' : 'orders'}
-                              </div>
-                            </div>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <span style={{
-                              fontSize: '11px',
-                              fontWeight: 700,
-                              color: '#ffffff',
-                              background: '#f59e0b',
-                              padding: '2px 8px',
-                              borderRadius: '10px',
-                              minWidth: '20px',
-                              textAlign: 'center'
-                            }}>
-                              {salesOrderCount}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const salesOrderData = {
-                                  lead_id: id,
-                                  customer_name: fullName || form?.organizationName || form?.firstName,
-                                  company: form?.organizationName || form?.company,
-                                  email: form?.email,
-                                  phone: form?.phone || form?.mobileNo,
-                                  mobile: form?.mobileNo,
-                                  address: form?.addressLine1 ? `${form.addressLine1}${form.city ? ', ' + form.city : ''}${form.stateProvince ? ', ' + form.stateProvince : ''}` : '',
-                                  address_line_1: form?.addressLine1 || '',
-                                  address_line_2: form?.addressLine2 || '',
-                                  city: form?.city || '',
-                                  state: form?.stateProvince || '',
-                                  country: form?.country || '',
-                                  postal_code: form?.postalCode || '',
-                                  currency: form?.currency || companyCurrency || 'INR',
-                                  sales_person: form?.leadOwner || '',
-                                  territory: form?.territory || ''
-                                };
-                                sessionStorage.setItem('salesOrderPrefillData', JSON.stringify(salesOrderData));
-                                saveCurrentState();
-                                navigate(`/sales-orders/new?lead_id=${id}`);
-                              }}
-                              style={{
-                                background: 'var(--lp-btn-secondary-bg)',
-                                border: '1px solid var(--lp-btn-secondary-border)',
-                                borderRadius: '6px',
-                                width: '28px',
-                                height: '28px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'pointer',
-                                color: 'var(--lp-text-secondary)',
-                                transition: 'all 0.15s'
-                              }}
-                              title="Create Sales Order from Lead"
                             >
                               <Plus size={14} />
                             </button>
@@ -18883,11 +18782,9 @@ export default function LeadScreen() {
           isOpen={showCreateCustomerModal}
           onClose={() => setShowCreateCustomerModal(false)}
           onSuccess={async (newCustomer) => {
-            // Customer created successfully
             setShowCreateCustomerModal(false);
-            // You can add a success message or refresh customer count here
+            await fetchCustomerCount();
             alert('Customer created successfully!');
-            window.location.href = '/customers';
           }}
           initialData={{
             lead_id: id !== 'new' ? id : null,

@@ -2,8 +2,13 @@ import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListTerms = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const [termsList, setTermsList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -268,7 +273,8 @@ const ListTerms = () => {
                     <div className="lt-spinner"></div>
                   </div>
                 ) : (
-                  <table className="lt-table">
+                  <>
+<table className="lt-table">
                     <thead>
                       <tr>
                         <th style={{ width: "12%" }}>ID</th>
@@ -278,13 +284,13 @@ const ListTerms = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredTerms.map((term) => (
+                      {paginateItems(filteredTerms, __pgPage, __pgSize).map((term) => (
                         <tr 
                           key={term.id} 
                           onClick={() => navigate(`/terms/${term.id}`)}
                         >
                           <td>
-                            <span className="lt-id">#{term.id}</span>
+                            <span className="lt-id">{term.id}</span>
                           </td>
                           <td>
                             <span className="lt-title">{term.title}</span>
@@ -336,6 +342,14 @@ const ListTerms = () => {
                       )}
                     </tbody>
                   </table>
+      <PaginationBar
+        totalItems={(filteredTerms || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                 )}
               </div>
             </div>

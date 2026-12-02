@@ -941,28 +941,118 @@ const modalCss = `
   .checkbox-wrapper input[type="checkbox"],
   .pl-checkbox,
   .pl-form-shell input[type="checkbox"] {
-    width: 15px !important;
-    height: 15px !important;
-    min-width: 15px !important;
-    min-height: 15px !important;
-    max-width: 15px !important;
-    max-height: 15px !important;
-    border-radius: 4px !important;
-    accent-color: #2563eb !important;
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    position: relative !important;
+    width: 32px !important;
+    height: 17px !important;
+    min-width: 32px !important;
+    min-height: 17px !important;
+    max-width: 32px !important;
+    max-height: 17px !important;
+    border-radius: 5px !important;
     cursor: pointer !important;
     margin: 0 !important;
     padding: 0 !important;
     flex-shrink: 0 !important;
-    border: 1px solid var(--pl-input-border) !important;
-    background: var(--pl-input-bg) !important;
-    box-shadow: none !important;
+    border: 1.2px solid #cbd5e1 !important;
+    background: #e2e8f0 !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+    box-sizing: border-box !important;
+    transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease !important;
     display: inline-block !important;
+    vertical-align: middle !important;
   }
-  html[data-theme="dark"] .checkbox-wrapper input[type="checkbox"],
-  [data-theme="dark"] .checkbox-wrapper input[type="checkbox"],
-  html[data-theme="dark"] .pl-checkbox,
-  [data-theme="dark"] .pl-checkbox {
-    accent-color: #00A878 !important;
+  .checkbox-wrapper input[type="checkbox"]::before,
+  .pl-checkbox::before,
+  .pl-form-shell input[type="checkbox"]::before {
+    content: "" !important;
+    position: absolute !important;
+    top: 1px !important;
+    left: 1px !important;
+    transform: translateX(0) !important;
+    width: 13px !important;
+    height: 13px !important;
+    border-radius: 3.5px !important;
+    background-color: #ffffff !important;
+    background-image: linear-gradient(
+      90deg,
+      transparent 3px,
+      #cbd5e1 3px,
+      #cbd5e1 4px,
+      transparent 4px,
+      transparent 5.5px,
+      #cbd5e1 5.5px,
+      #cbd5e1 6.5px,
+      transparent 6.5px,
+      transparent 8px,
+      #cbd5e1 8px,
+      #cbd5e1 9px,
+      transparent 9px
+    ) !important;
+    background-size: 100% 6px !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 0.5px 1px rgba(0, 0, 0, 0.08) !important;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  }
+  .checkbox-wrapper input[type="checkbox"]::after,
+  .pl-checkbox::after,
+  .pl-form-shell input[type="checkbox"]::after {
+    content: "×" !important;
+    position: absolute !important;
+    right: 3.5px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    color: #94a3b8 !important;
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    pointer-events: none !important;
+  }
+  .checkbox-wrapper input[type="checkbox"]:checked,
+  .pl-checkbox:checked,
+  .pl-form-shell input[type="checkbox"]:checked {
+    background: #16a34a !important;
+    border-color: #15803d !important;
+    box-shadow: 0 1.5px 5px rgba(22, 163, 74, 0.28) !important;
+  }
+  .checkbox-wrapper input[type="checkbox"]:checked::before,
+  .pl-checkbox:checked::before,
+  .pl-form-shell input[type="checkbox"]:checked::before {
+    transform: translateX(14.5px) !important;
+  }
+  .checkbox-wrapper input[type="checkbox"]:checked::after,
+  .pl-checkbox:checked::after,
+  .pl-form-shell input[type="checkbox"]:checked::after {
+    content: "✓" !important;
+    left: 3.5px !important;
+    right: auto !important;
+    color: #ffffff !important;
+    font-size: 9px !important;
+    font-weight: 800 !important;
+  }
+  .checkbox-wrapper input[type="checkbox"]:disabled,
+  .pl-checkbox:disabled,
+  .pl-form-shell input[type="checkbox"]:disabled {
+    opacity: 0.6 !important;
+    cursor: not-allowed !important;
+  }
+  html[data-theme="dark"] .checkbox-wrapper input[type="checkbox"]:not(:checked),
+  [data-theme="dark"] .checkbox-wrapper input[type="checkbox"]:not(:checked),
+  html[data-theme="dark"] .pl-checkbox:not(:checked),
+  [data-theme="dark"] .pl-checkbox:not(:checked) {
+    background: #1E293B !important;
+    border-color: #334155 !important;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+  }
+  html[data-theme="dark"] .checkbox-wrapper input[type="checkbox"]:checked,
+  [data-theme="dark"] .checkbox-wrapper input[type="checkbox"]:checked,
+  html[data-theme="dark"] .pl-checkbox:checked,
+  [data-theme="dark"] .pl-checkbox:checked {
+    background: #16a34a !important;
+    border-color: #22c55e !important;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.4) !important;
   }
   .checkbox-wrapper span,
   .pl-checkbox-label span {

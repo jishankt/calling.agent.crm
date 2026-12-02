@@ -1,8 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListEmail = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
   const [emails, setEmails] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -193,7 +198,8 @@ const ListEmail = () => {
         ) : error ? (
           <div style={{ padding: '24px', textAlign: 'center', color: 'red' }}>{error}</div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
+          <>
+<div style={{ overflowX: 'auto' }}>
             <table>
               <thead>
                 <tr>
@@ -211,7 +217,7 @@ const ListEmail = () => {
                     <td colSpan="6" style={{ textAlign: 'center', padding: '24px' }}>No email accounts found</td>
                   </tr>
                 ) : (
-                  emails.map((email) => (
+                  paginateItems(emails, __pgPage, __pgSize).map((email) => (
                     <tr 
                       key={email.id} 
                       onClick={() => navigate(`/email-accounts/${email.id}`)}
@@ -235,6 +241,14 @@ const ListEmail = () => {
               </tbody>
             </table>
           </div>
+      <PaginationBar
+        totalItems={(emails || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
         )}
 
         <div className="pagination-footer">

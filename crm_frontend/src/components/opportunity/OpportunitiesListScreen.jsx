@@ -6,7 +6,8 @@ import { OPPORTUNITY_DEFAULT_SECTIONS } from "./CreateOpportunityPage";
 import ExportReportModal from "../common/ExportReportModal";
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
-import PageSizeSelector from "../../components/common/PageSizeSelector";
+import PaginationBar from "../../components/common/PaginationBar";
+import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1345,7 +1346,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
   const [opportunities, setOpportunities] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [viewMode, setViewMode] = useState('table');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get('search') || '');
   const [stageFilter, setStageFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [sortField, setSortField] = useState('createdAt');
@@ -1363,6 +1364,9 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
 
   const [searchParams] = useSearchParams();
   const leadIdFilter = searchParams.get('lead_id');
+  const oppIdFilter = searchParams.get('opportunity_id');
+  const customerIdFilter = searchParams.get('customer_id');
+  const customerNameFilter = (searchParams.get('customer_name') || '').trim().toLowerCase();
 
   const tableScrollContainerRef = useRef(null);
   const theadRef = useRef(null);
@@ -1451,11 +1455,18 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
           company: comp,
           initials: inits,
           leadName: opp.lead_name || opp.party || "Unknown",
-          amount: `₹${Number(opp.deal_value || opp.opportunity_amount || 0).toLocaleString('en-IN')}`,
+          amount: formatListCurrency(opp.deal_value || opp.opportunity_amount || 0, opp.currency),
           rawAmount: opp.deal_value || opp.opportunity_amount || 0,
           currency: opp.currency || "",
           stage: opp.stage || "Qualification",
           lead_id: opp.lead_id || null,
+          customer_id: opp.customer_id || null,
+          party_id: opp.party_id || null,
+          customer_name: opp.customer_name || "",
+          customer: opp.customer || "",
+          party_name: opp.party_name || "",
+          party: opp.party || "",
+          opportunity_from: opp.opportunity_from || "",
           probability: opp.probability || 0,
           expectedClose: opp.closing_date || opp.expected_closing_date,
           assignedTo: opp.assigned_to || "Unassigned",
@@ -1496,8 +1507,18 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
     const matchesStage = stageFilter === 'all' || opp.stage === stageFilter;
     const matchesPriority = priorityFilter === 'all' || opp.priority === priorityFilter;
     const matchesLead = !leadIdFilter || opp.lead_id === leadIdFilter || String(opp.lead_id) === String(leadIdFilter);
+    const matchesOpp = !oppIdFilter || String(opp.id) === String(oppIdFilter);
+    const matchesCustomer = (!customerIdFilter && !customerNameFilter) ||
+      (customerIdFilter && (String(opp.customer_id || '') === String(customerIdFilter) || String(opp.party_id || '') === String(customerIdFilter))) ||
+      (customerNameFilter && (
+        (opp.customer_name || '').trim().toLowerCase() === customerNameFilter ||
+        (opp.customer || '').trim().toLowerCase() === customerNameFilter ||
+        (opp.party_name || '').trim().toLowerCase() === customerNameFilter ||
+        (opp.party || '').trim().toLowerCase() === customerNameFilter ||
+        (opp.opportunity_from === 'Customer' && ((opp.leadName || opp.lead_name || '').trim().toLowerCase() === customerNameFilter || (opp.company || '').trim().toLowerCase() === customerNameFilter))
+      ));
 
-    return matchesSearch && matchesStage && matchesPriority && matchesLead;
+    return matchesSearch && matchesStage && matchesPriority && matchesLead && matchesOpp && matchesCustomer;
   });
 
   const sortedOpportunities = [...filteredOpportunities].sort((a, b) => {
@@ -1890,7 +1911,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
             </div>
           </div>
 
-          {leadIdFilter && (
+          {(leadIdFilter || oppIdFilter || customerIdFilter || customerNameFilter) && (
             <div style={{
               padding: '8px 16px',
               background: 'rgba(56, 189, 248, 0.12)',
@@ -1902,7 +1923,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
               fontSize: '12px',
               color: '#38bdf8'
             }}>
-              <span>Showing opportunities linked to this lead</span>
+              <span>{oppIdFilter ? 'Showing linked opportunity' : (customerIdFilter || customerNameFilter) ? 'Showing opportunities linked to this customer' : 'Showing opportunities linked to this lead'}</span>
               <button
                 onClick={() => navigate('/opportunity')}
                 style={{
@@ -2019,34 +2040,13 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                   </table>
                 </div>
 
-                {totalPages > 1 && (
-                  <div className="pagination">
-                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
-                    <button
-                      className="page-btn"
-                      disabled={currentPage === 1}
-                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                    >
-                      Previous
-                    </button>
-                    {[...Array(totalPages)].map((_, i) => (
-                      <button
-                        key={i}
-                        className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`}
-                        onClick={() => setCurrentPage(i + 1)}
-                      >
-                        {i + 1}
-                      </button>
-                    ))}
-                    <button
-                      className="page-btn"
-                      disabled={currentPage === totalPages}
-                      onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                    >
-                      Next
-                    </button>
-                  </div>
-                )}
+                <PaginationBar
+                  totalItems={sortedOpportunities.length}
+                  currentPage={currentPage}
+                  pageSize={itemsPerPage}
+                  onPageChange={setCurrentPage}
+                  onPageSizeChange={setItemsPerPage}
+                />
               </div>
             </div>
           )}
@@ -2137,7 +2137,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                       <td style={{ padding: '12px 16px', fontWeight: 600, color: '#2563eb' }}>{opp.series || opp.id}</td>
                       <td style={{ padding: '12px 16px', fontWeight: 600, color: '#0f172a' }}>{opp.name || opp.company || '—'}</td>
                       <td style={{ padding: '12px 16px' }}>{opp.stage || '—'}</td>
-                      <td style={{ padding: '12px 16px', fontWeight: 600 }}>{opp.amount || '₹0'}</td>
+                      <td className="crm-currency-cell" style={{ padding: '12px 16px', fontWeight: 600, textAlign: 'right' }}>{opp.amount || formatListCurrency(0, opp.currency)}</td>
                       <td style={{ padding: '12px 16px' }}>{opp.probability != null ? `${opp.probability}%` : '—'}</td>
                       <td style={{ padding: '12px 16px' }}>{opp.priority || '—'}</td>
                       <td style={{ padding: '12px 16px', color: '#64748b' }}>{opp.assignedTo || 'Unassigned'}</td>

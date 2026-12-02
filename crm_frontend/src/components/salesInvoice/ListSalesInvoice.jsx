@@ -7,6 +7,7 @@ import { SALES_INVOICE_DEFAULT_SECTIONS } from "./SalesInvoiceDefaults";
 import PermissionGuard from "../PermissionGuard";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
+import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 
 const css = `
   /* --- KyleCRM Dark / Light Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -569,10 +570,15 @@ const css = `
     font-size: 10.5px;
     color: #38bdf8;
     background: #0b0e17;
-    padding: 2px 6px;
+    height: 26px;
+    min-width: 155px;
+    padding: 0 10px;
     border-radius: 5px;
     border: 1px solid #1e2638;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
     font-weight: 600;
     white-space: nowrap;
   }
@@ -583,7 +589,7 @@ const css = `
     align-items: center;
     justify-content: center;
     height: 26px;
-    min-width: 90px;
+    min-width: 155px;
     padding: 0 10px;
     border-radius: 6px;
     font-size: 10px;
@@ -1252,9 +1258,8 @@ const mapInvoice = (raw) => {
     const customerInitial = raw.customer?.[0]?.toUpperCase() || '?';
     const initials = customerInitial;
 
-    const currency = raw.currency || 'AED';
     const grandTotalVal = raw.grand_total != null ? Number(raw.grand_total) : 0;
-    const grandTotalStr = `${currency} ${grandTotalVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const grandTotalStr = formatListCurrency(grandTotalVal, raw.currency);
 
     const status = raw.doc_status || raw.status || 'Draft';
 
@@ -1285,7 +1290,16 @@ const ListSalesInvoice = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [viewMode, setViewMode] = useState('table');
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get('search') || '');
+    const invoiceUrlParams = new URLSearchParams(window.location.search);
+    const customerIdFilter = invoiceUrlParams.get('customer_id');
+    const customerNameFilter = (invoiceUrlParams.get('customer_name') || '').trim().toLowerCase();
+    const salesOrderIdFilter = invoiceUrlParams.get('sales_order_id');
+    const salesOrderPkFilter = invoiceUrlParams.get('sales_order_pk');
+    const deliveryNoteIdFilter = invoiceUrlParams.get('delivery_note_id');
+    const deliveryNotePkFilter = invoiceUrlParams.get('delivery_note_pk');
+    const returnAgainstFilter = invoiceUrlParams.get('return_against');
+    const returnAgainstSeriesFilter = invoiceUrlParams.get('return_against_series');
     const [statusFilter, setStatusFilter] = useState('all');
     const [sortField, setSortField] = useState('date');
     const [sortDirection, setSortDirection] = useState('desc');
@@ -1487,7 +1501,26 @@ const ListSalesInvoice = () => {
             invoice.series?.toLowerCase().includes(searchTerm.toLowerCase());
 
         const matchesStatus = statusFilter === 'all' || invoice.status === statusFilter;
-        return matchesSearch && matchesStatus;
+        const matchesCustomer = (!customerIdFilter && !customerNameFilter) ||
+            (customerIdFilter && String(invoice.customer_id || '') === String(customerIdFilter)) ||
+            (customerNameFilter && (
+                (invoice.customer || '').trim().toLowerCase() === customerNameFilter ||
+                (invoice.customer_name || '').trim().toLowerCase() === customerNameFilter
+            ));
+        const invoiceSo = String(invoice.sales_order || invoice.sales_order_id || '');
+        const matchesSalesOrder = (!salesOrderIdFilter && !salesOrderPkFilter) ||
+            (salesOrderIdFilter && invoiceSo === String(salesOrderIdFilter)) ||
+            (salesOrderPkFilter && invoiceSo === String(salesOrderPkFilter));
+        const invoiceDn = String(invoice.delivery_note || invoice.delivery_note_id || '');
+        const matchesDeliveryNote = (!deliveryNoteIdFilter && !deliveryNotePkFilter) ||
+            (deliveryNoteIdFilter && invoiceDn === String(deliveryNoteIdFilter)) ||
+            (deliveryNotePkFilter && invoiceDn === String(deliveryNotePkFilter));
+        const invCf = invoice.custom_fields || {};
+        const invReturnCandidates = [invoice.return_against, invCf.return_against, invCf.return_against_series].filter(Boolean).map(String);
+        const matchesReturnAgainst = (!returnAgainstFilter && !returnAgainstSeriesFilter) ||
+            (returnAgainstFilter && invReturnCandidates.includes(String(returnAgainstFilter))) ||
+            (returnAgainstSeriesFilter && invReturnCandidates.includes(String(returnAgainstSeriesFilter)));
+        return matchesSearch && matchesStatus && matchesCustomer && matchesSalesOrder && matchesDeliveryNote && matchesReturnAgainst;
     });
 
     const sortedInvoices = [...filteredInvoices].sort((a, b) => {
@@ -1766,7 +1799,7 @@ const ListSalesInvoice = () => {
                                                         checked={paginatedInvoices.length > 0 && selectedInvoices.length === paginatedInvoices.length}
                                                     />
                                                 </th>
-                                                <th onClick={() => handleSort('series')}>Invoice ID</th>
+                                                <th onClick={() => handleSort('series')}>ID</th>
                                                 <th onClick={() => handleSort('customer')}>Customer</th>
                                                 <th className="col-qtn-date" onClick={() => handleSort('date')}>Date</th>
                                                 <th onClick={() => handleSort('status')}>Status</th>
@@ -1837,7 +1870,7 @@ const ListSalesInvoice = () => {
                                                                 {invoice.status}
                                                             </span>
                                                         </td>
-                                                        <td style={{ textAlign: 'right', fontWeight: 700, color: '#38bdf8' }}>
+                                                        <td className="crm-currency-cell" style={{ textAlign: 'right', fontWeight: 700, color: '#38bdf8' }}>
                                                             {invoice.grandTotal}
                                                         </td>
                                                         <td style={{ textAlign: 'center' }} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
@@ -1861,9 +1894,9 @@ const ListSalesInvoice = () => {
                                 </div>
 
                                 {/* Table Pagination */}
-                                {totalPages > 1 && (
-                                    <div className="pagination">
+                                <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                      {totalPages > 1 && (<>
                                         <button
                                             className="page-btn"
                                             disabled={currentPage === 1}
@@ -1887,8 +1920,9 @@ const ListSalesInvoice = () => {
                                         >
                                             Next
                                         </button>
+                                    
+                                      </>)}
                                     </div>
-                                )}
                             </div>
                         </div>
                     )}
@@ -1955,9 +1989,9 @@ const ListSalesInvoice = () => {
                             </div>
 
                             {/* Card View Pagination */}
-                            {totalPages > 1 && (
-                                <div className="pagination" style={{ marginTop: '12px' }}>
+                            <div className="pagination" style={{ marginTop: '12px' }}>
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                  {totalPages > 1 && (<>
                                     <button
                                         className="page-btn"
                                         disabled={currentPage === 1}
@@ -1999,8 +2033,9 @@ const ListSalesInvoice = () => {
                                     >
                                         Next
                                     </button>
+                                
+                                  </>)}
                                 </div>
-                            )}
                         </div>
                     )}
 
