@@ -11,6 +11,53 @@ from app.api.naming_series import make_autoname
 router = APIRouter(prefix="/api/payment-entries", tags=["Payment Entries"])
 
 
+def _sync_payment_references(db: Session, db_pe: models.PaymentEntry, references: list):
+    """Validate and replace PaymentEntryReference rows transactionally."""
+    seen = set()
+    total_alloc = 0.0
+    db.query(models.PaymentEntryReference).filter(
+        models.PaymentEntryReference.payment_entry_id == db_pe.id
+    ).delete(synchronize_session=False)
+
+    for ref in references:
+        if ref.reference_doctype not in ("Sales Invoice", "Purchase Invoice"):
+            raise HTTPException(status_code=400, detail=f"Invalid reference_doctype: {ref.reference_doctype}")
+        if (ref.allocated_amount or 0) <= 0:
+            raise HTTPException(status_code=400, detail="allocated_amount must be greater than 0")
+        key = (ref.reference_doctype, str(ref.reference_name))
+        if key in seen:
+            raise HTTPException(status_code=400, detail=f"Duplicate reference: {ref.reference_doctype} {ref.reference_name}")
+        seen.add(key)
+
+        if ref.reference_doctype == "Sales Invoice":
+            inv = db.query(models.SalesInvoice).filter(
+                (models.SalesInvoice.series == ref.reference_name) | (models.SalesInvoice.id == (int(ref.reference_name) if str(ref.reference_name).isdigit() else -1))
+            ).first()
+            if not inv or inv.doc_status in ("Draft", "Cancelled"):
+                raise HTTPException(status_code=400, detail=f"Sales Invoice {ref.reference_name} not found or not submitted")
+        else:
+            inv = db.query(models.PurchaseInvoice).filter(
+                (models.PurchaseInvoice.series == ref.reference_name) | (models.PurchaseInvoice.id == (int(ref.reference_name) if str(ref.reference_name).isdigit() else -1))
+            ).first()
+            if not inv:
+                raise HTTPException(status_code=400, detail=f"Purchase Invoice {ref.reference_name} not found")
+
+        total_alloc += float(ref.allocated_amount)
+        ex_rate = float(ref.exchange_rate or db_pe.exchange_rate or 1.0)
+        db.add(models.PaymentEntryReference(
+            payment_entry_id=db_pe.id,
+            reference_doctype=ref.reference_doctype,
+            reference_name=str(ref.reference_name),
+            allocated_amount=ref.allocated_amount,
+            allocated_amount_in_company_currency=ref.allocated_amount_in_company_currency or (float(ref.allocated_amount) * ex_rate),
+            exchange_rate=ex_rate,
+        ))
+
+    pe_paid = float(db_pe.paid_amount or 0)
+    if pe_paid > 0 and total_alloc > pe_paid + 0.01:
+        raise HTTPException(status_code=400, detail="Total allocated amount exceeds Payment Entry paid_amount")
+
+
 @router.get("/count-by-sales-invoice/{sales_invoice_id}")
 def count_payment_entries_by_sales_invoice(sales_invoice_id: str, request: Request = None, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     check_doc_permission(db, current_user, "PaymentEntry", "read")
@@ -73,8 +120,17 @@ def create_payment_entry(payload: schemas.PaymentEntryCreate, db: Session = Depe
         account_balance_from=payload.account_balance_from,
         sales_invoice_id=payload.sales_invoice_id,
         purchase_invoice_id=payload.purchase_invoice_id,
-        custom_fields=payload.custom_fields or {}
+        paid_amount=payload.paid_amount or 0,
+        received_amount=payload.received_amount or 0,
+        exchange_rate=payload.exchange_rate or 1,
+        paid_amount_in_company_currency=payload.paid_amount_in_company_currency or ((payload.paid_amount or 0) * (payload.exchange_rate or 1)),
+        custom_fields=payload.custom_fields or {},
     )
+    db.add(db_payment_entry)
+    db.flush()
+
+    if payload.references:
+        _sync_payment_references(db, db_payment_entry, payload.references)
 
     for tax in payload.taxes:
         db_tax = models.PaymentEntryTax(**tax.model_dump())
@@ -82,6 +138,8 @@ def create_payment_entry(payload: schemas.PaymentEntryCreate, db: Session = Depe
 
     try:
         db.add(db_payment_entry)
+        from app.services.outstanding_reconciliation_service import reconcile_payment_entry
+        reconcile_payment_entry(db, db_payment_entry)
         db.commit()
         db.refresh(db_payment_entry)
         return db_payment_entry
@@ -142,6 +200,16 @@ def update_payment_entry(payment_entry_id: int, payload: schemas.PaymentEntryCre
     db_payment_entry.party_name = payload.party_name
     db_payment_entry.account_paid_from = payload.account_paid_from
     db_payment_entry.account_paid_to = payload.account_paid_to
+    db_payment_entry.paid_amount = payload.paid_amount if payload.paid_amount is not None else db_payment_entry.paid_amount
+    db_payment_entry.received_amount = payload.received_amount if payload.received_amount is not None else db_payment_entry.received_amount
+    db_payment_entry.exchange_rate = payload.exchange_rate if payload.exchange_rate is not None else db_payment_entry.exchange_rate
+    db_payment_entry.paid_amount_in_company_currency = (
+        payload.paid_amount_in_company_currency
+        if payload.paid_amount_in_company_currency is not None
+        else (float(db_payment_entry.paid_amount or 0) * float(db_payment_entry.exchange_rate or 1))
+    )
+    if payload.references is not None:
+        _sync_payment_references(db, db_payment_entry, payload.references)
     db_payment_entry.sales_taxes_template = payload.sales_taxes_template
     db_payment_entry.purchase_taxes_template = payload.purchase_taxes_template
     db_payment_entry.apply_tax_withholding = payload.apply_tax_withholding
@@ -159,6 +227,11 @@ def update_payment_entry(payment_entry_id: int, payload: schemas.PaymentEntryCre
     db_payment_entry.custom_fields = payload.custom_fields or {}
 
     db.query(models.PaymentEntryTax).filter(models.PaymentEntryTax.payment_entry_id == payment_entry_id).delete()
+    from app.services.outstanding_reconciliation_service import reconcile_payment_entry, reverse_payment_entry_allocations
+    if db_payment_entry.docstatus in ["Cancelled", 2, "2"]:
+        reverse_payment_entry_allocations(db, db_payment_entry)
+    else:
+        reconcile_payment_entry(db, db_payment_entry)
     db.commit()
 
     for tax in payload.taxes:
@@ -166,6 +239,8 @@ def update_payment_entry(payment_entry_id: int, payload: schemas.PaymentEntryCre
         db.add(db_tax)
 
     try:
+        from app.services.outstanding_reconciliation_service import reconcile_payment_entry
+        reconcile_payment_entry(db, db_payment_entry)
         db.commit()
         db.refresh(db_payment_entry)
         return db_payment_entry
@@ -188,6 +263,8 @@ def delete_payment_entry(payment_entry_id: int, db: Session = Depends(get_db), c
     
     try:
         db.delete(db_payment_entry)
+        from app.services.outstanding_reconciliation_service import reconcile_payment_entry
+        reconcile_payment_entry(db, db_payment_entry)
         db.commit()
         return None
     except HTTPException:
@@ -209,5 +286,10 @@ def amend_payment_entry(payment_entry_id: int, db: Session = Depends(get_db), cu
     
     db_payment_entry.docstatus = "Draft"
     db_payment_entry.amended_from = str(db_payment_entry.id)
+    from app.services.outstanding_reconciliation_service import reconcile_payment_entry, reverse_payment_entry_allocations
+    if db_payment_entry.docstatus in ["Cancelled", 2, "2"]:
+        reverse_payment_entry_allocations(db, db_payment_entry)
+    else:
+        reconcile_payment_entry(db, db_payment_entry)
     db.commit()
     return {"message": "Payment entry amended successfully"}

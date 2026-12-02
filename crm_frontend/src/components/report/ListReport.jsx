@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -26,7 +26,62 @@ const ListReport = () => {
             });
             if (!res.ok) throw new Error("Failed to fetch reports");
             const data = await res.json();
-            setReports(data);
+            const builtInReports = [
+                {
+                    id: "accounts-payable",
+                    report_name: "Accounts Payable",
+                    report_type: "Script Report",
+                    ref_doctype: "Purchase Invoice",
+                    disabled: 0,
+                    customRoute: "/reports/accounts-payable/details",
+                },
+                {
+                    id: "accounts-receivable",
+                    report_name: "Accounts Receivable",
+                    report_type: "Script Report",
+                    ref_doctype: "Sales Invoice",
+                    disabled: 0,
+                    customRoute: "/reports/accounts-receivable/details",
+                },
+                {
+                    id: "balance-sheet",
+                    report_name: "Balance Sheet",
+                    report_type: "Script Report",
+                    ref_doctype: "Account",
+                    disabled: 0,
+                    customRoute: "/reports/balance-sheet/details",
+                },
+                {
+                    id: "general-ledger",
+                    report_name: "General Ledger",
+                    report_type: "Script Report",
+                    ref_doctype: "Journal Entry",
+                    disabled: 0,
+                    customRoute: "/reports/general-ledger/details",
+                },
+                {
+                    id: "profit-and-loss",
+                    report_name: "Profit and Loss Statement",
+                    report_type: "Script Report",
+                    ref_doctype: "Account",
+                    disabled: 0,
+                    customRoute: "/reports/profit-and-loss/details",
+                },
+                {
+                    id: "cash-flow",
+                    report_name: "Cash Flow",
+                    report_type: "Script Report",
+                    ref_doctype: "Account",
+                    disabled: 0,
+                    customRoute: "/reports/cash-flow/details",
+                },
+            ];
+            const existingNames = new Set((data || []).map((r) => r.report_name));
+            const merged = [
+                ...(data || []),
+                ...builtInReports.filter((b) => !existingNames.has(b.report_name)),
+            ];
+            setReports(merged);
         } catch (err) {
             console.error("Error fetching reports:", err);
             setError("Failed to load reports.");
@@ -235,7 +290,7 @@ const ListReport = () => {
                                         filteredReports.map((report) => (
                                             <tr
                                                 key={report.id}
-                                                onClick={() => navigate(`/reports/${report.id}`)}
+                                                onClick={() => navigate(report.customRoute || `/reports/${report.id}`)}
                                                 style={{ cursor: "pointer" }}
                                             >
                                                 <td onClick={(e) => e.stopPropagation()} style={{ textAlign: "center" }}>

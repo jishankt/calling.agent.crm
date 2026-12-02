@@ -15,6 +15,7 @@ const ReportViewer = () => {
     const [reportConfig, setReportConfig] = useState(null);
     const [fullReportConfig, setFullReportConfig] = useState(null);
     const [isBuilderOpen, setIsBuilderOpen] = useState(false);
+    const [collapsedIndices, setCollapsedIndices] = useState({});
     const [searchParams] = useSearchParams();
 
     // Initialize filter values from URL params
@@ -22,6 +23,11 @@ const ReportViewer = () => {
         const initial = {};
         for (const [key, value] of searchParams.entries()) {
             initial[key] = value;
+        }
+        if (reportName === "Balance Sheet") {
+            if (!initial.filter_based_on) initial.filter_based_on = "Fiscal Year";
+            if (!initial.from_fiscal_year) initial.from_fiscal_year = "2025-26";
+            if (!initial.to_fiscal_year) initial.to_fiscal_year = "2025-26";
         }
         return initial;
     });
@@ -132,6 +138,26 @@ const ReportViewer = () => {
                             case "Item Group":
                                 endpoint = "/items/groups/";
                                 labelKey = "name";
+                                valKey = "name";
+                                break;
+                            case "Company":
+                                endpoint = "/companies/";
+                                labelKey = "company_name";
+                                valKey = "id";
+                                break;
+                            case "Fiscal Year":
+                                endpoint = "/fiscal-years/?limit=200";
+                                labelKey = "year_name";
+                                valKey = "year_name";
+                                break;
+                            case "Project":
+                                endpoint = "/projects/?limit=200";
+                                labelKey = "project_name";
+                                valKey = "project_name";
+                                break;
+                            case "Currency":
+                                endpoint = "/currencies/?limit=200";
+                                labelKey = "currency_name";
                                 valKey = "name";
                                 break;
                             default:
@@ -365,7 +391,11 @@ const ReportViewer = () => {
                     {reportConfig?.filters?.length > 0 && (
                         <div className="rv-card">
                             <div className="rv-filters">
-                                {reportConfig.filters.map((f, idx) => (
+                                {reportConfig.filters.map((f, idx) => {
+                                    const isDateRange = filterValues.filter_based_on === "Date Range";
+                                    if (isDateRange && (f.fieldname === "from_fiscal_year" || f.fieldname === "to_fiscal_year")) return null;
+                                    if (!isDateRange && (f.fieldname === "period_start_date" || f.fieldname === "period_end_date")) return null;
+                                    return (
                                     <div className="rv-fg" key={idx}>
                                         <label className="rv-label">{f.label}</label>
                                         {f.fieldtype === "Link" ? (
@@ -377,15 +407,61 @@ const ReportViewer = () => {
                                                     placeholder={`Select ${f.label}...`}
                                                 />
                                             </div>
+                                        ) : f.fieldtype === "Select" ? (
+                                            <select
+                                                className="rv-input"
+                                                value={filterValues[f.fieldname] || ""}
+                                                onChange={(e) => handleFilterChange(f.fieldname, e.target.value)}
+                                            >
+                                                <option value="">Select {f.label}...</option>
+                                                {(f.options || "").split("\n").filter(Boolean).map((opt) => (
+                                                    <option key={opt} value={opt}>{opt}</option>
+                                                ))}
+                                            </select>
                                         ) : f.fieldtype === "Check" ? (
-                                            <div style={{ display: 'flex', alignItems: 'center', height: '42px' }}>
-                                                <input
-                                                    type="checkbox"
-                                                    style={{ width: '18px', height: '18px', marginRight: '8px' }}
-                                                    checked={!!filterValues[f.fieldname]}
-                                                    onChange={(e) => handleFilterChange(f.fieldname, e.target.checked)}
-                                                />
-                                                <span style={{ fontSize: '13px', color: '#334155' }}>{f.label}</span>
+                                            <div
+                                                onClick={() => handleFilterChange(f.fieldname, !filterValues[f.fieldname])}
+                                                style={{ display: 'inline-flex', alignItems: 'center', height: '42px', gap: 8, cursor: 'pointer', userSelect: 'none' }}
+                                            >
+                                                <span style={{ fontSize: 12, fontWeight: filterValues[f.fieldname] ? 600 : 400, color: filterValues[f.fieldname] ? '#0f172a' : '#94a3b8' }}>Active</span>
+                                                <div style={{
+                                                    width: 44,
+                                                    height: 22,
+                                                    borderRadius: 6,
+                                                    background: filterValues[f.fieldname] ? '#059669' : '#e2e8f0',
+                                                    border: `1px solid ${filterValues[f.fieldname] ? '#059669' : '#cbd5e1'}`,
+                                                    position: 'relative',
+                                                    transition: 'background 0.2s',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: filterValues[f.fieldname] ? 'flex-start' : 'flex-end',
+                                                    padding: '0 5px',
+                                                    boxSizing: 'border-box',
+                                                }}>
+                                                    <span style={{ fontSize: 10, fontWeight: 700, color: filterValues[f.fieldname] ? '#fff' : '#64748b', lineHeight: 1 }}>
+                                                        {filterValues[f.fieldname] ? '✓' : '×'}
+                                                    </span>
+                                                    <div style={{
+                                                        width: 18,
+                                                        height: 16,
+                                                        borderRadius: 4,
+                                                        background: '#fff',
+                                                        position: 'absolute',
+                                                        top: 2,
+                                                        left: filterValues[f.fieldname] ? 22 : 2,
+                                                        transition: 'left 0.2s',
+                                                        boxShadow: '0 1px 2px rgba(0,0,0,0.18)',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        gap: 1.5,
+                                                    }}>
+                                                        <span style={{ width: 1, height: 8, background: '#cbd5e1' }} />
+                                                        <span style={{ width: 1, height: 8, background: '#cbd5e1' }} />
+                                                        <span style={{ width: 1, height: 8, background: '#cbd5e1' }} />
+                                                    </div>
+                                                </div>
+                                                <span style={{ fontSize: 12, fontWeight: !filterValues[f.fieldname] ? 600 : 400, color: !filterValues[f.fieldname] ? '#0f172a' : '#94a3b8' }}>Inactive</span>
                                             </div>
                                         ) : (
                                             <input
@@ -399,7 +475,8 @@ const ReportViewer = () => {
                                             />
                                         )}
                                     </div>
-                                ))}
+                                    );
+                                })}
                                 <div>
                                     <button type="button" className="rv-btn rv-btn-primary" onClick={handleRefresh} disabled={executing} style={{ display: Object.keys(filterValues).length > 0 ? 'flex' : 'none', height: '38px' }}>
                                         {executing ? "Clearing..." : "Clear Filters"}
@@ -409,8 +486,53 @@ const ReportViewer = () => {
                         </div>
                     )}
 
+                    {reportConfig?.report_summary?.length > 0 && (
+                        <div className="rv-card" style={{ display: "grid", gridTemplateColumns: `repeat(${reportConfig.report_summary.length}, minmax(160px, 1fr))`, gap: "16px", textAlign: "center", padding: "18px 20px" }}>
+                            {reportConfig.report_summary.map((item, idx) => (
+                                <div key={idx}>
+                                    <div style={{ fontSize: "12px", color: "#64748b", fontWeight: 600, marginBottom: "6px" }}>
+                                        {item.label}
+                                    </div>
+                                    <div style={{
+                                        fontSize: "20px",
+                                        fontWeight: 700,
+                                        color: item.indicator === "green" ? "#10b981" : item.indicator === "red" ? "#ef4444" : "#0f172a"
+                                    }}>
+                                        ₹{Number(item.value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
                     {/* DATA TABLE SECTION */}
                     <div className="rv-card" style={{ padding: 0 }}>
+                        {data.some((r) => r.indent !== undefined) && (
+                            <div style={{ padding: "10px 14px", borderBottom: "1px solid #e2e8f0", display: "flex", gap: 8 }}>
+                                <button
+                                    type="button"
+                                    className="rv-btn rv-btn-secondary"
+                                    style={{ padding: "5px 12px", fontSize: 12 }}
+                                    onClick={() => setCollapsedIndices({})}
+                                >
+                                    Expand All
+                                </button>
+                                <button
+                                    type="button"
+                                    className="rv-btn rv-btn-secondary"
+                                    style={{ padding: "5px 12px", fontSize: 12 }}
+                                    onClick={() => {
+                                        const next = {};
+                                        data.forEach((r, i) => {
+                                            if (r.is_group) next[i] = true;
+                                        });
+                                        setCollapsedIndices(next);
+                                    }}
+                                >
+                                    Collapse All
+                                </button>
+                            </div>
+                        )}
                         <div className="rv-table-wrap">
                             <table className="rv-table">
                                 <thead>
@@ -432,21 +554,53 @@ const ReportViewer = () => {
                                             </td>
                                         </tr>
                                     ) : (
-                                        data.map((row, rowIndex) => (
-                                            <tr key={rowIndex}>
-                                                {reportConfig?.columns?.length > 0 ? (
-                                                    reportConfig.columns.map((c, colIndex) => (
-                                                        <td key={colIndex}>
-                                                            {c.fieldtype === "Currency" && row[c.fieldname] !== undefined && row[c.fieldname] !== null
-                                                                ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(row[c.fieldname])
-                                                                : (typeof row[c.fieldname] === "object" && row[c.fieldname] !== null) ? JSON.stringify(row[c.fieldname]) : (row[c.fieldname] || "-")}
-                                                        </td>
-                                                    ))
-                                                ) : (
-                                                    <td>{JSON.stringify(row)}</td>
-                                                )}
-                                            </tr>
-                                        ))
+                                        (() => {
+                                            const isTree = data.some((r) => r.indent !== undefined);
+                                            const visibleRows = [];
+                                            let skipIndentAbove = null;
+                                            data.forEach((row, idx) => {
+                                                const ind = row.indent || 0;
+                                                if (skipIndentAbove !== null) {
+                                                    if (ind > skipIndentAbove) return;
+                                                    skipIndentAbove = null;
+                                                }
+                                                visibleRows.push({ row, idx });
+                                                if (row.is_group && collapsedIndices[idx]) {
+                                                    skipIndentAbove = ind;
+                                                }
+                                            });
+                                            return visibleRows.map(({ row, idx: rowIndex }) => (
+                                                <tr key={rowIndex}>
+                                                    {reportConfig?.columns?.length > 0 ? (
+                                                        reportConfig.columns.map((c, colIndex) => (
+                                                            <td
+                                                                key={colIndex}
+                                                                style={
+                                                                    isTree && colIndex === 0
+                                                                        ? { paddingLeft: `${12 + (row.indent || 0) * 20}px`, fontWeight: row.is_group ? 600 : 400 }
+                                                                        : undefined
+                                                                }
+                                                            >
+                                                                {isTree && colIndex === 0 && row.is_group && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setCollapsedIndices((prev) => ({ ...prev, [rowIndex]: !prev[rowIndex] }))}
+                                                                        style={{ background: "none", border: "none", cursor: "pointer", marginRight: 6, color: "#475569", fontWeight: 700 }}
+                                                                    >
+                                                                        {collapsedIndices[rowIndex] ? ">" : "v"}
+                                                                    </button>
+                                                                )}
+                                                                {c.fieldtype === "Currency" && row[c.fieldname] !== undefined && row[c.fieldname] !== null
+                                                                    ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(row[c.fieldname])
+                                                                    : (typeof row[c.fieldname] === "object" && row[c.fieldname] !== null) ? JSON.stringify(row[c.fieldname]) : (row[c.fieldname] || "-")}
+                                                            </td>
+                                                        ))
+                                                    ) : (
+                                                        <td>{JSON.stringify(row)}</td>
+                                                    )}
+                                                </tr>
+                                            ));
+                                        })()
                                     )}
                                 </tbody>
                                 <tfoot>

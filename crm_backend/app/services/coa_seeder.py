@@ -58,7 +58,7 @@ def create_default_coa(company_id: str, company_name: str, company_abbr: str, co
             # If no parent_code is specified in JSON, link to the Company Root
             parent_id = company_root_id
             
-        account_name = f"{acc['code']} - {acc['name']} - {company_abbr}" if acc.get('code') else f"{acc['name']} - {company_abbr}"
+        account_name = f"{acc['name']} - {company_abbr}"
 
         new_account = Account(
             id=acc_id,

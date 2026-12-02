@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
@@ -249,8 +249,12 @@ const FiscalYearList = () => {
     const [selected, setSelected] = useState([]);
 
     useEffect(() => {
+        const token = localStorage.getItem("access_token") || localStorage.getItem("token");
         axios
-            .get(`${API_BASE_URL}/fiscal-years/`, { params: { limit: 200 } })
+            .get(`${API_BASE_URL}/fiscal-years/`, {
+                params: { limit: 200 },
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
+            })
             .then(res => setFiscalYears(res.data))
             .catch(err => console.error(err))
             .finally(() => setLoading(false));
@@ -281,8 +285,8 @@ const FiscalYearList = () => {
         setSelected(selected.length === filtered.length ? [] : filtered.map(p => p.id));
 
     const SortIcon = ({ field }) => {
-        if (sortField !== field) return <span style={{ color: "#cbd5e1", fontSize: 10 }}> ?</span>;
-        return <span style={{ color: "#099268", fontSize: 10 }}>{sortDir === "asc" ? " ?" : " ?"}</span>;
+        if (sortField !== field) return <span style={{ color: "#cbd5e1", fontSize: 10 }}> ↕</span>;
+        return <span style={{ color: "#099268", fontSize: 10 }}>{sortDir === "asc" ? " ↑" : " ↓"}</span>;
     };
 
     const handleDelete = (id, e) => {

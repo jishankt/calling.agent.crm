@@ -2213,7 +2213,10 @@ const getPageTitle = (pathname) => {
   if (pathname === "/sales-taxes-templates") return "Sales Taxes and Charges Template";
   if (pathname === "/purchase-taxes-templates") return "Purchase Taxes and Charges Template";
   if (pathname === "/print-format-list") return "Print Format";
-  if (pathname === "/letter-head") return "Letter Head";
+  if (pathname === "/print-format") return "Print Format Gallery";
+  if (pathname.startsWith("/print-format/edit/")) return "Edit Print Format";
+  if (pathname.startsWith("/print/")) return "Print Preview";
+  if (pathname === "/letter-head" || pathname === "/app/Dynamic/letterhead") return "Letter Head";
   if (pathname === "/letter-head/new") return "Create Letter Head";
   if (pathname.startsWith("/letter-head/edit/")) return "Edit Letter Head";
   if (pathname === "/delivery-trips") return "Delivery Trips";

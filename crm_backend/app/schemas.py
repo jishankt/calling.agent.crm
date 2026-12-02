@@ -4596,13 +4596,38 @@ class PaymentEntryBase(BaseModel):
     docstatus: Optional[str] = 'Draft'
     sales_invoice_id: Optional[str] = None
     purchase_invoice_id: Optional[str] = None
+    paid_amount: Optional[float] = 0.0
+    received_amount: Optional[float] = 0.0
+    exchange_rate: Optional[float] = 1.0
+    paid_amount_in_company_currency: Optional[float] = 0.0
     custom_fields: Optional[Dict[str, Any]] = None
+
+
+class PaymentEntryReferenceBase(BaseModel):
+    reference_doctype: str
+    reference_name: str
+    allocated_amount: float = 0.0
+    allocated_amount_in_company_currency: Optional[float] = 0.0
+    exchange_rate: Optional[float] = 1.0
+
+
+class PaymentEntryReferenceCreate(PaymentEntryReferenceBase):
+    pass
+
+
+class PaymentEntryReference(PaymentEntryReferenceBase):
+    id: int
+    payment_entry_id: int
+
+    class Config():
+        from_attributes = True
 
 
 
 
 class PaymentEntryCreate(PaymentEntryBase):
     taxes: List[PaymentEntryTaxCreate] = []
+    references: List[PaymentEntryReferenceCreate] = []
 
 
 
@@ -4610,6 +4635,7 @@ class PaymentEntryCreate(PaymentEntryBase):
 class PaymentEntry(PaymentEntryBase):
     id: int
     taxes: List[PaymentEntryTax] = []
+    references: List[PaymentEntryReference] = []
 
     class Config():
         from_attributes = True

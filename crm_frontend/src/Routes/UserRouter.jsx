@@ -270,6 +270,7 @@ import CreateReport from '../components/report/CreateReport'
 import ListReport from '../components/report/ListReport'
 import DetailsReport from '../components/report/DetailsReport'
 import ReportViewer from '../components/report/ReportViewer'
+import AccountingReportDetails from '../components/report/AccountingReportDetails'
 import DoctypeList from '../components/doctypes/DoctypeList'
 import CreateModule from '../components/modules/CreateModule'
 import ListModules from '../components/modules/ListModules'
@@ -1204,6 +1205,12 @@ function UserRouter() {
         <Route path="/reports/:id" element={<DetailsReport />} />
 
         <Route path="/reports/view/:reportName" element={<ReportViewer />} />
+        <Route path="/reports/accounts-payable/details" element={<AccountingReportDetails reportType="AP" />} />
+        <Route path="/reports/accounts-receivable/details" element={<AccountingReportDetails reportType="AR" />} />
+        <Route path="/reports/balance-sheet/details" element={<AccountingReportDetails reportType="BS" />} />
+        <Route path="/reports/general-ledger/details" element={<AccountingReportDetails reportType="GL" />} />
+        <Route path="/reports/profit-and-loss/details" element={<AccountingReportDetails reportType="PL" />} />
+        <Route path="/reports/cash-flow/details" element={<AccountingReportDetails reportType="CF" />} />
         <Route path="/doctypes" element={<DoctypeList />} />
         <Route path="/modules" element={<ListModules />} />
         <Route path="/modules/:id" element={<DetailModule />} />

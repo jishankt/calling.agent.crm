@@ -316,8 +316,8 @@ export default function DetailsJournalEntry() {
       return;
     }
 
-    const customValErr = journalEntryCustom?.validateRequiredFields?.(formData.custom_fields);
-    if (customValErr) {
+    const customValErr = journalEntryCustom?.validateRequiredFields?.({ ...formData, ...(formData.custom_fields || {}) });
+    if (Array.isArray(customValErr) ? customValErr.length > 0 : (typeof customValErr === 'string' && customValErr.trim())) {
       alert(customValErr);
       setLoading(false);
       return;
