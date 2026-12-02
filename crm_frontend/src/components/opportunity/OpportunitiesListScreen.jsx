@@ -5,7 +5,7 @@ import CustomizeFormModal from "../CustomizeFormModal";
 import ExportReportModal from "../common/ExportReportModal";
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
-import PageSizeSelector from "../../components/common/PageSizeSelector";
+import PaginationBar from "../../components/common/PaginationBar";
 import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 
 const css = `
@@ -2039,35 +2039,13 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                   </table>
                 </div>
 
-                <div className="pagination">
-                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
-                    {totalPages > 1 && (<>
-                    <button
-                      className="page-btn"
-                      disabled={currentPage === 1}
-                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                    >
-                      Previous
-                    </button>
-                    {[...Array(totalPages)].map((_, i) => (
-                      <button
-                        key={i}
-                        className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`}
-                        onClick={() => setCurrentPage(i + 1)}
-                      >
-                        {i + 1}
-                      </button>
-                    ))}
-                    <button
-                      className="page-btn"
-                      disabled={currentPage === totalPages}
-                      onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                    >
-                      Next
-                    </button>
-                  
-                    </>)}
-                  </div>
+                <PaginationBar
+                  totalItems={sortedOpportunities.length}
+                  currentPage={currentPage}
+                  pageSize={itemsPerPage}
+                  onPageChange={setCurrentPage}
+                  onPageSizeChange={setItemsPerPage}
+                />
               </div>
             </div>
           )}

@@ -987,7 +987,7 @@ const ListPaymentEntry = () => {
                   <div className="button-inner">
                     <span>
                       <Plus size={14} strokeWidth={2.5} />
-                      + Add Payment Entry
+                       Add Payment Entry
                     </span>
                   </div>
                 </div>
