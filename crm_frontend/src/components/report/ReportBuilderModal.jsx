@@ -31,7 +31,11 @@ const ReportBuilderModal = ({ isOpen, onClose, onSave, refDocType, initialColumn
             });
             if (res.ok) {
                 const data = await res.json();
-                setAllFields(data);
+                const mergedFields = [
+                    ...(initialColumns || []),
+                    ...data.filter(d => !(initialColumns || []).some(ic => ic.fieldname === d.fieldname)),
+                ];
+                setAllFields(mergedFields);
 
                 // If the report already has saved columns, use them. 
                 // Otherwise, check all fields by default.

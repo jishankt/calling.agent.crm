@@ -38,6 +38,67 @@ def _serialize(row: models.GLEntry) -> dict:
     }
 
 
+def _backfill_gl_entries(db: Session):
+    from app.services.gl_service import make_gl_entries
+
+    # 1. Submitted Sales Invoices
+    for inv in db.query(models.SalesInvoice).filter(models.SalesInvoice.doc_status == "Submitted").all():
+        amt = float(getattr(inv, "grand_total", None) or 0.0)
+        if amt <= 0:
+            continue
+        vno = inv.series or str(inv.id)
+        p_date = str(inv.date or "")
+        debit_acc = getattr(inv, "debit_to", None) or "Accounts Receivable"
+        income_acc = getattr(inv, "income_account", None) or "Sales"
+        make_gl_entries([
+            {"posting_date": p_date, "account": debit_acc, "party_type": "Customer", "party": inv.customer, "debit": amt, "credit": 0.0, "against": income_acc, "voucher_type": "Sales Invoice", "voucher_no": vno, "cost_center": getattr(inv, "cost_center", None), "project": getattr(inv, "project", None), "company": getattr(inv, "company", None)},
+            {"posting_date": p_date, "account": income_acc, "debit": 0.0, "credit": amt, "against": inv.customer or debit_acc, "voucher_type": "Sales Invoice", "voucher_no": vno, "cost_center": getattr(inv, "cost_center", None), "project": getattr(inv, "project", None), "company": getattr(inv, "company", None)},
+        ], db)
+
+    # 2. Submitted Purchase Invoices
+    for pinv in db.query(models.PurchaseInvoice).filter(models.PurchaseInvoice.status == "Submitted").all():
+        amt = float(getattr(pinv, "grand_total", None) or getattr(pinv, "total", None) or 0.0)
+        if amt <= 0:
+            continue
+        vno = pinv.series or str(pinv.id)
+        p_date = str(getattr(pinv, "date", "") or "")
+        exp_acc = getattr(pinv, "expense_account", None) or "Expenses"
+        pay_acc = getattr(pinv, "credit_to", None) or "Accounts Payable"
+        make_gl_entries([
+            {"posting_date": p_date, "account": exp_acc, "debit": amt, "credit": 0.0, "against": getattr(pinv, "supplier", None) or pay_acc, "voucher_type": "Purchase Invoice", "voucher_no": vno, "cost_center": getattr(pinv, "cost_center", None), "project": getattr(pinv, "project", None), "company": getattr(pinv, "company", None)},
+            {"posting_date": p_date, "account": pay_acc, "party_type": "Supplier", "party": getattr(pinv, "supplier", None), "debit": 0.0, "credit": amt, "against": exp_acc, "voucher_type": "Purchase Invoice", "voucher_no": vno, "cost_center": getattr(pinv, "cost_center", None), "project": getattr(pinv, "project", None), "company": getattr(pinv, "company", None)},
+        ], db)
+
+    # 3. Submitted Payment Entries
+    for pe in db.query(models.PaymentEntry).filter(models.PaymentEntry.docstatus.in_(["Submitted", 1, "1"])).all():
+        amt = float(getattr(pe, "paid_amount", None) or getattr(pe, "received_amount", None) or 0.0)
+        if amt <= 0:
+            continue
+        vno = getattr(pe, "naming_series", None) or str(pe.id)
+        p_date = str(getattr(pe, "posting_date", "") or "")
+        paid_from = getattr(pe, "paid_from", None) or "Accounts Receivable"
+        paid_to = getattr(pe, "paid_to", None) or "Cash"
+        ptype = (getattr(pe, "payment_type", None) or "Receive").lower()
+        make_gl_entries([
+            {"posting_date": p_date, "account": paid_to, "party_type": pe.party_type if ptype != "receive" else None, "party": pe.party if ptype != "receive" else None, "debit": amt, "credit": 0.0, "against": paid_from, "voucher_type": "Payment Entry", "voucher_no": vno, "company": getattr(pe, "company", None)},
+            {"posting_date": p_date, "account": paid_from, "party_type": pe.party_type if ptype == "receive" else None, "party": pe.party if ptype == "receive" else None, "debit": 0.0, "credit": amt, "against": paid_to, "voucher_type": "Payment Entry", "voucher_no": vno, "company": getattr(pe, "company", None)},
+        ], db)
+
+    # 4. Submitted Journal Entries
+    for je in db.query(models.JournalEntryDB).filter(models.JournalEntryDB.docstatus.in_(["Submitted", 1, "1"])).all():
+        vno = getattr(je, "series", None) or str(je.id)
+        p_date = str(getattr(je, "posting_date", "") or "")
+        gl_map = [
+            {"posting_date": p_date, "account": acc.account, "party_type": getattr(acc, "party_type", None), "party": getattr(acc, "party", None), "debit": float(getattr(acc, "debit", 0.0) or 0.0), "credit": float(getattr(acc, "credit", 0.0) or 0.0), "voucher_type": "Journal Entry", "voucher_no": vno, "cost_center": getattr(acc, "cost_center", None), "project": getattr(acc, "project", None), "company": getattr(je, "company", None)}
+            for acc in je.accounts
+        ]
+        if gl_map:
+            try:
+                make_gl_entries(gl_map, db)
+            except ValueError:
+                pass
+
+
 @router.get("")
 def list_gl_entries(
     search: Optional[str] = Query(None),
@@ -52,6 +113,9 @@ def list_gl_entries(
     limit: int = Query(20, ge=1, le=200),
     db: Session = Depends(get_db),
 ):
+    if db.query(models.GLEntry).count() == 0:
+        _backfill_gl_entries(db)
+
     q = db.query(models.GLEntry)
     if not include_cancelled:
         q = q.filter(models.GLEntry.is_cancelled == 0)

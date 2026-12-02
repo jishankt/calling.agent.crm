@@ -17,6 +17,8 @@ const ReportViewer = () => {
     const [fullReportConfig, setFullReportConfig] = useState(null);
     const [isBuilderOpen, setIsBuilderOpen] = useState(false);
     const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+    const [colFilters, setColFilters] = useState({});
+    const [dateSortDir, setDateSortDir] = useState("desc");
     const [collapsedIndices, setCollapsedIndices] = useState({});
     const [searchParams] = useSearchParams();
 
@@ -69,14 +71,41 @@ const ReportViewer = () => {
             }
 
             const result = await res.json();
+            let cols = result.columns || [];
+            if (reportName === "Purchase Register") {
+                const gtIdx = cols.findIndex(
+                    (c) => c.fieldname === "grand_total" || c.label === "Grand Total"
+                );
+                if (gtIdx !== -1) {
+                    cols = cols.slice(0, gtIdx + 1);
+                }
+            } else if (reportName === "Sales Register") {
+                const rtIdx = cols.findIndex(
+                    (c) => c.fieldname === "rounded_total" || c.label === "Rounded Total"
+                );
+                if (rtIdx !== -1) {
+                    cols = cols.slice(0, rtIdx + 1);
+                }
+            }
             setReportConfig({
                 id: result.id,
                 ref_doctype: result.ref_doctype,
                 report_name: result.report_name,
                 filters: result.filters || [],
-                columns: result.columns || [],
+                columns: cols,
             });
-            setData(result.data || []);
+            let rows = result.data || [];
+            if (rows.length > 0 && !rows.some((r) => r.indent !== undefined)) {
+                const dateKey =
+                    "posting_date" in rows[0] ? "posting_date" :
+                    "date" in rows[0] ? "date" : null;
+                if (dateKey) {
+                    rows = [...rows].sort((a, b) =>
+                        String(b[dateKey] || "").localeCompare(String(a[dateKey] || ""))
+                    );
+                }
+            }
+            setData(rows);
         } catch (err) {
             console.error(err);
             setError(err.message);
@@ -220,37 +249,9 @@ const ReportViewer = () => {
         }
     };
 
-    const handleSaveColumns = async ({ columns: newColumns }) => {
+    const handleSaveColumns = ({ columns: newColumns }) => {
         setIsBuilderOpen(false);
-        if (!reportConfig?.id) {
-            // Standard reports without ID - just update local state
-            setReportConfig(prev => ({ ...prev, columns: newColumns }));
-            return;
-        }
-
-        try {
-            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-
-            const payload = {
-                ...fullReportConfig,
-                timeout: Number(fullReportConfig.timeout) || 1500,
-                roles: (fullReportConfig.roles || []).map((r) => ({ role: r.role })),
-                columns: newColumns
-            };
-
-            const res = await fetch(`${API_BASE_URL}/reports/${reportConfig.id}`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
-                body: JSON.stringify(payload)
-            });
-
-            if (!res.ok) throw new Error("Failed to save columns");
-
-            // Reload report to reflect new columns
-            fetchReportData(filterValues);
-        } catch (err) {
-            alert(err.message);
-        }
+        setReportConfig(prev => ({ ...prev, columns: newColumns }));
     };
 
     const handleFilterChange = (fieldname, value) => {
@@ -608,13 +609,75 @@ const ReportViewer = () => {
                                 <thead>
                                     <tr>
                                         {reportConfig?.columns?.length > 0 ? (
-                                            reportConfig.columns.map((c, idx) => (
-                                                <th key={idx} style={{ width: c.width || "auto", textAlign: ["Currency", "Float", "Int"].includes(c.fieldtype) ? "right" : "left" }}>{c.label}</th>
-                                            ))
+                                            reportConfig.columns.map((c, idx) => {
+                                                const isDateCol = c.fieldtype === "Date" || (c.fieldname || "").includes("date");
+                                                return (
+                                                    <th
+                                                        key={idx}
+                                                        onClick={() => {
+                                                            if (!isDateCol) return;
+                                                            const nextDir = dateSortDir === "desc" ? "asc" : "desc";
+                                                            setDateSortDir(nextDir);
+                                                            setData((prev) =>
+                                                                [...prev].sort((a, b) =>
+                                                                    nextDir === "desc"
+                                                                        ? String(b[c.fieldname] || "").localeCompare(String(a[c.fieldname] || ""))
+                                                                        : String(a[c.fieldname] || "").localeCompare(String(b[c.fieldname] || ""))
+                                                                )
+                                                            );
+                                                        }}
+                                                        style={{
+                                                            width: c.width || "auto",
+                                                            whiteSpace: "nowrap",
+                                                            textAlign: ["Currency", "Float", "Int"].includes(c.fieldtype) ? "right" : "left",
+                                                            cursor: isDateCol ? "pointer" : "default",
+                                                            userSelect: isDateCol ? "none" : "auto",
+                                                        }}
+                                                    >
+                                                        {c.label}
+                                                        {isDateCol && (
+                                                            <span style={{ marginLeft: "4px", fontSize: "11px", color: "#475569" }}>
+                                                                {dateSortDir === "desc" ? "↓" : "↑"}
+                                                            </span>
+                                                        )}
+                                                    </th>
+                                                );
+                                            })
                                         ) : (
                                             <th>Data</th>
                                         )}
                                     </tr>
+                                    {reportConfig?.columns?.length > 0 && (
+                                        <tr style={{ background: "#f8fafc" }}>
+                                            {reportConfig.columns.map((c, idx) => (
+                                                <th key={idx} style={{ padding: "4px 6px", fontWeight: 400 }}>
+                                                    <input
+                                                        type="text"
+                                                        value={colFilters[c.fieldname] || ""}
+                                                        onChange={(e) =>
+                                                            setColFilters((prev) => ({
+                                                                ...prev,
+                                                                [c.fieldname]: e.target.value,
+                                                            }))
+                                                        }
+                                                        placeholder=""
+                                                        style={{
+                                                            width: "100%",
+                                                            minWidth: "60px",
+                                                            height: "24px",
+                                                            padding: "2px 8px",
+                                                            borderRadius: "9999px",
+                                                            border: "1px solid #cbd5e1",
+                                                            background: "#e2e8f0",
+                                                            fontSize: "12px",
+                                                            color: "#0f172a",
+                                                            outline: "none",
+                                                        }}
+                                                    />
+                                                </th>
+                                            ))}
+                                        </tr>
+                                    )}
                                 </thead>
                                 <tbody>
                                     {data.length === 0 ? (
@@ -625,10 +688,21 @@ const ReportViewer = () => {
                                         </tr>
                                     ) : (
                                         (() => {
-                                            const isTree = data.some((r) => r.indent !== undefined);
+                                            const activeColFilters = Object.entries(colFilters).filter(([, v]) => v && v.trim() !== "");
+                                            const filteredData = activeColFilters.length === 0
+                                                ? data
+                                                : data.filter((row) =>
+                                                    activeColFilters.every(([fn, q]) => {
+                                                        const cell = row[fn];
+                                                        return String(cell === null || cell === undefined ? "" : cell)
+                                                            .toLowerCase()
+                                                            .includes(q.trim().toLowerCase());
+                                                    })
+                                                );
+                                            const isTree = filteredData.some((r) => r.indent !== undefined);
                                             const visibleRows = [];
                                             let skipIndentAbove = null;
-                                            data.forEach((row, idx) => {
+                                            filteredData.forEach((row, idx) => {
                                                 const ind = row.indent || 0;
                                                 if (skipIndentAbove !== null) {
                                                     if (ind > skipIndentAbove) return;
@@ -710,7 +784,7 @@ const ReportViewer = () => {
                     isOpen={isBuilderOpen}
                     onClose={() => setIsBuilderOpen(false)}
                     refDocType={fullReportConfig.ref_doctype}
-                    initialColumns={fullReportConfig.columns || []}
+                    initialColumns={reportConfig?.columns || fullReportConfig.columns || []}
                     onSave={handleSaveColumns}
                 />
             )}
