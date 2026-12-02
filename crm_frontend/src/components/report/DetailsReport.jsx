@@ -499,41 +499,59 @@ const DetailsReport = () => {
                                             </div>
                                         )}
 
-                                        <div className="so-checkbox-fg">
-                                            <input
-                                                type="checkbox"
-                                                id="disabled_edit"
-                                                className="so-checkbox"
-                                                name="disabled"
-                                                checked={formData.disabled}
-                                                onChange={handleInputChange}
-                                            />
-                                            <label htmlFor="disabled_edit" className="so-checkbox-label">Disabled</label>
-                                        </div>
-
-                                        <div className="so-checkbox-fg">
-                                            <input
-                                                type="checkbox"
-                                                id="prepared_report_edit"
-                                                className="so-checkbox"
-                                                name="prepared_report"
-                                                checked={formData.prepared_report}
-                                                onChange={handleInputChange}
-                                            />
-                                            <label htmlFor="prepared_report_edit" className="so-checkbox-label">Prepared Report</label>
-                                        </div>
-
-                                        <div className="so-checkbox-fg">
-                                            <input
-                                                type="checkbox"
-                                                id="add_translate_data_edit"
-                                                className="so-checkbox"
-                                                name="add_translate_data"
-                                                checked={formData.add_translate_data}
-                                                onChange={handleInputChange}
-                                            />
-                                            <label htmlFor="add_translate_data_edit" className="so-checkbox-label">Add Translate Data</label>
-                                        </div>
+                                        {[
+                                            { label: "Disabled", name: "disabled", checked: !!formData.disabled },
+                                            { label: "Prepared Report", name: "prepared_report", checked: !!formData.prepared_report },
+                                            { label: "Add Translate Data", name: "add_translate_data", checked: !!formData.add_translate_data },
+                                        ].map((item) => (
+                                            <div key={item.name} style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
+                                                <span style={{ fontSize: 12, fontWeight: 600, color: "#334155" }}>{item.label}</span>
+                                                <div
+                                                    onClick={() => handleInputChange({ target: { name: item.name, type: "checkbox", checked: !item.checked } })}
+                                                    style={{ display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer", userSelect: "none" }}
+                                                >
+                                                    <span style={{ fontSize: 12, fontWeight: item.checked ? 600 : 400, color: item.checked ? "#0f172a" : "#94a3b8" }}>Active</span>
+                                                    <div style={{
+                                                        width: 44,
+                                                        height: 22,
+                                                        borderRadius: 6,
+                                                        background: item.checked ? "#059669" : "#e2e8f0",
+                                                        border: `1px solid ${item.checked ? "#059669" : "#cbd5e1"}`,
+                                                        position: "relative",
+                                                        transition: "background 0.2s",
+                                                        display: "flex",
+                                                        alignItems: "center",
+                                                        justifyContent: item.checked ? "flex-start" : "flex-end",
+                                                        padding: "0 5px",
+                                                        boxSizing: "border-box",
+                                                    }}>
+                                                        <span style={{ fontSize: 10, fontWeight: 700, color: item.checked ? "#fff" : "#64748b", lineHeight: 1 }}>
+                                                            {item.checked ? "✓" : "×"}
+                                                        </span>
+                                                        <div style={{
+                                                            width: 18,
+                                                            height: 16,
+                                                            borderRadius: 4,
+                                                            background: "#fff",
+                                                            position: "absolute",
+                                                            top: 2,
+                                                            left: item.checked ? 22 : 2,
+                                                            transition: "left 0.2s",
+                                                            boxShadow: "0 1px 2px rgba(0,0,0,0.18)",
+                                                            display: "flex",
+                                                            alignItems: "center",
+                                                            justifyContent: "center",
+                                                            gap: 1.5,
+                                                        }}>
+                                                            <span style={{ width: 1, height: 8, background: "#cbd5e1" }} />
+                                                            <span style={{ width: 1, height: 8, background: "#cbd5e1" }} />
+                                                            <span style={{ width: 1, height: 8, background: "#cbd5e1" }} />
+                                                        </div>
+                                                    </div>
+                                                    <span style={{ fontSize: 12, fontWeight: !item.checked ? 600 : 400, color: !item.checked ? "#0f172a" : "#94a3b8" }}>Inactive</span>
+                                                </div>
+                                            </div>
+                                        ))}
                                     </div>
 
                                     {formData.prepared_report && (

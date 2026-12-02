@@ -3614,8 +3614,27 @@ class PaymentEntry(Base):
     account_balance_from = Column(Float, default=0.0)
     sales_invoice_id = Column(String, nullable=True)
     purchase_invoice_id = Column(String, nullable=True)
+    paid_amount = Column(Numeric(14, 2), nullable=True, default=0)
+    received_amount = Column(Numeric(14, 2), nullable=True, default=0)
+    exchange_rate = Column(Numeric(12, 6), nullable=True, default=1)
+    paid_amount_in_company_currency = Column(Numeric(14, 2), nullable=True, default=0)
     custom_fields = Column(JSON, nullable=True, default={})
     taxes = relationship('PaymentEntryTax', back_populates='payment_entry', cascade='all, delete-orphan')
+    references = relationship('PaymentEntryReference', back_populates='payment_entry', cascade='all, delete-orphan')
+
+
+class PaymentEntryReference(Base):
+    __tablename__ = 'payment_entry_references'
+    id = Column(Integer, primary_key=True, index=True)
+    payment_entry_id = Column(Integer, ForeignKey('payment_entries.id', ondelete='CASCADE'), nullable=False, index=True)
+    reference_doctype = Column(String(50), nullable=False)  # "Sales Invoice" | "Purchase Invoice"
+    reference_name = Column(String(100), nullable=False, index=True)
+    allocated_amount = Column(Numeric(14, 2), nullable=False, default=0)
+    allocated_amount_in_company_currency = Column(Numeric(14, 2), nullable=False, default=0)
+    exchange_rate = Column(Numeric(12, 6), nullable=False, default=1)
+    creation = Column(DateTime(timezone=True), server_default=func.now())
+    modified = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    payment_entry = relationship('PaymentEntry', back_populates='references')
 
 
 
@@ -4028,6 +4047,8 @@ class PurchaseInvoice(Base):
     taxes_and_charges_deducted = Column(Float, default=0.0)
     total_taxes_and_charges = Column(Float, default=0.0)
     grand_total = Column(Float, default=0.0)
+    outstanding_amount = Column(Float, default=0.0)
+    credit_to = Column(String, nullable=True)
     
     use_company_default_round_off_cost_center = Column(Boolean, default=False)
     
@@ -4167,6 +4188,31 @@ class JournalEntryAccountDB(Base):
     credit = Column(Float, default=0.0)
     
     journal_entry = relationship("JournalEntryDB", back_populates="accounts")
+
+
+class GLEntry(Base):
+    __tablename__ = "gl_entries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    posting_date = Column(String(20), nullable=False, index=True)
+    account = Column(String(255), nullable=False, index=True)
+    party_type = Column(String(100), nullable=True)
+    party = Column(String(255), nullable=True, index=True)
+    debit = Column(Float, default=0.0)
+    credit = Column(Float, default=0.0)
+    against = Column(String(255), nullable=True)
+    voucher_type = Column(String(100), nullable=False, index=True)
+    voucher_no = Column(String(100), nullable=False, index=True)
+    voucher_subtype = Column(String(100), nullable=True)
+    against_voucher_type = Column(String(100), nullable=True)
+    against_voucher = Column(String(100), nullable=True)
+    cost_center = Column(String(255), nullable=True)
+    project = Column(String(255), nullable=True)
+    company = Column(String(255), nullable=True)
+    remarks = Column(Text, nullable=True)
+    is_opening = Column(String(10), default="No")
+    is_cancelled = Column(Integer, default=0, index=True)
+    creation = Column(DateTime, default=datetime.utcnow)
 
 # --- Journal Entry Template Database Models ---
 class JournalEntryTemplateDB(Base):

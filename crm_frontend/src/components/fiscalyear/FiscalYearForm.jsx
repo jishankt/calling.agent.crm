@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
@@ -105,7 +105,7 @@ const css = `
     color: #64748b;
   }
   .fy-form-group input[type="text"],
-  .fy-form-group input[type="date"] {
+  .fy-form-group input[type="date" onClick={(e) => { try { e.target.showPicker(); } catch {} }}] {
     font-size: 13px;
     font-weight: 400;
     color: #1e293b;
@@ -118,12 +118,12 @@ const css = `
     height: 32px;
   }
   .fy-form-group input[type="text"]:focus,
-  .fy-form-group input[type="date"]:focus { border-color: #099268; }
+  .fy-form-group input[type="date" onClick={(e) => { try { e.target.showPicker(); } catch {} }}]:focus { border-color: #099268; }
   
-  .fy-form-group input[type="date"] {
+  .fy-form-group input[type="date" onClick={(e) => { try { e.target.showPicker(); } catch {} }}] {
     position: relative;
   }
-  .fy-form-group input[type="date"]::-webkit-calendar-picker-indicator {
+  .fy-form-group input[type="date" onClick={(e) => { try { e.target.showPicker(); } catch {} }}]::-webkit-calendar-picker-indicator {
     position: absolute;
     top: 0;
     left: 0;
@@ -376,7 +376,7 @@ const FiscalYearForm = () => {
                             <div className="fy-form-group">
                                 <label>Year Start Date <span className="req-star">*</span></label>
                                 <input
-                                    type="date"
+                                    type="date" onClick={(e) => { try { e.target.showPicker(); } catch {} }}
                                     name="year_start_date"
                                     value={formData.year_start_date}
                                     onChange={handleChange}
@@ -385,7 +385,7 @@ const FiscalYearForm = () => {
                             <div className="fy-form-group">
                                 <label>Year End Date <span className="req-star">*</span></label>
                                 <input
-                                    type="date"
+                                    type="date" onClick={(e) => { try { e.target.showPicker(); } catch {} }}
                                     name="year_end_date"
                                     value={formData.year_end_date}
                                     onChange={handleChange}

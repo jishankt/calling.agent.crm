@@ -7,21 +7,95 @@ Report API — CRUD endpoints
   DELETE /api/reports/{id}       delete
 """
 
-from typing import List
+from datetime import date
+from typing import List, Optional
 import os
 import json
 import re
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
 from app import models, schemas
 from app.database import get_db, SessionLocal
 from app.auth import get_current_user
+from app.permissions import check_doc_permission
+from app.services.accounting_report_service import (
+    get_accounts_payable_report,
+    get_accounts_receivable_report,
+)
 
 ADMIN_ROLES = ["Administrator", "System Manager", "super_admin", "admin"]
 
 router = APIRouter()
+
+
+@router.get("/api/reports/accounts-payable")
+def accounts_payable_report(
+    report_date: Optional[date] = Query(None, description="Report as-of date (YYYY-MM-DD)"),
+    party: Optional[str] = Query(None, description="Filter by supplier"),
+    cost_center: Optional[str] = Query(None, description="Filter by cost center"),
+    payable_account: Optional[str] = Query(None, description="Filter by payable account"),
+    ageing_based_on: str = Query("Due Date", description="Ageing basis: 'Due Date' or 'Posting Date'"),
+    ageing_range: Optional[str] = Query(None, description="Comma-separated ageing thresholds, e.g. '30,60,90,120'"),
+    group_by_supplier: bool = Query(False, description="Group rows by supplier"),
+    in_party_currency: bool = Query(False, description="Display amounts in party/transaction currency"),
+    limit: int = Query(500, ge=1, le=5000),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, "Report", "read")
+    try:
+        return get_accounts_payable_report(
+            db=db,
+            report_date=report_date,
+            party=party,
+            cost_center=cost_center,
+            payable_account=payable_account,
+            ageing_based_on=ageing_based_on,
+            ageing_range=ageing_range,
+            group_by_supplier=group_by_supplier,
+            in_party_currency=in_party_currency,
+            limit=limit,
+            offset=offset,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.get("/api/reports/accounts-receivable")
+def accounts_receivable_report(
+    report_date: Optional[date] = Query(None, description="Report as-of date (YYYY-MM-DD)"),
+    party: Optional[str] = Query(None, description="Filter by customer"),
+    cost_center: Optional[str] = Query(None, description="Filter by cost center"),
+    receivable_account: Optional[str] = Query(None, description="Filter by receivable account"),
+    ageing_based_on: str = Query("Due Date", description="Ageing basis: 'Due Date' or 'Posting Date'"),
+    ageing_range: Optional[str] = Query(None, description="Comma-separated ageing thresholds, e.g. '30,60,90,120'"),
+    group_by_customer: bool = Query(False, description="Group rows by customer"),
+    in_party_currency: bool = Query(False, description="Display amounts in party/transaction currency"),
+    limit: int = Query(500, ge=1, le=5000),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, "Report", "read")
+    try:
+        return get_accounts_receivable_report(
+            db=db,
+            report_date=report_date,
+            party=party,
+            cost_center=cost_center,
+            receivable_account=receivable_account,
+            ageing_based_on=ageing_based_on,
+            ageing_range=ageing_range,
+            group_by_customer=group_by_customer,
+            in_party_currency=in_party_currency,
+            limit=limit,
+            offset=offset,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @router.post("/api/reports/", response_model=schemas.ReportResponse, status_code=201)
@@ -529,6 +603,233 @@ def execute_report(report_name: str, request: Request, db: Session = Depends(get
     from sqlalchemy.orm import joinedload
     user_role = current_user.get("role")
     user_id = current_user.get("user_id") or current_user.get("id")
+
+    if report_name == "Cash Flow":
+        from app.standard_reports.accounts.cash_flow.cash_flow import execute as execute_cash_flow
+        qp = dict(request.query_params)
+        columns, data = execute_cash_flow(filters=qp, db=db)
+        net_ops = next((r["period_value"] for r in data if r.get("account") == "Net Cash from Operations"), 0.0)
+        net_inv = next((r["period_value"] for r in data if r.get("account") == "Net Cash from Investing"), 0.0)
+        net_fin = next((r["period_value"] for r in data if r.get("account") == "Net Cash from Financing"), 0.0)
+        net_chg = next((r["period_value"] for r in data if r.get("account") == "Net Change in Cash"), 0.0)
+        report_summary = [
+            {"label": "Cash Flow from Operations", "value": net_ops, "indicator": "green" if net_ops >= 0 else "red"},
+            {"label": "Cash Flow from Investing", "value": net_inv, "indicator": "default"},
+            {"label": "Cash Flow from Financing", "value": net_fin, "indicator": "default"},
+            {"label": "Net Change in Cash", "value": net_chg, "indicator": "green" if net_chg >= 0 else "red"},
+        ]
+        filters_def = [
+            {"label": "Company", "fieldname": "company", "fieldtype": "Link", "options": "Company", "mandatory": False},
+            {"label": "Filter Based On", "fieldname": "filter_based_on", "fieldtype": "Select", "options": "Fiscal Year\nDate Range", "mandatory": False},
+            {"label": "From Fiscal Year", "fieldname": "from_fiscal_year", "fieldtype": "Link", "options": "Fiscal Year", "mandatory": False},
+            {"label": "To Fiscal Year", "fieldname": "to_fiscal_year", "fieldtype": "Link", "options": "Fiscal Year", "mandatory": False},
+            {"label": "Start Date", "fieldname": "period_start_date", "fieldtype": "Date", "options": "", "mandatory": False},
+            {"label": "End Date", "fieldname": "period_end_date", "fieldtype": "Date", "options": "", "mandatory": False},
+            {"label": "Periodicity", "fieldname": "periodicity", "fieldtype": "Select", "options": "Monthly\nQuarterly\nHalf-Yearly\nYearly", "mandatory": False},
+            {"label": "Cost Center", "fieldname": "cost_center", "fieldtype": "Link", "options": "Cost Center", "mandatory": False},
+            {"label": "Project", "fieldname": "project", "fieldtype": "Link", "options": "Project", "mandatory": False},
+            {"label": "Include Default FB Entries", "fieldname": "include_default_book_entries", "fieldtype": "Check", "options": "", "mandatory": False, "default": 1},
+            {"label": "Show Opening and Closing Balance", "fieldname": "show_opening_and_closing_balance", "fieldtype": "Check", "options": "", "mandatory": False, "default": 0},
+        ]
+        return {
+            "id": None,
+            "ref_doctype": "Account",
+            "report_name": "Cash Flow",
+            "filters": filters_def,
+            "columns": columns,
+            "data": data,
+            "report_summary": report_summary,
+        }
+
+    if report_name == "Profit and Loss Statement":
+        from app.standard_reports.accounts.profit_and_loss_statement.profit_and_loss_statement import execute as execute_pl
+        qp = dict(request.query_params)
+        columns, data = execute_pl(filters=qp, db=db)
+        total_income = next((r["period_value"] for r in data if r.get("account") == "Total Income (Credit)"), 0.0)
+        total_expense = next((r["period_value"] for r in data if r.get("account") == "Total Expense (Debit)"), 0.0)
+        net_profit = total_income - total_expense
+        report_summary = [
+            {"label": "Total Income This Year", "value": total_income, "indicator": "default"},
+            {"label": "Total Expense This Year", "value": total_expense, "indicator": "default"},
+            {"label": "Profit This Year", "value": net_profit, "indicator": "green" if net_profit >= 0 else "red"},
+        ]
+        filters_def = [
+            {"label": "Company", "fieldname": "company", "fieldtype": "Link", "options": "Company", "mandatory": False},
+            {"label": "Finance Book", "fieldname": "finance_book", "fieldtype": "Data", "options": "", "mandatory": False},
+            {"label": "Filter Based On", "fieldname": "filter_based_on", "fieldtype": "Select", "options": "Fiscal Year\nDate Range", "mandatory": False},
+            {"label": "From Fiscal Year", "fieldname": "from_fiscal_year", "fieldtype": "Link", "options": "Fiscal Year", "mandatory": False},
+            {"label": "To Fiscal Year", "fieldname": "to_fiscal_year", "fieldtype": "Link", "options": "Fiscal Year", "mandatory": False},
+            {"label": "Start Date", "fieldname": "period_start_date", "fieldtype": "Date", "options": "", "mandatory": False},
+            {"label": "End Date", "fieldname": "period_end_date", "fieldtype": "Date", "options": "", "mandatory": False},
+            {"label": "Periodicity", "fieldname": "periodicity", "fieldtype": "Select", "options": "Monthly\nQuarterly\nHalf-Yearly\nYearly", "mandatory": False},
+            {"label": "Currency", "fieldname": "presentation_currency", "fieldtype": "Link", "options": "Currency", "mandatory": False},
+            {"label": "Cost Center", "fieldname": "cost_center", "fieldtype": "Link", "options": "Cost Center", "mandatory": False},
+            {"label": "Project", "fieldname": "project", "fieldtype": "Link", "options": "Project", "mandatory": False},
+            {"label": "Report View", "fieldname": "selected_view", "fieldtype": "Select", "options": "Report View\nGrowth View\nMargin View", "mandatory": False},
+            {"label": "Accumulated Values", "fieldname": "accumulated_values", "fieldtype": "Check", "options": "", "mandatory": False},
+            {"label": "Include Default FB Entries", "fieldname": "include_default_book_entries", "fieldtype": "Check", "options": "", "mandatory": False},
+            {"label": "Show zero values", "fieldname": "show_zero_values", "fieldtype": "Check", "options": "", "mandatory": False},
+        ]
+        return {
+            "id": None,
+            "ref_doctype": "Account",
+            "report_name": "Profit and Loss Statement",
+            "filters": filters_def,
+            "columns": columns,
+            "data": data,
+            "report_summary": report_summary,
+        }
+
+    if report_name == "General Ledger":
+        from app.standard_reports.accounts.general_ledger.general_ledger import execute as execute_general_ledger
+        qp = dict(request.query_params)
+        columns, data = execute_general_ledger(filters=qp, db=db)
+        filters_def = [
+            {"label": "Company", "fieldname": "company", "fieldtype": "Link", "options": "Company", "mandatory": False},
+            {"label": "Finance Book", "fieldname": "finance_book", "fieldtype": "Data", "options": "", "mandatory": False},
+            {"label": "From Date", "fieldname": "from_date", "fieldtype": "Date", "options": "", "mandatory": False},
+            {"label": "To Date", "fieldname": "to_date", "fieldtype": "Date", "options": "", "mandatory": False},
+            {"label": "Account", "fieldname": "account", "fieldtype": "Data", "options": "", "mandatory": False},
+            {"label": "Voucher No", "fieldname": "voucher_no", "fieldtype": "Data", "options": "", "mandatory": False},
+            {"label": "Against Voucher No", "fieldname": "against_voucher_no", "fieldtype": "Data", "options": "", "mandatory": False},
+            {"label": "Party Type", "fieldname": "party_type", "fieldtype": "Select", "options": "Customer\nSupplier", "mandatory": False},
+            {"label": "Party", "fieldname": "party", "fieldtype": "Data", "options": "", "mandatory": False},
+            {"label": "Categorize by", "fieldname": "group_by", "fieldtype": "Select", "options": "Categorize by Voucher (Consolidated)\nCategorize by Account\nCategorize by Party", "mandatory": False},
+            {"label": "Currency", "fieldname": "currency", "fieldtype": "Link", "options": "Currency", "mandatory": False},
+            {"label": "Cost Center", "fieldname": "cost_center", "fieldtype": "Link", "options": "Cost Center", "mandatory": False},
+            {"label": "Project", "fieldname": "project", "fieldtype": "Link", "options": "Project", "mandatory": False},
+            {"label": "Consider Accounting Dimensions", "fieldname": "include_dimensions", "fieldtype": "Check", "options": "", "mandatory": False},
+            {"label": "Show Opening Entries", "fieldname": "show_opening_entries", "fieldtype": "Check", "options": "", "mandatory": False},
+            {"label": "Include Default FB Entries", "fieldname": "include_default_book_entries", "fieldtype": "Check", "options": "", "mandatory": False},
+            {"label": "Show Cancelled Entries", "fieldname": "show_cancelled_entries", "fieldtype": "Check", "options": "", "mandatory": False},
+            {"label": "Show Net Values in Party Account", "fieldname": "show_net_values_in_party_account", "fieldtype": "Check", "options": "", "mandatory": False},
+            {"label": "Show Credit / Debit in Company Currency", "fieldname": "show_amount_in_company_currency", "fieldtype": "Check", "options": "", "mandatory": False},
+            {"label": "Add Columns in Transaction Currency", "fieldname": "add_values_in_transaction_currency", "fieldtype": "Check", "options": "", "mandatory": False},
+            {"label": "Show Remarks", "fieldname": "show_remarks", "fieldtype": "Check", "options": "", "mandatory": False},
+            {"label": "Ignore Exchange Rate Revaluation and Gain / Loss Journals", "fieldname": "ignore_err", "fieldtype": "Check", "options": "", "mandatory": False},
+            {"label": "Ignore System Generated Credit / Debit Notes", "fieldname": "ignore_cr_dr_notes", "fieldtype": "Check", "options": "", "mandatory": False},
+        ]
+        return {
+            "id": None,
+            "ref_doctype": "Journal Entry",
+            "report_name": "General Ledger",
+            "filters": filters_def,
+            "columns": columns,
+            "data": data,
+        }
+
+    if report_name == "Balance Sheet":
+        from app.standard_reports.accounts.balance_sheet.balance_sheet import execute as execute_balance_sheet
+        qp = dict(request.query_params)
+        columns, data = execute_balance_sheet(filters=qp, db=db)
+        total_asset = next((r["period_value"] for r in data if r.get("account") == "Total Asset (Debit)"), 0.0)
+        total_liab = next((r["period_value"] for r in data if r.get("account") == "Total Liability (Credit)"), 0.0)
+        total_eq = next((r["period_value"] for r in data if r.get("account") == "Total Equity (Credit)"), 0.0)
+        provisional_pl = total_asset - (total_liab + total_eq)
+        report_summary = [
+            {"label": "Total Asset", "value": total_asset, "indicator": "default"},
+            {"label": "Total Liability", "value": total_liab, "indicator": "default"},
+            {"label": "Total Equity", "value": total_eq, "indicator": "default"},
+            {"label": "Provisional Profit / Loss (Credit)", "value": provisional_pl, "indicator": "green" if provisional_pl >= 0 else "red"},
+        ]
+        filters_def = [
+            {"label": "Company", "fieldname": "company", "fieldtype": "Link", "options": "Company", "mandatory": False},
+            {"label": "Finance Book", "fieldname": "finance_book", "fieldtype": "Data", "options": "", "mandatory": False},
+            {"label": "Filter Based On", "fieldname": "filter_based_on", "fieldtype": "Select", "options": "Fiscal Year\nDate Range", "mandatory": False},
+            {"label": "From Fiscal Year", "fieldname": "from_fiscal_year", "fieldtype": "Link", "options": "Fiscal Year", "mandatory": False},
+            {"label": "To Fiscal Year", "fieldname": "to_fiscal_year", "fieldtype": "Link", "options": "Fiscal Year", "mandatory": False},
+            {"label": "Start Date", "fieldname": "period_start_date", "fieldtype": "Date", "options": "", "mandatory": False},
+            {"label": "End Date", "fieldname": "period_end_date", "fieldtype": "Date", "options": "", "mandatory": False},
+            {"label": "Periodicity", "fieldname": "periodicity", "fieldtype": "Select", "options": "Monthly\nQuarterly\nHalf-Yearly\nYearly", "mandatory": False},
+            {"label": "Currency", "fieldname": "presentation_currency", "fieldtype": "Link", "options": "Currency", "mandatory": False},
+            {"label": "Cost Center", "fieldname": "cost_center", "fieldtype": "Link", "options": "Cost Center", "mandatory": False},
+            {"label": "Project", "fieldname": "project", "fieldtype": "Link", "options": "Project", "mandatory": False},
+            {"label": "Report View", "fieldname": "selected_view", "fieldtype": "Select", "options": "Report View\nGrowth View\nMargin View", "mandatory": False},
+            {"label": "Accumulated Values", "fieldname": "accumulated_values", "fieldtype": "Check", "options": "", "mandatory": False},
+            {"label": "Include Default FB Entries", "fieldname": "include_default_book_entries", "fieldtype": "Check", "options": "", "mandatory": False},
+            {"label": "Show zero values", "fieldname": "show_zero_values", "fieldtype": "Check", "options": "", "mandatory": False},
+        ]
+        return {
+            "id": None,
+            "ref_doctype": "Account",
+            "report_name": "Balance Sheet",
+            "filters": filters_def,
+            "columns": columns,
+            "data": data,
+            "report_summary": report_summary,
+        }
+
+    if report_name in ("Accounts Payable", "Accounts Receivable"):
+        qp = dict(request.query_params)
+        r_date = None
+        if qp.get("report_date"):
+            try:
+                r_date = date.fromisoformat(qp["report_date"])
+            except ValueError:
+                r_date = None
+        if report_name == "Accounts Payable":
+            res = get_accounts_payable_report(
+                db=db,
+                report_date=r_date,
+                party=qp.get("party") or None,
+                cost_center=qp.get("cost_center") or None,
+                payable_account=qp.get("payable_account") or None,
+                ageing_based_on=qp.get("ageing_based_on") or "Due Date",
+                ageing_range=qp.get("ageing_range") or None,
+                group_by_supplier=str(qp.get("group_by_supplier", "")).lower() in ("true", "1"),
+                in_party_currency=str(qp.get("in_party_currency", "")).lower() in ("true", "1"),
+            )
+            filters_def = [
+                {"label": "Report Date", "fieldname": "report_date", "fieldtype": "Date", "options": "", "mandatory": False},
+                {"label": "Supplier", "fieldname": "party", "fieldtype": "Data", "options": "", "mandatory": False},
+                {"label": "Payable Account", "fieldname": "payable_account", "fieldtype": "Data", "options": "", "mandatory": False},
+                {"label": "Cost Center", "fieldname": "cost_center", "fieldtype": "Data", "options": "", "mandatory": False},
+                {"label": "Group by Supplier", "fieldname": "group_by_supplier", "fieldtype": "Check", "options": "", "mandatory": False},
+            ]
+            ref_doctype = "Purchase Invoice"
+        else:
+            res = get_accounts_receivable_report(
+                db=db,
+                report_date=r_date,
+                party=qp.get("party") or None,
+                cost_center=qp.get("cost_center") or None,
+                receivable_account=qp.get("receivable_account") or None,
+                ageing_based_on=qp.get("ageing_based_on") or "Due Date",
+                ageing_range=qp.get("ageing_range") or None,
+                group_by_customer=str(qp.get("group_by_customer", "")).lower() in ("true", "1"),
+                in_party_currency=str(qp.get("in_party_currency", "")).lower() in ("true", "1"),
+            )
+            filters_def = [
+                {"label": "Report Date", "fieldname": "report_date", "fieldtype": "Date", "options": "", "mandatory": False},
+                {"label": "Customer", "fieldname": "party", "fieldtype": "Data", "options": "", "mandatory": False},
+                {"label": "Receivable Account", "fieldname": "receivable_account", "fieldtype": "Data", "options": "", "mandatory": False},
+                {"label": "Cost Center", "fieldname": "cost_center", "fieldtype": "Data", "options": "", "mandatory": False},
+                {"label": "Group by Customer", "fieldname": "group_by_customer", "fieldtype": "Check", "options": "", "mandatory": False},
+            ]
+            ref_doctype = "Sales Invoice"
+
+        col_defs = [
+            {
+                "label": c,
+                "fieldname": (
+                    f"range_{c.lower().replace('-', '_')}"
+                    if c in ("0-30", "31-60", "61-90", "91-120", "121-Above")
+                    else c.lower().replace(" (", "_").replace(")", "").replace("-", "_").replace(" ", "_")
+                ),
+                "fieldtype": "Currency" if c in ("Invoiced Amount", "Paid Amount", "Debit Note", "Credit Note", "Outstanding Amount", "0-30", "31-60", "61-90", "91-120", "121-Above") else "Data",
+                "width": "auto",
+            }
+            for c in res.get("columns", [])
+        ]
+
+        return {
+            "id": None,
+            "ref_doctype": ref_doctype,
+            "report_name": report_name,
+            "filters": filters_def,
+            "columns": col_defs,
+            "data": res.get("data", []),
+        }
 
     report = db.query(models.Report).options(
         joinedload(models.Report.roles),

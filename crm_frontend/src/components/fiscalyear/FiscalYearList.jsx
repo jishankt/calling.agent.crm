@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
@@ -242,6 +242,8 @@ const css = `
 /* ----------------------- COMPONENT --------------------------- */
 const FiscalYearList = () => {
     const navigate = useNavigate();
+    const [__pgPage, __setPgPage] = useState(1);
+    const [__pgSize, __setPgSize] = useGlobalPageSize();
     const [fiscalYears, setFiscalYears] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
@@ -251,8 +253,12 @@ const FiscalYearList = () => {
     const [selected, setSelected] = useState([]);
 
     useEffect(() => {
+        const token = localStorage.getItem("access_token") || localStorage.getItem("token");
         axios
-            .get(`${API_BASE_URL}/fiscal-years/`, { params: { limit: 200 } })
+            .get(`${API_BASE_URL}/fiscal-years/`, {
+                params: { limit: 200 },
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
+            })
             .then(res => setFiscalYears(res.data))
             .catch(err => console.error(err))
             .finally(() => setLoading(false));
@@ -283,11 +289,8 @@ const FiscalYearList = () => {
         setSelected(selected.length === filtered.length ? [] : filtered.map(p => p.id));
 
     const SortIcon = ({ field }) => {
-  const [__pgPage, __setPgPage] = useState(1);
-  const [__pgSize, __setPgSize] = useGlobalPageSize();
-
-        if (sortField !== field) return <span style={{ color: "#cbd5e1", fontSize: 10 }}> ?</span>;
-        return <span style={{ color: "#099268", fontSize: 10 }}>{sortDir === "asc" ? " ?" : " ?"}</span>;
+        if (sortField !== field) return <span style={{ color: "#cbd5e1", fontSize: 10 }}> ↕</span>;
+        return <span style={{ color: "#099268", fontSize: 10 }}>{sortDir === "asc" ? " ↑" : " ↓"}</span>;
     };
 
     const handleDelete = (id, e) => {
@@ -431,7 +434,7 @@ const FiscalYearList = () => {
                                 </div>
                             ) : (
                                 <>
-<table className="sl-table">
+                                <table className="sl-table">
                                     <thead>
                                         <tr>
                                             <th style={{ width: 36 }}>
@@ -507,14 +510,14 @@ const FiscalYearList = () => {
                                         ))}
                                     </tbody>
                                 </table>
-      <PaginationBar
-        totalItems={(filtered || []).length}
-        currentPage={__pgPage}
-        pageSize={__pgSize}
-        onPageChange={__setPgPage}
-        onPageSizeChange={__setPgSize}
-      />
-</>
+                                <PaginationBar
+                                    totalItems={(filtered || []).length}
+                                    currentPage={__pgPage}
+                                    pageSize={__pgSize}
+                                    onPageChange={__setPgPage}
+                                    onPageSizeChange={__setPgSize}
+                                />
+                                </>
                             )}
                         </div>
                     </div>

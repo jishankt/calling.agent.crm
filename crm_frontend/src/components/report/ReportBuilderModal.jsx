@@ -31,7 +31,11 @@ const ReportBuilderModal = ({ isOpen, onClose, onSave, refDocType, initialColumn
             });
             if (res.ok) {
                 const data = await res.json();
-                setAllFields(data);
+                const mergedFields = [
+                    ...(initialColumns || []),
+                    ...data.filter(d => !(initialColumns || []).some(ic => ic.fieldname === d.fieldname)),
+                ];
+                setAllFields(mergedFields);
 
                 // If the report already has saved columns, use them. 
                 // Otherwise, check all fields by default.
@@ -79,14 +83,15 @@ const ReportBuilderModal = ({ isOpen, onClose, onSave, refDocType, initialColumn
     };
 
     const handleSave = () => {
-        // Sort selectedColumns to match the order they appear in allFields
-        const sortedSelected = [...selectedColumns].sort((a, b) => {
-            const indexA = allFields.findIndex(f => f.fieldname === a.fieldname);
-            const indexB = allFields.findIndex(f => f.fieldname === b.fieldname);
-            return (indexA !== -1 ? indexA : Infinity) - (indexB !== -1 ? indexB : Infinity);
-        });
+        // Keep default/initial columns first, then append newly added columns after them
+        const defaultCols = initialColumns.filter(ic =>
+            selectedColumns.some(sc => sc.fieldname === ic.fieldname)
+        );
+        const addedCols = selectedColumns.filter(sc =>
+            !initialColumns.some(ic => ic.fieldname === sc.fieldname)
+        );
 
-        onSave({ columns: sortedSelected, filters: initialFilters });
+        onSave({ columns: [...defaultCols, ...addedCols], filters: initialFilters });
     };
 
     // Styling
@@ -178,23 +183,60 @@ const ReportBuilderModal = ({ isOpen, onClose, onSave, refDocType, initialColumn
                                     {filteredFields.map(field => {
                                         const isSelected = selectedColumns.some(c => c.fieldname === field.fieldname);
                                         return (
-                                            <label
+                                            <div
                                                 key={field.fieldname}
-                                                style={fieldItemStyle(isSelected)}
+                                                onClick={() => handleCheckboxChange(field)}
+                                                style={{ ...fieldItemStyle(isSelected), cursor: "pointer" }}
                                             >
-                                                <input
-                                                    type="checkbox"
-                                                    checked={isSelected}
-                                                    onChange={() => handleCheckboxChange(field)}
-                                                    style={checkboxStyle}
-                                                />
+                                                <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+                                                    <div
+                                                        style={{
+                                                            width: "46px",
+                                                            height: "24px",
+                                                            borderRadius: "8px",
+                                                            background: isSelected ? "#059669" : "#e2e8f0",
+                                                            border: isSelected ? "1px solid #059669" : "1px solid #cbd5e1",
+                                                            position: "relative",
+                                                            transition: "all 0.2s",
+                                                            display: "flex",
+                                                            alignItems: "center",
+                                                            justifyContent: "space-between",
+                                                            padding: "0 6px",
+                                                        }}
+                                                    >
+                                                        <span style={{ fontSize: "11px", color: "#fff", fontWeight: 700, opacity: isSelected ? 1 : 0 }}>✓</span>
+                                                        <span style={{ fontSize: "11px", color: "#64748b", fontWeight: 700, opacity: isSelected ? 0 : 1 }}>×</span>
+                                                        <div
+                                                            style={{
+                                                                position: "absolute",
+                                                                top: "2px",
+                                                                left: isSelected ? "24px" : "2px",
+                                                                width: "18px",
+                                                                height: "18px",
+                                                                borderRadius: "5px",
+                                                                background: "#ffffff",
+                                                                boxShadow: "0 1px 2px rgba(0,0,0,0.18)",
+                                                                transition: "left 0.2s",
+                                                                display: "flex",
+                                                                alignItems: "center",
+                                                                justifyContent: "center",
+                                                                fontSize: "9px",
+                                                                color: "#94a3b8",
+                                                                letterSpacing: "1px",
+                                                                fontWeight: 600,
+                                                            }}
+                                                        >
+                                                            |||
+                                                        </div>
+                                                    </div>
+                                                </div>
                                                 <div style={{ flex: 1 }}>
                                                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                                         <span>{field.label}</span>
                                                         <span style={{ fontSize: "12px", color: isSelected ? "#3b82f6" : "#94a3b8" }}>({field.fieldtype})</span>
                                                     </div>
                                                 </div>
-                                            </label>
+                                            </div>
                                         );
                                     })}
                                 </div>

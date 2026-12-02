@@ -657,8 +657,8 @@ export default function CreateJournalEntry() {
 
     }
 
-    const customValErr = journalEntryCustom?.validateRequiredFields?.(formData.custom_fields);
-    if (customValErr) {
+    const customValErr = journalEntryCustom?.validateRequiredFields?.({ ...formData, ...(formData.custom_fields || {}) });
+    if (typeof customValErr === 'string' && customValErr.trim()) {
       setError(customValErr);
       setLoading(false);
       return;
@@ -1104,7 +1104,7 @@ export default function CreateJournalEntry() {
                     {journalEntryCustom?.getFieldLabel('posting_date', 'Posting Date')}
                     {journalEntryCustom?.isFieldRequired('posting_date', true) && <span className="so-star"> *</span>}
                   </label>
-                  <input type="date" name="posting_date" value={formData.posting_date} onChange={handleChange} className="so-input" disabled={journalEntryCustom?.isFieldReadOnly?.('posting_date')} />
+                  <input type="date" onClick={(e) => { try { e.target.showPicker(); } catch {} }} name="posting_date" value={formData.posting_date} onChange={handleChange} className="so-input" disabled={journalEntryCustom?.isFieldReadOnly?.('posting_date')} />
                 </div>
                 )}
 
@@ -1246,7 +1246,7 @@ export default function CreateJournalEntry() {
                       {journalEntryCustom?.getFieldLabel('bill_date', 'Bill Date')}
                       {journalEntryCustom?.isFieldRequired('bill_date', false) && <span className="so-star"> *</span>}
                     </label>
-                    <input type="date" name="bill_date" value={formData.bill_date} onChange={handleChange} className="so-input" disabled={journalEntryCustom?.isFieldReadOnly?.('bill_date')} />
+                    <input type="date" onClick={(e) => { try { e.target.showPicker(); } catch {} }} name="bill_date" value={formData.bill_date} onChange={handleChange} className="so-input" disabled={journalEntryCustom?.isFieldReadOnly?.('bill_date')} />
                   </div>
                   )}
 
@@ -1256,7 +1256,7 @@ export default function CreateJournalEntry() {
                       {journalEntryCustom?.getFieldLabel('due_date', 'Due Date')}
                       {journalEntryCustom?.isFieldRequired('due_date', false) && <span className="so-star"> *</span>}
                     </label>
-                    <input type="date" name="due_date" value={formData.due_date} onChange={handleChange} className="so-input" disabled={journalEntryCustom?.isFieldReadOnly?.('due_date')} />
+                    <input type="date" onClick={(e) => { try { e.target.showPicker(); } catch {} }} name="due_date" value={formData.due_date} onChange={handleChange} className="so-input" disabled={journalEntryCustom?.isFieldReadOnly?.('due_date')} />
                   </div>
                   )}
 
@@ -1276,7 +1276,7 @@ export default function CreateJournalEntry() {
                       {journalEntryCustom?.getFieldLabel('reference_date', 'Reference Date')}
                       {journalEntryCustom?.isFieldRequired('reference_date', false) && <span className="so-star"> *</span>}
                     </label>
-                    <input type="date" name="reference_date" value={formData.reference_date || ''} onChange={handleChange} className="so-input" disabled={journalEntryCustom?.isFieldReadOnly?.('reference_date')} />
+                    <input type="date" onClick={(e) => { try { e.target.showPicker(); } catch {} }} name="reference_date" value={formData.reference_date || ''} onChange={handleChange} className="so-input" disabled={journalEntryCustom?.isFieldReadOnly?.('reference_date')} />
                   </div>
                   )}
 

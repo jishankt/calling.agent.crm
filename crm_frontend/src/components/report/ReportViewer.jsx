@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import * as XLSX from "xlsx";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import SearchableSelect from "../common/SearchableSelect";
@@ -15,6 +16,10 @@ const ReportViewer = () => {
     const [reportConfig, setReportConfig] = useState(null);
     const [fullReportConfig, setFullReportConfig] = useState(null);
     const [isBuilderOpen, setIsBuilderOpen] = useState(false);
+    const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+    const [colFilters, setColFilters] = useState({});
+    const [dateSortDir, setDateSortDir] = useState("desc");
+    const [collapsedIndices, setCollapsedIndices] = useState({});
     const [searchParams] = useSearchParams();
 
     // Initialize filter values from URL params
@@ -22,6 +27,11 @@ const ReportViewer = () => {
         const initial = {};
         for (const [key, value] of searchParams.entries()) {
             initial[key] = value;
+        }
+        if (reportName === "Balance Sheet") {
+            if (!initial.filter_based_on) initial.filter_based_on = "Fiscal Year";
+            if (!initial.from_fiscal_year) initial.from_fiscal_year = "2025-26";
+            if (!initial.to_fiscal_year) initial.to_fiscal_year = "2025-26";
         }
         return initial;
     });
@@ -61,14 +71,41 @@ const ReportViewer = () => {
             }
 
             const result = await res.json();
+            let cols = result.columns || [];
+            if (reportName === "Purchase Register") {
+                const gtIdx = cols.findIndex(
+                    (c) => c.fieldname === "grand_total" || c.label === "Grand Total"
+                );
+                if (gtIdx !== -1) {
+                    cols = cols.slice(0, gtIdx + 1);
+                }
+            } else if (reportName === "Sales Register") {
+                const rtIdx = cols.findIndex(
+                    (c) => c.fieldname === "rounded_total" || c.label === "Rounded Total"
+                );
+                if (rtIdx !== -1) {
+                    cols = cols.slice(0, rtIdx + 1);
+                }
+            }
             setReportConfig({
                 id: result.id,
                 ref_doctype: result.ref_doctype,
                 report_name: result.report_name,
                 filters: result.filters || [],
-                columns: result.columns || [],
+                columns: cols,
             });
-            setData(result.data || []);
+            let rows = result.data || [];
+            if (rows.length > 0 && !rows.some((r) => r.indent !== undefined)) {
+                const dateKey =
+                    "posting_date" in rows[0] ? "posting_date" :
+                    "date" in rows[0] ? "date" : null;
+                if (dateKey) {
+                    rows = [...rows].sort((a, b) =>
+                        String(b[dateKey] || "").localeCompare(String(a[dateKey] || ""))
+                    );
+                }
+            }
+            setData(rows);
         } catch (err) {
             console.error(err);
             setError(err.message);
@@ -134,6 +171,26 @@ const ReportViewer = () => {
                                 labelKey = "name";
                                 valKey = "name";
                                 break;
+                            case "Company":
+                                endpoint = "/companies/";
+                                labelKey = "company_name";
+                                valKey = "id";
+                                break;
+                            case "Fiscal Year":
+                                endpoint = "/fiscal-years/?limit=200";
+                                labelKey = "year_name";
+                                valKey = "year_name";
+                                break;
+                            case "Project":
+                                endpoint = "/projects/?limit=200";
+                                labelKey = "project_name";
+                                valKey = "project_name";
+                                break;
+                            case "Currency":
+                                endpoint = "/currencies/?limit=200";
+                                labelKey = "currency_name";
+                                valKey = "name";
+                                break;
                             default:
                                 endpoint = null;
                         }
@@ -192,37 +249,9 @@ const ReportViewer = () => {
         }
     };
 
-    const handleSaveColumns = async ({ columns: newColumns }) => {
+    const handleSaveColumns = ({ columns: newColumns }) => {
         setIsBuilderOpen(false);
-        if (!reportConfig?.id) {
-            // Standard reports without ID - just update local state
-            setReportConfig(prev => ({ ...prev, columns: newColumns }));
-            return;
-        }
-
-        try {
-            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-
-            const payload = {
-                ...fullReportConfig,
-                timeout: Number(fullReportConfig.timeout) || 1500,
-                roles: (fullReportConfig.roles || []).map((r) => ({ role: r.role })),
-                columns: newColumns
-            };
-
-            const res = await fetch(`${API_BASE_URL}/reports/${reportConfig.id}`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
-                body: JSON.stringify(payload)
-            });
-
-            if (!res.ok) throw new Error("Failed to save columns");
-
-            // Reload report to reflect new columns
-            fetchReportData(filterValues);
-        } catch (err) {
-            alert(err.message);
-        }
+        setReportConfig(prev => ({ ...prev, columns: newColumns }));
     };
 
     const handleFilterChange = (fieldname, value) => {
@@ -339,6 +368,22 @@ const ReportViewer = () => {
         });
     }
 
+    const handleExportXLSX = () => {
+        const cols = reportConfig?.columns || [];
+        const rows = data || [];
+        if (!cols.length) return;
+        const header = cols.map((c) => c.label || c.fieldname);
+        const aoa = [
+            header,
+            ...rows.map((r) => cols.map((c) => (r[c.fieldname] === null || r[c.fieldname] === undefined ? "" : r[c.fieldname]))),
+        ];
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, (reportName || "Report").slice(0, 31));
+        XLSX.writeFile(wb, `${(reportName || "report").replace(/\s+/g, "_")}.xlsx`);
+        setMoreMenuOpen(false);
+    };
+
     return (
         <>
             <style>{css}</style>
@@ -350,7 +395,59 @@ const ReportViewer = () => {
                         </div>
                         <span className="rv-topbar-title">{reportName}</span>
                     </div>
-                    <div style={{ display: "flex", gap: "10px" }}>
+                    <div style={{ display: "flex", gap: "10px", alignItems: "center", position: "relative" }}>
+                        <div style={{ position: "relative" }}>
+                            <button
+                                type="button"
+                                className="rv-btn rv-btn-secondary"
+                                onClick={() => setMoreMenuOpen((prev) => !prev)}
+                                title="More options"
+                                style={{ padding: "8px 10px" }}
+                            >
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <circle cx="5" cy="12" r="2" />
+                                    <circle cx="12" cy="12" r="2" />
+                                    <circle cx="19" cy="12" r="2" />
+                                </svg>
+                            </button>
+                            {moreMenuOpen && (
+                                <div
+                                    style={{
+                                        position: "absolute",
+                                        right: 0,
+                                        top: "100%",
+                                        marginTop: "6px",
+                                        background: "#fff",
+                                        border: "1px solid #e2e8f0",
+                                        borderRadius: "8px",
+                                        boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                                        minWidth: "140px",
+                                        zIndex: 50,
+                                        padding: "4px",
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={handleExportXLSX}
+                                        style={{
+                                            width: "100%",
+                                            textAlign: "left",
+                                            padding: "8px 12px",
+                                            background: "transparent",
+                                            border: "none",
+                                            borderRadius: "6px",
+                                            cursor: "pointer",
+                                            fontSize: "13px",
+                                            color: "#1e293b",
+                                        }}
+                                        onMouseEnter={(e) => (e.currentTarget.style.background = "#f1f5f9")}
+                                        onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                                    >
+                                        Export
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                         <button type="button" className="rv-btn rv-btn-secondary" onClick={handleEditColumnsClick}>
                             Edit Columns
                         </button>
@@ -365,7 +462,11 @@ const ReportViewer = () => {
                     {reportConfig?.filters?.length > 0 && (
                         <div className="rv-card">
                             <div className="rv-filters">
-                                {reportConfig.filters.map((f, idx) => (
+                                {reportConfig.filters.map((f, idx) => {
+                                    const isDateRange = filterValues.filter_based_on === "Date Range";
+                                    if (isDateRange && (f.fieldname === "from_fiscal_year" || f.fieldname === "to_fiscal_year")) return null;
+                                    if (!isDateRange && (f.fieldname === "period_start_date" || f.fieldname === "period_end_date")) return null;
+                                    return (
                                     <div className="rv-fg" key={idx}>
                                         <label className="rv-label">{f.label}</label>
                                         {f.fieldtype === "Link" ? (
@@ -377,15 +478,61 @@ const ReportViewer = () => {
                                                     placeholder={`Select ${f.label}...`}
                                                 />
                                             </div>
+                                        ) : f.fieldtype === "Select" ? (
+                                            <select
+                                                className="rv-input"
+                                                value={filterValues[f.fieldname] || ""}
+                                                onChange={(e) => handleFilterChange(f.fieldname, e.target.value)}
+                                            >
+                                                <option value="">Select {f.label}...</option>
+                                                {(f.options || "").split("\n").filter(Boolean).map((opt) => (
+                                                    <option key={opt} value={opt}>{opt}</option>
+                                                ))}
+                                            </select>
                                         ) : f.fieldtype === "Check" ? (
-                                            <div style={{ display: 'flex', alignItems: 'center', height: '42px' }}>
-                                                <input
-                                                    type="checkbox"
-                                                    style={{ width: '18px', height: '18px', marginRight: '8px' }}
-                                                    checked={!!filterValues[f.fieldname]}
-                                                    onChange={(e) => handleFilterChange(f.fieldname, e.target.checked)}
-                                                />
-                                                <span style={{ fontSize: '13px', color: '#334155' }}>{f.label}</span>
+                                            <div
+                                                onClick={() => handleFilterChange(f.fieldname, !filterValues[f.fieldname])}
+                                                style={{ display: 'inline-flex', alignItems: 'center', height: '42px', gap: 8, cursor: 'pointer', userSelect: 'none' }}
+                                            >
+                                                <span style={{ fontSize: 12, fontWeight: filterValues[f.fieldname] ? 600 : 400, color: filterValues[f.fieldname] ? '#0f172a' : '#94a3b8' }}>Active</span>
+                                                <div style={{
+                                                    width: 44,
+                                                    height: 22,
+                                                    borderRadius: 6,
+                                                    background: filterValues[f.fieldname] ? '#059669' : '#e2e8f0',
+                                                    border: `1px solid ${filterValues[f.fieldname] ? '#059669' : '#cbd5e1'}`,
+                                                    position: 'relative',
+                                                    transition: 'background 0.2s',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: filterValues[f.fieldname] ? 'flex-start' : 'flex-end',
+                                                    padding: '0 5px',
+                                                    boxSizing: 'border-box',
+                                                }}>
+                                                    <span style={{ fontSize: 10, fontWeight: 700, color: filterValues[f.fieldname] ? '#fff' : '#64748b', lineHeight: 1 }}>
+                                                        {filterValues[f.fieldname] ? '✓' : '×'}
+                                                    </span>
+                                                    <div style={{
+                                                        width: 18,
+                                                        height: 16,
+                                                        borderRadius: 4,
+                                                        background: '#fff',
+                                                        position: 'absolute',
+                                                        top: 2,
+                                                        left: filterValues[f.fieldname] ? 22 : 2,
+                                                        transition: 'left 0.2s',
+                                                        boxShadow: '0 1px 2px rgba(0,0,0,0.18)',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        gap: 1.5,
+                                                    }}>
+                                                        <span style={{ width: 1, height: 8, background: '#cbd5e1' }} />
+                                                        <span style={{ width: 1, height: 8, background: '#cbd5e1' }} />
+                                                        <span style={{ width: 1, height: 8, background: '#cbd5e1' }} />
+                                                    </div>
+                                                </div>
+                                                <span style={{ fontSize: 12, fontWeight: !filterValues[f.fieldname] ? 600 : 400, color: !filterValues[f.fieldname] ? '#0f172a' : '#94a3b8' }}>Inactive</span>
                                             </div>
                                         ) : (
                                             <input
@@ -399,7 +546,8 @@ const ReportViewer = () => {
                                             />
                                         )}
                                     </div>
-                                ))}
+                                    );
+                                })}
                                 <div>
                                     <button type="button" className="rv-btn rv-btn-primary" onClick={handleRefresh} disabled={executing} style={{ display: Object.keys(filterValues).length > 0 ? 'flex' : 'none', height: '38px' }}>
                                         {executing ? "Clearing..." : "Clear Filters"}
@@ -409,20 +557,127 @@ const ReportViewer = () => {
                         </div>
                     )}
 
+                    {reportConfig?.report_summary?.length > 0 && (
+                        <div className="rv-card" style={{ display: "grid", gridTemplateColumns: `repeat(${reportConfig.report_summary.length}, minmax(160px, 1fr))`, gap: "16px", textAlign: "center", padding: "18px 20px" }}>
+                            {reportConfig.report_summary.map((item, idx) => (
+                                <div key={idx}>
+                                    <div style={{ fontSize: "12px", color: "#64748b", fontWeight: 600, marginBottom: "6px" }}>
+                                        {item.label}
+                                    </div>
+                                    <div style={{
+                                        fontSize: "20px",
+                                        fontWeight: 700,
+                                        color: item.indicator === "green" ? "#10b981" : item.indicator === "red" ? "#ef4444" : "#0f172a"
+                                    }}>
+                                        ₹{Number(item.value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
                     {/* DATA TABLE SECTION */}
                     <div className="rv-card" style={{ padding: 0 }}>
+                        {data.some((r) => r.indent !== undefined) && (
+                            <div style={{ padding: "10px 14px", borderBottom: "1px solid #e2e8f0", display: "flex", gap: 8 }}>
+                                <button
+                                    type="button"
+                                    className="rv-btn rv-btn-secondary"
+                                    style={{ padding: "5px 12px", fontSize: 12 }}
+                                    onClick={() => setCollapsedIndices({})}
+                                >
+                                    Expand All
+                                </button>
+                                <button
+                                    type="button"
+                                    className="rv-btn rv-btn-secondary"
+                                    style={{ padding: "5px 12px", fontSize: 12 }}
+                                    onClick={() => {
+                                        const next = {};
+                                        data.forEach((r, i) => {
+                                            if (r.is_group) next[i] = true;
+                                        });
+                                        setCollapsedIndices(next);
+                                    }}
+                                >
+                                    Collapse All
+                                </button>
+                            </div>
+                        )}
                         <div className="rv-table-wrap">
                             <table className="rv-table">
                                 <thead>
                                     <tr>
                                         {reportConfig?.columns?.length > 0 ? (
-                                            reportConfig.columns.map((c, idx) => (
-                                                <th key={idx} style={{ width: c.width || "auto" }}>{c.label}</th>
-                                            ))
+                                            reportConfig.columns.map((c, idx) => {
+                                                const isDateCol = c.fieldtype === "Date" || (c.fieldname || "").includes("date");
+                                                return (
+                                                    <th
+                                                        key={idx}
+                                                        onClick={() => {
+                                                            if (!isDateCol) return;
+                                                            const nextDir = dateSortDir === "desc" ? "asc" : "desc";
+                                                            setDateSortDir(nextDir);
+                                                            setData((prev) =>
+                                                                [...prev].sort((a, b) =>
+                                                                    nextDir === "desc"
+                                                                        ? String(b[c.fieldname] || "").localeCompare(String(a[c.fieldname] || ""))
+                                                                        : String(a[c.fieldname] || "").localeCompare(String(b[c.fieldname] || ""))
+                                                                )
+                                                            );
+                                                        }}
+                                                        style={{
+                                                            width: c.width || "auto",
+                                                            whiteSpace: "nowrap",
+                                                            textAlign: ["Currency", "Float", "Int"].includes(c.fieldtype) ? "right" : "left",
+                                                            cursor: isDateCol ? "pointer" : "default",
+                                                            userSelect: isDateCol ? "none" : "auto",
+                                                        }}
+                                                    >
+                                                        {c.label}
+                                                        {isDateCol && (
+                                                            <span style={{ marginLeft: "4px", fontSize: "11px", color: "#475569" }}>
+                                                                {dateSortDir === "desc" ? "↓" : "↑"}
+                                                            </span>
+                                                        )}
+                                                    </th>
+                                                );
+                                            })
                                         ) : (
                                             <th>Data</th>
                                         )}
                                     </tr>
+                                    {reportConfig?.columns?.length > 0 && (
+                                        <tr style={{ background: "#f8fafc" }}>
+                                            {reportConfig.columns.map((c, idx) => (
+                                                <th key={idx} style={{ padding: "4px 6px", fontWeight: 400 }}>
+                                                    <input
+                                                        type="text"
+                                                        value={colFilters[c.fieldname] || ""}
+                                                        onChange={(e) =>
+                                                            setColFilters((prev) => ({
+                                                                ...prev,
+                                                                [c.fieldname]: e.target.value,
+                                                            }))
+                                                        }
+                                                        placeholder=""
+                                                        style={{
+                                                            width: "100%",
+                                                            minWidth: "60px",
+                                                            height: "24px",
+                                                            padding: "2px 8px",
+                                                            borderRadius: "9999px",
+                                                            border: "1px solid #cbd5e1",
+                                                            background: "#e2e8f0",
+                                                            fontSize: "12px",
+                                                            color: "#0f172a",
+                                                            outline: "none",
+                                                        }}
+                                                    />
+                                                </th>
+                                            ))}
+                                        </tr>
+                                    )}
                                 </thead>
                                 <tbody>
                                     {data.length === 0 ? (
@@ -432,21 +687,65 @@ const ReportViewer = () => {
                                             </td>
                                         </tr>
                                     ) : (
-                                        data.map((row, rowIndex) => (
-                                            <tr key={rowIndex}>
-                                                {reportConfig?.columns?.length > 0 ? (
-                                                    reportConfig.columns.map((c, colIndex) => (
-                                                        <td key={colIndex}>
-                                                            {c.fieldtype === "Currency" && row[c.fieldname] !== undefined && row[c.fieldname] !== null
-                                                                ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(row[c.fieldname])
-                                                                : (typeof row[c.fieldname] === "object" && row[c.fieldname] !== null) ? JSON.stringify(row[c.fieldname]) : (row[c.fieldname] || "-")}
-                                                        </td>
-                                                    ))
-                                                ) : (
-                                                    <td>{JSON.stringify(row)}</td>
-                                                )}
-                                            </tr>
-                                        ))
+                                        (() => {
+                                            const activeColFilters = Object.entries(colFilters).filter(([, v]) => v && v.trim() !== "");
+                                            const filteredData = activeColFilters.length === 0
+                                                ? data
+                                                : data.filter((row) =>
+                                                    activeColFilters.every(([fn, q]) => {
+                                                        const cell = row[fn];
+                                                        return String(cell === null || cell === undefined ? "" : cell)
+                                                            .toLowerCase()
+                                                            .includes(q.trim().toLowerCase());
+                                                    })
+                                                );
+                                            const isTree = filteredData.some((r) => r.indent !== undefined);
+                                            const visibleRows = [];
+                                            let skipIndentAbove = null;
+                                            filteredData.forEach((row, idx) => {
+                                                const ind = row.indent || 0;
+                                                if (skipIndentAbove !== null) {
+                                                    if (ind > skipIndentAbove) return;
+                                                    skipIndentAbove = null;
+                                                }
+                                                visibleRows.push({ row, idx });
+                                                if (row.is_group && collapsedIndices[idx]) {
+                                                    skipIndentAbove = ind;
+                                                }
+                                            });
+                                            return visibleRows.map(({ row, idx: rowIndex }) => (
+                                                <tr key={rowIndex}>
+                                                    {reportConfig?.columns?.length > 0 ? (
+                                                        reportConfig.columns.map((c, colIndex) => (
+                                                            <td
+                                                                key={colIndex}
+                                                                style={{
+                                                                    ...(isTree && colIndex === 0
+                                                                        ? { paddingLeft: `${12 + (row.indent || 0) * 20}px`, fontWeight: row.is_group ? 600 : 400 }
+                                                                        : {}),
+                                                                    ...(["Currency", "Float", "Int"].includes(c.fieldtype) ? { textAlign: "right" } : {}),
+                                                                }}
+                                                            >
+                                                                {isTree && colIndex === 0 && row.is_group && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setCollapsedIndices((prev) => ({ ...prev, [rowIndex]: !prev[rowIndex] }))}
+                                                                        style={{ background: "none", border: "none", cursor: "pointer", marginRight: 6, color: "#475569", fontWeight: 700 }}
+                                                                    >
+                                                                        {collapsedIndices[rowIndex] ? ">" : "v"}
+                                                                    </button>
+                                                                )}
+                                                                {c.fieldtype === "Currency" && row[c.fieldname] !== undefined && row[c.fieldname] !== null
+                                                                    ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(row[c.fieldname])
+                                                                    : (typeof row[c.fieldname] === "object" && row[c.fieldname] !== null) ? JSON.stringify(row[c.fieldname]) : (row[c.fieldname] || "-")}
+                                                            </td>
+                                                        ))
+                                                    ) : (
+                                                        <td>{JSON.stringify(row)}</td>
+                                                    )}
+                                                </tr>
+                                            ));
+                                        })()
                                     )}
                                 </tbody>
                                 <tfoot>
@@ -465,7 +764,7 @@ const ReportViewer = () => {
                                                 }
 
                                                 return (
-                                                    <td key={colIndex} style={{ padding: "10px 12px", color: "#0f172a" }}>
+                                                    <td key={colIndex} style={{ padding: "10px 12px", color: "#0f172a", textAlign: ["Currency", "Float", "Int"].includes(c.fieldtype) ? "right" : "left" }}>
                                                         {displayValue}
                                                     </td>
                                                 );
@@ -485,7 +784,7 @@ const ReportViewer = () => {
                     isOpen={isBuilderOpen}
                     onClose={() => setIsBuilderOpen(false)}
                     refDocType={fullReportConfig.ref_doctype}
-                    initialColumns={fullReportConfig.columns || []}
+                    initialColumns={reportConfig?.columns || fullReportConfig.columns || []}
                     onSave={handleSaveColumns}
                 />
             )}
