@@ -1765,7 +1765,7 @@ const SalesPersonList = () => {
                               }
                             />
                           </th>
-                          <th style={{ width: "12%" }}>Database ID</th>
+                          <th style={{ width: "12%" }}>ID</th>
                           <th style={{ width: "14%" }}>Status</th>
                           <th style={{ width: "26%" }}>Sales Person Name</th>
                           <th style={{ width: "22%" }}>Parent Sales Person</th>
@@ -2075,7 +2075,7 @@ const SalesPersonList = () => {
                         <table className="report-table">
                           <thead>
                             <tr>
-                              <th>Database ID</th>
+                              <th>ID</th>
                               <th>Status</th>
                               <th>Sales Person Name</th>
                               <th>Is Group</th>

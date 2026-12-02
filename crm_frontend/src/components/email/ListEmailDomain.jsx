@@ -2,8 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE_URL } from '../../config';
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListEmailDomain = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
   const [domains, setDomains] = useState([]);
   
@@ -241,7 +246,7 @@ const ListEmailDomain = () => {
             </tr>
           </thead>
           <tbody>
-            {domains.map((domain, idx) => (
+            {paginateItems(domains, __pgPage, __pgSize).map((domain, idx) => (
               <tr key={idx} onClick={() => navigate(`/email-domain/${domain.id || domain.domain_name}`)} style={{cursor: 'pointer'}}>
                 <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}>
                   <input type="checkbox" />
@@ -271,6 +276,13 @@ const ListEmailDomain = () => {
             )}
           </tbody>
         </table>
+      <PaginationBar
+        totalItems={(domains || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
         
         {/* Fill empty space to match the tall card in screenshot */}
         <div style={{height: '400px'}}></div>

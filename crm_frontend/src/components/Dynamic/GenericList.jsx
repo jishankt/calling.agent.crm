@@ -3,6 +3,8 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
 import { getDoctypeAlias } from '../../utils/doctypeAliases';
 import PermissionGuard from '../PermissionGuard';
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const css = `
     @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -111,6 +113,9 @@ const css = `
  * for a specific DocType. It fetches the schema via API to build the columns Dynamically.
  */
 const GenericList = ({ moduleName, doctype }) => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
     const [fields, setFields] = useState([]);
     const [records, setRecords] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -182,7 +187,8 @@ const GenericList = ({ moduleName, doctype }) => {
                                     No database fields configured for {doctype} yet.
                                 </div>
                             ) : (
-                                <div style={{ overflowX: "auto" }}>
+                                <>
+<div style={{ overflowX: "auto" }}>
                                     <table className="data-table">
                                         <thead>
                                             <tr>
@@ -199,7 +205,7 @@ const GenericList = ({ moduleName, doctype }) => {
                                                     </td>
                                                 </tr>
                                             ) : (
-                                                records.map((record) => (
+                                                paginateItems(records, __pgPage, __pgSize).map((record) => (
                                                     <tr key={record.id} onClick={() => navigate(`/app/${moduleName.toLowerCase()}/${doctype.toLowerCase()}/${record.id}`)}>
                                                         {fields.map((field) => (
                                                             <td key={field.id}>
@@ -212,6 +218,14 @@ const GenericList = ({ moduleName, doctype }) => {
                                         </tbody>
                                     </table>
                                 </div>
+      <PaginationBar
+        totalItems={(records || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                             )}
                         </div>
                     </div>

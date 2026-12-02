@@ -5,8 +5,13 @@ import { Plus, FileText, CheckCircle2, XCircle, Edit, Trash2, Loader2, Search } 
 import './PrintFormatList.css';
 
 import { API_BASE_URL } from '../../config';
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 export default function PrintFormatList() {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
   const [formats, setFormats] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -116,7 +121,8 @@ export default function PrintFormatList() {
       {/* Main Framework Layout Data Grid Table */}
       <div className="print-list-card-frame">
         {filteredFormats.length > 0 ? (
-          <table className="print-formats-table">
+          <>
+<table className="print-formats-table">
             <thead>
               <tr>
                 <th>Template Name</th>
@@ -127,7 +133,7 @@ export default function PrintFormatList() {
               </tr>
             </thead>
             <tbody>
-              {filteredFormats.map((fmt) => (
+              {paginateItems(filteredFormats, __pgPage, __pgSize).map((fmt) => (
                 <tr key={fmt.id} onClick={() => navigate(`/print-format/edit/${fmt.id}`)} style={{ cursor: 'pointer' }}>
                   <td className="cell-format-name">
                     <FileText size={16} color="#64748b" />
@@ -177,6 +183,14 @@ export default function PrintFormatList() {
               ))}
             </tbody>
           </table>
+      <PaginationBar
+        totalItems={(filteredFormats || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
         ) : (
           <div className="empty-list-fallback-block">
             <p>No print format configurations match the selected filtering rules.</p>

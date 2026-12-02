@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -1761,7 +1761,7 @@ export default function SourceListPage() {
                                 />
                               </td>
                               <td>
-                                <span className="series-badge">#{source.id}</span>
+                                <span className="series-badge">{source.id}</span>
                               </td>
                               <td>
                                 <div className="sal-name-cell">
@@ -1815,9 +1815,9 @@ export default function SourceListPage() {
                 </div>
 
                 {/* Table Pagination */}
-                {totalPages > 1 && (
-                  <div className="pagination">
+                <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                    {totalPages > 1 && (<>
                     <button
                       className="page-btn"
                       disabled={currentPage === 1}
@@ -1841,8 +1841,9 @@ export default function SourceListPage() {
                     >
                       Next
                     </button>
+                  
+                    </>)}
                   </div>
-                )}
               </div>
             </div>
           )}
@@ -1869,7 +1870,7 @@ export default function SourceListPage() {
                             <div className="sal-avatar">{getInitials(source.name)}</div>
                             <div className="sal-card-title">
                               <h3>{source.name}</h3>
-                              <p>ID: #{source.id}</p>
+                              <p>ID: {source.id}</p>
                             </div>
                           </div>
                           <span className={`status-badge ${isActive ? 'status-active' : 'status-inactive'}`}>
@@ -1918,9 +1919,9 @@ export default function SourceListPage() {
                 )}
               </div>
 
-              {totalPages > 1 && (
-                <div className="pagination" style={{ borderRadius: '12px', marginTop: 'auto' }}>
+              <div className="pagination" style={{ borderRadius: '12px', marginTop: 'auto' }}>
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                  {totalPages > 1 && (<>
                   <button
                     className="page-btn"
                     disabled={currentPage === 1}
@@ -1944,8 +1945,9 @@ export default function SourceListPage() {
                   >
                     Next
                   </button>
+                
+                  </>)}
                 </div>
-              )}
             </div>
           )}
 
@@ -1971,7 +1973,7 @@ export default function SourceListPage() {
                           onClick={() => navigate(`/sources/${encodeURIComponent(source.name)}`)}
                         >
                           <div className="kanban-card-title">{source.name}</div>
-                          <div className="kanban-card-sub">ID: #{source.id}</div>
+                          <div className="kanban-card-sub">ID: {source.id}</div>
                           <div className="kanban-card-value">Registered: {formatDate(source.created_at)}</div>
                         </div>
                       ))

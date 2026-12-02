@@ -1708,9 +1708,9 @@ export default function CustomerGroupList({ currentModule, onModuleChange }) {
 
   // Type filter options
   const typeOptions = [
-    { label: "All Types", value: "All" },
-    { label: "Folder (Group)", value: "Folder" },
-    { label: "Leaf", value: "Leaf" },
+    { label: "All", value: "All" },
+    { label: "Group", value: "Folder" },
+    { label: "Individual", value: "Leaf" },
   ];
 
   // Kanban columns
@@ -1942,7 +1942,7 @@ export default function CustomerGroupList({ currentModule, onModuleChange }) {
                             Parent Group
                           </th>
                           <th style={{ width: "15%" }}>
-                            Type
+                            Is Group
                           </th>
                           <th style={{ width: "16%" }}>
                             Last Updated
@@ -2004,10 +2004,10 @@ export default function CustomerGroupList({ currentModule, onModuleChange }) {
                                 </span>
                               </td>
 
-                              {/* Type */}
+                              {/* Is Group */}
                               <td>
                                 <span className={`struct-badge ${group.is_group ? 'folder' : 'leaf'}`}>
-                                  {group.is_group ? "Folder" : "Leaf"}
+                                  {group.is_group ? "Yes" : "No"}
                                 </span>
                               </td>
 
@@ -2176,7 +2176,7 @@ export default function CustomerGroupList({ currentModule, onModuleChange }) {
                             <th>ID</th>
                             <th>Group Name</th>
                             <th>Parent Group</th>
-                            <th>Type</th>
+                            <th>Is Group</th>
                             <th>Default Price List</th>
                             <th>Payment Terms</th>
                             <th>Last Updated</th>
@@ -2194,7 +2194,7 @@ export default function CustomerGroupList({ currentModule, onModuleChange }) {
                               <td>{getParentName(group.parent_group_id)}</td>
                               <td>
                                 <span className={`struct-badge ${group.is_group ? 'folder' : 'leaf'}`}>
-                                  {group.is_group ? "Folder" : "Leaf"}
+                                  {group.is_group ? "Yes" : "No"}
                                 </span>
                               </td>
                               <td>{group.default_price_list || "—"}</td>

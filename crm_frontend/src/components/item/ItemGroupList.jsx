@@ -11,6 +11,8 @@ import {
 import { API_BASE_URL } from "../../config";
 import ItemGroupCreate from "./ItemGroupCreate";
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -867,6 +869,9 @@ const css = `
 `;
 
 export default function ItemGroupList() {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -1109,7 +1114,7 @@ export default function ItemGroupList() {
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredGroups.map(group => (
+                      {paginateItems(filteredGroups, __pgPage, __pgSize).map(group => (
                         <tr
                           key={group.id}
                           className={selectedGroups.includes(group.id) ? 'selected-row' : ''}
@@ -1162,6 +1167,13 @@ export default function ItemGroupList() {
                       ))}
                     </tbody>
                   </table>
+      <PaginationBar
+        totalItems={(filteredGroups || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
 
                   {filteredGroups.length === 0 && (
                     <div className="empty-state">

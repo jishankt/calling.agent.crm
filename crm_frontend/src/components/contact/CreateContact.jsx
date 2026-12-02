@@ -108,11 +108,11 @@ function ContactSearchableSelect({
   };
 
   return (
-    <div className="contact-group" ref={containerRef}>
+    <div className="pl-field-group" ref={containerRef} style={{ position: 'relative' }}>
       {label && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <label className={`contact-label ${required ? 'contact-label-required' : ''}`}>
-            {label}
+          <label className="pl-field-label">
+            {label} {required && <span className="req">*</span>}
           </label>
           {extraHeaderAction}
         </div>
@@ -129,7 +129,7 @@ function ContactSearchableSelect({
         >
           <input
             type="text"
-            className="contact-input"
+            className="pl-input"
             disabled={disabled}
             placeholder={placeholder}
             value={searchTerm}
@@ -142,21 +142,20 @@ function ContactSearchableSelect({
             }}
             onFocus={() => setIsOpen(true)}
             style={{
-              paddingRight: '64px',
+              paddingRight: '34px',
               cursor: disabled ? 'not-allowed' : 'text'
             }}
           />
 
-          <div
-            style={{
-              position: 'absolute',
-              right: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
-          >
-            {value && !disabled && (
+          {value && !disabled && (
+            <div
+              style={{
+                position: 'absolute',
+                right: '12px',
+                display: 'flex',
+                alignItems: 'center'
+              }}
+            >
               <button
                 type="button"
                 onClick={handleClear}
@@ -173,67 +172,24 @@ function ContactSearchableSelect({
               >
                 <X size={14} />
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setIsOpen(prev => !prev)}
-              tabIndex={-1}
-              style={{
-                background: 'none',
-                border: 'none',
-                padding: '2px',
-                cursor: 'pointer',
-                color: '#9b98b8',
-                display: 'flex',
-                alignItems: 'center'
-              }}
-            >
-              <ChevronDown
-                size={16}
-                style={{
-                  transform: isOpen ? 'rotate(180deg)' : 'none',
-                  transition: 'transform 0.15s ease'
-                }}
-              />
-            </button>
-          </div>
+            </div>
+          )}
         </div>
 
         {isOpen && !disabled && (
-          <div
-            style={{
-              position: 'absolute',
-              top: 'calc(100% + 4px)',
-              left: 0,
-              width: '100%',
-              backgroundColor: '#ffffff',
-              border: '1.5px solid #e4e2f0',
-              borderRadius: '12px',
-              boxShadow: '0 10px 25px rgba(0,0,0,0.12)',
-              zIndex: 1050,
-              maxHeight: '250px',
-              overflowY: 'auto',
-              padding: '6px 0'
-            }}
-          >
+          <div className="contact-autocomplete-dropdown">
             {filteredOptions.length > 0 ? (
               filteredOptions.map((opt) => {
                 const isSelected = selectedItem && String(selectedItem.id) === String(opt.id);
                 return (
                   <div
                     key={String(opt.id)}
-                    className="contact-autocomplete-item"
+                    className={`contact-autocomplete-item ${isSelected ? 'selected' : ''}`}
                     onMouseDown={(e) => {
                       e.preventDefault();
                       handleSelect(opt);
                     }}
                     style={{
-                      padding: '10px 16px',
-                      fontSize: '13.5px',
-                      cursor: 'pointer',
-                      backgroundColor: isSelected ? '#f8fafc' : 'transparent',
-                      color: isSelected ? '#0e8a66' : '#1c1b2e',
-                      fontWeight: isSelected ? '600' : '400',
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center'
@@ -241,7 +197,7 @@ function ContactSearchableSelect({
                   >
                     <span>{opt.label}</span>
                     {opt.sublabel && (
-                      <span style={{ fontSize: '11px', color: '#9b98b8', marginLeft: '8px' }}>
+                      <span style={{ fontSize: '11px', color: 'var(--pl-text-muted)', marginLeft: '8px' }}>
                         {opt.sublabel}
                       </span>
                     )}
@@ -249,14 +205,7 @@ function ContactSearchableSelect({
                 );
               })
             ) : (
-              <div
-                style={{
-                  padding: '12px 16px',
-                  fontSize: '13px',
-                  color: '#9b98b8',
-                  fontStyle: 'italic'
-                }}
-              >
+              <div className="contact-autocomplete-no-results">
                 {allowCustom && searchTerm.trim()
                   ? `Press enter or click outside to use "${searchTerm}"`
                   : 'No matches found.'}
@@ -271,19 +220,6 @@ function ContactSearchableSelect({
                   e.preventDefault();
                   setIsOpen(false);
                   onCreateNew();
-                }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '11px 16px',
-                  fontWeight: 600,
-                  fontSize: '13.5px',
-                  color: '#0e8a66',
-                  backgroundColor: '#ffffff',
-                  borderTop: '1px solid #e4e2f0',
-                  cursor: 'pointer',
-                  transition: 'background-color 0.15s ease'
                 }}
               >
                 <Plus size={14} />
@@ -321,6 +257,15 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
   const [filteredAddresses, setFilteredAddresses] = useState([]);
   const [showAddressDropdown, setShowAddressDropdown] = useState(false);
 
+  const [openSections, setOpenSections] = useState({
+    overview: true,
+    communication: false,
+    location: false,
+  });
+  const toggleSidebarSection = (sectionKey) => {
+    setOpenSections(prev => ({ ...prev, [sectionKey]: !prev[sectionKey] }));
+  };
+
   // Consolidated form data state
   const [formData, setFormData] = useState({
     first_name: '',
@@ -328,8 +273,8 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
     last_name: '',
     email_address: '',
     designation: '',
-    gender: 'Prefer not to say',
-    status: 'Open',
+    gender: '',
+    status: '',
     company_name: '',
     address_id: '',
     custom_address_text: '',
@@ -606,6 +551,31 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const missingFields = [];
+    if (!formData.first_name || !formData.first_name.trim()) missingFields.push('First Name');
+    if (!formData.last_name || !formData.last_name.trim()) missingFields.push('Last Name');
+    if (!formData.email_address || !formData.email_address.trim()) missingFields.push('Email Address');
+    if (!formData.status || !formData.status.trim()) missingFields.push('Pipeline Status Context');
+    if (!formData.gender || !formData.gender.trim()) missingFields.push('Gender Classification');
+    if (formData.phone_numbers.some(p => !p.phone_number || !p.phone_number.trim())) {
+      missingFields.push('Phone Number');
+    }
+    if (formData.social_links.some(s => !s.profile_url || !s.profile_url.trim())) {
+      missingFields.push('Social Profile URL');
+    }
+
+    if (missingFields.length > 0) {
+      alert(`Please fill in all required fields:\n• ${missingFields.join('\n• ')}`);
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email_address.trim())) {
+      alert('Please enter a valid Email Address.');
+      return;
+    }
+
     try {
       const token = localStorage.getItem('access_token');
 
@@ -615,7 +585,7 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
         last_name: formData.last_name.trim(),
         email_address: formData.email_address.toLowerCase().trim(),
         designation: formData.designation ? formData.designation.trim() : null,
-        gender: formData.gender || 'Prefer not to say',
+        gender: formData.gender.trim(),
         status: formData.status || 'Open',
         company_name: formData.company_name ? formData.company_name.trim() : null,
 
@@ -689,487 +659,841 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 
         *, *::before, *::after { box-sizing: border-box; }
 
-        .contact-workspace {
-          background: #f5f4fb;
-          min-height: 100vh;
+        .pl-form-shell {
+          --pl-bg: #f8fafc;
+          --pl-header-bg: #ffffff;
+          --pl-header-border: #e2e8f0;
+          --pl-card-bg: #ffffff;
+          --pl-card-border: #e2e8f0;
+          --pl-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+          --pl-card-title-color: #0f172a;
+          --pl-text: #0f172a;
+          --pl-text-muted: #64748b;
+          --pl-field-label: #334155;
+          --pl-input-bg: #ffffff;
+          --pl-input-border: #cbd5e1;
+          --pl-input-text: #0f172a;
+          --pl-btn-secondary-bg: #ffffff;
+          --pl-btn-secondary-border: #cbd5e1;
+          --pl-btn-secondary-text: #334155;
+          --pl-btn-secondary-hover-bg: #f8fafc;
+          --pl-scrollbar-thumb: #cbd5e1;
+          --pl-row-bg: #f8fafc;
+
+          background: var(--pl-bg);
+          height: calc(100vh - 72px);
+          min-height: 0;
           display: flex;
           flex-direction: column;
+          overflow: hidden;
           font-family: 'DM Sans', sans-serif;
+          color: var(--pl-text);
+          font-size: 13.5px;
         }
 
-        /* Header */
-        .contact-header {
-          height: 68px;
-          padding: 0 32px;
-          border-bottom: 1px solid #e4e2f0;
-          background: #fff;
+        html[data-theme="dark"] .pl-form-shell,
+        [data-theme="dark"] .pl-form-shell {
+          --pl-bg: #0b131e;
+          --pl-header-bg: #111A24;
+          --pl-header-border: #263445;
+          --pl-card-bg: #111A24;
+          --pl-card-border: #263445;
+          --pl-card-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+          --pl-card-title-color: #ffffff;
+          --pl-text: #f1f5f9;
+          --pl-text-muted: #94a3b8;
+          --pl-field-label: #CBD5E1;
+          --pl-input-bg: #1B2430;
+          --pl-input-border: #263445;
+          --pl-input-text: #ffffff;
+          --pl-btn-secondary-bg: #1B2430;
+          --pl-btn-secondary-border: #263445;
+          --pl-btn-secondary-text: #CBD5E1;
+          --pl-btn-secondary-hover-bg: #222d3d;
+          --pl-scrollbar-thumb: #263445;
+          --pl-row-bg: #151e29;
+        }
+
+        /* Sticky Top Header */
+        .clp-header, .pl-header {
+          height: 52px;
+          background: var(--pl-header-bg);
+          border-bottom: 1px solid var(--pl-header-border);
           display: flex;
           align-items: center;
           justify-content: space-between;
+          padding: 0 24px;
+          flex-shrink: 0;
+          z-index: 40;
+          box-sizing: border-box;
+          width: 100%;
+        }
+
+        .clp-header-left, .pl-header-left {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          min-width: 0;
+          flex: 1 1 auto;
+        }
+
+        /* Back Button */
+        .uiverse-back-btn {
+          position: relative;
+          height: 28px;
+          width: 88px;
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 7px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: flex-end;
+          padding-right: 9px;
+          cursor: pointer;
+          outline: none;
+          overflow: hidden;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+          transition: border-color 0.3s ease, box-shadow 0.3s ease;
+          flex-shrink: 0;
+          box-sizing: border-box;
+        }
+        .uiverse-back-btn:hover {
+          border-color: #2563eb;
+          box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+        }
+        .uiverse-back-btn .green-box,
+        .uiverse-back-btn .back-arrow-box {
+          position: absolute;
+          left: 2.5px;
+          top: 2.5px;
+          height: 21px;
+          width: 21px;
+          background: #2563eb;
+          border-radius: 5px;
+          display: flex;
+          align-items: center;
+          justify-content: flex-start;
+          padding-left: 4.5px;
+          transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+          z-index: 10;
+          box-sizing: border-box;
+        }
+        .uiverse-back-btn:hover .green-box,
+        .uiverse-back-btn:hover .back-arrow-box {
+          width: calc(100% - 5px);
+          background: #2563eb;
+        }
+        .uiverse-back-btn .back-arrow-icon {
+          width: 11px;
+          height: 11px;
+          fill: #ffffff;
+          stroke: none;
+          flex-shrink: 0;
+        }
+        .uiverse-back-btn .btn-label {
+          font-size: 11px;
+          font-weight: 600;
+          color: #1e293b;
+          z-index: 11;
+          transition: color 0.3s ease;
+          user-select: none;
+          position: relative;
+          pointer-events: none;
+          padding-left: 18px;
+          font-family: 'DM Sans', sans-serif;
+        }
+        .uiverse-back-btn:hover .btn-label { color: #ffffff; }
+        html[data-theme="dark"] .uiverse-back-btn,
+        [data-theme="dark"] .uiverse-back-btn {
+          background: #111A24;
+          border-color: #263445;
+        }
+        html[data-theme="dark"] .uiverse-back-btn:hover,
+        [data-theme="dark"] .uiverse-back-btn:hover {
+          border-color: #00A878;
+          box-shadow: 0 2px 8px rgba(0, 168, 120, 0.25);
+        }
+        html[data-theme="dark"] .uiverse-back-btn .green-box,
+        [data-theme="dark"] .uiverse-back-btn .green-box,
+        html[data-theme="dark"] .uiverse-back-btn .back-arrow-box,
+        [data-theme="dark"] .uiverse-back-btn .back-arrow-box {
+          background: #00A878;
+        }
+        html[data-theme="dark"] .uiverse-back-btn .btn-label,
+        [data-theme="dark"] .uiverse-back-btn .btn-label { color: #CBD5E1; }
+        html[data-theme="dark"] .uiverse-back-btn:hover .btn-label,
+        [data-theme="dark"] .uiverse-back-btn:hover .btn-label { color: #ffffff; }
+
+        .clp-title-row, .pl-title-row {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          min-width: 0;
+          flex: 1 1 auto;
+        }
+        .clp-title, .pl-title {
+          font-size: 14.5px !important;
+          font-weight: 700 !important;
+          color: var(--pl-card-title-color) !important;
+          letter-spacing: -0.01em;
+          margin: 0;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          font-family: 'DM Sans', sans-serif !important;
+        }
+        .clp-status-pill, .pl-status-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 2px 7px;
+          border-radius: 6px;
+          font-size: 9.5px;
+          font-weight: 700;
+          background: #f1f5f9;
+          color: #475569;
+          border: 1px solid #e2e8f0;
+          letter-spacing: 0.03em;
+          text-transform: uppercase;
+          flex-shrink: 0;
+        }
+        .clp-status-dot {
+          width: 5px;
+          height: 5px;
+          border-radius: 50%;
+          background: #f59e0b;
+          flex-shrink: 0;
+        }
+        html[data-theme="dark"] .clp-status-pill,
+        [data-theme="dark"] .clp-status-pill {
+          background: #1e293b;
+          border-color: #334155;
+          color: #94a3b8;
+        }
+
+        .clp-header-actions, .pl-header-actions {
+          display: flex;
+          align-items: center;
+          gap: 8px;
           flex-shrink: 0;
         }
 
-        .contact-header-left {
-          display: flex;
+        .pl-btn-secondary {
+          display: inline-flex;
           align-items: center;
-          gap: 14px;
-        }
-
-        .contact-header-icon {
-          width: 36px;
-          height: 36px;
-          border-radius: 10px;
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .contact-header-icon svg {
-          width: 18px;
-          height: 18px;
-          stroke: #fff;
-          stroke-width: 2;
-        }
-
-        .contact-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 18px;
-          font-weight: 600;
-          color: #1c1b2e;
-          margin: 0;
-        }
-
-        .contact-subtitle {
-          font-size: 12px;
-          color: #9b98b8;
-          margin-left: 8px;
-          font-weight: 400;
-        }
-
-        /* body */
-        .contact-body {
-          flex: 1;
-          overflow-y: auto;
-          padding: 28px 32px;
-        }
-
-        .contact-container {
-          width: 100%;
-          margin: 0 auto;
-        }
-
-        /* Cards */
-        .contact-card {
-          background: #fff;
-          border: 1px solid #e4e2f0;
-          border-radius: 20px;
-          overflow: visible;
-          margin-bottom: 24px;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
-        }
-
-        .contact-card-header {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 20px 28px;
-          border-bottom: 1px solid #f0eef8;
-          background: #fefefe;
-          border-top-left-radius: 20px;
-          border-top-right-radius: 20px;
-        }
-
-        .contact-card-number {
-          width: 32px;
-          height: 32px;
-          border-radius: 10px;
-          background: #0e8a66;
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-          font-size: 13px;
-          font-weight: 700;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .contact-card-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 14px;
-          font-weight: 600;
-          color: #1c1b2e;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
-
-        .contact-card-body {
-          padding: 28px;
-        }
-
-        /* Form elements */
-        .contact-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr 1fr;
-          gap: 20px;
-        }
-
-        .contact-grid-2col {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 20px;
-        }
-
-        .contact-group {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          position: relative;
-        }
-
-        .contact-group-full {
-          grid-column: span 3;
-        }
-
-        .contact-label {
+          gap: 6px;
+          height: 28px;
+          min-height: 28px;
+          padding: 0 11px;
+          border-radius: 6px;
+          border: 1px solid var(--pl-btn-secondary-border);
+          background: var(--pl-btn-secondary-bg);
+          color: var(--pl-btn-secondary-text);
           font-size: 11.5px;
           font-weight: 600;
-          color: #6b6884;
-          text-transform: uppercase;
-          letter-spacing: 0.4px;
-        }
-
-        .contact-label-required::after {
-          content: ' *';
-          color: #e74c3c;
-        }
-
-        .contact-input,
-        .contact-select,
-        .contact-textarea {
-          height: 48px;
-          padding: 0 16px;
-          border: 1.5px solid #e4e2f0;
-          border-radius: 12px;
-          font-size: 14px;
-          font-family: 'DM Sans', sans-serif;
-          color: #1c1b2e;
-          background: #fff;
-          outline: none;
-          transition: all 0.15s;
-          width: 100%;
-        }
-
-        .contact-input:focus,
-        .contact-select:focus,
-        .contact-textarea:focus {
-          border-color: #0e8a66;
-          box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
-        }
-
-        .contact-textarea.uneditable {
-          background-color: #faf9fd !important;
-          color: #6b6884;
-          border: 1.5px solid #e4e2f0;
-          cursor: not-allowed;
-          resize: none;
-          padding: 12px 16px;
-          line-height: 1.6;
-        }
-
-        .contact-select {
-          appearance: none;
-          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239b98b8' stroke-width='2.5' stroke-linecap='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-          background-repeat: no-repeat;
-          background-position: right 14px center;
-          padding-right: 38px;
           cursor: pointer;
+          transition: all 0.15s ease;
+          white-space: nowrap;
+          font-family: 'DM Sans', sans-serif;
+        }
+        .pl-btn-secondary:hover:not(:disabled) {
+          background: var(--pl-btn-secondary-hover-bg);
+          border-color: #94a3b8;
         }
 
-        /* Autocomplete suggestions dropdown styling */
-        .contact-autocomplete-container {
+        /* 3D Primary Button */
+        .primary-btn-3d {
+          all: unset;
+          cursor: pointer;
           position: relative;
+          border-radius: 6px;
+          background-color: rgba(0, 0, 0, 0.35);
+          box-shadow: -0.06em -0.06em 0.06em -0.03em rgba(5, 5, 5, 0.12), 0.025em 0.025em 0.05em 0 rgba(5, 5, 5, 0.06);
+          display: inline-block;
+          flex-shrink: 0 !important;
+          white-space: nowrap !important;
+        }
+        .primary-btn-3d .button-outer {
+          position: relative;
+          z-index: 1;
+          border-radius: inherit;
+          transition: box-shadow 300ms ease;
+          box-shadow: 0 0.03em 0.03em -0.01em rgba(5, 5, 5, 0.45), 0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.25), 0.06em 0.12em 0.06em -0.01em rgba(5, 5, 5, 0.12);
+        }
+        .primary-btn-3d:hover .button-outer {
+          box-shadow: 0 0 0 0 rgba(5, 5, 5, 1);
+        }
+        .primary-btn-3d .button-inner {
+          position: relative;
+          z-index: 1;
+          border-radius: inherit;
+          padding: 0 11px !important;
+          height: 27px !important;
+          min-height: 27px !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          box-sizing: border-box !important;
+          white-space: nowrap !important;
+          background-image: linear-gradient(135deg, #1e293b, #0f172a);
+          border: 1px solid rgba(255, 255, 255, 0.15);
+          transition: box-shadow 300ms ease, clip-path 250ms ease, transform 250ms ease;
+          overflow: clip;
+          clip-path: inset(0 0 0 0 round 6px);
+        }
+        .primary-btn-3d .button-inner span {
+          position: relative;
+          z-index: 4;
+          font-family: "Inter", sans-serif;
+          font-weight: 600;
+          font-size: 11px;
+          color: #ffffff;
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          white-space: nowrap !important;
+          text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
+        }
+        html[data-theme="light"] .clp-save-btn-compact .button-inner,
+        :root:not([data-theme="dark"]) .clp-save-btn-compact .button-inner {
+          background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
+          border: 1px solid rgba(255, 255, 255, 0.45) !important;
+        }
+
+        /* Body & 2-Column Layout */
+        .pl-body {
+          flex: 1;
+          overflow-y: auto;
+          padding: 20px 24px 40px;
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          width: 100%;
+          margin: 0;
+          box-sizing: border-box;
+        }
+        .pl-body::-webkit-scrollbar { width: 6px; }
+        .pl-body::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
+
+        .pl-layout {
+          display: flex;
+          gap: 24px;
+          width: 100%;
+          align-items: flex-start;
+          box-sizing: border-box;
+        }
+        .pl-main-column { flex: 1 1 0; min-width: 0; }
+        .pl-summary-column {
+          flex: 0 0 310px;
+          min-width: 290px;
+          position: sticky;
+          top: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+
+        .pl-form-container {
+          background: var(--pl-card-bg);
+          border: 1px solid var(--pl-card-border);
+          border-radius: 12px;
+          padding: 24px 28px;
+          box-shadow: var(--pl-card-shadow);
+        }
+
+        .clp-section-stack {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
           width: 100%;
         }
 
+        .clp-section-card {
+          background: var(--pl-card-bg);
+          border: 1px solid var(--pl-card-border);
+          border-radius: 12px;
+          box-shadow: var(--pl-card-shadow);
+          overflow: visible;
+        }
+
+        .clp-section-header {
+          padding: 12px 22px;
+          border-bottom: 1px solid var(--pl-card-border);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          background: var(--pl-card-bg);
+          border-radius: 11px 11px 0 0;
+        }
+
+        .clp-section-header-left {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          min-width: 0;
+        }
+
+        .clp-section-title-wrap {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+          min-width: 0;
+        }
+
+        .clp-section-title {
+          font-size: 13.5px;
+          font-weight: 700;
+          color: var(--pl-card-title-color);
+          margin: 0;
+          font-family: 'DM Sans', sans-serif;
+        }
+
+        .clp-section-body {
+          padding: 20px 24px;
+          display: flex;
+          flex-direction: column;
+          gap: 18px;
+        }
+
+        @media (max-width: 768px) {
+          .clp-section-header { padding: 10px 14px; }
+          .clp-section-body { padding: 14px; }
+        }
+
+        .card-header {
+          margin-bottom: 16px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        }
+        .card-header-left {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .clp-section-number-badge {
+          width: 24px;
+          height: 24px;
+          border-radius: 6px;
+          background: #eff6ff !important;
+          color: #2563eb !important;
+          font-size: 11px;
+          font-weight: 700;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border: 1px solid rgba(37, 99, 235, 0.25) !important;
+          flex-shrink: 0;
+          font-family: 'DM Sans', sans-serif;
+        }
+        html[data-theme="dark"] .clp-section-number-badge,
+        [data-theme="dark"] .clp-section-number-badge {
+          background: rgba(0, 168, 120, 0.15) !important;
+          color: #34d399 !important;
+          border: 1px solid rgba(0, 168, 120, 0.3) !important;
+        }
+        .pl-section-title {
+          font-size: 13px;
+          font-weight: 700;
+          color: var(--pl-card-title-color);
+          margin: 0 !important;
+          font-family: 'DM Sans', sans-serif;
+          letter-spacing: -0.01em;
+        }
+        .pl-section-divider {
+          border-top: 1px solid var(--pl-card-border);
+          margin: 22px 0;
+        }
+
+        .pl-grid-2 {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          column-gap: 24px;
+          row-gap: 18px;
+        }
+        .pl-grid-3 {
+          display: grid;
+          grid-template-columns: 1fr 1fr 1fr;
+          column-gap: 24px;
+          row-gap: 18px;
+        }
+        .pl-field-group {
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+          position: relative;
+        }
+        .pl-field-label {
+          font-size: 11.5px;
+          font-weight: 600;
+          color: var(--pl-field-label);
+        }
+        .pl-field-label .req {
+          color: #ef4444;
+          margin-left: 2px;
+          font-weight: 700;
+        }
+
+        .pl-input, .pl-select, .pl-textarea {
+          height: 34px !important;
+          background: var(--pl-input-bg) !important;
+          border: 1px solid var(--pl-input-border) !important;
+          border-radius: 7px !important;
+          padding: 0 10px !important;
+          color: var(--pl-input-text) !important;
+          font-size: 12.5px !important;
+          outline: none !important;
+          transition: border-color 0.2s, box-shadow 0.2s !important;
+          width: 100% !important;
+          box-sizing: border-box !important;
+          font-family: 'Inter', sans-serif !important;
+        }
+        .pl-textarea {
+          height: auto !important;
+          padding: 10px 12px !important;
+          line-height: 1.5 !important;
+          resize: none;
+        }
+        .pl-input:focus, .pl-select:focus, .pl-textarea:focus {
+          border-color: #3b82f6 !important;
+          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+        }
+        html[data-theme="dark"] .pl-input:focus,
+        html[data-theme="dark"] .pl-select:focus,
+        html[data-theme="dark"] .pl-textarea:focus {
+          border-color: #00A878 !important;
+          box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.2) !important;
+        }
+
+        /* Autocomplete Dropdown */
+        .contact-autocomplete-container { position: relative; width: 100%; }
         .contact-autocomplete-dropdown {
           position: absolute;
           top: calc(100% + 4px);
           left: 0;
           width: 100%;
-          background-color: #ffffff;
-          border: 1.5px solid #e4e2f0;
-          border-radius: 12px;
-          box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+          background: var(--pl-card-bg);
+          border: 1px solid var(--pl-card-border);
+          border-radius: 8px;
+          box-shadow: 0 10px 25px rgba(0,0,0,0.18);
           z-index: 1050;
           max-height: 240px;
           overflow-y: auto;
-          padding: 8px 0;
+          padding: 4px 0;
         }
-
-        .contact-autocomplete-create-btn {
-          padding: 11px 16px;
-          font-size: 13.5px;
-          font-weight: 600;
-          color: #0e8a66;
-          background-color: #ffffff;
-          border-top: 1px solid #e4e2f0;
+        .contact-autocomplete-item {
+          padding: 8px 12px;
+          font-size: 12.5px;
+          color: var(--pl-input-text);
           cursor: pointer;
           transition: background-color 0.15s ease;
           text-align: left;
-          display: flex;
-          align-items: center;
-          gap: 8px;
         }
-
-        .contact-autocomplete-create-btn:hover {
-          background-color: #f8fafc;
+        .contact-autocomplete-item:hover,
+        .contact-autocomplete-item.selected {
+          background-color: var(--pl-btn-secondary-hover-bg);
+          color: #2563eb;
+          font-weight: 600;
         }
-
-        .contact-autocomplete-item {
-          padding: 12px 18px;
-          font-size: 14px;
-          color: #1c1b2e;
-          cursor: pointer;
-          transition: all 0.15s ease;
-          text-align: left;
-          border-bottom: 1px solid #f8f6fc;
+        html[data-theme="dark"] .contact-autocomplete-item:hover,
+        html[data-theme="dark"] .contact-autocomplete-item.selected {
+          color: #34d399;
         }
-
-        .contact-autocomplete-item:hover {
-          background-color: #f8fafc;
-          color: #0e8a66;
-        }
-
-        .contact-autocomplete-no-results {
-          padding: 12px 18px;
-          font-size: 13px;
-          color: #9b98b8;
-          font-style: italic;
-        }
-
-        /* Dynamic target row matrix style */
-        .contact-target-row {
-          display: grid;
-          grid-template-columns: 1fr 2fr auto;
-          gap: 16px;
-          align-items: center;
-          padding: 16px;
-          background: #faf9fd;
-          border-radius: 12px;
-          margin-bottom: 12px;
-          border: 1px solid #e4e2f0;
-        }
-
-        .contact-remove-btn {
-          background: none;
-          border: none;
-          color: #c0bde0;
-          cursor: pointer;
-          padding: 10px;
-          border-radius: 8px;
-          transition: all 0.15s;
-        }
-
-        .contact-remove-btn:hover:not(:disabled) {
-          color: #e74c3c;
-          background: #fdecea;
-        }
-
-        .contact-remove-btn:disabled {
-          opacity: 0.3;
-          cursor: not-allowed;
-        }
-
-        .contact-add-btn {
-          padding: 8px 16px;
-          background: #faf9fd;
-          border: 1.5px solid #e4e2f0;
-          border-radius: 10px;
+        .contact-autocomplete-create-btn {
+          padding: 9px 12px;
           font-size: 12px;
           font-weight: 600;
-          color: #0e8a66;
+          color: #2563eb;
+          border-top: 1px solid var(--pl-card-border);
           cursor: pointer;
           display: flex;
           align-items: center;
           gap: 6px;
-          transition: all 0.15s;
+        }
+        .contact-autocomplete-create-btn:hover { background: var(--pl-btn-secondary-hover-bg); }
+        html[data-theme="dark"] .contact-autocomplete-create-btn { color: #34d399; }
+        .contact-autocomplete-no-results {
+          padding: 10px 12px;
+          font-size: 12px;
+          color: var(--pl-text-muted);
+          font-style: italic;
         }
 
-        .contact-add-btn:hover {
-          background: #f5f4fb;
-          border-color: #0e8a66;
-        }
-
-        /* Footer & Buttons */
-        .contact-footer {
-          padding: 20px 32px;
-          border-top: 1px solid #e4e2f0;
-          background: #fff;
-          display: flex;
+        /* Dynamic Rows (Phone / Social) */
+        .pl-target-row {
+          display: grid;
+          grid-template-columns: 1fr 2fr auto;
+          gap: 12px;
           align-items: center;
-          justify-content: flex-end;
-          gap: 14px;
-          flex-shrink: 0;
-          margin-top: 32px;
+          padding: 10px 12px;
+          background: var(--pl-row-bg);
+          border: 1px solid var(--pl-card-border);
+          border-radius: 8px;
+          margin-bottom: 10px;
         }
-
-        .contact-btn {
-          height: 48px;
-          padding: 0 32px;
-          border-radius: 12px;
-          font-size: 14px;
-          font-weight: 600;
+        .pl-target-row:last-child { margin-bottom: 0; }
+        .trash-btn {
+          background: transparent;
+          border: none;
           cursor: pointer;
+          color: #94a3b8;
+          padding: 6px;
+          border-radius: 6px;
+          transition: all 0.2s;
           display: inline-flex;
           align-items: center;
+          justify-content: center;
+        }
+        .trash-btn:hover:not(:disabled) {
+          color: #ef4444;
+          background: rgba(239, 68, 68, 0.15);
+        }
+        .trash-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        .pl-footer-bar {
+          display: flex;
+          justify-content: flex-end;
+          align-items: center;
+          gap: 10px;
+        }
+
+        /* Accordion Live Summary */
+        .ls-panel {
+          background: var(--pl-card-bg);
+          border: 1px solid var(--pl-card-border);
+          border-radius: 12px;
+          overflow-y: auto;
+          max-height: calc(100vh - 120px);
+          box-shadow: var(--pl-card-shadow);
+          scrollbar-width: none;
+        }
+        .ls-panel::-webkit-scrollbar { display: none; }
+        .ls-panel-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 13px 16px 11px;
+          border-bottom: 1px solid var(--pl-card-border);
+        }
+        .ls-panel-title-wrap { display: flex; align-items: center; gap: 7px; }
+        .ls-panel-icon, .ls-row-icon {
+          width: 24px;
+          height: 24px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 6px;
+          flex-shrink: 0;
+          background: #eff6ff;
+          color: #2563eb;
+        }
+        .ls-row-icon { width: 22px; height: 22px; border-radius: 5px; }
+        html[data-theme="dark"] .ls-panel-icon,
+        html[data-theme="dark"] .ls-row-icon {
+          background: rgba(0, 168, 120, 0.18) !important;
+          color: #00A878 !important;
+        }
+        .ls-panel-heading {
+          font-size: 11px;
+          font-weight: 800;
+          color: var(--pl-card-title-color);
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
+        }
+        .ls-panel-id {
+          font-size: 11px;
+          font-weight: 600;
+          color: var(--pl-text-muted);
+        }
+        .ls-section { border-bottom: 1px solid var(--pl-card-border); }
+        .ls-section:last-child { border-bottom: none; }
+        .ls-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 10px 16px;
+          cursor: pointer;
           gap: 8px;
-          transition: all 0.15s;
-          font-family: 'DM Sans', sans-serif;
-          border: none;
+          user-select: none;
         }
+        .ls-row:hover { background: var(--pl-btn-secondary-hover-bg); }
+        .ls-row-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .ls-row-label { font-size: 12.5px; font-weight: 600; color: var(--pl-field-label); white-space: nowrap; }
+        .ls-row-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .ls-row-preview { font-size: 11.5px; font-weight: 600; color: var(--pl-text-muted); max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ls-chevron { width: 14px; height: 14px; color: var(--pl-text-muted); transition: transform 0.22s ease; }
+        .ls-chevron.open { transform: rotate(90deg); }
+        .ls-body { overflow: hidden; max-height: 0; transition: max-height 0.28s ease; }
+        .ls-body.open { max-height: 600px; }
+        .ls-body-inner { padding: 4px 16px 12px; border-top: 1px solid var(--pl-card-border); }
+        .ls-kv { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--pl-card-border); gap: 8px; }
+        .ls-kv:last-child { border-bottom: none; }
+        .ls-k { font-size: 11px; color: var(--pl-text-muted); font-weight: 500; white-space: nowrap; }
+        .ls-v { font-size: 12px; font-weight: 600; color: var(--pl-input-text); text-align: right; word-break: break-word; max-width: 170px; }
 
-        .contact-btn-secondary {
-          background: #fff;
-          border: 1.5px solid #e4e2f0;
-          color: #6b6884;
+        @media (max-width: 1080px) {
+          .pl-layout { flex-direction: column; gap: 20px; }
+          .pl-summary-column { flex: 1 1 auto; width: 100%; min-width: 0; position: static; }
         }
-
-        .contact-btn-secondary:hover {
-          background: #f5f4fb;
-          border-color: #c0bde0;
-          color: #1c1b2e;
-        }
-
-        .contact-btn-primary {
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-          box-shadow: 0 4px 12px rgba(14, 138, 102, 0.25);
-        }
-
-        .contact-btn-primary:hover:not(:disabled) {
-          opacity: 0.92;
-          transform: translateY(-1px);
-        }
-
-        .contact-btn-primary:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-
-        /* Responsive options */
         @media (max-width: 768px) {
-          .contact-header { padding: 0 20px; }
-          .contact-body { padding: 20px; }
-          .contact-footer { padding: 16px 20px; flex-direction: column-reverse; }
-          .contact-btn { width: 100%; justify-content: center; }
-          .contact-grid { grid-template-columns: 1fr; }
-          .contact-grid-2col { grid-template-columns: 1fr; }
-          .contact-target-row { grid-template-columns: 1fr; }
+          .pl-grid-2, .pl-grid-3, .pl-target-row { grid-template-columns: 1fr !important; column-gap: 0 !important; }
+          .pl-body { padding: 12px !important; }
+          .pl-form-container { padding: 16px 14px; }
+          .clp-header, .pl-header {
+            padding: 8px 12px !important;
+            height: auto !important;
+            min-height: 52px !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 8px !important;
+          }
+          .clp-header-left, .pl-header-left, .clp-title-row, .pl-title-row {
+            gap: 6px !important;
+            min-width: 0 !important;
+            flex: 1 1 auto !important;
+            flex-wrap: nowrap !important;
+            overflow: hidden !important;
+          }
+          .uiverse-back-btn { width: 78px !important; padding-right: 7px !important; }
+          .clp-title, .pl-title { font-size: 13px !important; min-width: 0 !important; }
+          .clp-header-actions, .pl-header-actions {
+            width: auto !important;
+            flex-shrink: 0 !important;
+          }
+          .clp-section-card { width: 100%; max-width: 100%; }
+          .pl-footer-bar { flex-direction: column-reverse; align-items: stretch; }
         }
       `}</style>
 
-      <div className="contact-workspace">
-        {/* HEADER PANEL */}
-        <div className="contact-header">
-          <div className="contact-header-left">
-            <div className="contact-header-icon">
-              <User size={18} />
+      <div className="pl-form-shell">
+        {/* Sticky Top Header (Matching Delivery Trips Create Page) */}
+        <div className="clp-header pl-header">
+          <div className="clp-header-left pl-header-left">
+            <div className="clp-title-row pl-title-row">
+              <button
+                type="button"
+                className="uiverse-back-btn"
+                onClick={() => {
+                  if (isModal && onClose) onClose();
+                  else navigate('/contact-list');
+                }}
+              >
+                <div className="back-arrow-box green-box">
+                  <svg className="back-arrow-icon" viewBox="0 0 24 24">
+                    <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
+                  </svg>
+                </div>
+                <span className="btn-label">Go Back</span>
+              </button>
+
+              <h1 className="clp-title pl-title">New Contact Master Profile</h1>
+              <div className="clp-status-pill pl-status-pill">
+                <div className="clp-status-dot" />
+                {formData.status || 'Open'}
+              </div>
             </div>
-            <h2 className="contact-title">
-              New Contact Master Profile
-              <span className="contact-subtitle">— Define contact specifications</span>
-            </h2>
           </div>
-          {isModal && onClose && (
+
+          <div className="clp-header-actions pl-header-actions">
             <button
-              type="button"
-              onClick={onClose}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: '#6b6884',
-                padding: '8px',
-                borderRadius: '8px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-              title="Close Modal"
+              type="submit"
+              form="contact-create-form"
+              className="primary-btn-3d clp-save-btn-compact"
             >
-              <X size={20} />
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <CheckCircle2 size={12} />
+                    Save
+                  </span>
+                </div>
+              </div>
             </button>
-          )}
+
+            {isModal && onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="pl-btn-secondary"
+                title="Close Modal"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* BODY WORKSPACE */}
-        <div className="contact-body">
-          <div className="contact-container">
-            <form onSubmit={handleSubmit}>
-
-              {/* SECTION 1: IDENTITY SPECIFICATIONS */}
-              <div className="contact-card">
-                <div className="contact-card-header">
-                  <div className="contact-card-number">1</div>
-                  <div className="contact-card-title">Personal Identity Coordinates</div>
+        {/* Section Cards Stack */}
+        <div className="pl-body">
+          <form id="contact-create-form" onSubmit={handleSubmit} noValidate className="clp-section-stack">
+            {/* SECTION 01: PERSONAL IDENTITY COORDINATES */}
+            <div className="clp-section-card">
+              <div className="clp-section-header">
+                <div className="clp-section-header-left">
+                  <div className="clp-section-number-badge">01</div>
+                  <div className="clp-section-title-wrap">
+                    <h3 className="clp-section-title">Personal Identity Coordinates</h3>
+                  </div>
                 </div>
-
-                <div className="contact-card-body">
-                  <div className="contact-grid" style={{ marginBottom: '20px' }}>
-                    <div className="contact-group">
-                      <label className="contact-label contact-label-required">First Name</label>
+              </div>
+              <div className="clp-section-body">
+                <div className="pl-grid-3">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">First Name <span className="req">*</span></label>
                       <input
                         type="text"
                         name="first_name"
                         required
                         value={formData.first_name}
                         onChange={handleInputChange}
-                        className="contact-input"
+                        className="pl-input"
                         placeholder="e.g. John"
                         autoFocus
                       />
                     </div>
-                    <div className="contact-group">
-                      <label className="contact-label">Middle Name</label>
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Middle Name</label>
                       <input
                         type="text"
                         name="middle_name"
                         value={formData.middle_name}
                         onChange={handleInputChange}
-                        className="contact-input"
+                        className="pl-input"
                         placeholder="e.g. Robert"
                       />
                     </div>
-                    <div className="contact-group">
-                      <label className="contact-label contact-label-required">Last Name</label>
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Last Name <span className="req">*</span></label>
                       <input
                         type="text"
                         name="last_name"
                         required
                         value={formData.last_name}
                         onChange={handleInputChange}
-                        className="contact-input"
+                        className="pl-input"
                         placeholder="e.g. Doe"
                       />
                     </div>
                   </div>
 
-                  <div className="contact-grid" style={{ marginBottom: '20px' }}>
-                    <div className="contact-group">
-                      <label className="contact-label contact-label-required">Email Address</label>
+                  <div className="pl-grid-3">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Email Address <span className="req">*</span></label>
                       <input
                         type="email"
                         name="email_address"
                         required
                         value={formData.email_address}
                         onChange={handleInputChange}
-                        className="contact-input"
+                        className="pl-input"
                         placeholder="john.doe@company.com"
                       />
                     </div>
@@ -1185,6 +1509,7 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
 
                     <ContactSearchableSelect
                       label="Gender Classification"
+                      required={true}
                       value={formData.gender}
                       placeholder="Select gender..."
                       options={genderOptions}
@@ -1194,15 +1519,15 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
                     />
                   </div>
 
-                  <div className="contact-grid-2col">
-                    <div className="contact-group">
-                      <label className="contact-label">Designation / Corporate Role</label>
+                  <div className="pl-grid-2">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Designation / Corporate Role</label>
                       <input
                         type="text"
                         name="designation"
                         value={formData.designation}
                         onChange={handleInputChange}
-                        className="contact-input"
+                        className="pl-input"
                         placeholder="e.g. Chief Procurement Analyst"
                       />
                     </div>
@@ -1221,40 +1546,34 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
                       createNewText="Create New Company"
                       allowCustom={true}
                     />
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION 02: LOCATION REGISTRY COORDINATES */}
+            <div className="clp-section-card">
+              <div className="clp-section-header">
+                <div className="clp-section-header-left">
+                  <div className="clp-section-number-badge">02</div>
+                  <div className="clp-section-title-wrap">
+                    <h3 className="clp-section-title">Location Registry Coordinates</h3>
                   </div>
                 </div>
               </div>
+              <div className="clp-section-body">
 
-              {/* SECTION 2: LOCATION COORDINATES */}
-              <div className="contact-card">
-                <div className="contact-card-header">
-                  <div className="contact-card-number">2</div>
-                  <div className="contact-card-title">Location Registry Coordinates</div>
-                </div>
-
-                <div className="contact-card-body">
-                  <div className="contact-grid-2col" style={{ alignItems: 'flex-start' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                      <div className="contact-group" ref={dropdownRef}>
+                  <div className="pl-grid-2" style={{ alignItems: 'flex-start' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                      <div className="pl-field-group" ref={dropdownRef}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <label className="contact-label" style={{ color: '#0e8a66', fontWeight: '700' }}>Link Global Address Record</label>
+                          <label className="pl-field-label">Link Global Address Record</label>
                           {formData.address_id && (
                             <button
                               type="button"
                               onClick={() => navigate(`/addresses/${formData.address_id}`)}
                               title="Navigate to Address Details"
-                              style={{
-                                height: '24px',
-                                padding: '0 8px',
-                                backgroundColor: '#fff',
-                                border: '1.5px solid #0e8a66',
-                                borderRadius: '6px',
-                                color: '#0e8a66',
-                                fontSize: '11px',
-                                fontWeight: 'bold',
-                                cursor: 'pointer',
-                                transition: 'all 0.15s'
-                              }}
+                              className="pl-btn-secondary"
+                              style={{ height: '22px', minHeight: '22px', padding: '0 8px', fontSize: '10.5px' }}
                             >
                               Details ↗
                             </button>
@@ -1267,9 +1586,8 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
                             value={addressSearchQuery}
                             onChange={handleAddressSearchChange}
                             onFocus={() => setShowAddressDropdown(true)}
-                            className="contact-input"
+                            className="pl-input"
                             placeholder="Type to search saved addresses..."
-                            style={{ borderColor: '#0e8a66' }}
                           />
 
                           {showAddressDropdown && (
@@ -1284,7 +1602,6 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
                                 <div className="contact-autocomplete-no-results">No saved database match. Keeping custom text mode...</div>
                               )}
 
-                              {/* Create New option at the end of dropdown */}
                               <div
                                 className="contact-autocomplete-create-btn"
                                 onClick={() => {
@@ -1315,125 +1632,115 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
                       />
                     </div>
 
-                    <div className="contact-group" style={{ height: '100%' }}>
-                      <label className="contact-label">Full Address Profile Summary Preview</label>
+                    <div className="pl-field-group" style={{ height: '100%' }}>
+                      <label className="pl-field-label">Full Address Profile Summary Preview</label>
                       <textarea
                         readOnly
                         value={selectedAddressPreview}
                         placeholder="Search and select an address name to populate properties here..."
-                        className="contact-textarea uneditable"
-                        style={{ height: '160px' }}
+                        className="pl-textarea"
+                        style={{ height: '126px', opacity: 0.85, cursor: 'not-allowed' }}
                       />
                     </div>
                   </div>
-                </div>
               </div>
+            </div>
 
-              {/* SECTION 3: COMMUNICATION CHANNELS */}
-              <div className="contact-card">
-                <div className="contact-card-header" style={{ justifyContent: 'space-between', width: '100%' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div className="contact-card-number">3</div>
-                    <div className="contact-card-title">Communication Channels Matrix</div>
+            {/* SECTION 03: COMMUNICATION CHANNELS MATRIX */}
+            <div className="clp-section-card">
+              <div className="clp-section-header">
+                <div className="clp-section-header-left">
+                  <div className="clp-section-number-badge">03</div>
+                  <div className="clp-section-title-wrap">
+                    <h3 className="clp-section-title">Communication Channels Matrix</h3>
                   </div>
-                  <button type="button" onClick={addPhoneRow} className="contact-add-btn">
-                    <Plus size={14} /> Add Phone Row
-                  </button>
                 </div>
-
-                <div className="contact-card-body">
-                  {formData.phone_numbers.map((phone, idx) => (
-                    <div key={idx} className="contact-target-row">
-                      <select value={phone.phone_type} onChange={(e) => handlePhoneRowChange(idx, 'phone_type', e.target.value)} className="contact-select">
-                        <option value="Mobile">Mobile Line</option>
-                        <option value="Office">Office Extension</option>
-                        <option value="WhatsApp">WhatsApp Business</option>
-                        <option value="Landline">Home Landline</option>
-                      </select>
-                      <input
-                        type="text"
-                        required
-                        value={phone.phone_number}
-                        onChange={(e) => handlePhoneRowChange(idx, 'phone_number', e.target.value)}
-                        className="contact-input"
-                        style={{ height: '40px' }}
-                        placeholder="Enter contact digits (e.g. +919445011223)"
-                      />
-                      <button
-                        type="button"
-                        disabled={formData.phone_numbers.length === 1}
-                        onClick={() => removePhoneRow(idx)}
-                        className="contact-remove-btn"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* SECTION 4: DIGITAL IDENTITY MATRICES */}
-              <div className="contact-card">
-                <div className="contact-card-header" style={{ justifyContent: 'space-between', width: '100%' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div className="contact-card-number">4</div>
-                    <div className="contact-card-title">Digital Identity Matrix</div>
-                  </div>
-                  <button type="button" onClick={addSocialRow} className="contact-add-btn">
-                    <Plus size={14} /> Add Platform Link
-                  </button>
-                </div>
-
-                <div className="contact-card-body">
-                  {formData.social_links.map((social, idx) => (
-                    <div key={idx} className="contact-target-row">
-                      <select value={social.platform} onChange={(e) => handleSocialRowChange(idx, 'platform', e.target.value)} className="contact-select">
-                        <option value="LinkedIn">LinkedIn Profile</option>
-                        <option value="Twitter">Twitter / X Link</option>
-                        <option value="GitHub">GitHub Handle</option>
-                        <option value="Portfolio">Professional Portfolio</option>
-                      </select>
-                      <input
-                        type="url"
-                        required
-                        value={social.profile_url}
-                        onChange={(e) => handleSocialRowChange(idx, 'profile_url', e.target.value)}
-                        className="contact-input"
-                        style={{ height: '40px' }}
-                        placeholder="https://platform.com/username"
-                      />
-                      <button
-                        type="button"
-                        disabled={formData.social_links.length === 1}
-                        onClick={() => removeSocialRow(idx)}
-                        className="contact-remove-btn"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* ACTION FOOTER */}
-              <div className="contact-footer">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isModal && onClose) onClose();
-                    else navigate('/contact-list');
-                  }}
-                  className="contact-btn contact-btn-secondary"
-                >
-                  <X size={16} /> Cancel Process
-                </button>
-                <button type="submit" className="contact-btn contact-btn-primary">
-                  <CheckCircle2 size={16} /> Confirm & Save Contact Card
+                <button type="button" onClick={addPhoneRow} className="pl-btn-secondary">
+                  <Plus size={13} /> Add Phone Row
                 </button>
               </div>
+              <div className="clp-section-body">
 
-            </form>
-          </div>
+                  <div>
+                    {formData.phone_numbers.map((phone, idx) => (
+                      <div key={idx} className="pl-target-row">
+                        <select value={phone.phone_type} onChange={(e) => handlePhoneRowChange(idx, 'phone_type', e.target.value)} className="pl-select">
+                          <option value="Mobile">Mobile Line</option>
+                          <option value="Office">Office Extension</option>
+                          <option value="WhatsApp">WhatsApp Business</option>
+                          <option value="Landline">Home Landline</option>
+                        </select>
+                        <input
+                          type="text"
+                          required
+                          value={phone.phone_number}
+                          onChange={(e) => handlePhoneRowChange(idx, 'phone_number', e.target.value)}
+                          className="pl-input"
+                          placeholder="Enter contact digits (e.g. +919445011223)"
+                        />
+                        <button
+                          type="button"
+                          disabled={formData.phone_numbers.length === 1}
+                          onClick={() => removePhoneRow(idx)}
+                          className="trash-btn"
+                          title="Remove Phone Row"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+              </div>
+            </div>
+
+            {/* SECTION 04: DIGITAL IDENTITY MATRIX */}
+            <div className="clp-section-card">
+              <div className="clp-section-header">
+                <div className="clp-section-header-left">
+                  <div className="clp-section-number-badge">04</div>
+                  <div className="clp-section-title-wrap">
+                    <h3 className="clp-section-title">Digital Identity Matrix</h3>
+                  </div>
+                </div>
+                <button type="button" onClick={addSocialRow} className="pl-btn-secondary">
+                  <Plus size={13} /> Add Platform Link
+                </button>
+              </div>
+              <div className="clp-section-body">
+
+                  <div>
+                    {formData.social_links.map((social, idx) => (
+                      <div key={idx} className="pl-target-row">
+                        <select value={social.platform} onChange={(e) => handleSocialRowChange(idx, 'platform', e.target.value)} className="pl-select">
+                          <option value="LinkedIn">LinkedIn Profile</option>
+                          <option value="Twitter">Twitter / X Link</option>
+                          <option value="GitHub">GitHub Handle</option>
+                          <option value="Portfolio">Professional Portfolio</option>
+                        </select>
+                        <input
+                          type="url"
+                          required
+                          value={social.profile_url}
+                          onChange={(e) => handleSocialRowChange(idx, 'profile_url', e.target.value)}
+                          className="pl-input"
+                          placeholder="https://platform.com/username"
+                        />
+                        <button
+                          type="button"
+                          disabled={formData.social_links.length === 1}
+                          onClick={() => removeSocialRow(idx)}
+                          className="trash-btn"
+                          title="Remove Platform Link"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+              </div>
+            </div>
+
+          </form>
         </div>
       </div>
 

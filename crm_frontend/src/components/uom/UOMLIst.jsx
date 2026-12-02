@@ -27,8 +27,12 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import UOMModal from "./UOMModal";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 export default function UOMList() {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
   const navigate = useNavigate();
   const [uoms, setUoms] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -780,7 +784,7 @@ const calculateDashboardData = async (uomData) => {
                         </td>
                       </tr>
                     ) : (
-                      uoms.map((uom) => {
+                      paginateItems(uoms, __pgPage, __pgSize).map((uom) => {
                         const isSelected = selectedIds.includes(uom.id);
                         return (
                           <tr
@@ -848,6 +852,13 @@ const calculateDashboardData = async (uomData) => {
                   </tbody>
                 </table>
               </div>
+              <PaginationBar
+                totalItems={(uoms || []).length}
+                currentPage={__pgPage}
+                pageSize={__pgSize}
+                onPageChange={__setPgPage}
+                onPageSizeChange={__setPgSize}
+              />
             </div>
           </div>
         </div>

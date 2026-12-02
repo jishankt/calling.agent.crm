@@ -6,6 +6,7 @@ import ExportReportModal from "../common/ExportReportModal";
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
+import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1453,7 +1454,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
           company: comp,
           initials: inits,
           leadName: opp.lead_name || opp.party || "Unknown",
-          amount: `₹${Number(opp.deal_value || opp.opportunity_amount || 0).toLocaleString('en-IN')}`,
+          amount: formatListCurrency(opp.deal_value || opp.opportunity_amount || 0, opp.currency),
           rawAmount: opp.deal_value || opp.opportunity_amount || 0,
           currency: opp.currency || "",
           stage: opp.stage || "Qualification",
@@ -2038,9 +2039,9 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                   </table>
                 </div>
 
-                {totalPages > 1 && (
-                  <div className="pagination">
+                <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                    {totalPages > 1 && (<>
                     <button
                       className="page-btn"
                       disabled={currentPage === 1}
@@ -2064,8 +2065,9 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                     >
                       Next
                     </button>
+                  
+                    </>)}
                   </div>
-                )}
               </div>
             </div>
           )}
@@ -2156,7 +2158,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                       <td style={{ padding: '12px 16px', fontWeight: 600, color: '#2563eb' }}>{opp.series || opp.id}</td>
                       <td style={{ padding: '12px 16px', fontWeight: 600, color: '#0f172a' }}>{opp.name || opp.company || '—'}</td>
                       <td style={{ padding: '12px 16px' }}>{opp.stage || '—'}</td>
-                      <td style={{ padding: '12px 16px', fontWeight: 600 }}>{opp.amount || '₹0'}</td>
+                      <td className="crm-currency-cell" style={{ padding: '12px 16px', fontWeight: 600, textAlign: 'right' }}>{opp.amount || formatListCurrency(0, opp.currency)}</td>
                       <td style={{ padding: '12px 16px' }}>{opp.probability != null ? `${opp.probability}%` : '—'}</td>
                       <td style={{ padding: '12px 16px' }}>{opp.priority || '—'}</td>
                       <td style={{ padding: '12px 16px', color: '#64748b' }}>{opp.assignedTo || 'Unassigned'}</td>

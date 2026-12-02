@@ -5,6 +5,7 @@ import CustomizeFormModal from "../CustomizeFormModal";
 import { usePermissions, canViewLead } from "../../hooks/usePermissions";
 import LeadReportView from "./LeadReportView";
 import ExportReportModal from "../common/ExportReportModal";
+import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
 
@@ -1718,7 +1719,7 @@ const mapLead = (raw) => {
   const initials = (firstInitial + (lastInitial !== firstInitial ? lastInitial : '')).toUpperCase() || firstInitial.toUpperCase() || '?';
 
   const dealVal = raw.deal_value ?? raw.dealValue ?? raw.estimated_value ?? raw.estimatedValue;
-  const dealValue = dealVal != null ? `₹${Number(dealVal).toLocaleString('en-IN')}` : 'N/A';
+  const dealValue = dealVal != null ? formatListCurrency(dealVal, raw.currency) : 'N/A';
 
   const validStatuses = ['Lead', 'Open', 'Replied', 'Opportunity', 'Quotation', 'Lost Quotation', 'Interested', 'Converted', 'Do Not Contact', 'Ordered'];
   const status = raw.status && validStatuses.includes(raw.status) ? raw.status : 'Lead';
@@ -2414,9 +2415,9 @@ export default function LeadListScreen({ currentModule }) {
                   )}
                 </div>
 
-                {totalPages > 1 && (
-                  <div className="pagination" style={{ gridColumn: '1 / -1' }}>
+                <div className="pagination" style={{ gridColumn: '1 / -1' }}>
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                    {totalPages > 1 && (<>
                     <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={safeCurrentPage === 1}>Previous</button>
                     {Array.from({ length: totalPages }, (_, i) => i + 1)
                       .filter(page => {
@@ -2446,8 +2447,9 @@ export default function LeadListScreen({ currentModule }) {
                         );
                       })}
                     <button className="page-btn" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={safeCurrentPage === totalPages}>Next</button>
+                  
+                    </>)}
                   </div>
-                )}
               </div>
             )}
 

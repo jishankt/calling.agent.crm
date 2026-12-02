@@ -9,8 +9,13 @@ import {
   updateLetterHead,
 } from "../../services/letterHeadService";
 import LetterHeadPreview from "./LetterHeadPreview";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 export default function LetterHeadList() {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
   const [letterHeads, setLetterHeads] = useState([]);
   const [companies, setCompanies] = useState([]);
@@ -178,7 +183,8 @@ export default function LetterHeadList() {
       {/* Table */}
       <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "10px", overflow: "hidden", boxShadow: "0 1px 3px rgba(15,23,42,0.05)" }}>
         {filtered.length > 0 ? (
-          <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
+          <>
+<table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
             <thead>
               <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#64748b", fontSize: "11.5px", textTransform: "uppercase" }}>
                 <th style={{ padding: "12px 16px" }}>Letter Head Name</th>
@@ -191,7 +197,7 @@ export default function LetterHeadList() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((lh) => (
+              {paginateItems(filtered, __pgPage, __pgSize).map((lh) => (
                 <tr key={lh.id} onClick={() => navigate(`/letter-head/edit/${lh.id}`)} style={{ borderBottom: "1px solid #f1f5f9", cursor: "pointer" }}>
                   <td style={{ padding: "14px 16px", fontWeight: 600, color: "#0f172a" }}>
                     {lh.letter_head_name}
@@ -240,6 +246,14 @@ export default function LetterHeadList() {
               ))}
             </tbody>
           </table>
+      <PaginationBar
+        totalItems={(filtered || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
         ) : (
           <div style={{ padding: "48px", textAlign: "center", color: "#64748b" }}>
             No Letter Heads found. Click <strong>Create Letter Head</strong> to add one.

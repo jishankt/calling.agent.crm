@@ -1919,7 +1919,7 @@ class ContactBaseSchema(BaseModel):
     last_name: str = Field(..., max_length=100)
     email_address: EmailStr
     designation: Optional[str] = Field(None, max_length=150)
-    gender: Optional[str] = "Prefer not to say"
+    gender: Optional[str] = None
     status: ContactStatus = ContactStatus.OPEN
     company_name: Optional[str] = Field(None, max_length=200)
     address_id: Optional[str] = None

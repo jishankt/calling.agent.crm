@@ -18,8 +18,13 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import PaymentTermModal from "./PaymentTermModal";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 export default function PaymentTermList({ currentModule, onModuleChange }) {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
     const navigate = useNavigate();
     const [terms, setTerms] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -595,7 +600,8 @@ export default function PaymentTermList({ currentModule, onModuleChange }) {
                                     <div className="spinner"></div>
                                 </div>
                             ) : (
-                                <table className="data-table">
+                                <>
+<table className="data-table">
                                     <thead>
                                         <tr>
                                             <th className="checkbox-column">
@@ -614,7 +620,7 @@ export default function PaymentTermList({ currentModule, onModuleChange }) {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {filteredTerms.map((term) => (
+                                        {paginateItems(filteredTerms, __pgPage, __pgSize).map((term) => (
                                             <tr key={term.id}>
                                                 <td className="checkbox-column" onClick={(e) => e.stopPropagation()}>
                                                     <input
@@ -681,6 +687,14 @@ export default function PaymentTermList({ currentModule, onModuleChange }) {
                                         )}
                                     </tbody>
                                 </table>
+      <PaginationBar
+        totalItems={(filteredTerms || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                             )}
                         </div>
                     </div>

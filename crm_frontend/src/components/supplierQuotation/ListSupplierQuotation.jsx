@@ -2,8 +2,13 @@ import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListSupplierQuotation = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
     const navigate = useNavigate();
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -292,7 +297,8 @@ const ListSupplierQuotation = () => {
                                     {error}
                                 </div>
                             ) : (
-                                <div style={{ overflowX: "auto" }}>
+                                <>
+<div style={{ overflowX: "auto" }}>
                                     <table className="data-table">
                                         <thead>
                                             <tr>
@@ -303,7 +309,7 @@ const ListSupplierQuotation = () => {
                                                         checked={orders.length > 0 && selectedOrders.length === orders.length}
                                                     />
                                                 </th>
-                                                <th>Order ID</th>
+                                                <th>ID</th>
                                                 <th>Supplier</th>
                                                 <th>Date</th>
                                                 <th>Status</th>
@@ -319,7 +325,7 @@ const ListSupplierQuotation = () => {
                                                     </td>
                                                 </tr>
                                             ) : (
-                                                orders.map((order) => (
+                                                paginateItems(orders, __pgPage, __pgSize).map((order) => (
                                                     <tr key={order.id} onClick={() => navigate(`/supplier-quotations/${order.id}`)} style={{ cursor: "pointer" }}>
                                                         <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}>
                                                             <input
@@ -353,6 +359,14 @@ const ListSupplierQuotation = () => {
                                         </tbody>
                                     </table>
                                 </div>
+      <PaginationBar
+        totalItems={(orders || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                             )}
                         </div>
                     </div>

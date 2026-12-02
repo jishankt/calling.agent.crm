@@ -2,8 +2,13 @@ import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListProjectType = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const [projectTypes, setProjectTypes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -274,7 +279,8 @@ const ListProjectType = () => {
                     <div className="lpt-spinner"></div>
                   </div>
                 ) : (
-                  <table className="lpt-table">
+                  <>
+<table className="lpt-table">
                     <thead>
                       <tr>
                         <th style={{ width: "10%" }}>ID</th>
@@ -284,13 +290,13 @@ const ListProjectType = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredTypes.map((type) => (
+                      {paginateItems(filteredTypes, __pgPage, __pgSize).map((type) => (
                         <tr 
                           key={type.id} 
                           onClick={() => navigate(`/project-types/${type.id}`)}
                         >
                           <td>
-                            <span className="lpt-id">#{type.id}</span>
+                            <span className="lpt-id">{type.id}</span>
                           </td>
                           <td>
                             <span className="lpt-name">{type.project_type}</span>
@@ -346,6 +352,14 @@ const ListProjectType = () => {
                       )}
                     </tbody>
                   </table>
+      <PaginationBar
+        totalItems={(filteredTypes || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                 )}
               </div>
             </div>

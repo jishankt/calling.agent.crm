@@ -1,6 +1,6 @@
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useMemo } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import {
   Plus,
   Trash2,
@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import PermissionGuard from "../PermissionGuard";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const listCss = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -736,19 +738,24 @@ const listCss = `
 `;
 
 const ListPaymentEntry = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
-  const [entries, setEntries] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [selectedEntries, setSelectedEntries] = useState([]);
+  const location = useLocation();
   const [searchParams] = useSearchParams();
-  const [searchTerm, setSearchTerm] = useState(() => searchParams.get("search") || "");
+  const purchaseInvoiceParam = searchParams.get("purchase_invoice_id") || "";
   const customerIdFilter = searchParams.get("customer_id");
   const customerNameFilter = (searchParams.get("customer_name") || "").trim().toLowerCase();
   const salesOrderIdFilter = searchParams.get("sales_order_id");
   const salesOrderPkFilter = searchParams.get("sales_order_pk");
   const salesInvoiceIdFilter = searchParams.get("sales_invoice_id");
   const salesInvoicePkFilter = searchParams.get("sales_invoice_pk");
+  const [entries, setEntries] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [selectedEntries, setSelectedEntries] = useState([]);
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get("search") || "");
   const [statusFilter, setStatusFilter] = useState("All");
 
   useEffect(() => {
@@ -785,7 +792,33 @@ const ListPaymentEntry = () => {
   };
 
   const filteredEntries = useMemo(() => {
+    let linkedPaymentIdSet = null;
+    if (purchaseInvoiceParam) {
+      const ids = [];
+      if (Array.isArray(location.state?.linkedPaymentEntryIds)) {
+        location.state.linkedPaymentEntryIds.forEach(peId => ids.push(String(peId)));
+      }
+      const keyIds = Array.from(new Set([location.state?.purchaseInvoiceId, purchaseInvoiceParam].filter(Boolean)));
+      keyIds.forEach(k => {
+        try {
+          const stored = JSON.parse(localStorage.getItem(`pi_linked_payments_${k}`) || "[]");
+          if (Array.isArray(stored)) stored.forEach(peId => ids.push(String(peId)));
+        } catch (e) { }
+      });
+      linkedPaymentIdSet = new Set(ids);
+    }
+
     return entries.filter(entry => {
+      if (purchaseInvoiceParam) {
+        const matchesIdSet = linkedPaymentIdSet && linkedPaymentIdSet.has(String(entry.id));
+        const matchesPI = Boolean(
+          entry.purchase_invoice_id &&
+          (String(entry.purchase_invoice_id) === purchaseInvoiceParam ||
+            (location.state?.purchaseInvoiceId && String(entry.purchase_invoice_id) === String(location.state.purchaseInvoiceId)))
+        );
+        if (!matchesIdSet && !matchesPI) return false;
+      }
+
       const series = (entry.series || `PE-${entry.id}`).toLowerCase();
       const party = (entry.party_name || entry.party || entry.party_type || "").toLowerCase();
       const mode = (entry.mode_of_payment || "").toLowerCase();
@@ -825,7 +858,7 @@ const ListPaymentEntry = () => {
 
       return matchesSearch && matchesStatus && matchesCustomer && matchesSalesOrder && matchesSalesInvoice;
     });
-  }, [entries, searchTerm, statusFilter, customerIdFilter, customerNameFilter, salesOrderIdFilter, salesOrderPkFilter, salesInvoiceIdFilter, salesInvoicePkFilter]);
+  }, [entries, searchTerm, statusFilter, purchaseInvoiceParam, location.state, customerIdFilter, customerNameFilter, salesOrderIdFilter, salesOrderPkFilter, salesInvoiceIdFilter, salesInvoicePkFilter]);
 
   const handleSelectAll = (e) => {
     if (e.target.checked) {
@@ -954,7 +987,7 @@ const ListPaymentEntry = () => {
                   <div className="button-inner">
                     <span>
                       <Plus size={14} strokeWidth={2.5} />
-                      Add Payment Entry
+                      + Add Payment Entry
                     </span>
                   </div>
                 </div>
@@ -1011,6 +1044,7 @@ const ListPaymentEntry = () => {
               <p>{error}</p>
             </div>
           ) : (
+            <>
             <div className="table-scroll-container">
               <table className="data-table">
                 <thead>
@@ -1023,12 +1057,12 @@ const ListPaymentEntry = () => {
                         checked={filteredEntries.length > 0 && selectedEntries.length === filteredEntries.length}
                       />
                     </th>
-                    <th style={{ width: "17%" }}>Series / ID</th>
-                    <th style={{ width: "21%" }}>Party</th>
-                    <th style={{ width: "14%" }}>Posting Date</th>
-                    <th style={{ width: "14%" }}>Payment Type</th>
-                    <th style={{ width: "16%" }}>Mode of Payment</th>
-                    <th style={{ width: "12%" }}>Status</th>
+                    <th style={{ width: "160px" }}>ID</th>
+                    <th>Party</th>
+                    <th style={{ width: "130px" }}>Posting Date</th>
+                    <th style={{ width: "130px" }}>Payment Type</th>
+                    <th style={{ width: "160px" }}>Mode of Payment</th>
+                    <th style={{ width: "120px" }}>Status</th>
                     <th className="col-actions">Actions</th>
                   </tr>
                 </thead>
@@ -1043,7 +1077,7 @@ const ListPaymentEntry = () => {
                       </td>
                     </tr>
                   ) : (
-                    filteredEntries.map((entry) => {
+                    paginateItems(filteredEntries, __pgPage, __pgSize).map((entry) => {
                       const isSelected = selectedEntries.includes(entry.id);
                       const status = entry.docstatus || "Draft";
                       const statusClass = `status-${status.toLowerCase().replace(/\s+/g, '-')}`;
@@ -1105,6 +1139,14 @@ const ListPaymentEntry = () => {
                 </tbody>
               </table>
             </div>
+      <PaginationBar
+        totalItems={(filteredEntries || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+            </>
           )}
         </div>
       </div>

@@ -20,6 +20,8 @@ import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation } from "react-router-dom";
 import { getExchangeRate } from "../../services/exchangeRateService";
+import { getShippingRules } from "../../services/shippingRuleService";
+import { getIncoterms } from "../../services/incotermService";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 
 const css = `
@@ -903,8 +905,10 @@ const css = `
     user-select: none;
     font-family: inherit;
   }
-  .pl-checkbox,
-  .pl-form-shell input[type="checkbox"],
+  .pl-form-shell input[type="number"] {
+    text-align: right;
+  }
+  .pl-form-shell input[type="checkbox"]:not(.pl-checkbox),
   .so-table input[type="checkbox"] {
     width: 15px !important;
     height: 15px !important;
@@ -913,15 +917,124 @@ const css = `
     border-radius: 4px;
     margin: 0;
   }
-  html[data-theme="dark"] .pl-checkbox,
-  [data-theme="dark"] .pl-checkbox,
-  html[data-theme="dark"] .pl-form-shell input[type="checkbox"],
-  [data-theme="dark"] .pl-form-shell input[type="checkbox"],
+  .pl-form-shell input[type="checkbox"].pl-checkbox {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    position: relative;
+    width: 38px !important;
+    height: 20px !important;
+    border-radius: 6px !important;
+    background: #e2e8f0 !important;
+    border: 1.2px solid #cbd5e1 !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+    cursor: pointer;
+    transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    flex-shrink: 0;
+    margin: 0;
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox::before {
+    content: "×";
+    position: absolute;
+    right: 5px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    line-height: 1;
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox::after {
+    content: "|||";
+    position: absolute;
+    left: 1.5px;
+    top: 1px;
+    width: 16px;
+    height: 16px;
+    border-radius: 4.5px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 0.5px 1px rgba(0, 0, 0, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 7px;
+    letter-spacing: 0.5px;
+    color: #cbd5e1;
+    font-weight: 700;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox:checked {
+    background: #16a34a !important;
+    border-color: #15803d !important;
+    box-shadow: 0 1.5px 5px rgba(22, 163, 74, 0.28);
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox:checked::before {
+    content: "✓";
+    left: 5px;
+    right: auto;
+    color: #ffffff;
+    font-size: 11px;
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox:checked::after {
+    transform: translateX(17.5px);
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox,
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox {
+    background: #1E293B !important;
+    border-color: #334155 !important;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox::before,
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox::before {
+    color: #94A3B8;
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox::after,
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox::after {
+    background: #F8FAFC;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    color: #94A3B8;
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox:checked,
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox:checked {
+    background: #16a34a !important;
+    border-color: #22c55e !important;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.4);
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox:checked::before,
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox:checked::before {
+    color: #ffffff;
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"]:not(.pl-checkbox),
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"]:not(.pl-checkbox),
   html[data-theme="dark"] .so-table input[type="checkbox"],
   [data-theme="dark"] .so-table input[type="checkbox"] {
     accent-color: #00A878 !important;
   }
 
+  .pl-form-shell table input[type="checkbox"],
+  .pl-form-shell table input[type="checkbox"].pl-checkbox {
+    appearance: auto !important;
+    -webkit-appearance: checkbox !important;
+    width: 15px !important;
+    height: 15px !important;
+    border-radius: 4px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    accent-color: #2563eb !important;
+  }
+  .pl-form-shell table input[type="checkbox"]::before,
+  .pl-form-shell table input[type="checkbox"]::after {
+    display: none !important;
+    content: none !important;
+  }
+  html[data-theme="dark"] .pl-form-shell table input[type="checkbox"],
+  [data-theme="dark"] .pl-form-shell table input[type="checkbox"] {
+    accent-color: #00A878 !important;
+  }
   /* ================================================================
      TABLE STYLES & SIZES (MATCHING BOM EXACTLY)
      ================================================================ */
@@ -2327,6 +2440,8 @@ const CreatePurchase = () => {
   const [showCostCenterModal, setShowCostCenterModal] = useState(false);
   const [purchaseTaxesTemplates, setPurchaseTaxesTemplates] = useState([]);
   const [taxCategories, setTaxCategories] = useState([]);
+  const [shippingRules, setShippingRules] = useState([]);
+  const [incoterms, setIncoterms] = useState([]);
   const [currencies, setCurrencies] = useState([]);
   const [priceLists, setPriceLists] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
@@ -2501,6 +2616,20 @@ const CreatePurchase = () => {
             }
           })
           .catch(err => console.error("Error fetching tax categories:", err));
+
+        getShippingRules({ limit: 200 })
+          .then(data => {
+            const list = Array.isArray(data) ? data : (data?.data || data?.items || []);
+            setShippingRules(list);
+          })
+          .catch(err => console.error("Error fetching shipping rules:", err));
+
+        getIncoterms({ limit: 200 })
+          .then(data => {
+            const list = Array.isArray(data) ? data : (data?.data || data?.items || []);
+            setIncoterms(list);
+          })
+          .catch(err => console.error("Error fetching incoterms:", err));
 
         fetch(`${API_BASE_URL}/naming-series-setup/Purchase Order?t=${new Date().getTime()}`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : {})
@@ -3196,14 +3325,50 @@ const CreatePurchase = () => {
                           {purchaseOrderCustom?.getFieldLabel?.("shipping_rule", "Shipping Rule") || "Shipping Rule"}
                           {purchaseOrderCustom?.isFieldRequired?.("shipping_rule", false) && <span className="req clp-required-star">*</span>}
                         </label>
-                        <input type="text" className="pl-input clp-input" value={form.shipping_rule} onChange={(e) => handleChange("shipping_rule", e.target.value)} />
+                        <SearchableSelect
+                          className="pl-input"
+                          value={form.shipping_rule}
+                          onChange={(val) => handleChange("shipping_rule", val)}
+                          options={shippingRules.map(r => ({
+                            value: r.shipping_rule_label || r.label || r.title || r.name || r.id,
+                            label: r.shipping_rule_label || r.label || r.title || r.name
+                          }))}
+                          placeholder="Select Shipping Rule..."
+                          onCreateNew={() => navigate("/shipping-rules/new", {
+                            state: {
+                              returnUrl: location.pathname,
+                              preservedForm: form,
+                              preservedItems: items,
+                              preservedTaxes: taxes
+                            }
+                          })}
+                          createNewText="+ Create a new Shipping Rule"
+                        />
                       </CustomFormField>
                       <CustomFormField fieldname="incoterm" section="taxes_charges" customization={purchaseOrderCustom} label={"Incoterm"} required={false} showLabel={false} className="pl-field-group clp-form-group">
                         <label className="pl-field-label clp-label">
                           {purchaseOrderCustom?.getFieldLabel?.("incoterm", "Incoterm") || "Incoterm"}
                           {purchaseOrderCustom?.isFieldRequired?.("incoterm", false) && <span className="req clp-required-star">*</span>}
                         </label>
-                        <input type="text" className="pl-input clp-input" value={form.incoterm} onChange={(e) => handleChange("incoterm", e.target.value)} />
+                        <SearchableSelect
+                          className="pl-input"
+                          value={form.incoterm}
+                          onChange={(val) => handleChange("incoterm", val)}
+                          options={incoterms.map(inc => ({
+                            value: inc.code || inc.title || inc.name || inc.id,
+                            label: inc.code && inc.title ? `${inc.code} - ${inc.title}` : (inc.title || inc.code || inc.name)
+                          }))}
+                          placeholder="Select Incoterm..."
+                          onCreateNew={() => navigate("/incoterms/new", {
+                            state: {
+                              returnUrl: location.pathname,
+                              preservedForm: form,
+                              preservedItems: items,
+                              preservedTaxes: taxes
+                            }
+                          })}
+                          createNewText="+ Create a new Incoterm"
+                        />
                       </CustomFormField>
                       <CustomFormField fieldname="purchase_taxes_and_charges_template" section="taxes_charges" customization={purchaseOrderCustom} label={"Purchase Taxes and Charges Template"} required={true} showLabel={false} className="pl-field-group clp-form-group">
                         <label className="pl-field-label clp-label">
@@ -3247,7 +3412,7 @@ const CreatePurchase = () => {
                           {purchaseOrderCustom?.getFieldLabel?.("total_taxes_and_charges", `Total Taxes and Charges (${(form?.currency || companyCurrency || '')})`) || `Total Taxes and Charges (${(form?.currency || companyCurrency || '')})`}
                           {purchaseOrderCustom?.isFieldRequired?.("total_taxes_and_charges", false) && <span className="req clp-required-star">*</span>}
                         </label>
-                        <input type="text" className="pl-input clp-input" value={`${(form?.currency || companyCurrency || '')} ${(Number(form.total_taxes_and_charges) || 0).toFixed(2)}`} readOnly />
+                        <input type="text" className="pl-input clp-input" style={{ textAlign: "right" }} value={`${(form?.currency || companyCurrency || '')} ${(Number(form.total_taxes_and_charges) || 0).toFixed(2)}`} readOnly />
                       </CustomFormField>
                     </div>
 
@@ -3292,14 +3457,14 @@ const CreatePurchase = () => {
                           {purchaseOrderCustom?.getFieldLabel?.("grand_total", `Grand Total (${(form?.currency || companyCurrency || '')})`) || `Grand Total (${(form?.currency || companyCurrency || '')})`}
                           {purchaseOrderCustom?.isFieldRequired?.("grand_total", false) && <span className="req clp-required-star">*</span>}
                         </label>
-                        <input type="text" className="pl-input clp-input" value={`${(form?.currency || companyCurrency || '')} ${(Number(form.grand_total) || 0).toFixed(2)}`} readOnly style={{ fontWeight: 700, fontSize: "13px" }} />
+                        <input type="text" className="pl-input clp-input" value={`${(form?.currency || companyCurrency || '')} ${(Number(form.grand_total) || 0).toFixed(2)}`} readOnly style={{ fontWeight: 700, fontSize: "13px", textAlign: "right" }} />
                       </CustomFormField>
                       <CustomFormField fieldname="advance_paid" section="totals" customization={purchaseOrderCustom} label={"Advance Paid"} required={false} showLabel={false} className="pl-field-group clp-form-group">
                         <label className="pl-field-label clp-label">
                           {purchaseOrderCustom?.getFieldLabel?.("advance_paid", "Advance Paid") || "Advance Paid"}
                           {purchaseOrderCustom?.isFieldRequired?.("advance_paid", false) && <span className="req clp-required-star">*</span>}
                         </label>
-                        <input type="text" className="pl-input clp-input" value={`${(form?.currency || companyCurrency || '')} ${(Number(form.advance_paid) || 0).toFixed(2)}`} readOnly />
+                        <input type="text" className="pl-input clp-input" style={{ textAlign: "right" }} value={`${(form?.currency || companyCurrency || '')} ${(Number(form.advance_paid) || 0).toFixed(2)}`} readOnly />
                       </CustomFormField>
                       <CustomFormField fieldname="disable_rounded_total" section="totals" customization={purchaseOrderCustom} label={"Disable Rounded Total"} required={false} showLabel={false} className="pl-field-group clp-form-group" style={{ justifyContent: "center" }}>
                         <label className="pl-checkbox-label">

@@ -5,9 +5,14 @@ import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import CustomizeFormModal from "../CustomizeFormModal";
 import PermissionGuard from "../PermissionGuard";
 import ExportReportModal from "../common/ExportReportModal";
-import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
+import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 
 const ListSalesOrder = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
@@ -17,7 +22,6 @@ const ListSalesOrder = () => {
   const quotationIdParam = queryParams.get("quotation_id");
   const quotationSeriesParam = queryParams.get("quotation_series");
   const searchParam = (queryParams.get("search") || "").trim().toLowerCase();
-  const companyCurrency = useCompanyCurrency();
   const [orders, setOrders] = useState([]);
   const [showExportModal, setShowExportModal] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -28,11 +32,6 @@ const ListSalesOrder = () => {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
-
-  const formatGrandTotal = (order) => {
-    const currencyPrefix = order.currency || companyCurrency || "INR";
-    return `${currencyPrefix} ${Number(order.grand_total || 0).toFixed(2)}`;
-  };
 
   // --- Icons ---
   const RefreshIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>;
@@ -1633,7 +1632,22 @@ const ListSalesOrder = () => {
                   <PermissionGuard doctype="Sales Order" action="delete">
                     <button
                       className="btn-primary-pill"
-                      style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
+                      style={{
+                        background: '#ef4444',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: '8px',
+                        padding: '0 12px',
+                        height: '30px',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)',
+                        transition: 'background 0.15s ease, transform 0.15s ease',
+                      }}
                       onClick={handleDeleteSelected}
                     >
                       Delete ({selectedOrders.length})
@@ -1813,7 +1827,8 @@ const ListSalesOrder = () => {
                 ) : (
                   <>
                     {viewMode === 'table' && (
-                      <table className="data-table">
+                      <>
+<table className="data-table">
                         <thead>
                           <tr>
                             <th>
@@ -1824,7 +1839,7 @@ const ListSalesOrder = () => {
                                 checked={filteredOrders.length > 0 && selectedOrders.length === filteredOrders.length}
                               />
                             </th>
-                            <th>Order ID</th>
+                            <th>ID</th>
                             <th>Customer</th>
                             <th>Date</th>
                             <th>Order Type</th>
@@ -1835,7 +1850,7 @@ const ListSalesOrder = () => {
                         </thead>
                         {filteredOrders.length > 0 && (
                           <tbody>
-                            {filteredOrders.map((order) => {
+                            {paginateItems(filteredOrders, __pgPage, __pgSize).map((order) => {
                               const isSelected = selectedOrders.includes(order.id);
                               return (
                                 <tr
@@ -1888,8 +1903,8 @@ const ListSalesOrder = () => {
                                       </span>
                                     </div>
                                   </td>
-                                  <td style={{ textAlign: "right", fontWeight: 600 }}>
-                                    {formatGrandTotal(order)}
+                                  <td className="crm-currency-cell" style={{ textAlign: "right", fontWeight: 600 }}>
+                                    {formatListCurrency(order.grand_total || 0, order.currency)}
                                   </td>
                                   <td>
                                     <PermissionGuard doctype="Sales Order" action="delete">
@@ -1910,6 +1925,14 @@ const ListSalesOrder = () => {
                           </tbody>
                         )}
                       </table>
+      <PaginationBar
+        totalItems={(filteredOrders || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                     )}
 
                     {viewMode === 'kanban' && filteredOrders.length > 0 && (
@@ -1928,7 +1951,7 @@ const ListSalesOrder = () => {
                                       <div className="order-card-id" style={{ marginBottom: '4px' }}>{order.series || `SO-${order.id}`}</div>
                                       <div className="kanban-card-title">{order.customer || "N/A"}</div>
                                       <div className="kanban-card-company">{order.order_type || "N/A"}</div>
-                                      <div className="kanban-card-value">{formatGrandTotal(order)}</div>
+                                      <div className="kanban-card-value">{order.currency} {Number(order.grand_total || 0).toFixed(2)}</div>
                                     </div>
                                     <PermissionGuard doctype="Sales Order" action="delete">
                                       <button className="delete-btn-small" onClick={(e) => deleteOrder(e, order.id, order.doc_status)}>
@@ -1983,7 +2006,7 @@ const ListSalesOrder = () => {
                               <span>{order.order_type || "N/A"}</span>
                             </div>
                             <div className="order-card-footer">
-                              <span className="order-card-total">{formatGrandTotal(order)}</span>
+                              <span className="order-card-total">{order.currency} {Number(order.grand_total || 0).toFixed(2)}</span>
                               <PermissionGuard doctype="Sales Order" action="delete">
                                 <button className="trash-btn" onClick={(e) => deleteOrder(e, order.id, order.doc_status)}>
                                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -2002,7 +2025,7 @@ const ListSalesOrder = () => {
                         <table className="report-table">
                           <thead>
                             <tr>
-                              <th>Order ID</th>
+                              <th>ID</th>
                               <th>Customer</th>
                               <th>Company</th>
                               <th>Date</th>
@@ -2020,7 +2043,7 @@ const ListSalesOrder = () => {
                                 <td>{order.current_date || "N/A"}</td>
                                 <td>{order.order_type || "N/A"}</td>
                                 <td>{order.doc_status || 'Draft'}</td>
-                                <td style={{ color: '#10b981', fontWeight: 600 }}>{formatGrandTotal(order)}</td>
+                                <td className="crm-currency-cell" style={{ color: '#10b981', fontWeight: 600, textAlign: 'right' }}>{formatListCurrency(order.grand_total || 0, order.currency)}</td>
                               </tr>
                             ))}
                           </tbody>

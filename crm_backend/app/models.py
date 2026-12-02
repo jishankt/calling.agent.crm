@@ -1208,7 +1208,7 @@ class ContactModel(Base):
     last_name = Column(String(100), nullable=False)
     email_address = Column(String(255), unique=True, index=True, nullable=False)
     designation = Column(String(150), nullable=True)
-    gender = Column(String(50), default="Prefer not to say", nullable=True)
+    gender = Column(String(50), nullable=False)
     status = Column(SAEnum(ContactStatusEnum), default=ContactStatusEnum.OPEN, nullable=False)
     company_name = Column(String(200), nullable=True)
     

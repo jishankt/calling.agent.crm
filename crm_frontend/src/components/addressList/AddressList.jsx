@@ -17,8 +17,13 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import AddressModal from "./AddressModal";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 export default function AddressList({ currentModule, onModuleChange }) {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
   const location = useLocation();
   const [addresses, setAddresses] = useState([]);
@@ -524,7 +529,8 @@ export default function AddressList({ currentModule, onModuleChange }) {
                   <div className="spinner"></div>
                 </div>
               ) : (
-                <table className="data-table">
+                <>
+<table className="data-table">
                   <thead>
                     <tr>
                       <th>Address Title</th>
@@ -537,7 +543,7 @@ export default function AddressList({ currentModule, onModuleChange }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredAddresses.map((address) => (
+                    {paginateItems(filteredAddresses, __pgPage, __pgSize).map((address) => (
                       <tr key={address.id} onClick={() => handleRowClick(address.id)}>
                         <td className="font-semibold">{address.address_title || '—'}</td>
                         <td>
@@ -604,6 +610,14 @@ export default function AddressList({ currentModule, onModuleChange }) {
                     )}
                   </tbody>
                 </table>
+      <PaginationBar
+        totalItems={(filteredAddresses || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
               )}
             </div>
           </div>

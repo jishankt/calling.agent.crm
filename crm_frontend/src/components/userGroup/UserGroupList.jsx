@@ -1,8 +1,13 @@
 ﻿import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const UserGroupList = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
     const navigate = useNavigate();
     const [userGroups, setUserGroups] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -94,7 +99,7 @@ const UserGroupList = () => {
                                 <td colSpan="3" style={{ padding: "16px", textAlign: "center", color: "#64748b" }}>No User Groups found.</td>
                             </tr>
                         ) : (
-                            userGroups.map((group) => (
+                            paginateItems(userGroups, __pgPage, __pgSize).map((group) => (
                                 <tr
                                     key={group.id}
                                     onClick={() => handleRowClick(group.id)}
@@ -134,6 +139,13 @@ const UserGroupList = () => {
                     </tbody>
                 </table>
             </div>
+      <PaginationBar
+        totalItems={(userGroups || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
         </div>
     );
 };

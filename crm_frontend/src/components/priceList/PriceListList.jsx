@@ -14,8 +14,13 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import PriceListModal from "./PriceListModal";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 export default function PriceListList({ currentModule, onModuleChange }) {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
   const location = useLocation(); // ← ADD THIS
   const [priceLists, setPriceLists] = useState([]);
@@ -460,7 +465,8 @@ export default function PriceListList({ currentModule, onModuleChange }) {
                   <div className="spinner"></div>
                 </div>
               ) : (
-                <table className="data-table">
+                <>
+<table className="data-table">
                   <thead>
                     <tr>
                       <th>Price List Name</th>
@@ -471,7 +477,7 @@ export default function PriceListList({ currentModule, onModuleChange }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredPriceLists.map((pl) => (
+                    {paginateItems(filteredPriceLists, __pgPage, __pgSize).map((pl) => (
                       <tr
                         key={pl.id}
                         onClick={() => handleRowClick(pl.id)}
@@ -567,6 +573,14 @@ export default function PriceListList({ currentModule, onModuleChange }) {
                     )}
                   </tbody>
                 </table>
+      <PaginationBar
+        totalItems={(filteredPriceLists || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
               )}
             </div>
 

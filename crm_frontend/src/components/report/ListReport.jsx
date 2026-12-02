@@ -2,8 +2,13 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListReport = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
     const navigate = useNavigate();
     const [reports, setReports] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -204,7 +209,8 @@ const ListReport = () => {
                             {error}
                         </div>
                     ) : (
-                        <div style={{ overflowX: "auto" }}>
+                        <>
+<div style={{ overflowX: "auto" }}>
                             <table className="data-table">
                                 <thead>
                                     <tr>
@@ -232,7 +238,7 @@ const ListReport = () => {
                                             </td>
                                         </tr>
                                     ) : (
-                                        filteredReports.map((report) => (
+                                        paginateItems(filteredReports, __pgPage, __pgSize).map((report) => (
                                             <tr
                                                 key={report.id}
                                                 onClick={() => navigate(`/reports/${report.id}`)}
@@ -272,6 +278,14 @@ const ListReport = () => {
                                 </tbody>
                             </table>
                         </div>
+      <PaginationBar
+        totalItems={(filteredReports || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                     )}
                 </div>
             </div>

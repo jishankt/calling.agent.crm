@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import PermissionGuard from "../PermissionGuard";
 import ExportReportModal from "../common/ExportReportModal";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
+import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 
 const css = `
     /* --- KyleCRM Dark Theme Default --- */
@@ -1686,6 +1687,11 @@ function FilterDropdown({ value, options, onChange, minWidth = "120px", align = 
 
 export default function ListPurchaseReceipt() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const returnAgainstParam = searchParams.get("return_against") || "";
+  const isReturnParam = searchParams.get("is_return") === "1";
+  const purchaseOrderParam = searchParams.get("purchase_order_id") || "";
   const [orders, setOrders] = useState([]);
   const [showExportModal, setShowExportModal] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -1902,7 +1908,75 @@ export default function ListPurchaseReceipt() {
 
   // Filtered result set
   const filteredOrders = useMemo(() => {
+    let linkedReturnIdSet = null;
+    if (returnAgainstParam || isReturnParam) {
+      const ids = [];
+      if (Array.isArray(location.state?.linkedReturnIds)) {
+        location.state.linkedReturnIds.forEach(rid => ids.push(String(rid)));
+      }
+      const keyId = location.state?.returnAgainstId || returnAgainstParam;
+      if (keyId) {
+        try {
+          const stored = JSON.parse(localStorage.getItem(`pr_linked_returns_${keyId}`) || "[]");
+          if (Array.isArray(stored)) stored.forEach(rid => ids.push(String(rid)));
+        } catch (e) { }
+      }
+      linkedReturnIdSet = new Set(ids);
+    }
+
+    let linkedPOReceiptIdSet = null;
+    if (purchaseOrderParam) {
+      const ids = [];
+      if (Array.isArray(location.state?.linkedPurchaseReceiptIds)) {
+        location.state.linkedPurchaseReceiptIds.forEach(rid => ids.push(String(rid)));
+      }
+      const keyIds = Array.from(new Set([location.state?.purchaseOrderId, purchaseOrderParam].filter(Boolean)));
+      keyIds.forEach(k => {
+        try {
+          const stored = JSON.parse(localStorage.getItem(`po_linked_receipts_${k}`) || "[]");
+          if (Array.isArray(stored)) stored.forEach(rid => ids.push(String(rid)));
+        } catch (e) { }
+      });
+      linkedPOReceiptIdSet = new Set(ids);
+    }
+
     return orders.filter((order) => {
+      // 0a. Linked Purchase Order filter (from PO Detail Connections)
+      if (purchaseOrderParam) {
+        const isRet = Boolean(
+          order.is_return ||
+          (order.grand_total !== undefined && Number(order.grand_total) < 0) ||
+          (order.total_quantity !== undefined && Number(order.total_quantity) < 0)
+        );
+        if (isRet) return false;
+        const matchesIdSet = linkedPOReceiptIdSet && linkedPOReceiptIdSet.has(String(order.id));
+        const matchesPO = Boolean(
+          order.purchase_order &&
+          (String(order.purchase_order) === purchaseOrderParam ||
+            (location.state?.purchaseOrderId && String(order.purchase_order) === String(location.state.purchaseOrderId)))
+        );
+        if (!matchesIdSet && !matchesPO) return false;
+      }
+
+      // 0. Linked Purchase Return filter (from PR Detail Connections)
+      if (returnAgainstParam || isReturnParam) {
+        const isRet = Boolean(
+          order.is_return ||
+          (order.grand_total !== undefined && Number(order.grand_total) < 0) ||
+          (order.total_quantity !== undefined && Number(order.total_quantity) < 0)
+        );
+        if (!isRet) return false;
+        if (returnAgainstParam) {
+          const matchesIdSet = linkedReturnIdSet && linkedReturnIdSet.has(String(order.id));
+          const matchesReturnAgainst = Boolean(
+            order.return_against &&
+            (String(order.return_against) === returnAgainstParam ||
+              (location.state?.returnAgainstId && String(order.return_against) === String(location.state.returnAgainstId)))
+          );
+          if (!matchesIdSet && !matchesReturnAgainst) return false;
+        }
+      }
+
       // 1. ID / Series Filter
       if (idFilter.trim()) {
         const term = idFilter.trim().toLowerCase();
@@ -1933,7 +2007,7 @@ export default function ListPurchaseReceipt() {
 
       return true;
     });
-  }, [orders, idFilter, supplierFilter, statusFilter]);
+  }, [orders, idFilter, supplierFilter, statusFilter, returnAgainstParam, isReturnParam, purchaseOrderParam, location.state]);
 
   // Kanban columns grouped by lifecycle status (Draft, Submitted, Cancelled)
   const kanbanColumns = useMemo(
@@ -1997,18 +2071,18 @@ export default function ListPurchaseReceipt() {
 
             <PermissionGuard doctype="Purchase Receipt" action="create">
               <button className="primary-btn-3d" onClick={handleCreateNew}>
-              <div className="button-outer">
-                <div className="button-inner">
-                  <span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="12" y1="5" x2="12" y2="19" />
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                    </svg>
-                    Add Purchase Receipt
-                  </span>
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                      </svg>
+                      Add Purchase Receipt
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
             </PermissionGuard>
           </div>
         </div>
@@ -2164,9 +2238,9 @@ export default function ListPurchaseReceipt() {
                                 </td>
 
                                 {/* 5. Grand Total */}
-                                <td>
+                                <td className="crm-currency-cell" style={{ textAlign: "right" }}>
                                   <span className="grand-total-val" style={isReturnOrder ? { color: "#f87171" } : {}}>
-                                    {order.currency || "AED"} {Number(order.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    {formatListCurrency(order.grand_total || 0, order.currency)}
                                   </span>
                                 </td>
 
@@ -2439,7 +2513,7 @@ export default function ListPurchaseReceipt() {
             {/* Pagination Bar (only in table view) */}
             {viewMode === "table" && (
               <div className="pagination">
-                  <PageSizeSelector value={pageSize} onChange={setPageSize} onPageReset={() => setPage(0)} />
+                <PageSizeSelector value={pageSize} onChange={setPageSize} onPageReset={() => setPage(0)} />
                 <span>
                   Showing {paginatedOrders.length > 0 ? page * pageSize + 1 : 0} -{" "}
                   {Math.min((page + 1) * pageSize, filteredOrders.length)} of {filteredOrders.length} entries (Page {page + 1} of {totalPages})

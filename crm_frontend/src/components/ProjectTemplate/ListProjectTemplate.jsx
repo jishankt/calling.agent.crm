@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListProjectTemplate = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const [templates, setTemplates] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
@@ -265,13 +270,13 @@ const ListProjectTemplate = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredTemplates.map((template) => (
+                    {paginateItems(filteredTemplates, __pgPage, __pgSize).map((template) => (
                       <tr 
                         key={template.id} 
                         onClick={() => navigate(`/project-templates/${template.id}`)}
                       >
                         <td>
-                          <span className="lpt-id">#{template.id}</span>
+                          <span className="lpt-id">{template.id}</span>
                         </td>
                         <td>
                           <span className="lpt-name">{template.name}</span>
@@ -318,6 +323,13 @@ const ListProjectTemplate = () => {
                   </tbody>
                 </table>
               </div>
+      <PaginationBar
+        totalItems={(filteredTemplates || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
             </div>
           </main>
         </div>

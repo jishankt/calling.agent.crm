@@ -2,8 +2,13 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { List, RefreshCw, MoreHorizontal, Filter, ArrowDownUp, Trash2 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const CustomDashboardList = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const [dashboards, setDashboards] = useState([]);
   const [selectedDashboards, setSelectedDashboards] = useState([]);
   const navigate = useNavigate();
@@ -285,7 +290,7 @@ const CustomDashboardList = () => {
               </tr>
             </thead>
             <tbody>
-              {dashboards.map((dashboard) => (
+              {paginateItems(dashboards, __pgPage, __pgSize).map((dashboard) => (
                 <tr key={dashboard.id} onClick={() => navigate(`/custom-dashboards/${dashboard.id}`)}>
                   <td onClick={(e) => e.stopPropagation()}>
                     <input 
@@ -311,6 +316,13 @@ const CustomDashboardList = () => {
             </tbody>
           </table>
         </div>
+      <PaginationBar
+        totalItems={(dashboards || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
       </div>
     </>
   );

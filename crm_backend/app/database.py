@@ -263,16 +263,15 @@ def get_db(request: Request = None):
                     
                     schema_resolved = False
                     # 0. Fast-path: check in-memory cache
+                    schema_resolved = False
                     if not schema_override and cache_key in _USER_SCHEMA_CACHE:
                         cached_schema = _USER_SCHEMA_CACHE[cache_key]
                         if cached_schema in known_schemas:
                             db.active_schema = cached_schema
                             db.execute(text(f'SET search_path TO "{cached_schema}", public'))
                             schema_resolved = True
-
                     if not schema_resolved:
                         schema_name = None
-
                         # Never allow non-super_admin users to override company_id or schema via query params
                         is_super_admin_role = str(role or "").strip().lower() in ("super_admin", "superadmin")
                         effective_cid = (request.query_params.get("company_id") if is_super_admin_role else None) or jwt_company_id
@@ -356,6 +355,7 @@ def get_db(request: Request = None):
                         
                 except Exception as e:
                     try:
+                        db.rollback()
                         db.active_schema = "public"
                         db.execute(text("SET search_path TO public"))
                     except:

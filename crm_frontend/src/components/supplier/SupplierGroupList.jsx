@@ -1708,7 +1708,7 @@ export default function SupplierGroupList() {
                               }
                             />
                           </th>
-                          <th style={{ width: '14%' }}>Database ID</th>
+                          <th style={{ width: '14%' }}>ID</th>
                           <th style={{ width: '28%' }}>Group Name</th>
                           <th style={{ width: '18%' }}>Node Class</th>
                           <th style={{ width: '20%' }}>Parent Group</th>
@@ -1898,7 +1898,7 @@ export default function SupplierGroupList() {
                         <table className="report-table">
                           <thead>
                             <tr>
-                              <th>Database ID</th>
+                              <th>ID</th>
                               <th>Group Name</th>
                               <th>Node Class Type</th>
                               <th>Parent Anchor Node</th>

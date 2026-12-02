@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListLeaveBlockList = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const [lists, setLists] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -281,7 +286,8 @@ const ListLeaveBlockList = () => {
                     <div className="ll-spinner"></div>
                   </div>
                 ) : (
-                  <table className="ll-table">
+                  <>
+<table className="ll-table">
                     <thead>
                       <tr>
                         <th style={{ width: "30%" }}>List Name</th>
@@ -291,7 +297,7 @@ const ListLeaveBlockList = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredLists.map((item) => (
+                      {paginateItems(filteredLists, __pgPage, __pgSize).map((item) => (
                         <tr 
                           key={item.id} 
                           onClick={() => navigate(`/leave-block-lists/${item.id}`)}
@@ -348,6 +354,14 @@ const ListLeaveBlockList = () => {
                       )}
                     </tbody>
                   </table>
+      <PaginationBar
+        totalItems={(filteredLists || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                 )}
               </div>
             </div>

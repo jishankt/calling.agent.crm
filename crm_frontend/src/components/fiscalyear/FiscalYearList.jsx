@@ -2,6 +2,8 @@
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 /* --------------------------- STYLES --------------------------- */
 const css = `
@@ -281,6 +283,9 @@ const FiscalYearList = () => {
         setSelected(selected.length === filtered.length ? [] : filtered.map(p => p.id));
 
     const SortIcon = ({ field }) => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
         if (sortField !== field) return <span style={{ color: "#cbd5e1", fontSize: 10 }}> ?</span>;
         return <span style={{ color: "#099268", fontSize: 10 }}>{sortDir === "asc" ? " ?" : " ?"}</span>;
     };
@@ -425,7 +430,8 @@ const FiscalYearList = () => {
                                     </button>
                                 </div>
                             ) : (
-                                <table className="sl-table">
+                                <>
+<table className="sl-table">
                                     <thead>
                                         <tr>
                                             <th style={{ width: 36 }}>
@@ -455,7 +461,7 @@ const FiscalYearList = () => {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {filtered.map(fy => (
+                                        {paginateItems(filtered, __pgPage, __pgSize).map(fy => (
                                             <tr key={fy.id} onClick={() => navigate(`/fiscal-year/${fy.id}`)}>
                                                 <td onClick={e => e.stopPropagation()}>
                                                     <input
@@ -501,6 +507,14 @@ const FiscalYearList = () => {
                                         ))}
                                     </tbody>
                                 </table>
+      <PaginationBar
+        totalItems={(filtered || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                             )}
                         </div>
                     </div>

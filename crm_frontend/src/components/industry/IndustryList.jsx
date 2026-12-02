@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -1616,7 +1616,7 @@ export default function IndustryList() {
                                                                 />
                                                             </td>
                                                             <td>
-                                                                <span className="series-badge">#{item.id}</span>
+                                                                <span className="series-badge">{item.id}</span>
                                                             </td>
                                                             <td>
                                                                 <div className="sal-name-cell">
@@ -1755,7 +1755,7 @@ export default function IndustryList() {
                                                 <div className="sal-avatar">{getInitials(name)}</div>
                                                 <div className="sal-card-title">
                                                     <h3>{name}</h3>
-                                                    <p>#{item.id}</p>
+                                                    <p>{item.id}</p>
                                                 </div>
                                             </div>
                                             <span

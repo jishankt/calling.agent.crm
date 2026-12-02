@@ -1,4 +1,5 @@
 import re
+import math
 from app.mail_config import get_mail_config
 from fastapi_mail import FastMail
 from fastapi_mail import MessageType
@@ -646,7 +647,8 @@ async def sso_login(token: str, db: Session = Depends(get_db)):
                 db.add(user)
             else:
                 user.is_active = True
-                user.trial_ends_at = datetime.now(timezone.utc) + timedelta(days=365)
+                if not user.trial_ends_at:
+                    user.trial_ends_at = datetime.now(timezone.utc) + timedelta(days=365)
                 cf = dict(user.custom_fields or {})
                 cf["is_unlimited_trial"] = True
                 user.custom_fields = cf
@@ -820,7 +822,8 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
                         else:
                             user.hashed_password = hashed_pwd
                             user.is_active = True
-                            user.trial_ends_at = datetime.now(timezone.utc) + timedelta(days=365)
+                            if not user.trial_ends_at:
+                                user.trial_ends_at = datetime.now(timezone.utc) + timedelta(days=365)
                             cf = dict(user.custom_fields or {})
                             cf["is_unlimited_trial"] = True
                             user.custom_fields = cf
@@ -840,14 +843,6 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
         )
 
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    
-    # Auto-adjust unlimited trial users to 365 days if previously set higher
-    if (user.custom_fields and user.custom_fields.get("is_unlimited_trial")) or (user.trial_ends_at and (user.trial_ends_at.replace(tzinfo=timezone.utc) - datetime.now(timezone.utc)).days > 366):
-        user.trial_ends_at = datetime.now(timezone.utc) + timedelta(days=365)
-        cf = dict(user.custom_fields or {})
-        cf["is_unlimited_trial"] = True
-        user.custom_fields = cf
-        db.commit()
 
     trial_starts_at_str = None
     if user.trial_ends_at:
@@ -1278,6 +1273,60 @@ def get_trial_extension_status(email: str, db: Session = Depends(get_db)):
     return {"status": "none"}
 
 
+def compute_trial_status(user, now_utc: Optional[datetime] = None) -> dict:
+    """Shared helper to compute remaining trial days from persisted DB expiry without mutating it."""
+    if now_utc is None:
+        now_utc = datetime.now(timezone.utc)
+
+    end_dt = None
+    remaining_days = 0
+    if getattr(user, "trial_ends_at", None):
+        raw_end = user.trial_ends_at
+        end_dt = raw_end if raw_end.tzinfo else raw_end.replace(tzinfo=timezone.utc)
+        diff_seconds = (end_dt - now_utc).total_seconds()
+        remaining_days = max(0, math.ceil(diff_seconds / 86400)) if diff_seconds > 0 else 0
+
+    cf = user.custom_fields if isinstance(getattr(user, "custom_fields", None), dict) else {}
+    trial_starts_at = cf.get("unlimited_trial_granted_at") or (
+        user.created_at.isoformat() if getattr(user, "created_at", None) else None
+    )
+
+    return {
+        "trial_starts_at": trial_starts_at,
+        "trial_ends_at": end_dt.isoformat() if end_dt else None,
+        "remaining_days": remaining_days,
+        "is_expired": remaining_days <= 0,
+    }
+
+
+@router.get("/api/auth/trial-status")
+def get_current_user_trial_status(current_user=Depends(get_current_user), db: Session = Depends(get_db)):
+    if isinstance(current_user, dict):
+        uid = current_user.get("user_id") or current_user.get("id")
+        uemail = current_user.get("email") or current_user.get("sub")
+    else:
+        uid = getattr(current_user, "id", None)
+        uemail = getattr(current_user, "email", None)
+
+    row = None
+    if uemail:
+        row = db.execute(
+            text("SELECT id, email, trial_ends_at, custom_fields FROM public.users WHERE LOWER(email) = :e LIMIT 1"),
+            {"e": str(uemail).strip().lower()},
+        ).fetchone()
+    if not row and uid is not None:
+        row = db.execute(
+            text("SELECT id, email, trial_ends_at, custom_fields FROM public.users WHERE id = :uid LIMIT 1"),
+            {"uid": uid},
+        ).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    from types import SimpleNamespace
+    master_user = SimpleNamespace(id=row[0], email=row[1], trial_ends_at=row[2], custom_fields=row[3])
+    return compute_trial_status(master_user)
+
+
 @router.get("/api/refresh-trial-token")
 async def refresh_trial_token(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     from datetime import datetime, timezone, timedelta
@@ -1287,14 +1336,6 @@ async def refresh_trial_token(current_user: User = Depends(get_current_user), db
         raise HTTPException(status_code=404, detail="User not found")
         
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    
-    # Auto-adjust unlimited trial users to 365 days if previously set higher
-    if (user.custom_fields and user.custom_fields.get("is_unlimited_trial")) or (user.trial_ends_at and (user.trial_ends_at.replace(tzinfo=timezone.utc) - datetime.now(timezone.utc)).days > 366):
-        user.trial_ends_at = datetime.now(timezone.utc) + timedelta(days=365)
-        cf = dict(user.custom_fields or {})
-        cf["is_unlimited_trial"] = True
-        user.custom_fields = cf
-        db.commit()
 
     trial_starts_at_str = None
     if user.trial_ends_at:

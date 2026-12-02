@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import { getMaterialRequests, deleteMaterialRequest } from "../../services/materialRequestService";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const css = `
     /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1179,6 +1181,9 @@ function StatusDropdown({ value, onChange }) {
 }
 
 const MaterialRequestList = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
     const navigate = useNavigate();
     const [requests, setRequests] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -1361,7 +1366,8 @@ const MaterialRequestList = () => {
                                 <>
                                     {/* TABLE VIEW */}
                                     {viewMode === 'table' && (
-                                        <table className="data-table">
+                                        <>
+<table className="data-table">
                                             <thead>
                                                 <tr>
                                                     <th style={{ width: '40px' }}>
@@ -1380,7 +1386,7 @@ const MaterialRequestList = () => {
                                                 {filteredRequests.length === 0 ? (
                                                     <tr><td colSpan="8" style={{ textAlign: 'center', padding: '20px' }}>No material requests found.</td></tr>
                                                 ) : (
-                                                    filteredRequests.map(req => (
+                                                    paginateItems(filteredRequests, __pgPage, __pgSize).map(req => (
                                                         <tr key={req.id} className="data-row" onClick={() => navigate(`/material-requests/${req.id}`)} style={{ cursor: 'pointer' }}>
                                                             <td onClick={(e) => e.stopPropagation()}>
                                                                 <input type="checkbox" className="row-checkbox" checked={selectedRequests.includes(req.id)} onChange={(e) => handleSelectRequest(req.id, e)} />
@@ -1401,6 +1407,14 @@ const MaterialRequestList = () => {
                                                 )}
                                             </tbody>
                                         </table>
+      <PaginationBar
+        totalItems={(filteredRequests || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                                     )}
 
                                     {/* KANBAN VIEW */}

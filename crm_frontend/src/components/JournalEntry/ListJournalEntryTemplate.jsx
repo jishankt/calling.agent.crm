@@ -3,8 +3,13 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Trash2, MessageSquare, Heart } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListJournalEntryTemplate = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
   const [entries, setEntries] = useState([]);
   const [companiesMap, setCompaniesMap] = useState({});
@@ -286,7 +291,8 @@ const ListJournalEntryTemplate = () => {
               ) : error ? (
                 <div style={{ padding: '40px', textAlign: 'center', color: '#ef4444' }}>{error}</div>
               ) : (
-                <div style={{ overflowX: "auto" }}>
+                <>
+<div style={{ overflowX: "auto" }}>
                   <table className="data-table">
                     <thead>
                       <tr>
@@ -312,7 +318,7 @@ const ListJournalEntryTemplate = () => {
                           </td>
                         </tr>
                       ) : (
-                        entries.map((entry) => (
+                        paginateItems(entries, __pgPage, __pgSize).map((entry) => (
                           <tr key={entry.id} onClick={() => navigate(`/journal-entry-templates/${entry.id}`)} style={{ cursor: "pointer" }}>
                             <td style={{ paddingLeft: 16 }}>
                               <input
@@ -348,6 +354,14 @@ const ListJournalEntryTemplate = () => {
                     </tbody>
                   </table>
                 </div>
+      <PaginationBar
+        totalItems={(entries || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
               )}
             </div>
           </div>
