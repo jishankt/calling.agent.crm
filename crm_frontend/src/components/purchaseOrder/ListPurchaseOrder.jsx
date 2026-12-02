@@ -5,6 +5,7 @@ import PermissionGuard from "../PermissionGuard";
 import ExportReportModal from "../common/ExportReportModal";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
+import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 
 const css = `
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -2157,9 +2158,9 @@ const ListPurchaseOrder = () => {
                                 </td>
 
                                 {/* 5. Grand Total */}
-                                <td>
+                                <td className="crm-currency-cell" style={{ textAlign: "right" }}>
                                   <span className="grand-total-val">
-                                    {order.currency || "AED"} {Number(order.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    {formatListCurrency(order.grand_total || 0, order.currency)}
                                   </span>
                                 </td>
 

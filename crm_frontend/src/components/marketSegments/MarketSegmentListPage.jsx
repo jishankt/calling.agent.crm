@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -1713,7 +1713,7 @@ export default function MarketSegmentListPage() {
                                 />
                               </td>
                               <td>
-                                <span className="series-badge">#{segment.id}</span>
+                                <span className="series-badge">{segment.id}</span>
                               </td>
                               <td>
                                 <div className="sal-name-cell">
@@ -1760,9 +1760,9 @@ export default function MarketSegmentListPage() {
                   </table>
                 </div>
 
-                {totalPages > 1 && (
-                  <div className="pagination">
+                <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                    {totalPages > 1 && (<>
                     <button
                       className="page-btn"
                       disabled={currentPage === 1}
@@ -1786,8 +1786,9 @@ export default function MarketSegmentListPage() {
                     >
                       Next
                     </button>
+                  
+                    </>)}
                   </div>
-                )}
               </div>
             )}
 
@@ -1812,7 +1813,7 @@ export default function MarketSegmentListPage() {
                             <div className="sal-avatar">{getInitials(segment.name)}</div>
                             <div className="sal-card-title">
                               <h3>{segment.name}</h3>
-                              <p>ID: #{segment.id}</p>
+                              <p>ID: {segment.id}</p>
                             </div>
                           </div>
                           <span className={`status-badge ${isActive ? 'status-active' : 'status-inactive'}`}>
@@ -1884,7 +1885,7 @@ export default function MarketSegmentListPage() {
                             onClick={() => navigate(`/market-segments/${segment.id}`)}
                           >
                             <div className="kanban-card-title">{segment.name}</div>
-                            <div className="kanban-card-sub">ID: #{segment.id}</div>
+                            <div className="kanban-card-sub">ID: {segment.id}</div>
                             <div className="kanban-card-value">Registered: {formatDate(segment.created_at)}</div>
                           </div>
                         ))

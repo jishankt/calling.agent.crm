@@ -3,6 +3,8 @@ import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import SearchableSelect from '../common/SearchableSelect';
 import axios from 'axios';
 import { API_BASE_URL } from '../../config';
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
@@ -90,6 +92,9 @@ const css = `
 `;
 
 const ListStockLedger = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const [entries, setEntries] = useState([]);
@@ -300,7 +305,7 @@ const ListStockLedger = () => {
                                 ) : filteredEntries.length === 0 ? (
                                     <tr><td colSpan="7" className="empty-state">No entries found</td></tr>
                                 ) : (
-                                    filteredEntries.map(entry => (
+                                    paginateItems(filteredEntries, __pgPage, __pgSize).map(entry => (
                                         <tr key={entry.id} onClick={() => navigate(`/app/stock-ledger/${entry.id}`)} style={{ cursor: 'pointer' }}>
                                             <td style={{ textAlign: 'center' }} onClick={e => e.stopPropagation()}>
                                                 <input type="checkbox" className="row-checkbox" />
@@ -319,6 +324,13 @@ const ListStockLedger = () => {
                             </tbody>
                         </table>
                     </div>
+      <PaginationBar
+        totalItems={(filteredEntries || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
                 </div>
             </div>
         </div>

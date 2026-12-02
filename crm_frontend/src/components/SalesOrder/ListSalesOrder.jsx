@@ -5,8 +5,14 @@ import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import CustomizeFormModal from "../CustomizeFormModal";
 import PermissionGuard from "../PermissionGuard";
 import ExportReportModal from "../common/ExportReportModal";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
+import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 
 const ListSalesOrder = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [showExportModal, setShowExportModal] = useState(false);
@@ -1593,7 +1599,22 @@ const ListSalesOrder = () => {
                   <PermissionGuard doctype="Sales Order" action="delete">
                     <button
                       className="btn-primary-pill"
-                      style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
+                      style={{
+                        background: '#ef4444',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: '8px',
+                        padding: '0 12px',
+                        height: '30px',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)',
+                        transition: 'background 0.15s ease, transform 0.15s ease',
+                      }}
                       onClick={handleDeleteSelected}
                     >
                       Delete ({selectedOrders.length})
@@ -1773,7 +1794,8 @@ const ListSalesOrder = () => {
                 ) : (
                   <>
                     {viewMode === 'table' && (
-                      <table className="data-table">
+                      <>
+<table className="data-table">
                         <thead>
                           <tr>
                             <th>
@@ -1784,7 +1806,7 @@ const ListSalesOrder = () => {
                                 checked={filteredOrders.length > 0 && selectedOrders.length === filteredOrders.length}
                               />
                             </th>
-                            <th>Order ID</th>
+                            <th>ID</th>
                             <th>Customer</th>
                             <th>Date</th>
                             <th>Order Type</th>
@@ -1795,7 +1817,7 @@ const ListSalesOrder = () => {
                         </thead>
                         {filteredOrders.length > 0 && (
                           <tbody>
-                            {filteredOrders.map((order) => {
+                            {paginateItems(filteredOrders, __pgPage, __pgSize).map((order) => {
                               const isSelected = selectedOrders.includes(order.id);
                               return (
                                 <tr
@@ -1848,8 +1870,8 @@ const ListSalesOrder = () => {
                                       </span>
                                     </div>
                                   </td>
-                                  <td style={{ textAlign: "right", fontWeight: 600 }}>
-                                    {order.currency} {Number(order.grand_total || 0).toFixed(2)}
+                                  <td className="crm-currency-cell" style={{ textAlign: "right", fontWeight: 600 }}>
+                                    {formatListCurrency(order.grand_total || 0, order.currency)}
                                   </td>
                                   <td>
                                     <PermissionGuard doctype="Sales Order" action="delete">
@@ -1870,6 +1892,14 @@ const ListSalesOrder = () => {
                           </tbody>
                         )}
                       </table>
+      <PaginationBar
+        totalItems={(filteredOrders || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                     )}
 
                     {viewMode === 'kanban' && filteredOrders.length > 0 && (
@@ -1962,7 +1992,7 @@ const ListSalesOrder = () => {
                         <table className="report-table">
                           <thead>
                             <tr>
-                              <th>Order ID</th>
+                              <th>ID</th>
                               <th>Customer</th>
                               <th>Company</th>
                               <th>Date</th>
@@ -1980,7 +2010,7 @@ const ListSalesOrder = () => {
                                 <td>{order.current_date || "N/A"}</td>
                                 <td>{order.order_type || "N/A"}</td>
                                 <td>{order.doc_status || 'Draft'}</td>
-                                <td style={{ color: '#10b981', fontWeight: 600 }}>{order.currency} {Number(order.grand_total || 0).toFixed(2)}</td>
+                                <td className="crm-currency-cell" style={{ color: '#10b981', fontWeight: 600, textAlign: 'right' }}>{formatListCurrency(order.grand_total || 0, order.currency)}</td>
                               </tr>
                             ))}
                           </tbody>

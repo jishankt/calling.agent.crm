@@ -2,8 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE_URL } from '../../config';
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListDataImport = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
 
   const [imports, setImports] = useState([]);
@@ -378,7 +383,7 @@ const ListDataImport = () => {
               </tr>
             </thead>
             <tbody>
-              {imports.map((item, index) => (
+              {paginateItems(imports, __pgPage, __pgSize).map((item, index) => (
                 <tr key={index} className={item.selected ? 'selected-row' : ''} onClick={() => navigate(`/data-import/${item.id}`)} style={{ cursor: 'pointer' }}>
                   <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}>
                     <input type="checkbox" className="checkbox-input" defaultChecked={item.selected} />
@@ -408,6 +413,13 @@ const ListDataImport = () => {
             </tbody>
           </table>
         </div>
+      <PaginationBar
+        totalItems={(imports || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
       </div>
     </div>
   );

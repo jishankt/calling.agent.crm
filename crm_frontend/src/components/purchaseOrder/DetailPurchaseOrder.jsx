@@ -14,7 +14,8 @@ import {
   Layers,
   Boxes,
   Barcode,
-  MoreVertical
+  MoreVertical,
+  FileText
 } from "lucide-react";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -43,7 +44,6 @@ const TABS = [
   { id: "Address & Contact", badge: "02", label: "Address & Contact" },
   { id: "Terms", badge: "03", label: "Terms" },
   { id: "More Info", badge: "04", label: "More Info" },
-  { id: "Connections", badge: "05", label: "Connections" },
 ];
 
 const css = `
@@ -1000,8 +1000,10 @@ const css = `
     user-select: none;
     font-family: inherit;
   }
-  .pl-checkbox,
-  .pl-form-shell input[type="checkbox"],
+  .pl-form-shell input[type="number"] {
+    text-align: right;
+  }
+  .pl-form-shell input[type="checkbox"]:not(.pl-checkbox),
   .so-table input[type="checkbox"] {
     width: 15px !important;
     height: 15px !important;
@@ -1010,15 +1012,124 @@ const css = `
     border-radius: 4px;
     margin: 0;
   }
-  html[data-theme="dark"] .pl-checkbox,
-  [data-theme="dark"] .pl-checkbox,
-  html[data-theme="dark"] .pl-form-shell input[type="checkbox"],
-  [data-theme="dark"] .pl-form-shell input[type="checkbox"],
+  .pl-form-shell input[type="checkbox"].pl-checkbox {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    position: relative;
+    width: 38px !important;
+    height: 20px !important;
+    border-radius: 6px !important;
+    background: #e2e8f0 !important;
+    border: 1.2px solid #cbd5e1 !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+    cursor: pointer;
+    transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    flex-shrink: 0;
+    margin: 0;
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox::before {
+    content: "×";
+    position: absolute;
+    right: 5px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    line-height: 1;
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox::after {
+    content: "|||";
+    position: absolute;
+    left: 1.5px;
+    top: 1px;
+    width: 16px;
+    height: 16px;
+    border-radius: 4.5px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 0.5px 1px rgba(0, 0, 0, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 7px;
+    letter-spacing: 0.5px;
+    color: #cbd5e1;
+    font-weight: 700;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox:checked {
+    background: #16a34a !important;
+    border-color: #15803d !important;
+    box-shadow: 0 1.5px 5px rgba(22, 163, 74, 0.28);
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox:checked::before {
+    content: "✓";
+    left: 5px;
+    right: auto;
+    color: #ffffff;
+    font-size: 11px;
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox:checked::after {
+    transform: translateX(17.5px);
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox,
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox {
+    background: #1E293B !important;
+    border-color: #334155 !important;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox::before,
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox::before {
+    color: #94A3B8;
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox::after,
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox::after {
+    background: #F8FAFC;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    color: #94A3B8;
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox:checked,
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox:checked {
+    background: #16a34a !important;
+    border-color: #22c55e !important;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.4);
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox:checked::before,
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox:checked::before {
+    color: #ffffff;
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"]:not(.pl-checkbox),
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"]:not(.pl-checkbox),
   html[data-theme="dark"] .so-table input[type="checkbox"],
   [data-theme="dark"] .so-table input[type="checkbox"] {
     accent-color: #00A878 !important;
   }
 
+  .pl-form-shell table input[type="checkbox"],
+  .pl-form-shell table input[type="checkbox"].pl-checkbox {
+    appearance: auto !important;
+    -webkit-appearance: checkbox !important;
+    width: 15px !important;
+    height: 15px !important;
+    border-radius: 4px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    accent-color: #2563eb !important;
+  }
+  .pl-form-shell table input[type="checkbox"]::before,
+  .pl-form-shell table input[type="checkbox"]::after {
+    display: none !important;
+    content: none !important;
+  }
+  html[data-theme="dark"] .pl-form-shell table input[type="checkbox"],
+  [data-theme="dark"] .pl-form-shell table input[type="checkbox"] {
+    accent-color: #00A878 !important;
+  }
   /* Table styles matching Create Purchase Order */
   .pl-table-wrapper, .so-table-wrap {
     overflow-x: auto !important;
@@ -1667,6 +1778,95 @@ const css = `
     background: rgba(0, 168, 120, 0.2) !important;
     color: #34D399 !important;
     border-color: #00A878 !important;
+  }
+
+  /* ── Connections Body, Grid & Cards ── */
+  .connections-body {
+    padding: 16px 20px;
+  }
+  .connections-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .connection-card {
+    background: var(--clp-card-subtle, var(--lp-bg-card-secondary, #f8fafc));
+    border: 1px solid var(--clp-border, var(--lp-border, #e2e8f0));
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.15s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  }
+  .connection-card:hover {
+    border-color: var(--clp-input-hover, #94a3b8);
+  }
+  .connection-card-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    flex: 1;
+    min-width: 0;
+  }
+  .connection-icon-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .connection-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--clp-text-primary, var(--lp-text-primary, #0f172a));
+  }
+  .connection-subtitle {
+    font-size: 11px;
+    color: var(--clp-text-muted, var(--lp-text-muted, #64748b));
+    margin-top: 2px;
+  }
+  .connection-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .connection-count-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffffff;
+    padding: 2px 8px;
+    border-radius: 10px;
+    min-width: 20px;
+    text-align: center;
+  }
+  .connection-add-btn {
+    background: var(--clp-card-bg, var(--lp-btn-secondary-bg, #ffffff));
+    border: 1px solid var(--clp-border, var(--lp-btn-secondary-border, #e2e8f0));
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--clp-text-secondary, var(--lp-text-secondary, #475569));
+    transition: all 0.15s;
+    padding: 0;
+  }
+  .connection-add-btn:hover {
+    border-color: var(--clp-primary, #2563eb);
+    color: var(--clp-primary, #2563eb);
+  }
+  .clp-section-desc {
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--clp-text-muted);
+    line-height: 1.35;
   }
 
   /* Form Body & 2-Column Workspace (Exact from BOM Detail) */
@@ -2983,6 +3183,11 @@ const DetailPurchaseOrder = () => {
 
   const [purchaseInvoiceCount, setPurchaseInvoiceCount] = useState(0);
   const [purchaseReceiptCount, setPurchaseReceiptCount] = useState(0);
+  const [linkedPurchaseInvoices, setLinkedPurchaseInvoices] = useState([]);
+  const [linkedPurchaseReceipts, setLinkedPurchaseReceipts] = useState([]);
+  const allKnownInvoiceIdsRef = useRef([]);
+  const allKnownReceiptIdsRef = useRef([]);
+  const poMetaRef = useRef({ series: "", supplier: "" });
 
   const [addresses, setAddresses] = useState([]);
   const [seriesOptions, setSeriesOptions] = useState([]);
@@ -3249,17 +3454,11 @@ const DetailPurchaseOrder = () => {
             setTaxes(data.taxes.map(tax => ({ ...tax, id: tax.id || Date.now() + Math.random() })));
           }
 
-          try {
-            fetch(`${API_BASE_URL}/purchase-invoices/count-by-purchase-order/${data.series || id}`, { headers: { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) } })
-              .then(res => res.json())
-              .then(c => setPurchaseInvoiceCount(c.count || 0)).catch(() => setPurchaseInvoiceCount(0));
-
-            fetch(`${API_BASE_URL}/purchase-receipts/count-by-purchase-order/${data.series || id}`, { headers: { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) } })
-              .then(res => res.json())
-              .then(c => setPurchaseReceiptCount(c.count || 0)).catch(() => setPurchaseReceiptCount(0));
-          } catch (e) {
-            console.error("Error fetching connections counts:", e);
-          }
+          poMetaRef.current = {
+            series: data.series || "",
+            supplier: data.supplier || ""
+          };
+          fetchConnections(data);
           if (data.payment_schedule && data.payment_schedule.length > 0) {
             setPaymentSchedule(data.payment_schedule.map(ps => ({ ...ps, id: ps.id || Date.now() + Math.random() })));
           }
@@ -3485,6 +3684,107 @@ const DetailPurchaseOrder = () => {
     });
   };
 
+  const fetchConnections = async (poOverride = null) => {
+    if (!id || id === "new") return;
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const headers = { ...(token && { "Authorization": `Bearer ${token}` }) };
+      const poIdStr = String(id);
+      const poSeries = poOverride?.series ?? form.series ?? poMetaRef.current.series ?? "";
+
+      const [invRes, recRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/purchase-invoices/`, { headers }).catch(() => null),
+        fetch(`${API_BASE_URL}/purchase-receipts/`, { headers }).catch(() => null)
+      ]);
+
+      if (invRes && invRes.ok) {
+        const invData = await invRes.json();
+        const allInvoices = Array.isArray(invData) ? invData : (invData.data || invData.items || []);
+        allKnownInvoiceIdsRef.current = allInvoices.map(inv => String(inv.id));
+
+        try { sessionStorage.removeItem("po_pending_invoice_link"); } catch (e) { }
+
+        const invStorageKey = `po_linked_invoices_${poIdStr}`;
+        let storedInvIds = [];
+        try {
+          storedInvIds = JSON.parse(localStorage.getItem(invStorageKey) || "[]").map(String);
+        } catch (e) {
+          storedInvIds = [];
+        }
+
+        const storedInvSet = new Set(storedInvIds);
+        const isDebitNote = (inv) => Boolean(inv.is_return || (inv.grand_total !== undefined && Number(inv.grand_total) < 0));
+        const invoiceMap = new Map();
+        allInvoices.forEach(inv => {
+          if (isDebitNote(inv)) return;
+          const matchesStored = storedInvSet.has(String(inv.id));
+          const matchesPO = Boolean(inv.purchase_order && (String(inv.purchase_order) === poIdStr || (poSeries && String(inv.purchase_order) === poSeries)));
+          if (matchesStored || matchesPO) {
+            invoiceMap.set(String(inv.id), inv);
+          }
+        });
+        const matchedInvoices = Array.from(invoiceMap.values()).sort((a, b) => Number(b.id) - Number(a.id));
+        setLinkedPurchaseInvoices(matchedInvoices);
+        setPurchaseInvoiceCount(matchedInvoices.length);
+      }
+
+      if (recRes && recRes.ok) {
+        const recData = await recRes.json();
+        const allReceipts = Array.isArray(recData) ? recData : (recData.data || recData.items || []);
+        allKnownReceiptIdsRef.current = allReceipts.map(r => String(r.id));
+
+        try { sessionStorage.removeItem("po_pending_receipt_link"); } catch (e) { }
+
+        const recStorageKey = `po_linked_receipts_${poIdStr}`;
+        let storedRecIds = [];
+        try {
+          storedRecIds = JSON.parse(localStorage.getItem(recStorageKey) || "[]").map(String);
+        } catch (e) {
+          storedRecIds = [];
+        }
+
+        const storedRecSet = new Set(storedRecIds);
+        const isReturnRecord = (r) => Boolean(r.is_return || (r.grand_total !== undefined && Number(r.grand_total) < 0) || (r.total_quantity !== undefined && Number(r.total_quantity) < 0));
+        const receiptMap = new Map();
+        allReceipts.forEach(rec => {
+          if (isReturnRecord(rec)) return;
+          const matchesStored = storedRecSet.has(String(rec.id));
+          const matchesPO = Boolean(rec.purchase_order && (String(rec.purchase_order) === poIdStr || (poSeries && String(rec.purchase_order) === poSeries)));
+          if (matchesStored || matchesPO) {
+            receiptMap.set(String(rec.id), rec);
+          }
+        });
+        const matchedReceipts = Array.from(receiptMap.values()).sort((a, b) => Number(b.id) - Number(a.id));
+        setLinkedPurchaseReceipts(matchedReceipts);
+        setPurchaseReceiptCount(matchedReceipts.length);
+      }
+    } catch (e) {
+      console.error("Error fetching connections counts:", e);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "More Info") {
+      fetchConnections();
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    const handleRefreshOnReturn = () => {
+      if (document.visibilityState === undefined || document.visibilityState === "visible") {
+        fetchConnections();
+      }
+    };
+    window.addEventListener("focus", handleRefreshOnReturn);
+    window.addEventListener("pageshow", handleRefreshOnReturn);
+    document.addEventListener("visibilitychange", handleRefreshOnReturn);
+    return () => {
+      window.removeEventListener("focus", handleRefreshOnReturn);
+      window.removeEventListener("pageshow", handleRefreshOnReturn);
+      document.removeEventListener("visibilitychange", handleRefreshOnReturn);
+    };
+  }, [id]);
+
   const handleCreatePurchaseReceipt = () => {
     const poRef = form.series || (id && id !== "new" ? String(id) : "");
     const sourceData = {
@@ -3626,17 +3926,17 @@ const DetailPurchaseOrder = () => {
 
                 <PermissionGuard doctype="Purchase Order" action="cancel">
                   <button
-                  type="button"
-                  className="pl-btn-secondary pl-btn-cancel"
-                  onClick={() => handleSave("Cancelled")}
-                  style={{
-                    color: "#dc2626",
-                    borderColor: "rgba(239, 68, 68, 0.3)",
-                    background: "rgba(239, 68, 68, 0.08)"
-                  }}
-                >
-                  Cancel
-                </button>
+                    type="button"
+                    className="pl-btn-secondary pl-btn-cancel"
+                    onClick={() => handleSave("Cancelled")}
+                    style={{
+                      color: "#dc2626",
+                      borderColor: "rgba(239, 68, 68, 0.3)",
+                      background: "rgba(239, 68, 68, 0.08)"
+                    }}
+                  >
+                    Cancel
+                  </button>
                 </PermissionGuard>
               </div>
             )}
@@ -3705,7 +4005,7 @@ const DetailPurchaseOrder = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => { setActionMenuOpen(false); navigate(`/print/Purchase%20Order/${id}`); }}
+                    onClick={() => { setActionMenuOpen(false); window.print(); }}
                     style={{
                       width: "100%",
                       padding: "8px 14px",
@@ -3751,7 +4051,7 @@ const DetailPurchaseOrder = () => {
           {/* 2-Column Workspace Layout (Main Form + Live Summary Sidebar) matching BOM Detail */}
           <div className="pl-layout">
             <div className="pl-main-column">
-              <div id="purchase-order-form" style={{ display: activeTab !== "Connections" ? "block" : "none" }}>
+              <div id="purchase-order-form">
                 <fieldset disabled={isReadOnlyDoc} style={{ border: 'none', padding: 0, margin: 0, width: '100%', minWidth: 0 }}>
                   {/* TAB 1: DETAILS */}
                   <div
@@ -4289,6 +4589,7 @@ const DetailPurchaseOrder = () => {
                               <input
                                 type="text"
                                 className="pl-input clp-input"
+                                style={{ textAlign: "right" }}
                                 value={`${(form?.currency || companyCurrency || '')} ${(Number(form.total_taxes_and_charges) || 0).toFixed(2)}`}
                                 readOnly
                               />
@@ -4342,7 +4643,7 @@ const DetailPurchaseOrder = () => {
                                 className="pl-input clp-input"
                                 value={`${(form?.currency || companyCurrency || '')} ${(Number(form.grand_total) || 0).toFixed(2)}`}
                                 readOnly
-                                style={{ fontWeight: 700, fontSize: "13px" }}
+                                style={{ fontWeight: 700, fontSize: "13px", textAlign: "right" }}
                               />
                             </CustomFormField>
                             <CustomFormField fieldname="advance_paid" section="totals" customization={purchaseOrderCustom} label={"Advance Paid"} required={false} showLabel={false} className="pl-field-group clp-form-group">
@@ -4353,6 +4654,7 @@ const DetailPurchaseOrder = () => {
                               <input
                                 type="text"
                                 className="pl-input clp-input"
+                                style={{ textAlign: "right" }}
                                 value={`${(form?.currency || companyCurrency || '')} ${(Number(form.advance_paid) || 0).toFixed(2)}`}
                                 readOnly
                               />
@@ -4377,433 +4679,459 @@ const DetailPurchaseOrder = () => {
                     {getCustomSections().map((sec, idx) => renderCustomSection(sec, idx))}
                   </div>
 
-                    {/* TAB 2: ADDRESS & CONTACT */}
-                    <div
-                      className="clp-form-column"
-                      style={{ display: activeTab === "Address & Contact" ? "flex" : "none" }}
-                    >
-                      {!purchaseOrderCustom?.isSectionHidden?.("address") && (
-                        <div
-                          className="clp-section-card"
-                          data-section="address"
-                          data-section-key="address"
-                          data-section-label={"Address & Contact"}
-                        >
-                          <div id="slot-section-address" className="section-dynamic-slot" style={{ display: "contents" }}></div>
-                          <div className="clp-section-header">
-                            <div className="clp-section-header-left">
-                              <div className="clp-section-number-badge">01</div>
-                              <div className="clp-section-title-wrap">
-                                <h3 className="clp-section-title">
-                                  {purchaseOrderCustom?.getSectionLabel?.("address", "Address & Contact") || "Address & Contact"}
-                                </h3>
-                                <p className="clp-section-desc">
-                                  Dynamic mapped office locations, billing, and shipping addresses
-                                </p>
-                              </div>
+                  {/* TAB 2: ADDRESS & CONTACT */}
+                  <div
+                    className="clp-form-column"
+                    style={{ display: activeTab === "Address & Contact" ? "flex" : "none" }}
+                  >
+                    {!purchaseOrderCustom?.isSectionHidden?.("address") && (
+                      <div
+                        className="clp-section-card"
+                        data-section="address"
+                        data-section-key="address"
+                        data-section-label={"Address & Contact"}
+                      >
+                        <div id="slot-section-address" className="section-dynamic-slot" style={{ display: "contents" }}></div>
+                        <div className="clp-section-header">
+                          <div className="clp-section-header-left">
+                            <div className="clp-section-number-badge">01</div>
+                            <div className="clp-section-title-wrap">
+                              <h3 className="clp-section-title">
+                                {purchaseOrderCustom?.getSectionLabel?.("address", "Address & Contact") || "Address & Contact"}
+                              </h3>
+                              <p className="clp-section-desc">
+                                Dynamic mapped office locations, billing, and shipping addresses
+                              </p>
                             </div>
-                          </div>
-                          <div className="clp-section-body">
-                            <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
-                            {renderCustomFieldsForSection("address") && (
-                              <div className="clp-grid-2 clp-section-fields-grid" data-section-grid="true" style={{ marginTop: "14px", width: "100%" }}>
-                                {renderCustomFieldsForSection("address")}
-                              </div>
-                            )}
                           </div>
                         </div>
-                      )}
-                    </div>
+                        <div className="clp-section-body">
+                          <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                          {renderCustomFieldsForSection("address") && (
+                            <div className="clp-grid-2 clp-section-fields-grid" data-section-grid="true" style={{ marginTop: "14px", width: "100%" }}>
+                              {renderCustomFieldsForSection("address")}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
 
-                    {/* TAB 3: TERMS */}
-                    <div
-                      className="clp-form-column"
-                      style={{ display: activeTab === "Terms" ? "flex" : "none" }}
-                    >
-                      {!purchaseOrderCustom?.isSectionHidden?.("terms") && (
-                        <div
-                          className="clp-section-card"
-                          data-section="terms"
-                          data-section-key="terms"
-                          data-section-label={"Terms & Payment Schedule"}
-                        >
-                          <div id="slot-section-terms" className="section-dynamic-slot" style={{ display: "contents" }}></div>
-                          <div className="clp-section-header">
-                            <div className="clp-section-header-left">
-                              <div className="clp-section-number-badge">01</div>
-                              <div className="clp-section-title-wrap">
-                                <h3 className="clp-section-title">
-                                  {purchaseOrderCustom?.getSectionLabel?.("terms", "Terms & Payment Schedule") || "Terms & Payment Schedule"}
-                                </h3>
-                                <p className="clp-section-desc">
-                                  Payment terms template, installment schedule, and terms &amp; conditions
-                                </p>
-                              </div>
+                  {/* TAB 3: TERMS */}
+                  <div
+                    className="clp-form-column"
+                    style={{ display: activeTab === "Terms" ? "flex" : "none" }}
+                  >
+                    {!purchaseOrderCustom?.isSectionHidden?.("terms") && (
+                      <div
+                        className="clp-section-card"
+                        data-section="terms"
+                        data-section-key="terms"
+                        data-section-label={"Terms & Payment Schedule"}
+                      >
+                        <div id="slot-section-terms" className="section-dynamic-slot" style={{ display: "contents" }}></div>
+                        <div className="clp-section-header">
+                          <div className="clp-section-header-left">
+                            <div className="clp-section-number-badge">01</div>
+                            <div className="clp-section-title-wrap">
+                              <h3 className="clp-section-title">
+                                {purchaseOrderCustom?.getSectionLabel?.("terms", "Terms & Payment Schedule") || "Terms & Payment Schedule"}
+                              </h3>
+                              <p className="clp-section-desc">
+                                Payment terms template, installment schedule, and terms &amp; conditions
+                              </p>
                             </div>
                           </div>
-                          <div className="clp-section-body">
-                            <div style={{ marginBottom: 20 }}>
-                              <div className="clp-grid-2 clp-section-fields-grid" data-section-grid="true" style={{ marginBottom: "16px", width: "100%" }}>
-                                <CustomFormField fieldname="payment_terms" section="terms" customization={purchaseOrderCustom} label={"Payment Terms Template"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                  <label className="pl-field-label clp-label">
-                                    {purchaseOrderCustom?.getFieldLabel?.("payment_terms", "Payment Terms Template") || "Payment Terms Template"}
-                                    {purchaseOrderCustom?.isFieldRequired?.("payment_terms", false) && <span className="req clp-required-star">*</span>}
-                                  </label>
-                                  <SearchableSelect
-                                    className="pl-input"
-                                    value={form.payment_terms}
-                                    onChange={(val) => handleChange("payment_terms", val)}
-                                    options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
-                                    placeholder="Select Template..."
-                                    isReadOnly={isReadOnlyDoc}
-                                    onCreateNew={() => navigate("/create-payment-terms-template", {
-                                      state: {
-                                        returnUrl: location.pathname,
-                                        preservedForm: form,
-                                        preservedItems: items,
-                                        preservedTaxes: taxes
-                                      }
-                                    })}
-                                    createNewText="+ Create a new Template"
-                                  />
-                                </CustomFormField>
-                              </div>
-
-                              <PaymentScheduleTable
-                                payment_schedule={payment_schedule}
-                                setPaymentSchedule={setPaymentSchedule}
-                                paymentTermsList={paymentTermsList}
-                                baseDate={form.date}
-                                isReadOnly={isReadOnlyDoc}
-                              />
+                        </div>
+                        <div className="clp-section-body">
+                          <div style={{ marginBottom: 20 }}>
+                            <div className="clp-grid-2 clp-section-fields-grid" data-section-grid="true" style={{ marginBottom: "16px", width: "100%" }}>
+                              <CustomFormField fieldname="payment_terms" section="terms" customization={purchaseOrderCustom} label={"Payment Terms Template"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                <label className="pl-field-label clp-label">
+                                  {purchaseOrderCustom?.getFieldLabel?.("payment_terms", "Payment Terms Template") || "Payment Terms Template"}
+                                  {purchaseOrderCustom?.isFieldRequired?.("payment_terms", false) && <span className="req clp-required-star">*</span>}
+                                </label>
+                                <SearchableSelect
+                                  className="pl-input"
+                                  value={form.payment_terms}
+                                  onChange={(val) => handleChange("payment_terms", val)}
+                                  options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
+                                  placeholder="Select Template..."
+                                  isReadOnly={isReadOnlyDoc}
+                                  onCreateNew={() => navigate("/create-payment-terms-template", {
+                                    state: {
+                                      returnUrl: location.pathname,
+                                      preservedForm: form,
+                                      preservedItems: items,
+                                      preservedTaxes: taxes
+                                    }
+                                  })}
+                                  createNewText="+ Create a new Template"
+                                />
+                              </CustomFormField>
                             </div>
 
-                            <div className="pl-section-divider" />
-
-                            <TermsandCondition
-                              tcName={form.tc_name}
-                              onTcNameChange={(val) => handleChange('tc_name', val)}
-                              tcDetails={tcDetails}
-                              onTcDetailsChange={setTcDetails}
-                              termsList={termsList}
+                            <PaymentScheduleTable
+                              payment_schedule={payment_schedule}
+                              setPaymentSchedule={setPaymentSchedule}
+                              paymentTermsList={paymentTermsList}
+                              baseDate={form.date}
                               isReadOnly={isReadOnlyDoc}
                             />
-
-                            {renderCustomFieldsForSection("terms") && (
-                              <div className="clp-grid-2 clp-section-fields-grid" style={{ marginTop: "14px", width: "100%" }}>
-                                {renderCustomFieldsForSection("terms")}
-                              </div>
-                            )}
                           </div>
-                        </div>
-                      )}
-                    </div>
 
-                    {/* TAB 4: MORE INFO */}
-                    <div
-                      className="clp-form-column"
-                      style={{ display: activeTab === "More Info" ? "flex" : "none" }}
-                    >
-                      {!purchaseOrderCustom?.isSectionHidden?.("more_info") && (
-                        <div
-                          className="clp-section-card"
-                          data-section="more_info"
-                          data-section-key="more_info"
-                          data-section-label={"More Information"}
-                        >
-                          <div id="slot-section-more_info" className="section-dynamic-slot" style={{ display: "contents" }}></div>
-                          <div className="clp-section-header">
-                            <div className="clp-section-header-left">
-                              <div className="clp-section-number-badge">01</div>
-                              <div className="clp-section-title-wrap">
-                                <h3 className="clp-section-title">
-                                  {purchaseOrderCustom?.getSectionLabel?.("more_info", "More Information") || "More Information"}
-                                </h3>
-                                <p className="clp-section-desc">
-                                  Order status, VAT compliance details, auto repeat dates, and supplier flags
-                                </p>
-                              </div>
+                          <div className="pl-section-divider" />
+
+                          <TermsandCondition
+                            tcName={form.tc_name}
+                            onTcNameChange={(val) => handleChange('tc_name', val)}
+                            tcDetails={tcDetails}
+                            onTcDetailsChange={setTcDetails}
+                            termsList={termsList}
+                            isReadOnly={isReadOnlyDoc}
+                          />
+
+                          {renderCustomFieldsForSection("terms") && (
+                            <div className="clp-grid-2 clp-section-fields-grid" style={{ marginTop: "14px", width: "100%" }}>
+                              {renderCustomFieldsForSection("terms")}
                             </div>
-                          </div>
-                          <div className="clp-section-body">
-                            {/* Order Status Section */}
-                            <div style={{ marginBottom: "18px" }}>
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
-                                <span style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)" }}>Order Status</span>
-                              </div>
-                              <div className="clp-grid-2" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "12px" }}>
-                                <CustomFormField fieldname="status" section="more_info" customization={purchaseOrderCustom} label={"Status"} required={true} showLabel={false} className="pl-field-group clp-form-group">
-                                  <label className="pl-field-label clp-label">
-                                    {purchaseOrderCustom?.getFieldLabel?.("status", "Status") || "Status"}
-                                    {purchaseOrderCustom?.isFieldRequired?.("status", true) && <span className="req clp-required-star">*</span>}
-                                  </label>
-                                  <input
-                                    type="text"
-                                    className="pl-input clp-input"
-                                    value={form.status}
-                                    onChange={(e) => handleChange("status", e.target.value)}
-                                    disabled={isReadOnlyDoc}
-                                  />
-                                </CustomFormField>
-                              </div>
-                            </div>
-
-                            <div className="pl-section-divider" />
-
-                            {/* VAT Details Section */}
-                            <div style={{ marginBottom: "18px" }}>
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
-                                <span style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)" }}>{getDoctypeAlias('VAT')} Details</span>
-                              </div>
-                              <div className="clp-grid-2" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "12px" }}>
-                                <CustomFormField fieldname="permit_number" section="more_info" customization={purchaseOrderCustom} label={"Permit Number"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                  <label className="pl-field-label clp-label">
-                                    {purchaseOrderCustom?.getFieldLabel?.("permit_number", "Permit Number") || "Permit Number"}
-                                    {purchaseOrderCustom?.isFieldRequired?.("permit_number", false) && <span className="req clp-required-star">*</span>}
-                                  </label>
-                                  <input
-                                    type="text"
-                                    className="pl-input clp-input"
-                                    value={form.permit_number}
-                                    onChange={(e) => handleChange("permit_number", e.target.value)}
-                                    disabled={isReadOnlyDoc}
-                                  />
-                                </CustomFormField>
-                                <CustomFormField fieldname="reverse_charge_applicable_vat1" section="more_info" customization={purchaseOrderCustom} label={"Reverse Charge Applicable"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                  <label className="pl-field-label clp-label">
-                                    {purchaseOrderCustom?.getFieldLabel?.("reverse_charge_applicable_vat1", "Reverse Charge Applicable") || "Reverse Charge Applicable"}
-                                    {purchaseOrderCustom?.isFieldRequired?.("reverse_charge_applicable_vat1", false) && <span className="req clp-required-star">*</span>}
-                                  </label>
-                                  <select
-                                    className="pl-select clp-select"
-                                    value={form.reverse_charge_applicable_vat1}
-                                    onChange={(e) => handleChange("reverse_charge_applicable_vat1", e.target.value)}
-                                    disabled={isReadOnlyDoc}
-                                  >
-                                    <option value="N">N</option>
-                                    <option value="Y">Y</option>
-                                  </select>
-                                </CustomFormField>
-                                <CustomFormField fieldname="recoverable_standard_rated_expenses" section="more_info" customization={purchaseOrderCustom} label={"Recoverable Standard Rated Expenses (AED)"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                  <label className="pl-field-label clp-label">
-                                    {purchaseOrderCustom?.getFieldLabel?.("recoverable_standard_rated_expenses", "Recoverable Standard Rated Expenses (AED)") || "Recoverable Standard Rated Expenses (AED)"}
-                                    {purchaseOrderCustom?.isFieldRequired?.("recoverable_standard_rated_expenses", false) && <span className="req clp-required-star">*</span>}
-                                  </label>
-                                  <input
-                                    type="text"
-                                    className="pl-input clp-input"
-                                    value={form.recoverable_standard_rated_expenses}
-                                    onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)}
-                                    disabled={isReadOnlyDoc}
-                                  />
-                                </CustomFormField>
-                                <CustomFormField fieldname="reverse_charge_applicable_vat2" section="more_info" customization={purchaseOrderCustom} label={"Reverse Charge Applicable"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                  <label className="pl-field-label clp-label">
-                                    {purchaseOrderCustom?.getFieldLabel?.("reverse_charge_applicable_vat2", "Reverse Charge Applicable") || "Reverse Charge Applicable"}
-                                    {purchaseOrderCustom?.isFieldRequired?.("reverse_charge_applicable_vat2", false) && <span className="req clp-required-star">*</span>}
-                                  </label>
-                                  <select
-                                    className="pl-select clp-select"
-                                    value={form.reverse_charge_applicable_vat2}
-                                    onChange={(e) => handleChange("reverse_charge_applicable_vat2", e.target.value)}
-                                    disabled={isReadOnlyDoc}
-                                  >
-                                    <option value="N">N</option>
-                                    <option value="Y">Y</option>
-                                  </select>
-                                </CustomFormField>
-                                <CustomFormField fieldname="print_heading" section="more_info" customization={purchaseOrderCustom} label={"Print Heading"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                  <label className="pl-field-label clp-label">
-                                    {purchaseOrderCustom?.getFieldLabel?.("print_heading", "Print Heading") || "Print Heading"}
-                                    {purchaseOrderCustom?.isFieldRequired?.("print_heading", false) && <span className="req clp-required-star">*</span>}
-                                  </label>
-                                  <input
-                                    type="text"
-                                    className="pl-input clp-input"
-                                    value={form.print_heading}
-                                    onChange={(e) => handleChange("print_heading", e.target.value)}
-                                    disabled={isReadOnlyDoc}
-                                  />
-                                </CustomFormField>
-                                <CustomFormField fieldname="print_language" section="more_info" customization={purchaseOrderCustom} label={"Print Language"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                  <label className="pl-field-label clp-label">
-                                    {purchaseOrderCustom?.getFieldLabel?.("print_language", "Print Language") || "Print Language"}
-                                    {purchaseOrderCustom?.isFieldRequired?.("print_language", false) && <span className="req clp-required-star">*</span>}
-                                  </label>
-                                  <input
-                                    type="text"
-                                    className="pl-input clp-input"
-                                    value={form.print_language}
-                                    onChange={(e) => handleChange("print_language", e.target.value)}
-                                    disabled={isReadOnlyDoc}
-                                  />
-                                </CustomFormField>
-                              </div>
-                            </div>
-
-                            <div className="pl-section-divider" />
-
-                            {/* Auto Repeat Section */}
-                            <div style={{ marginBottom: "18px" }}>
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
-                                <span style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)" }}>Auto Repeat</span>
-                              </div>
-                              <div className="clp-grid-2" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "12px" }}>
-                                <CustomFormField fieldname="from_date" section="more_info" customization={purchaseOrderCustom} label={"From Date"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                  <label className="pl-field-label clp-label">
-                                    {purchaseOrderCustom?.getFieldLabel?.("from_date", "From Date") || "From Date"}
-                                    {purchaseOrderCustom?.isFieldRequired?.("from_date", false) && <span className="req clp-required-star">*</span>}
-                                  </label>
-                                  <input
-                                    type="date"
-                                    className="pl-input clp-input"
-                                    value={form.from_date}
-                                    onChange={(e) => handleChange("from_date", e.target.value)}
-                                    disabled={isReadOnlyDoc}
-                                  />
-                                </CustomFormField>
-                                <CustomFormField fieldname="to_date" section="more_info" customization={purchaseOrderCustom} label={"To Date"} required={false} showLabel={false} className="pl-field-group clp-form-group">
-                                  <label className="pl-field-label clp-label">
-                                    {purchaseOrderCustom?.getFieldLabel?.("to_date", "To Date") || "To Date"}
-                                    {purchaseOrderCustom?.isFieldRequired?.("to_date", false) && <span className="req clp-required-star">*</span>}
-                                  </label>
-                                  <input
-                                    type="date"
-                                    className="pl-input clp-input"
-                                    value={form.to_date}
-                                    onChange={(e) => handleChange("to_date", e.target.value)}
-                                    disabled={isReadOnlyDoc}
-                                  />
-                                </CustomFormField>
-                              </div>
-                            </div>
-
-                            <div className="pl-section-divider" />
-
-                            {/* Additional Info Section */}
-                            <div>
-                              <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
-                                <span style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)" }}>Additional Info</span>
-                              </div>
-                              <div className="clp-grid-2" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "12px" }}>
-                                <CustomFormField fieldname="is_internal_supplier" section="more_info" customization={purchaseOrderCustom} label={"Is Internal Supplier"} required={false} showLabel={false} className="pl-field-group clp-form-group" style={{ justifyContent: "center" }}>
-                                  <label className="pl-checkbox-label">
-                                    <input
-                                      type="checkbox"
-                                      className="pl-checkbox"
-                                      checked={form.is_internal_supplier}
-                                      onChange={(e) => handleChange("is_internal_supplier", e.target.checked)}
-                                      disabled={isReadOnlyDoc}
-                                    />
-                                    <span>{purchaseOrderCustom?.getFieldLabel?.("is_internal_supplier", "Is Internal Supplier") || "Is Internal Supplier"}</span>
-                                  </label>
-                                </CustomFormField>
-                              </div>
-                            </div>
-
-                            {renderCustomFieldsForSection("more_info") && (
-                              <div className="clp-grid-2 clp-section-fields-grid" style={{ marginTop: "14px", width: "100%" }}>
-                                {renderCustomFieldsForSection("more_info")}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </fieldset>
-                </div>
-              {activeTab === "Connections" && (
-                /* TAB 5: CONNECTIONS */
-                <div className="mr-conn-card">
-                  {/* Card Header */}
-                  <div className="mr-conn-header">
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-                      <div className="mr-conn-header-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="15" height="15">
-                          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                        </svg>
-                      </div>
-                      <div>
-                        <div className="mr-conn-title">Connections</div>
-                        <div className="mr-conn-subtitle">
-                          Linked Purchase Invoice ({purchaseInvoiceCount}), Purchase Receipt ({purchaseReceiptCount}) records
+                          )}
                         </div>
                       </div>
-                    </div>
+                    )}
                   </div>
 
-                  {/* Connection Row 1: Purchase Invoice */}
+                  {/* TAB 4: MORE INFO */}
                   <div
-                    className="mr-conn-row"
-                    onClick={handleCreatePurchaseInvoice}
-                    style={{ cursor: "pointer" }}
-                    title="Create Purchase Invoice with prefilled Purchase Order details"
+                    className="clp-form-column"
+                    style={{ display: activeTab === "More Info" ? "flex" : "none" }}
                   >
-                    <span className="mr-conn-label">
-                      Purchase Invoice
-                    </span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                    {!purchaseOrderCustom?.isSectionHidden?.("more_info") && (
                       <div
-                        className={`mr-conn-badge${purchaseInvoiceCount > 0 ? ' has-count' : ''}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/purchase-invoices?purchase_order_id=${encodeURIComponent(form.series || id)}`);
-                        }}
-                        title={purchaseInvoiceCount > 0 ? `View ${purchaseInvoiceCount} linked Purchase Invoice(s)` : "No linked Purchase Invoices"}
+                        className="clp-section-card"
+                        data-section="more_info"
+                        data-section-key="more_info"
+                        data-section-label={"More Information"}
                       >
-                        {purchaseInvoiceCount}
-                      </div>
-                      <button
-                        type="button"
-                        className="mr-conn-plus"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleCreatePurchaseInvoice();
-                        }}
-                        title="Create Purchase Invoice"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
+                        <div id="slot-section-more_info" className="section-dynamic-slot" style={{ display: "contents" }}></div>
+                        <div className="clp-section-header">
+                          <div className="clp-section-header-left">
+                            <div className="clp-section-number-badge">01</div>
+                            <div className="clp-section-title-wrap">
+                              <h3 className="clp-section-title">
+                                {purchaseOrderCustom?.getSectionLabel?.("more_info", "More Information") || "More Information"}
+                              </h3>
+                              <p className="clp-section-desc">
+                                Order status, VAT compliance details, auto repeat dates, and supplier flags
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="clp-section-body">
+                          {/* Order Status Section */}
+                          <div style={{ marginBottom: "18px" }}>
+                            <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
+                              <span style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)" }}>Order Status</span>
+                            </div>
+                            <div className="clp-grid-2" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "12px" }}>
+                              <CustomFormField fieldname="status" section="more_info" customization={purchaseOrderCustom} label={"Status"} required={true} showLabel={false} className="pl-field-group clp-form-group">
+                                <label className="pl-field-label clp-label">
+                                  {purchaseOrderCustom?.getFieldLabel?.("status", "Status") || "Status"}
+                                  {purchaseOrderCustom?.isFieldRequired?.("status", true) && <span className="req clp-required-star">*</span>}
+                                </label>
+                                <input
+                                  type="text"
+                                  className="pl-input clp-input"
+                                  value={form.status}
+                                  onChange={(e) => handleChange("status", e.target.value)}
+                                  disabled={isReadOnlyDoc}
+                                />
+                              </CustomFormField>
+                            </div>
+                          </div>
 
-                  {/* Connection Row 2: Purchase Receipt */}
-                  <div
-                    className="mr-conn-row"
-                    onClick={handleCreatePurchaseReceipt}
-                    style={{ cursor: "pointer" }}
-                    title="Create Purchase Receipt with prefilled Purchase Order details"
-                  >
-                    <span className="mr-conn-label">
-                      Purchase Receipt
-                    </span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-                      <div
-                        className={`mr-conn-badge${purchaseReceiptCount > 0 ? ' has-count' : ''}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/purchase-receipts?purchase_order_id=${encodeURIComponent(form.series || id)}`);
-                        }}
-                        title={purchaseReceiptCount > 0 ? `View ${purchaseReceiptCount} linked Purchase Receipt(s)` : "No linked Purchase Receipts"}
-                      >
-                        {purchaseReceiptCount}
+                          <div className="pl-section-divider" />
+
+                          {/* VAT Details Section */}
+                          <div style={{ marginBottom: "18px" }}>
+                            <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
+                              <span style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)" }}>{getDoctypeAlias('VAT')} Details</span>
+                            </div>
+                            <div className="clp-grid-2" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "12px" }}>
+                              <CustomFormField fieldname="permit_number" section="more_info" customization={purchaseOrderCustom} label={"Permit Number"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                <label className="pl-field-label clp-label">
+                                  {purchaseOrderCustom?.getFieldLabel?.("permit_number", "Permit Number") || "Permit Number"}
+                                  {purchaseOrderCustom?.isFieldRequired?.("permit_number", false) && <span className="req clp-required-star">*</span>}
+                                </label>
+                                <input
+                                  type="text"
+                                  className="pl-input clp-input"
+                                  value={form.permit_number}
+                                  onChange={(e) => handleChange("permit_number", e.target.value)}
+                                  disabled={isReadOnlyDoc}
+                                />
+                              </CustomFormField>
+                              <CustomFormField fieldname="reverse_charge_applicable_vat1" section="more_info" customization={purchaseOrderCustom} label={"Reverse Charge Applicable"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                <label className="pl-field-label clp-label">
+                                  {purchaseOrderCustom?.getFieldLabel?.("reverse_charge_applicable_vat1", "Reverse Charge Applicable") || "Reverse Charge Applicable"}
+                                  {purchaseOrderCustom?.isFieldRequired?.("reverse_charge_applicable_vat1", false) && <span className="req clp-required-star">*</span>}
+                                </label>
+                                <select
+                                  className="pl-select clp-select"
+                                  value={form.reverse_charge_applicable_vat1}
+                                  onChange={(e) => handleChange("reverse_charge_applicable_vat1", e.target.value)}
+                                  disabled={isReadOnlyDoc}
+                                >
+                                  <option value="N">N</option>
+                                  <option value="Y">Y</option>
+                                </select>
+                              </CustomFormField>
+                              <CustomFormField fieldname="recoverable_standard_rated_expenses" section="more_info" customization={purchaseOrderCustom} label={"Recoverable Standard Rated Expenses (AED)"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                <label className="pl-field-label clp-label">
+                                  {purchaseOrderCustom?.getFieldLabel?.("recoverable_standard_rated_expenses", "Recoverable Standard Rated Expenses (AED)") || "Recoverable Standard Rated Expenses (AED)"}
+                                  {purchaseOrderCustom?.isFieldRequired?.("recoverable_standard_rated_expenses", false) && <span className="req clp-required-star">*</span>}
+                                </label>
+                                <input
+                                  type="text"
+                                  className="pl-input clp-input"
+                                  value={form.recoverable_standard_rated_expenses}
+                                  onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)}
+                                  disabled={isReadOnlyDoc}
+                                />
+                              </CustomFormField>
+                              <CustomFormField fieldname="reverse_charge_applicable_vat2" section="more_info" customization={purchaseOrderCustom} label={"Reverse Charge Applicable"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                <label className="pl-field-label clp-label">
+                                  {purchaseOrderCustom?.getFieldLabel?.("reverse_charge_applicable_vat2", "Reverse Charge Applicable") || "Reverse Charge Applicable"}
+                                  {purchaseOrderCustom?.isFieldRequired?.("reverse_charge_applicable_vat2", false) && <span className="req clp-required-star">*</span>}
+                                </label>
+                                <select
+                                  className="pl-select clp-select"
+                                  value={form.reverse_charge_applicable_vat2}
+                                  onChange={(e) => handleChange("reverse_charge_applicable_vat2", e.target.value)}
+                                  disabled={isReadOnlyDoc}
+                                >
+                                  <option value="N">N</option>
+                                  <option value="Y">Y</option>
+                                </select>
+                              </CustomFormField>
+                              <CustomFormField fieldname="print_heading" section="more_info" customization={purchaseOrderCustom} label={"Print Heading"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                <label className="pl-field-label clp-label">
+                                  {purchaseOrderCustom?.getFieldLabel?.("print_heading", "Print Heading") || "Print Heading"}
+                                  {purchaseOrderCustom?.isFieldRequired?.("print_heading", false) && <span className="req clp-required-star">*</span>}
+                                </label>
+                                <input
+                                  type="text"
+                                  className="pl-input clp-input"
+                                  value={form.print_heading}
+                                  onChange={(e) => handleChange("print_heading", e.target.value)}
+                                  disabled={isReadOnlyDoc}
+                                />
+                              </CustomFormField>
+                              <CustomFormField fieldname="print_language" section="more_info" customization={purchaseOrderCustom} label={"Print Language"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                <label className="pl-field-label clp-label">
+                                  {purchaseOrderCustom?.getFieldLabel?.("print_language", "Print Language") || "Print Language"}
+                                  {purchaseOrderCustom?.isFieldRequired?.("print_language", false) && <span className="req clp-required-star">*</span>}
+                                </label>
+                                <input
+                                  type="text"
+                                  className="pl-input clp-input"
+                                  value={form.print_language}
+                                  onChange={(e) => handleChange("print_language", e.target.value)}
+                                  disabled={isReadOnlyDoc}
+                                />
+                              </CustomFormField>
+                            </div>
+                          </div>
+
+                          <div className="pl-section-divider" />
+
+                          {/* Auto Repeat Section */}
+                          <div style={{ marginBottom: "18px" }}>
+                            <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
+                              <span style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)" }}>Auto Repeat</span>
+                            </div>
+                            <div className="clp-grid-2" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "12px" }}>
+                              <CustomFormField fieldname="from_date" section="more_info" customization={purchaseOrderCustom} label={"From Date"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                <label className="pl-field-label clp-label">
+                                  {purchaseOrderCustom?.getFieldLabel?.("from_date", "From Date") || "From Date"}
+                                  {purchaseOrderCustom?.isFieldRequired?.("from_date", false) && <span className="req clp-required-star">*</span>}
+                                </label>
+                                <input
+                                  type="date"
+                                  className="pl-input clp-input"
+                                  value={form.from_date}
+                                  onChange={(e) => handleChange("from_date", e.target.value)}
+                                  disabled={isReadOnlyDoc}
+                                />
+                              </CustomFormField>
+                              <CustomFormField fieldname="to_date" section="more_info" customization={purchaseOrderCustom} label={"To Date"} required={false} showLabel={false} className="pl-field-group clp-form-group">
+                                <label className="pl-field-label clp-label">
+                                  {purchaseOrderCustom?.getFieldLabel?.("to_date", "To Date") || "To Date"}
+                                  {purchaseOrderCustom?.isFieldRequired?.("to_date", false) && <span className="req clp-required-star">*</span>}
+                                </label>
+                                <input
+                                  type="date"
+                                  className="pl-input clp-input"
+                                  value={form.to_date}
+                                  onChange={(e) => handleChange("to_date", e.target.value)}
+                                  disabled={isReadOnlyDoc}
+                                />
+                              </CustomFormField>
+                            </div>
+                          </div>
+
+                          <div className="pl-section-divider" />
+
+                          {/* Additional Info Section */}
+                          <div>
+                            <div style={{ display: "flex", alignItems: "center", marginBottom: "10px" }}>
+                              <span style={{ fontSize: "12.5px", fontWeight: 700, color: "var(--pl-card-title-color)" }}>Additional Info</span>
+                            </div>
+                            <div className="clp-grid-2" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "12px" }}>
+                              <CustomFormField fieldname="is_internal_supplier" section="more_info" customization={purchaseOrderCustom} label={"Is Internal Supplier"} required={false} showLabel={false} className="pl-field-group clp-form-group" style={{ justifyContent: "center" }}>
+                                <label className="pl-checkbox-label">
+                                  <input
+                                    type="checkbox"
+                                    className="pl-checkbox"
+                                    checked={form.is_internal_supplier}
+                                    onChange={(e) => handleChange("is_internal_supplier", e.target.checked)}
+                                    disabled={isReadOnlyDoc}
+                                  />
+                                  <span>{purchaseOrderCustom?.getFieldLabel?.("is_internal_supplier", "Is Internal Supplier") || "Is Internal Supplier"}</span>
+                                </label>
+                              </CustomFormField>
+                            </div>
+                          </div>
+
+                          {renderCustomFieldsForSection("more_info") && (
+                            <div className="clp-grid-2 clp-section-fields-grid" style={{ marginTop: "14px", width: "100%" }}>
+                              {renderCustomFieldsForSection("more_info")}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                      <button
-                        type="button"
-                        className="mr-conn-plus"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleCreatePurchaseReceipt();
-                        }}
-                        title="Create Purchase Receipt"
-                      >
-                        +
-                      </button>
+                    )}
+                  </div>
+                </fieldset>
+                {activeTab === "More Info" && (
+                  <div className="clp-section-card" style={{ marginTop: "20px", order: 99 }}>
+                    <div className="clp-section-header" style={{ cursor: "default" }}>
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="12" height="12">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                          </svg>
+                        </div>
+                        <div>
+                          <div className="clp-section-title">Connections</div>
+                          <div className="clp-section-desc">
+                            Linked Purchase Invoice ({purchaseInvoiceCount}), Purchase Receipt ({purchaseReceiptCount}) records
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="connections-body">
+                      <div className="connections-grid">
+                        {/* Connection Card 1: Purchase Invoice */}
+                        <div className="connection-card">
+                          <div
+                            className="connection-card-left"
+                            onClick={() => navigate(`/purchase-invoices?purchase_order_id=${encodeURIComponent(form.series || id || '')}`, {
+                              state: {
+                                purchaseOrderId: id,
+                                purchaseOrderSeries: form.series || '',
+                                linkedPurchaseInvoiceIds: linkedPurchaseInvoices.map(inv => inv.id)
+                              }
+                            })}
+                            title="View linked Purchase Invoices"
+                          >
+                            <div
+                              className="connection-icon-box"
+                              style={{ color: "#2563eb", background: "rgba(37, 99, 235, 0.12)" }}
+                            >
+                              <FileText size={17} />
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div className="connection-title">Purchase Invoice</div>
+                              <div className="connection-subtitle">
+                                {purchaseInvoiceCount} {purchaseInvoiceCount === 1 ? "record" : "records"}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="connection-actions">
+                            <span
+                              className="connection-count-badge"
+                              style={{ background: purchaseInvoiceCount > 0 ? "#2563eb" : "#94a3b8" }}
+                            >
+                              {purchaseInvoiceCount}
+                            </span>
+                            <button
+                              type="button"
+                              className="connection-add-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCreatePurchaseInvoice();
+                              }}
+                              title="Create Purchase Invoice"
+                            >
+                              <Plus size={14} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Connection Card 2: Purchase Receipt */}
+                        <div className="connection-card">
+                          <div
+                            className="connection-card-left"
+                            onClick={() => navigate(`/purchase-receipts?purchase_order_id=${encodeURIComponent(form.series || id || '')}`, {
+                              state: {
+                                purchaseOrderId: id,
+                                purchaseOrderSeries: form.series || '',
+                                linkedPurchaseReceiptIds: linkedPurchaseReceipts.map(rec => rec.id)
+                              }
+                            })}
+                            title="View linked Purchase Receipts"
+                          >
+                            <div
+                              className="connection-icon-box"
+                              style={{ color: "#10b981", background: "rgba(16, 185, 129, 0.12)" }}
+                            >
+                              <Truck size={17} />
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div className="connection-title">Purchase Receipt</div>
+                              <div className="connection-subtitle">
+                                {purchaseReceiptCount} {purchaseReceiptCount === 1 ? "record" : "records"}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="connection-actions">
+                            <span
+                              className="connection-count-badge"
+                              style={{ background: purchaseReceiptCount > 0 ? "#10b981" : "#94a3b8" }}
+                            >
+                              {purchaseReceiptCount}
+                            </span>
+                            <button
+                              type="button"
+                              className="connection-add-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCreatePurchaseReceipt();
+                              }}
+                              title="Create Purchase Receipt"
+                            >
+                              <Plus size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
             {/* Right: Live Summary Sidebar (Accordion Style matching BOM Detail Exactly) */}

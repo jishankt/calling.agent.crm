@@ -8,6 +8,7 @@ import { usePermissions } from "../../hooks/usePermissions";
 import PermissionGuard from "../PermissionGuard";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
+import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1245,8 +1246,8 @@ const mapQuotation = (raw) => {
   const initials = customerInitial;
 
   const grandTotal = raw.grand_total != null
-    ? `₹${Number(raw.grand_total).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
-    : '₹0.00';
+    ? formatListCurrency(raw.grand_total, raw.currency)
+    : formatListCurrency(0, raw.currency);
 
   const status = raw.status || 'Draft';
 
@@ -1892,7 +1893,7 @@ const QuotationList = () => {
                             <td className="col-qtn-date" style={{ color: '#94a3b8' }}>
                               {quotation.date}
                             </td>
-                            <td style={{ fontWeight: 700, color: '#38bdf8' }}>
+                            <td className="crm-currency-cell" style={{ fontWeight: 700, color: '#38bdf8', textAlign: 'right' }}>
                               {quotation.grandTotal}
                             </td>
                             <td>
@@ -1917,9 +1918,9 @@ const QuotationList = () => {
                 </div>
 
                 {/* Table Pagination */}
-                {totalPages > 1 && (
-                  <div className="pagination">
+                <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                    {totalPages > 1 && (<>
                     <button
                       className="page-btn"
                       disabled={currentPage === 1}
@@ -1943,8 +1944,9 @@ const QuotationList = () => {
                     >
                       Next
                     </button>
+                  
+                    </>)}
                   </div>
-                )}
               </div>
             </div>
           )}
@@ -2009,9 +2011,9 @@ const QuotationList = () => {
               </div>
 
               {/* Card View Pagination */}
-              {totalPages > 1 && (
-                <div className="pagination" style={{ marginTop: '12px' }}>
+              <div className="pagination" style={{ marginTop: '12px' }}>
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                  {totalPages > 1 && (<>
                   <button
                     className="page-btn"
                     disabled={currentPage === 1}
@@ -2053,8 +2055,9 @@ const QuotationList = () => {
                   >
                     Next
                   </button>
+                
+                  </>)}
                 </div>
-              )}
             </div>
           )}
 

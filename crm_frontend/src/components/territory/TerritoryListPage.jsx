@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -1640,7 +1640,7 @@ export default function TerritoryListPage() {
                                 />
                               </td>
                               <td>
-                                <span className="series-badge">#{t.id}</span>
+                                <span className="series-badge">{t.id}</span>
                               </td>
                               <td>
                                 <div className="terr-name-cell">
@@ -1734,9 +1734,9 @@ export default function TerritoryListPage() {
                   </table>
                 </div>
 
-                {totalPages > 1 && (
-                  <div className="pagination">
+                <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                    {totalPages > 1 && (<>
                     <button
                       className="page-btn"
                       disabled={currentPage === 1}
@@ -1761,8 +1761,9 @@ export default function TerritoryListPage() {
                     >
                       Next
                     </button>
+                  
+                    </>)}
                   </div>
-                )}
               </div>
             </div>
           )}

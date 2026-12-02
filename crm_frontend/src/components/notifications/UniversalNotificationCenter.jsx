@@ -109,6 +109,7 @@ const UniversalNotificationCenter = ({ theme = "dark" }) => {
     const [prefSavedMsg, setPrefSavedMsg] = useState("");
 
     const containerRef = useRef(null);
+    const flyoutRef = useRef(null);
 
     const isDark = theme === "dark";
 
@@ -271,7 +272,9 @@ const UniversalNotificationCenter = ({ theme = "dark" }) => {
     // Close dropdown on outside click
     useEffect(() => {
         const handleClickOutside = (event) => {
-            if (containerRef.current && !containerRef.current.contains(event.target)) {
+            const inContainer = containerRef.current && containerRef.current.contains(event.target);
+            const inFlyout = flyoutRef.current && flyoutRef.current.contains(event.target);
+            if (!inContainer && !inFlyout) {
                 if (!isExpanded) {
                     setIsOpen(false);
                 }
@@ -588,8 +591,9 @@ const UniversalNotificationCenter = ({ theme = "dark" }) => {
             </button>
 
             {/* 2. DROPDOWN FLYOUT OR EXPANDED MODAL */}
-            {isOpen && (
+            {isOpen && ReactDOM.createPortal(
                 <div
+                    ref={flyoutRef}
                     style={
                         isExpanded
                             ? {
@@ -604,26 +608,29 @@ const UniversalNotificationCenter = ({ theme = "dark" }) => {
                                 border: `1px solid ${borderCol}`,
                                 borderRadius: "14px",
                                 boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.45)",
-                                zIndex: 9999,
+                                zIndex: 2147483000,
                                 display: "flex",
                                 flexDirection: "column",
                                 overflow: "hidden",
                             }
-                            : {
-                                position: "absolute",
-                                top: "calc(100% + 10px)",
-                                right: "-10px",
-                                width: "440px",
-                                maxHeight: "360px",
-                                background: bgMain,
-                                border: `1px solid ${borderCol}`,
-                                borderRadius: "12px",
-                                boxShadow: "0 20px 35px -8px rgba(0, 0, 0, 0.35)",
-                                zIndex: 2000,
-                                display: "flex",
-                                flexDirection: "column",
-                                overflow: "hidden",
-                            }
+                            : (() => {
+                                const rect = containerRef.current?.getBoundingClientRect();
+                                return {
+                                    position: "fixed",
+                                    top: rect ? `${rect.bottom + 10}px` : "68px",
+                                    right: rect ? `${Math.max(12, window.innerWidth - rect.right - 10)}px` : "20px",
+                                    width: "440px",
+                                    maxHeight: "360px",
+                                    background: bgMain,
+                                    border: `1px solid ${borderCol}`,
+                                    borderRadius: "12px",
+                                    boxShadow: "0 20px 35px -8px rgba(0, 0, 0, 0.35)",
+                                    zIndex: 2147483000,
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    overflow: "hidden",
+                                };
+                            })()
                     }
                 >
                     {/* HEADER BAR */}
@@ -1696,7 +1703,8 @@ const UniversalNotificationCenter = ({ theme = "dark" }) => {
                             Mark all read
                         </button>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
 
             {/* 3. NEW / EDIT REMINDER MODAL */}

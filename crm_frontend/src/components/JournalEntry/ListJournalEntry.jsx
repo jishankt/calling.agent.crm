@@ -3,8 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { Trash2, MessageSquare, Heart } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import PermissionGuard from "../PermissionGuard";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListJournalEntry = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -309,7 +314,8 @@ const ListJournalEntry = () => {
                   {error}
                 </div>
               ) : (
-                <div style={{ overflowX: "auto" }}>
+                <>
+<div style={{ overflowX: "auto" }}>
                   <table className="data-table">
                     <thead>
                       <tr>
@@ -335,7 +341,7 @@ const ListJournalEntry = () => {
                           </td>
                         </tr>
                       ) : (
-                        entries.map((entry) => {
+                        paginateItems(entries, __pgPage, __pgSize).map((entry) => {
                           const totalDebit = (entry.accounts || []).reduce((sum, acc) => sum + (parseFloat(acc.debit) || 0), 0);
                           let title = entry.user_remark || entry.company_id || 'Journal Entry';
                           if (entry.accounts && entry.accounts.length > 0) {
@@ -382,6 +388,14 @@ const ListJournalEntry = () => {
                     </tbody>
                   </table>
                 </div>
+      <PaginationBar
+        totalItems={(entries || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
               )}
             </div>
           </div>

@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -1729,7 +1729,7 @@ export default function SalutationListPage() {
                                 />
                               </td>
                               <td>
-                                <span className="series-badge">#{salutation.id}</span>
+                                <span className="series-badge">{salutation.id}</span>
                               </td>
                               <td>
                                 <div className="sal-name-cell">
@@ -1783,9 +1783,9 @@ export default function SalutationListPage() {
                 </div>
 
                 {/* Table Pagination */}
-                {totalPages > 1 && (
-                  <div className="pagination">
+                <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                    {totalPages > 1 && (<>
                     <button
                       className="page-btn"
                       disabled={currentPage === 1}
@@ -1809,8 +1809,9 @@ export default function SalutationListPage() {
                     >
                       Next
                     </button>
+                  
+                    </>)}
                   </div>
-                )}
               </div>
             </div>
           )}
@@ -1837,7 +1838,7 @@ export default function SalutationListPage() {
                             <div className="sal-avatar">{getInitials(salutation.name)}</div>
                             <div className="sal-card-title">
                               <h3>{salutation.name}</h3>
-                              <p>ID: #{salutation.id}</p>
+                              <p>ID: {salutation.id}</p>
                             </div>
                           </div>
                           <span className={`status-badge ${isActive ? 'status-active' : 'status-inactive'}`}>
@@ -1886,9 +1887,9 @@ export default function SalutationListPage() {
                 )}
               </div>
 
-              {totalPages > 1 && (
-                <div className="pagination" style={{ borderRadius: '12px', marginTop: 'auto' }}>
+              <div className="pagination" style={{ borderRadius: '12px', marginTop: 'auto' }}>
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                  {totalPages > 1 && (<>
                   <button
                     className="page-btn"
                     disabled={currentPage === 1}
@@ -1912,8 +1913,9 @@ export default function SalutationListPage() {
                   >
                     Next
                   </button>
+                
+                  </>)}
                 </div>
-              )}
             </div>
           )}
 
@@ -1939,7 +1941,7 @@ export default function SalutationListPage() {
                           onClick={() => navigate(`/salutations/${salutation.id}`)}
                         >
                           <div className="kanban-card-title">{salutation.name}</div>
-                          <div className="kanban-card-sub">ID: #{salutation.id}</div>
+                          <div className="kanban-card-sub">ID: {salutation.id}</div>
                           <div className="kanban-card-value">Registered: {formatDate(salutation.created_at)}</div>
                         </div>
                       ))

@@ -2,8 +2,13 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { List, RefreshCw, MoreHorizontal, Filter, ArrowDownUp, Trash2 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const DashboardChartList = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const [charts, setCharts] = useState([]);
   const [selectedCharts, setSelectedCharts] = useState([]);
   const navigate = useNavigate();
@@ -285,7 +290,7 @@ const DashboardChartList = () => {
               </tr>
             </thead>
             <tbody>
-              {charts.map((chart) => (
+              {paginateItems(charts, __pgPage, __pgSize).map((chart) => (
                 <tr key={chart.id} onClick={() => navigate(`/dashboard-charts/${chart.id}`)}>
                   <td onClick={(e) => e.stopPropagation()}>
                     <input 
@@ -311,6 +316,13 @@ const DashboardChartList = () => {
             </tbody>
           </table>
         </div>
+      <PaginationBar
+        totalItems={(charts || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
       </div>
     </>
   );

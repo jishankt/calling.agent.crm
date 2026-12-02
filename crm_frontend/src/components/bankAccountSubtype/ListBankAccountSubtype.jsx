@@ -2,8 +2,13 @@ import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListBankAccountSubtype = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
   const [subtypes, setSubtypes] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -280,7 +285,8 @@ const ListBankAccountSubtype = () => {
         ) : subtypes.length === 0 ? (
           <div className="empty-state">No bank account subtypes found. Create one to get started.</div>
         ) : (
-          <table className="custom-table">
+          <>
+<table className="custom-table">
             <thead>
               <tr>
                 <th className="checkbox-cell">
@@ -297,7 +303,7 @@ const ListBankAccountSubtype = () => {
               </tr>
             </thead>
             <tbody>
-              {subtypes.map((subtype) => (
+              {paginateItems(subtypes, __pgPage, __pgSize).map((subtype) => (
                 <tr key={subtype.id} onClick={() => navigate(`/bank-account-subtypes/${subtype.id}`)}>
                   <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}>
                     <input 
@@ -307,7 +313,7 @@ const ListBankAccountSubtype = () => {
                       onChange={(e) => handleSelectSubtype(subtype.id, e)}
                     />
                   </td>
-                  <td style={{ fontWeight: 500, color: '#2563eb' }}>#{subtype.id}</td>
+                  <td style={{ fontWeight: 500, color: '#2563eb' }}>{subtype.id}</td>
                   <td style={{ fontWeight: 500 }}>{subtype.account_subtype}</td>
                   <td style={{ textAlign: 'right' }}>
                     <button 
@@ -325,6 +331,14 @@ const ListBankAccountSubtype = () => {
               ))}
             </tbody>
           </table>
+      <PaginationBar
+        totalItems={(subtypes || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
         )}
       </div>
     </div>

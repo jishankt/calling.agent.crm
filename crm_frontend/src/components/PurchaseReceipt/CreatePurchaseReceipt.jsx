@@ -20,6 +20,8 @@ import GlobalAddressSection from "../common/GlobalAddressSection";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { getExchangeRate } from "../../services/exchangeRateService";
+import { getShippingRules } from "../../services/shippingRuleService";
+import { getIncoterms } from "../../services/incotermService";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { toSnake } from "../../utils/metaEngine";
 
@@ -910,19 +912,138 @@ const css = `
     color: var(--pl-checkbox-title);
     user-select: none;
   }
-  .pl-checkbox {
-    width: 15px;
-    height: 15px;
+  .pl-form-shell input[type="number"] {
+    text-align: right;
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox,
+  .pl-form-shell .pl-checkbox-label input[type="checkbox"] {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    position: relative;
+    width: 38px !important;
+    height: 20px !important;
+    border-radius: 6px !important;
+    background: #e2e8f0 !important;
+    border: 1.2px solid #cbd5e1 !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
     cursor: pointer;
-    accent-color: #2563eb;
-    border-radius: 4px;
+    transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    flex-shrink: 0;
     margin: 0;
   }
-  html[data-theme="dark"] .pl-checkbox,
-  [data-theme="dark"] .pl-checkbox {
-    accent-color: #00A878 !important;
+  .pl-form-shell input[type="checkbox"].pl-checkbox::before,
+  .pl-form-shell .pl-checkbox-label input[type="checkbox"]::before {
+    content: "×";
+    position: absolute;
+    right: 5px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    line-height: 1;
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox::after,
+  .pl-form-shell .pl-checkbox-label input[type="checkbox"]::after {
+    content: "|||";
+    position: absolute;
+    left: 1.5px;
+    top: 1px;
+    width: 16px;
+    height: 16px;
+    border-radius: 4.5px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 0.5px 1px rgba(0, 0, 0, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 7px;
+    letter-spacing: 0.5px;
+    color: #cbd5e1;
+    font-weight: 700;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox:checked,
+  .pl-form-shell .pl-checkbox-label input[type="checkbox"]:checked {
+    background: #16a34a !important;
+    border-color: #15803d !important;
+    box-shadow: 0 1.5px 5px rgba(22, 163, 74, 0.28);
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox:checked::before,
+  .pl-form-shell .pl-checkbox-label input[type="checkbox"]:checked::before {
+    content: "✓";
+    left: 5px;
+    right: auto;
+    color: #ffffff;
+    font-size: 11px;
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox:checked::after,
+  .pl-form-shell .pl-checkbox-label input[type="checkbox"]:checked::after {
+    transform: translateX(17.5px);
+  }
+  .pl-form-shell input[type="checkbox"].pl-checkbox:disabled,
+  .pl-form-shell .pl-checkbox-label input[type="checkbox"]:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox,
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox,
+  html[data-theme="dark"] .pl-form-shell .pl-checkbox-label input[type="checkbox"],
+  [data-theme="dark"] .pl-form-shell .pl-checkbox-label input[type="checkbox"] {
+    background: #1E293B !important;
+    border-color: #334155 !important;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox::before,
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox::before,
+  html[data-theme="dark"] .pl-form-shell .pl-checkbox-label input[type="checkbox"]::before,
+  [data-theme="dark"] .pl-form-shell .pl-checkbox-label input[type="checkbox"]::before {
+    color: #94A3B8;
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox::after,
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox::after,
+  html[data-theme="dark"] .pl-form-shell .pl-checkbox-label input[type="checkbox"]::after,
+  [data-theme="dark"] .pl-form-shell .pl-checkbox-label input[type="checkbox"]::after {
+    background: #F8FAFC;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    color: #94A3B8;
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox:checked,
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox:checked,
+  html[data-theme="dark"] .pl-form-shell .pl-checkbox-label input[type="checkbox"]:checked,
+  [data-theme="dark"] .pl-form-shell .pl-checkbox-label input[type="checkbox"]:checked {
+    background: #16a34a !important;
+    border-color: #22c55e !important;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.4);
+  }
+  html[data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox:checked::before,
+  [data-theme="dark"] .pl-form-shell input[type="checkbox"].pl-checkbox:checked::before,
+  html[data-theme="dark"] .pl-form-shell .pl-checkbox-label input[type="checkbox"]:checked::before,
+  [data-theme="dark"] .pl-form-shell .pl-checkbox-label input[type="checkbox"]:checked::before {
+    color: #ffffff;
   }
 
+  .pl-form-shell table input[type="checkbox"],
+  .pl-form-shell table input[type="checkbox"].pl-checkbox {
+    appearance: auto !important;
+    -webkit-appearance: checkbox !important;
+    width: 15px !important;
+    height: 15px !important;
+    border-radius: 4px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    accent-color: #2563eb !important;
+  }
+  .pl-form-shell table input[type="checkbox"]::before,
+  .pl-form-shell table input[type="checkbox"]::after {
+    display: none !important;
+    content: none !important;
+  }
+  html[data-theme="dark"] .pl-form-shell table input[type="checkbox"],
+  [data-theme="dark"] .pl-form-shell table input[type="checkbox"] {
+    accent-color: #00A878 !important;
+  }
   /* ================================================================
      TABLE STYLING (EXACT FROM EMPLOYEE CREATE PROFILE TAB)
      ================================================================ */
@@ -1633,8 +1754,8 @@ const CreatePurchaseReceipt = () => {
         };
         if (location.state && location.state.sourceData) {
             const isAmend = Boolean(
-                location.state?.isAmend || 
-                location.state?.amendedId || 
+                location.state?.isAmend ||
+                location.state?.amendedId ||
                 (location.state?.sourceData?.amended_from && !location.state?.sourceData?.is_return)
             );
             const isReturn = location.state.sourceData.is_return;
@@ -1668,8 +1789,8 @@ const CreatePurchaseReceipt = () => {
 
     const currentCurrency = form?.currency || companyCurrency || "";
     const isAmend = Boolean(
-        location.state?.isAmend || 
-        location.state?.amendedId || 
+        location.state?.isAmend ||
+        location.state?.amendedId ||
         (location.state?.sourceData?.amended_from && !location.state?.sourceData?.is_return)
     );
     const existingDocId = location.state?.amendedId || (isAmend ? (location.state?.sourceData?.id || form?.id) : null);
@@ -2005,6 +2126,8 @@ const CreatePurchaseReceipt = () => {
     const [showCostCenterModal, setShowCostCenterModal] = useState(false);
     const [purchaseTaxesTemplates, setPurchaseTaxesTemplates] = useState([]);
     const [taxCategories, setTaxCategories] = useState([]);
+    const [shippingRules, setShippingRules] = useState([]);
+    const [incoterms, setIncoterms] = useState([]);
     const [currencies, setCurrencies] = useState([]);
     const [priceLists, setPriceLists] = useState([]);
     const [warehouses, setWarehouses] = useState([]);
@@ -2211,6 +2334,20 @@ const CreatePurchaseReceipt = () => {
                     })
                     .catch(err => console.error("Error fetching tax categories:", err));
 
+                getShippingRules({ limit: 200 })
+                    .then(data => {
+                        const list = Array.isArray(data) ? data : (data?.data || data?.items || []);
+                        setShippingRules(list);
+                    })
+                    .catch(err => console.error("Error fetching shipping rules:", err));
+
+                getIncoterms({ limit: 200 })
+                    .then(data => {
+                        const list = Array.isArray(data) ? data : (data?.data || data?.items || []);
+                        setIncoterms(list);
+                    })
+                    .catch(err => console.error("Error fetching incoterms:", err));
+
                 fetch(`${API_BASE_URL}/naming-series-setup/Purchase Receipt?t=${new Date().getTime()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : {})
                     .then(data => {
@@ -2358,9 +2495,9 @@ const CreatePurchaseReceipt = () => {
             const confirmSubmit = window.confirm("Would you like to submit?");
             if (!confirmSubmit) return;
         }
-        const validItems = (items || []).filter(item => item && (item.item_code || item.item_name) && Number(item.qty) > 0);
+        const validItems = (items || []).filter(item => item && (item.item_code || item.item_name) && Number(item.qty) !== 0);
         if (validateReceiptForm) {
-            const valRes = validateReceiptForm({ ...form, items: validItems, taxes, payment_schedule });
+            const valRes = validateReceiptForm({ ...form, posting_date: form.posting_date || form.date, items: validItems, taxes, payment_schedule });
             if (!valRes.valid) {
                 alert(valRes.message || `Please fill in required fields: ${valRes.errors.join(", ")}`);
                 return;
@@ -2426,6 +2563,16 @@ const CreatePurchaseReceipt = () => {
             if (res.ok) {
                 const responseData = await res.json().catch(() => ({}));
                 const targetId = existingDocId || responseData.purchase_receipt_id || responseData.id || responseData.name;
+                if (targetId && location.state?.sourceData?.isFromPurchaseReceipt && location.state?.sourceData?.is_return && location.state?.sourceData?.original_receipt_id) {
+                    try {
+                        const origId = String(location.state.sourceData.original_receipt_id);
+                        const retKey = `pr_linked_returns_${origId}`;
+                        const existing = JSON.parse(localStorage.getItem(retKey) || "[]").map(String);
+                        const updated = Array.from(new Set([...existing, String(targetId)]));
+                        localStorage.setItem(retKey, JSON.stringify(updated));
+                        sessionStorage.removeItem("pr_pending_return_link");
+                    } catch (e) { }
+                }
                 alert(existingDocId ? "Purchase Receipt updated successfully!" : "Purchase Receipt created successfully!");
                 sessionStorage.removeItem('prFormData');
                 sessionStorage.removeItem('prItemsData');
@@ -2747,7 +2894,7 @@ const CreatePurchaseReceipt = () => {
                                                     <input
                                                         type="text"
                                                         className="pl-input clp-input"
-                                                        value={form.return_against || location.state?.sourceData?.name || location.state?.sourceData?.id || ""}
+                                                        value={form.return_against || location.state?.sourceData?.return_against || location.state?.sourceData?.name || location.state?.sourceData?.id || location.state?.sourceData?.original_receipt_id || ""}
                                                         readOnly
                                                         style={{ background: "var(--pl-bg, #f1f5f9)", cursor: "not-allowed", color: "var(--pl-text-muted, #475569)" }}
                                                     />
@@ -3274,12 +3421,24 @@ const CreatePurchaseReceipt = () => {
                                                     {purchaseReceiptCustom?.getFieldLabel?.("shipping_rule", "Shipping Rule") || "Shipping Rule"}
                                                     {purchaseReceiptCustom?.isFieldRequired?.("shipping_rule", false) && <span className="req clp-required-star">*</span>}
                                                 </label>
-                                                <input
-                                                    type="text"
-                                                    className="pl-input clp-input"
+                                                <SearchableSelect
+                                                    className="pl-input"
                                                     value={form.shipping_rule}
-                                                    onChange={(e) => handleChange("shipping_rule", e.target.value)}
-                                                    placeholder="Enter Shipping Rule"
+                                                    onChange={(val) => handleChange("shipping_rule", val)}
+                                                    options={shippingRules.map(r => ({
+                                                        value: r.shipping_rule_label || r.label || r.title || r.name || r.id,
+                                                        label: r.shipping_rule_label || r.label || r.title || r.name
+                                                    }))}
+                                                    placeholder="Select Shipping Rule..."
+                                                    onCreateNew={() => navigate("/shipping-rules/new", {
+                                                        state: {
+                                                            returnUrl: location.pathname,
+                                                            preservedForm: form,
+                                                            preservedItems: items,
+                                                            preservedTaxes: taxes
+                                                        }
+                                                    })}
+                                                    createNewText="+ Create a new Shipping Rule"
                                                 />
                                             </CustomFormField>
                                             <CustomFormField fieldname="incoterm" section="taxes_and_charges" customization={purchaseReceiptCustom} label={"Incoterm"} required={false} showLabel={false} className="pl-field-group clp-form-group">
@@ -3287,12 +3446,24 @@ const CreatePurchaseReceipt = () => {
                                                     {purchaseReceiptCustom?.getFieldLabel?.("incoterm", "Incoterm") || "Incoterm"}
                                                     {purchaseReceiptCustom?.isFieldRequired?.("incoterm", false) && <span className="req clp-required-star">*</span>}
                                                 </label>
-                                                <input
-                                                    type="text"
-                                                    className="pl-input clp-input"
+                                                <SearchableSelect
+                                                    className="pl-input"
                                                     value={form.incoterm}
-                                                    onChange={(e) => handleChange("incoterm", e.target.value)}
-                                                    placeholder="Enter Incoterm"
+                                                    onChange={(val) => handleChange("incoterm", val)}
+                                                    options={incoterms.map(inc => ({
+                                                        value: inc.code || inc.title || inc.name || inc.id,
+                                                        label: inc.code && inc.title ? `${inc.code} - ${inc.title}` : (inc.title || inc.code || inc.name)
+                                                    }))}
+                                                    placeholder="Select Incoterm..."
+                                                    onCreateNew={() => navigate("/incoterms/new", {
+                                                        state: {
+                                                            returnUrl: location.pathname,
+                                                            preservedForm: form,
+                                                            preservedItems: items,
+                                                            preservedTaxes: taxes
+                                                        }
+                                                    })}
+                                                    createNewText="+ Create a new Incoterm"
                                                 />
                                             </CustomFormField>
                                             <CustomFormField fieldname="purchase_taxes_and_charges_template" section="taxes_and_charges" customization={purchaseReceiptCustom} label={"Purchase Taxes and Charges Template"} required={true} showLabel={false} className="pl-field-group clp-form-group">
@@ -3481,7 +3652,7 @@ const CreatePurchaseReceipt = () => {
                                                     className="pl-input clp-input"
                                                     value={`${currentCurrency} ${form.taxes_and_charges_added || '0.00'}`}
                                                     readOnly
-                                                    style={{ background: "var(--pl-bg, #f8fafc)" }}
+                                                    style={{ background: "var(--pl-bg, #f8fafc)", textAlign: "right" }}
                                                 />
                                             </CustomFormField>
                                             <CustomFormField fieldname="taxes_and_charges_deducted" section="taxes_and_charges" customization={purchaseReceiptCustom} label={`Taxes and Charges Deducted (${currentCurrency})`} required={false} showLabel={false} className="pl-field-group clp-form-group">
@@ -3494,7 +3665,7 @@ const CreatePurchaseReceipt = () => {
                                                     className="pl-input clp-input"
                                                     value={`${currentCurrency} ${form.taxes_and_charges_deducted || '0.00'}`}
                                                     readOnly
-                                                    style={{ background: "var(--pl-bg, #f8fafc)" }}
+                                                    style={{ background: "var(--pl-bg, #f8fafc)", textAlign: "right" }}
                                                 />
                                             </CustomFormField>
                                             <CustomFormField fieldname="total_taxes_and_charges" section="taxes_and_charges" customization={purchaseReceiptCustom} label={`Total Taxes and Charges (${currentCurrency})`} required={false} showLabel={false} className="pl-field-group clp-form-group">
@@ -3507,7 +3678,7 @@ const CreatePurchaseReceipt = () => {
                                                     className="pl-input clp-input"
                                                     value={`${currentCurrency} ${form.total_taxes_and_charges.toFixed(2)}`}
                                                     readOnly
-                                                    style={{ background: "var(--pl-bg, #f8fafc)" }}
+                                                    style={{ background: "var(--pl-bg, #f8fafc)", textAlign: "right" }}
                                                 />
                                             </CustomFormField>
                                         </div>
@@ -3559,7 +3730,7 @@ const CreatePurchaseReceipt = () => {
                                                     className="pl-input clp-input"
                                                     value={`${currentCurrency} ${form.grand_total.toFixed(2)}`}
                                                     readOnly
-                                                    style={{ background: "var(--pl-bg, #f8fafc)", fontWeight: 700, fontSize: "14px" }}
+                                                    style={{ background: "var(--pl-bg, #f8fafc)", fontWeight: 700, fontSize: "14px", textAlign: "right" }}
                                                 />
                                             </CustomFormField>
                                             <CustomFormField fieldname="disable_rounded_total" section="totals" customization={purchaseReceiptCustom} label={"Disable Rounded Total"} required={false} showLabel={false} className="pl-field-group clp-form-group" style={{ justifyContent: "center" }}>

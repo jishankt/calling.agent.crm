@@ -2,8 +2,13 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { List, RefreshCw, MoreHorizontal, Filter, ArrowDownUp, Trash2 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const NumbercardList = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const [cards, setCards] = useState([]);
   const [selectedCards, setSelectedCards] = useState([]);
   const navigate = useNavigate();
@@ -291,7 +296,7 @@ const NumbercardList = () => {
               </tr>
             </thead>
             <tbody>
-              {cards.map((card) => (
+              {paginateItems(cards, __pgPage, __pgSize).map((card) => (
                 <tr key={card.id} onClick={() => navigate(`/number-cards/${card.id}`)}>
                   <td onClick={(e) => e.stopPropagation()}>
                     <input 
@@ -317,6 +322,13 @@ const NumbercardList = () => {
             </tbody>
           </table>
         </div>
+      <PaginationBar
+        totalItems={(cards || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
       </div>
     </>
   );

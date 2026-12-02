@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -406,7 +406,7 @@ export default function OpportunityTypeListScreen() {
             <table className="premium-table">
               <thead>
                 <tr>
-                  <th>ID (Name)</th>
+                  <th>ID</th>
                   <th>Description</th>
                   <th>Created At</th>
                   <th style={{ textAlign: 'right' }}>Actions</th>

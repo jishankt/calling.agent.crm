@@ -1885,9 +1885,9 @@ export default function WarehouseList({ currentModule, onModuleChange }) {
                                 </div>
 
                                 {/* Table Pagination */}
-                                {totalPages > 1 && (
-                                    <div className="pagination">
+                                <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                      {totalPages > 1 && (<>
                                         <button
                                             className="page-btn"
                                             disabled={currentPage === 1}
@@ -1911,8 +1911,9 @@ export default function WarehouseList({ currentModule, onModuleChange }) {
                                         >
                                             Next
                                         </button>
+                                    
+                                      </>)}
                                     </div>
-                                )}
                             </div>
                         </div>
                     )}
@@ -1997,9 +1998,9 @@ export default function WarehouseList({ currentModule, onModuleChange }) {
                             </div>
 
                             {/* Card View Pagination */}
-                            {totalPages > 1 && (
-                                <div className="pagination" style={{ marginTop: '12px' }}>
+                            <div className="pagination" style={{ marginTop: '12px' }}>
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                  {totalPages > 1 && (<>
                                     <button
                                         className="page-btn"
                                         disabled={currentPage === 1}
@@ -2041,8 +2042,9 @@ export default function WarehouseList({ currentModule, onModuleChange }) {
                                     >
                                         Next
                                     </button>
+                                
+                                  </>)}
                                 </div>
-                            )}
                         </div>
                     )}
 

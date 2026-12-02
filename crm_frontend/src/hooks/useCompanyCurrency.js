@@ -165,6 +165,28 @@ export const formatCurrency = (amount, curr, currencyMasterList = []) => {
   return `${symbol} ${num.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
 };
 
+export const getConfiguredCompanyCurrency = () => {
+  if (typeof window !== 'undefined') {
+    const stored = localStorage.getItem("company_currency");
+    if (stored) return getCleanCurrencyCode(stored);
+  }
+  return "INR";
+};
+
+/**
+ * Format an amount for list views using only the currency code (no symbol),
+ * e.g. "INR 150000.00", dynamically using the record's currency or company currency.
+ */
+export const formatListCurrency = (amount, curr, fallbackCurrency = null, currencyMasterList = []) => {
+  if (amount === undefined || amount === null || amount === '') return '--';
+  const num = parseFloat(amount);
+  if (isNaN(num)) return '--';
+  const resolvedCurr = curr || fallbackCurrency || getConfiguredCompanyCurrency();
+  const code = getCleanCurrencyCode(resolvedCurr);
+  const decimals = getCurrencyDecimals(code, currencyMasterList);
+  return `${code} ${num.toFixed(decimals)}`;
+};
+
 let _lastCurrencyFetchTime = 0;
 let _cachedCompanyCurrency = (typeof window !== 'undefined' ? localStorage.getItem("company_currency") : '') || '';
 

@@ -1712,7 +1712,7 @@ export default function GenderListPage() {
                                 />
                               </td>
                               <td>
-                                <span className="series-badge">#{gender.id}</span>
+                                <span className="series-badge">{gender.id}</span>
                               </td>
                               <td>
                                 <div className="sal-name-cell">
@@ -1766,9 +1766,9 @@ export default function GenderListPage() {
                 </div>
 
                 {/* Table Pagination */}
-                {totalPages > 1 && (
-                  <div className="pagination">
+                <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                    {totalPages > 1 && (<>
                     <button
                       className="page-btn"
                       disabled={currentPage === 1}
@@ -1792,8 +1792,9 @@ export default function GenderListPage() {
                     >
                       Next
                     </button>
+                  
+                    </>)}
                   </div>
-                )}
               </div>
             </div>
           )}
@@ -1820,7 +1821,7 @@ export default function GenderListPage() {
                             <div className="sal-avatar">{getInitials(gender.name)}</div>
                             <div className="sal-card-title">
                               <h3>{gender.name}</h3>
-                              <p>ID: #{gender.id}</p>
+                              <p>ID: {gender.id}</p>
                             </div>
                           </div>
                           <span className={`status-badge ${isActive ? 'status-active' : 'status-inactive'}`}>
@@ -1869,9 +1870,9 @@ export default function GenderListPage() {
                 )}
               </div>
 
-              {totalPages > 1 && (
-                <div className="pagination" style={{ borderRadius: '12px', marginTop: 'auto' }}>
+              <div className="pagination" style={{ borderRadius: '12px', marginTop: 'auto' }}>
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                  {totalPages > 1 && (<>
                   <button
                     className="page-btn"
                     disabled={currentPage === 1}
@@ -1895,8 +1896,9 @@ export default function GenderListPage() {
                   >
                     Next
                   </button>
+                
+                  </>)}
                 </div>
-              )}
             </div>
           )}
 
@@ -1922,7 +1924,7 @@ export default function GenderListPage() {
                           onClick={() => navigate(`/genders/${gender.id}`)}
                         >
                           <div className="kanban-card-title">{gender.name}</div>
-                          <div className="kanban-card-sub">ID: #{gender.id}</div>
+                          <div className="kanban-card-sub">ID: {gender.id}</div>
                           <div className="kanban-card-value">Registered: {formatDate(gender.created_at)}</div>
                         </div>
                       ))

@@ -2,8 +2,14 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from "../../config";
 import { Trash2 } from 'lucide-react';
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
+import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 
 const LandedCostVoucherList = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
   const [vouchers, setVouchers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -1250,7 +1256,8 @@ const LandedCostVoucherList = () => {
                   <>
                     {/* 1. TABLE / LIST VIEW */}
                     {viewMode === "table" && (
-                      <table className="data-table">
+                      <>
+<table className="data-table">
                         <thead>
                           <tr>
                             <th>
@@ -1279,7 +1286,7 @@ const LandedCostVoucherList = () => {
                               </td>
                             </tr>
                           ) : (
-                            filteredVouchers.map((voucher) => (
+                            paginateItems(filteredVouchers, __pgPage, __pgSize).map((voucher) => (
                               <tr 
                                 key={voucher.id}
                                 onClick={() => navigate(`/landed-cost-vouchers/${voucher.id}`, { state: { voucher } })}
@@ -1325,6 +1332,14 @@ const LandedCostVoucherList = () => {
                           )}
                         </tbody>
                       </table>
+      <PaginationBar
+        totalItems={(filteredVouchers || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
+</>
                     )}
 
                     {/* 2. CARD VIEW */}
@@ -1361,12 +1376,12 @@ const LandedCostVoucherList = () => {
                               <div className="order-card-detail">
                                 <span>Total Charges:</span>
                                 <span style={{ fontWeight: 600, color: '#38bdf8' }}>
-                                  ₹{Number(voucher.total_taxes_and_charges || 0).toFixed(2)}
+                                  {formatListCurrency(voucher.total_taxes_and_charges || 0, voucher.currency)}
                                 </span>
                               </div>
                               <div className="order-card-footer">
                                 <span className="order-card-total">
-                                  ₹{Number(voucher.total_taxes_and_charges || 0).toFixed(2)}
+                                  {formatListCurrency(voucher.total_taxes_and_charges || 0, voucher.currency)}
                                 </span>
                                 {canDelete && voucher.status !== "Submitted" && (
                                   <button
@@ -1472,8 +1487,8 @@ const LandedCostVoucherList = () => {
                                   <td style={{ fontWeight: 600, color: '#f8fafc' }}>{doc.company || "—"}</td>
                                   <td>{doc.posting_date || "—"}</td>
                                   <td>{doc.distribute_charges_based_on || "—"}</td>
-                                  <td style={{ fontWeight: 600, color: '#10b981' }}>
-                                    ₹{Number(doc.total_taxes_and_charges || 0).toFixed(2)}
+                                  <td className="crm-currency-cell" style={{ fontWeight: 600, color: '#10b981', textAlign: 'right' }}>
+                                    {formatListCurrency(doc.total_taxes_and_charges || 0, doc.currency)}
                                   </td>
                                   <td>
                                     <span className={`status-badge ${getStatusColorClass(doc.status)}`}>

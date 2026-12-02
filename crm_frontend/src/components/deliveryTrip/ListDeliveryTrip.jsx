@@ -1,4 +1,4 @@
-﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
@@ -1751,7 +1751,7 @@ const ListDeliveryTrip = () => {
                               checked={paginatedTrips.length > 0 && paginatedTrips.every((t) => selectedTrips.includes(t.id))}
                             />
                           </th>
-                          <th style={{ width: "16%" }}>Trip ID</th>
+                          <th style={{ width: "16%" }}>ID</th>
                           <th style={{ width: "12%" }}>Status</th>
                           <th style={{ width: "18%" }}>Company</th>
                           <th style={{ width: "15%" }}>Driver</th>
@@ -1992,7 +1992,7 @@ const ListDeliveryTrip = () => {
                         <table className="report-table">
                           <thead>
                             <tr>
-                              <th>Trip ID</th>
+                              <th>ID</th>
                               <th>Company</th>
                               <th>Driver</th>
                               <th>Vehicle</th>

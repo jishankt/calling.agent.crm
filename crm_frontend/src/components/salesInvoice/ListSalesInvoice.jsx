@@ -7,6 +7,7 @@ import { SALES_INVOICE_DEFAULT_SECTIONS } from "./SalesInvoiceDefaults";
 import PermissionGuard from "../PermissionGuard";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
+import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 
 const css = `
   /* --- KyleCRM Dark / Light Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -1252,9 +1253,8 @@ const mapInvoice = (raw) => {
     const customerInitial = raw.customer?.[0]?.toUpperCase() || '?';
     const initials = customerInitial;
 
-    const currency = raw.currency || 'AED';
     const grandTotalVal = raw.grand_total != null ? Number(raw.grand_total) : 0;
-    const grandTotalStr = `${currency} ${grandTotalVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const grandTotalStr = formatListCurrency(grandTotalVal, raw.currency);
 
     const status = raw.doc_status || raw.status || 'Draft';
 
@@ -1766,7 +1766,7 @@ const ListSalesInvoice = () => {
                                                         checked={paginatedInvoices.length > 0 && selectedInvoices.length === paginatedInvoices.length}
                                                     />
                                                 </th>
-                                                <th onClick={() => handleSort('series')}>Invoice ID</th>
+                                                <th onClick={() => handleSort('series')}>ID</th>
                                                 <th onClick={() => handleSort('customer')}>Customer</th>
                                                 <th className="col-qtn-date" onClick={() => handleSort('date')}>Date</th>
                                                 <th onClick={() => handleSort('status')}>Status</th>
@@ -1837,7 +1837,7 @@ const ListSalesInvoice = () => {
                                                                 {invoice.status}
                                                             </span>
                                                         </td>
-                                                        <td style={{ textAlign: 'right', fontWeight: 700, color: '#38bdf8' }}>
+                                                        <td className="crm-currency-cell" style={{ textAlign: 'right', fontWeight: 700, color: '#38bdf8' }}>
                                                             {invoice.grandTotal}
                                                         </td>
                                                         <td style={{ textAlign: 'center' }} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
@@ -1861,9 +1861,9 @@ const ListSalesInvoice = () => {
                                 </div>
 
                                 {/* Table Pagination */}
-                                {totalPages > 1 && (
-                                    <div className="pagination">
+                                <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                      {totalPages > 1 && (<>
                                         <button
                                             className="page-btn"
                                             disabled={currentPage === 1}
@@ -1887,8 +1887,9 @@ const ListSalesInvoice = () => {
                                         >
                                             Next
                                         </button>
+                                    
+                                      </>)}
                                     </div>
-                                )}
                             </div>
                         </div>
                     )}
@@ -1955,9 +1956,9 @@ const ListSalesInvoice = () => {
                             </div>
 
                             {/* Card View Pagination */}
-                            {totalPages > 1 && (
-                                <div className="pagination" style={{ marginTop: '12px' }}>
+                            <div className="pagination" style={{ marginTop: '12px' }}>
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                  {totalPages > 1 && (<>
                                     <button
                                         className="page-btn"
                                         disabled={currentPage === 1}
@@ -1999,8 +2000,9 @@ const ListSalesInvoice = () => {
                                     >
                                         Next
                                     </button>
+                                
+                                  </>)}
                                 </div>
-                            )}
                         </div>
                     )}
 

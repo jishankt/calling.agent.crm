@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { DELIVERY_NOTE_DEFAULT_SECTIONS } from "./DeliveryNoteDefaults";
-import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
+import { useCompanyCurrency, formatListCurrency } from "../../hooks/useCompanyCurrency";
 import PermissionGuard from "../PermissionGuard";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
@@ -1343,10 +1343,8 @@ const mapDeliveryNote = (raw, companyCurrency = '') => {
     const customerInitial = raw.customer?.[0]?.toUpperCase() || '?';
     const initials = customerInitial;
 
-    const currency = raw.currency || companyCurrency || '';
     const grandTotalVal = raw.grand_total != null ? Number(raw.grand_total) : (raw.total_aed != null ? Number(raw.total_aed) : 0);
-    const currencyPrefix = currency ? `${currency} ` : '';
-    const grandTotalStr = `${currencyPrefix}${grandTotalVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const grandTotalStr = formatListCurrency(grandTotalVal, raw.currency, companyCurrency);
 
     const status = raw.doc_status || (raw.docstatus === 1 ? 'Submitted' : raw.docstatus === 2 ? 'Cancelled' : 'Draft');
 
@@ -1928,7 +1926,7 @@ const ListDeliveryNote = () => {
                                                         <td className="col-qtn-date" style={{ color: '#94a3b8' }}>
                                                             {note.date}
                                                         </td>
-                                                        <td style={{ fontWeight: 700, color: 'inherit' }}>
+                                                        <td className="crm-currency-cell" style={{ fontWeight: 700, color: 'inherit', textAlign: 'right' }}>
                                                             {note.grandTotal}
                                                         </td>
                                                         <td>
@@ -1955,9 +1953,9 @@ const ListDeliveryNote = () => {
                                 </div>
 
                                 {/* Table Pagination */}
-                                {totalPages > 1 && (
-                                    <div className="pagination">
+                                <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                      {totalPages > 1 && (<>
                                         <button
                                             className="page-btn"
                                             disabled={currentPage === 1}
@@ -1981,8 +1979,9 @@ const ListDeliveryNote = () => {
                                         >
                                             Next
                                         </button>
+                                    
+                                      </>)}
                                     </div>
-                                )}
                             </div>
                         </div>
                     )}
@@ -2051,9 +2050,9 @@ const ListDeliveryNote = () => {
                             </div>
 
                             {/* Card View Pagination */}
-                            {totalPages > 1 && (
-                                <div className="pagination" style={{ marginTop: '12px' }}>
+                            <div className="pagination" style={{ marginTop: '12px' }}>
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                  {totalPages > 1 && (<>
                                     <button
                                         className="page-btn"
                                         disabled={currentPage === 1}
@@ -2095,8 +2094,9 @@ const ListDeliveryNote = () => {
                                     >
                                         Next
                                     </button>
+                                
+                                  </>)}
                                 </div>
-                            )}
                         </div>
                     )}
 

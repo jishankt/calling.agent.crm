@@ -8,8 +8,13 @@ import {
   MoreHorizontal,
   Trash2
 } from 'lucide-react';
+import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
+import PaginationBar from "../../components/common/PaginationBar";
 
 const ListExchangeRate = () => {
+  const [__pgPage, __setPgPage] = useState(1);
+  const [__pgSize, __setPgSize] = useGlobalPageSize();
+
   const navigate = useNavigate();
   const [exchangeRates, setExchangeRates] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -455,7 +460,7 @@ const ListExchangeRate = () => {
                     </td>
                   </tr>
                 ) : (
-                  filteredRates.map(rate => (
+                  paginateItems(filteredRates, __pgPage, __pgSize).map(rate => (
                     <tr
                       key={rate.id}
                       className="row-clickable"
@@ -489,6 +494,13 @@ const ListExchangeRate = () => {
               </tbody>
             </table>
           </div>
+      <PaginationBar
+        totalItems={(filteredRates || []).length}
+        currentPage={__pgPage}
+        pageSize={__pgSize}
+        onPageChange={__setPgPage}
+        onPageSizeChange={__setPgSize}
+      />
 
         </div>
       </div>
