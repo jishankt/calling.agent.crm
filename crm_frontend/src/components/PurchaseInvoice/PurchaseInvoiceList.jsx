@@ -1676,6 +1676,8 @@ const PurchaseInvoiceList = () => {
   const [searchParams] = useSearchParams();
   const purchaseReceiptParam = searchParams.get("purchase_receipt_id") || "";
   const purchaseOrderParam = searchParams.get("purchase_order_id") || "";
+  const debitNoteAgainstParam = searchParams.get("debit_note_against") || "";
+  const isReturnParam = searchParams.get("is_return") === "1";
   const [orders, setOrders] = useState([]);
   const [showExportModal, setShowExportModal] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -1928,6 +1930,22 @@ const PurchaseInvoiceList = () => {
       linkedPOInvoiceIdSet = new Set(ids);
     }
 
+    let linkedDebitNoteIdSet = null;
+    if (debitNoteAgainstParam || isReturnParam) {
+      const ids = [];
+      if (Array.isArray(location.state?.linkedDebitNoteIds)) {
+        location.state.linkedDebitNoteIds.forEach(dnId => ids.push(String(dnId)));
+      }
+      const keyIds = Array.from(new Set([location.state?.debitNoteAgainstId, location.state?.debitNoteAgainstSeries, debitNoteAgainstParam].filter(Boolean)));
+      keyIds.forEach(k => {
+        try {
+          const stored = JSON.parse(localStorage.getItem(`pi_linked_debit_notes_${k}`) || "[]");
+          if (Array.isArray(stored)) stored.forEach(dnId => ids.push(String(dnId)));
+        } catch (e) { }
+      });
+      linkedDebitNoteIdSet = new Set(ids);
+    }
+
     return orders.filter((order) => {
       // 0. Linked Purchase Receipt filter (from PR Detail Connections)
       if (purchaseReceiptParam) {
@@ -1953,6 +1971,21 @@ const PurchaseInvoiceList = () => {
             (location.state?.purchaseOrderId && String(order.purchase_order) === String(location.state.purchaseOrderId)))
         );
         if (!matchesIdSet && !matchesPO) return false;
+      }
+
+      // 0c. Linked Debit Note filter (from PI Detail Connections)
+      if (debitNoteAgainstParam || isReturnParam) {
+        const isDn = Boolean(order.is_return || (order.grand_total !== undefined && Number(order.grand_total) < 0));
+        if (!isDn) return false;
+        if (debitNoteAgainstParam) {
+          const matchesIdSet = linkedDebitNoteIdSet && linkedDebitNoteIdSet.has(String(order.id));
+          const matchesReturnAgainst = Boolean(
+            order.return_against &&
+            (String(order.return_against) === debitNoteAgainstParam ||
+              (location.state?.debitNoteAgainstId && String(order.return_against) === String(location.state.debitNoteAgainstId)))
+          );
+          if (!matchesIdSet && !matchesReturnAgainst) return false;
+        }
       }
 
       // 1. ID / Series Filter
@@ -1985,7 +2018,7 @@ const PurchaseInvoiceList = () => {
 
       return true;
     });
-  }, [orders, idFilter, supplierFilter, statusFilter, purchaseReceiptParam, purchaseOrderParam, location.state]);
+  }, [orders, idFilter, supplierFilter, statusFilter, purchaseReceiptParam, purchaseOrderParam, debitNoteAgainstParam, isReturnParam, location.state]);
 
   // Kanban columns grouped by lifecycle status (Draft, Submitted, Cancelled)
   const kanbanColumns = useMemo(

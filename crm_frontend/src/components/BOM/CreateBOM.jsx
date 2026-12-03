@@ -1,3 +1,4 @@
+import "../../styles/clp-theme.css";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useNavigate, useParams, useSearchParams, useLocation } from "react-router-dom";
 import {
@@ -13,6 +14,7 @@ import UOMModal from "../uom/UOMModal";
 import ItemModal from "../item/ItemModal";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -1102,6 +1104,34 @@ const css = `
     border-color: #1e293b;
   }
 
+  .pl-currency-readonly {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #f8fafc;
+    color: #475569;
+    border-color: #e2e8f0;
+    cursor: not-allowed;
+  }
+  .pl-currency-readonly-input {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+    text-align: right;
+    width: 100%;
+    outline: none;
+    cursor: not-allowed;
+    padding: 0;
+  }
+  html[data-theme="dark"] .pl-currency-readonly,
+  [data-theme="dark"] .pl-currency-readonly {
+    background: #0b0e17;
+    color: #94a3b8;
+    border-color: #1e293b;
+  }
+
   .pl-btn-attach {
     display: inline-flex;
     align-items: center;
@@ -1758,7 +1788,7 @@ function StatusStyleDropdown({
             left: `${menuPos.left}px`,
             width: `${menuPos.width}px`,
             zIndex: 999999,
-          }
+        }
         : {};
 
     return (
@@ -2724,7 +2754,7 @@ export default function CreateBOM() {
         // Match by uom_name in uomsList
         const matchByName = uomsList.find(
             (u) => (u.uom_name && String(u.uom_name).toLowerCase() === String(uomIdOrName).toLowerCase()) ||
-                   (u.name && String(u.name).toLowerCase() === String(uomIdOrName).toLowerCase())
+                (u.name && String(u.name).toLowerCase() === String(uomIdOrName).toLowerCase())
         );
         if (matchByName) return matchByName.uom_name || matchByName.name || uomIdOrName;
 
@@ -2812,8 +2842,8 @@ export default function CreateBOM() {
         const opCost = form.with_operations
             ? operations.reduce((acc, op) => acc + (parseFloat(op.operating_cost) || 0), 0)
             : form.fg_based_operating_cost
-            ? (parseFloat(form.operating_cost_per_bom_quantity) || 0.0)
-            : 0.0;
+                ? (parseFloat(form.operating_cost_per_bom_quantity) || 0.0)
+                : 0.0;
         const scrapCost = scrapItems.reduce((acc, sc) => acc + (parseFloat(sc.amount) || 0), 0);
         const lossPct = parseFloat(form.process_loss_percentage) || 0.0;
         const lossAmount = rmCost * (lossPct / 100.0);
@@ -3359,134 +3389,106 @@ export default function CreateBOM() {
                                         </div>
                                     </div>
                                     <div className="clp-section-body">
-                                <div className="pl-grid-2">
-                                    {/* Left Column */}
-                                    <div className="pl-col">
-                                        <div className="pl-field-group">
-                                            <StatusStyleDropdown
-                                                label="Item"
-                                                required={true}
-                                                value={form.item}
-                                                placeholder=""
-                                                options={itemsList.map((it) => {
-                                                    const code = it.item_code || it.name || it.id || "";
-                                                    const name = it.item_name || it.name || "";
-                                                    const uom = getItemUomName(it) || it.stock_uom_id || it.stock_uom || "";
-                                                    return {
-                                                        value: code,
-                                                        label: name || code,
-                                                        sublabel: name && name !== code ? (uom ? `${code} • UOM: ${uom}` : code) : (uom ? `UOM: ${uom}` : null),
-                                                    };
-                                                })}
-                                                onChange={handleProductionItemSelect}
-                                                onCreateNew={() => {
-                                                    setActiveItemRowIndex("header");
-                                                    setShowItemModal(true);
-                                                }}
-                                                createNewText="Create a new Item"
-                                            />
-                                            <div style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginTop: "3px" }}>
-                                                Item to be manufactured or repacked
+                                        <div className="pl-grid-2">
+                                            {/* Left Column */}
+                                            <div className="pl-col">
+                                                <div className="pl-field-group">
+                                                    <StatusStyleDropdown
+                                                        label="Item"
+                                                        required={true}
+                                                        value={form.item}
+                                                        placeholder=""
+                                                        options={itemsList.map((it) => {
+                                                            const code = it.item_code || it.name || it.id || "";
+                                                            const name = it.item_name || it.name || "";
+                                                            const uom = getItemUomName(it) || it.stock_uom_id || it.stock_uom || "";
+                                                            return {
+                                                                value: code,
+                                                                label: name || code,
+                                                                sublabel: name && name !== code ? (uom ? `${code} • UOM: ${uom}` : code) : (uom ? `UOM: ${uom}` : null),
+                                                            };
+                                                        })}
+                                                        onChange={handleProductionItemSelect}
+                                                        onCreateNew={() => {
+                                                            setActiveItemRowIndex("header");
+                                                            setShowItemModal(true);
+                                                        }}
+                                                        createNewText="Create a new Item"
+                                                    />
+                                                    <div style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginTop: "3px" }}>
+                                                        Item to be manufactured or repacked
+                                                    </div>
+                                                </div>
+
+                                                {Boolean(form.item) && (
+                                                    <div className="pl-field-group">
+                                                        <StatusStyleDropdown
+                                                            label="Item UOM"
+                                                            value={form.uom || ""}
+                                                            placeholder="Item UOM"
+                                                            options={uomOptions}
+                                                            onChange={(val) => setForm({ ...form, uom: val })}
+                                                            onCreateNew={() => {
+                                                                setActiveUomRowIndex("header");
+                                                                setShowUomModal(true);
+                                                            }}
+                                                            createNewText="Create New UOM"
+                                                        />
+                                                    </div>
+                                                )}
+
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">
+                                                        Quantity <span className="req">*</span>
+                                                    </label>
+                                                    <input
+                                                        type="number"
+                                                        step="0.001"
+                                                        min="0.001"
+                                                        className="pl-input"
+                                                        value={form.quantity}
+                                                        onChange={(e) => setForm({ ...form, quantity: e.target.value })}
+                                                    />
+                                                    <div style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginTop: "3px" }}>
+                                                        Quantity of item obtained after manufacturing / repacking from given quantities of raw materials
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Right Column */}
+                                            <div className="pl-col">
+                                                <div className="pl-checkbox-group" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                                                    {[
+                                                        { key: "is_active", label: "Is Active" },
+                                                        { key: "is_default", label: "Is Default" },
+                                                        { key: "allow_alternative_item", label: "Allow Alternative Item" },
+                                                        { key: "set_rate_of_sub_assembly_item_based_on_bom", label: "Set rate of sub-assembly item based on BOM" },
+                                                    ].map(({ key, label }) => (
+                                                        <ToggleSwitch
+                                                            key={key}
+                                                            id={`bom-create-${key}`}
+                                                            name={key}
+                                                            checked={form[key]}
+                                                            onChange={(e) => setForm({ ...form, [key]: e.target.checked })}
+                                                            label={label}
+                                                            labelClassName="pl-checkbox-label"
+                                                        />
+                                                    ))}
+                                                </div>
+
+                                                <div className="pl-field-group" style={{ marginTop: "4px" }}>
+                                                    <StatusStyleDropdown
+                                                        label="Project"
+                                                        value={form.project}
+                                                        placeholder="Select Project"
+                                                        options={projectOptions}
+                                                        onChange={(val) => setForm({ ...form, project: val })}
+                                                        onCreateNew={handleCreateNewProject}
+                                                        createNewText="Create a new Project"
+                                                    />
+                                                </div>
                                             </div>
                                         </div>
-
-                                        {Boolean(form.item) && (
-                                            <div className="pl-field-group">
-                                                <StatusStyleDropdown
-                                                    label="Item UOM"
-                                                    value={form.uom || ""}
-                                                    placeholder="Item UOM"
-                                                    options={uomOptions}
-                                                    onChange={(val) => setForm({ ...form, uom: val })}
-                                                    onCreateNew={() => {
-                                                        setActiveUomRowIndex("header");
-                                                        setShowUomModal(true);
-                                                    }}
-                                                    createNewText="Create New UOM"
-                                                />
-                                            </div>
-                                        )}
-
-                                        <div className="pl-field-group">
-                                            <label className="pl-field-label">
-                                                Quantity <span className="req">*</span>
-                                            </label>
-                                            <input
-                                                type="number"
-                                                step="0.001"
-                                                min="0.001"
-                                                className="pl-input"
-                                                value={form.quantity}
-                                                onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-                                            />
-                                            <div style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginTop: "3px" }}>
-                                                Quantity of item obtained after manufacturing / repacking from given quantities of raw materials
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Right Column */}
-                                    <div className="pl-col">
-                                        <div className="pl-checkbox-group" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                                            <label className="pl-checkbox-label">
-                                                <input
-                                                    type="checkbox"
-                                                    className="pl-checkbox"
-                                                    checked={form.is_active}
-                                                    onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
-                                                />
-                                                <span>Is Active</span>
-                                            </label>
-
-                                            <label className="pl-checkbox-label">
-                                                <input
-                                                    type="checkbox"
-                                                    className="pl-checkbox"
-                                                    checked={form.is_default}
-                                                    onChange={(e) => setForm({ ...form, is_default: e.target.checked })}
-                                                />
-                                                <span>Is Default</span>
-                                            </label>
-
-                                            <label className="pl-checkbox-label">
-                                                <input
-                                                    type="checkbox"
-                                                    className="pl-checkbox"
-                                                    checked={form.allow_alternative_item}
-                                                    onChange={(e) => setForm({ ...form, allow_alternative_item: e.target.checked })}
-                                                />
-                                                <span>Allow Alternative Item</span>
-                                            </label>
-
-                                            <label className="pl-checkbox-label">
-                                                <input
-                                                    type="checkbox"
-                                                    className="pl-checkbox"
-                                                    checked={form.set_rate_of_sub_assembly_item_based_on_bom}
-                                                    onChange={(e) =>
-                                                        setForm({
-                                                            ...form,
-                                                            set_rate_of_sub_assembly_item_based_on_bom: e.target.checked,
-                                                        })
-                                                    }
-                                                />
-                                                <span>Set rate of sub-assembly item based on BOM</span>
-                                            </label>
-                                        </div>
-
-                                        <div className="pl-field-group" style={{ marginTop: "4px" }}>
-                                            <StatusStyleDropdown
-                                                label="Project"
-                                                value={form.project}
-                                                placeholder="Select Project"
-                                                options={projectOptions}
-                                                onChange={(val) => setForm({ ...form, project: val })}
-                                                onCreateNew={handleCreateNewProject}
-                                                createNewText="Create a new Project"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
                                     </div>
                                 </div>
 
@@ -3512,82 +3514,82 @@ export default function CreateBOM() {
                                     {costConfigExpanded && (
                                         <div className="clp-section-body">
                                             <div className="pl-grid-2">
-                                        <div className="pl-col">
-                                            <div className="pl-field-group">
-                                                <label className="pl-field-label">Rate Of Materials Based On</label>
-                                                <select
-                                                    className="pl-select"
-                                                    value={form.rate_of_materials_based_on}
-                                                    onChange={(e) => setForm({ ...form, rate_of_materials_based_on: e.target.value })}
-                                                >
-                                                    <option value="Valuation Rate">Valuation Rate</option>
-                                                    <option value="Last Purchase Rate">Last Purchase Rate</option>
-                                                    <option value="Price List">Price List</option>
-                                                </select>
-                                            </div>
-
-                                            {form.rate_of_materials_based_on === "Price List" && (
-                                                <div className="pl-field-group" style={{ marginTop: "12px" }}>
-                                                    <StatusStyleDropdown
-                                                        label="Price List"
-                                                        value={form.price_list}
-                                                        placeholder="Select Price List"
-                                                        options={priceListOptions}
-                                                        onChange={(val) => setForm({ ...form, price_list: val })}
-                                                        onCreateNew={handleCreateNewPriceList}
-                                                        createNewText="Create a new Price List"
-                                                    />
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        <div className="pl-col">
-                                            <SearchableCurrencyDropdown
-                                                label="Currency"
-                                                required={true}
-                                                value={form.currency}
-                                                placeholder="Select Currency"
-                                                options={currencyOptions}
-                                                onChange={handleCurrencyChange}
-                                            />
-
-                                            {Boolean(form.currency && form.currency.trim().toUpperCase() !== (companyCurrency || "INR").trim().toUpperCase()) && (
-                                                <div className="pl-field-group" style={{ marginTop: "12px" }}>
-                                                    <label className="pl-field-label">
-                                                        Conversion Rate <span className="req">*</span>
-                                                    </label>
-                                                    <input
-                                                        type="text"
-                                                        inputMode="decimal"
-                                                        className="pl-input"
-                                                        value={form.conversion_rate ?? "1.000000000"}
-                                                        onChange={(e) => {
-                                                            const val = e.target.value;
-                                                            if (val === "" || /^\d*\.?\d*$/.test(val)) {
-                                                                setForm((prev) => ({ ...prev, conversion_rate: val }));
-                                                            }
-                                                        }}
-                                                        onBlur={() => {
-                                                            const val = parseFloat(form.conversion_rate);
-                                                            if (!isNaN(val) && val > 0) {
-                                                                setForm((prev) => ({ ...prev, conversion_rate: val.toFixed(9) }));
-                                                            } else if (val === 0 || isNaN(val)) {
-                                                                setForm((prev) => ({ ...prev, conversion_rate: "1.000000000" }));
-                                                            }
-                                                        }}
-                                                        placeholder="1.000000000"
-                                                        style={{
-                                                            fontFamily: "monospace",
-                                                            fontWeight: 500,
-                                                        }}
-                                                    />
-                                                    <div style={{ fontSize: "11.5px", color: "var(--pl-text-muted)", marginTop: "4px" }}>
-                                                        1 {form.currency} = [?] {companyCurrency || "INR"}
+                                                <div className="pl-col">
+                                                    <div className="pl-field-group">
+                                                        <label className="pl-field-label">Rate Of Materials Based On</label>
+                                                        <select
+                                                            className="pl-select"
+                                                            value={form.rate_of_materials_based_on}
+                                                            onChange={(e) => setForm({ ...form, rate_of_materials_based_on: e.target.value })}
+                                                        >
+                                                            <option value="Valuation Rate">Valuation Rate</option>
+                                                            <option value="Last Purchase Rate">Last Purchase Rate</option>
+                                                            <option value="Price List">Price List</option>
+                                                        </select>
                                                     </div>
+
+                                                    {form.rate_of_materials_based_on === "Price List" && (
+                                                        <div className="pl-field-group" style={{ marginTop: "12px" }}>
+                                                            <StatusStyleDropdown
+                                                                label="Price List"
+                                                                value={form.price_list}
+                                                                placeholder="Select Price List"
+                                                                options={priceListOptions}
+                                                                onChange={(val) => setForm({ ...form, price_list: val })}
+                                                                onCreateNew={handleCreateNewPriceList}
+                                                                createNewText="Create a new Price List"
+                                                            />
+                                                        </div>
+                                                    )}
                                                 </div>
-                                            )}
-                                        </div>
-                                    </div>
+
+                                                <div className="pl-col">
+                                                    <SearchableCurrencyDropdown
+                                                        label="Currency"
+                                                        required={true}
+                                                        value={form.currency}
+                                                        placeholder="Select Currency"
+                                                        options={currencyOptions}
+                                                        onChange={handleCurrencyChange}
+                                                    />
+
+                                                    {Boolean(form.currency && form.currency.trim().toUpperCase() !== (companyCurrency || "INR").trim().toUpperCase()) && (
+                                                        <div className="pl-field-group" style={{ marginTop: "12px" }}>
+                                                            <label className="pl-field-label">
+                                                                Conversion Rate <span className="req">*</span>
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                inputMode="decimal"
+                                                                className="pl-input"
+                                                                value={form.conversion_rate ?? "1.000000000"}
+                                                                onChange={(e) => {
+                                                                    const val = e.target.value;
+                                                                    if (val === "" || /^\d*\.?\d*$/.test(val)) {
+                                                                        setForm((prev) => ({ ...prev, conversion_rate: val }));
+                                                                    }
+                                                                }}
+                                                                onBlur={() => {
+                                                                    const val = parseFloat(form.conversion_rate);
+                                                                    if (!isNaN(val) && val > 0) {
+                                                                        setForm((prev) => ({ ...prev, conversion_rate: val.toFixed(9) }));
+                                                                    } else if (val === 0 || isNaN(val)) {
+                                                                        setForm((prev) => ({ ...prev, conversion_rate: "1.000000000" }));
+                                                                    }
+                                                                }}
+                                                                placeholder="1.000000000"
+                                                                style={{
+                                                                    fontFamily: "monospace",
+                                                                    fontWeight: 500,
+                                                                }}
+                                                            />
+                                                            <div style={{ fontSize: "11.5px", color: "var(--pl-text-muted)", marginTop: "4px" }}>
+                                                                1 {form.currency} = [?] {companyCurrency || "INR"}
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
                                         </div>
                                     )}
                                 </div>
@@ -3609,218 +3611,218 @@ export default function CreateBOM() {
                                         </div>
 
                                         <div className="pl-table-wrapper" style={{ borderRadius: "8px", overflow: "visible" }}>
-                                    <table className="pl-table">
-                                        <thead>
-                                            <tr>
-                                                <th style={{ width: "38px", textAlign: "center" }}>
-                                                    <input
-                                                        type="checkbox"
-                                                        className="pl-checkbox"
-                                                        checked={rawMaterials.length > 0 && selectedRmIndices.length === rawMaterials.length}
-                                                        onChange={(e) =>
-                                                            setSelectedRmIndices(e.target.checked ? rawMaterials.map((_, i) => i) : [])
-                                                        }
-                                                    />
-                                                </th>
-                                                <th style={{ width: "48px", textAlign: "center" }}>No.</th>
-                                                <th style={{ width: "26%" }}>
-                                                    Item Code <span className="req">*</span>
-                                                </th>
-                                                <th style={{ width: "14%", textAlign: "right" }}>
-                                                    Qty <span className="req">*</span>
-                                                </th>
-                                                <th style={{ width: "12%" }}>
-                                                    UOM <span className="req">*</span>
-                                                </th>
-                                                <th style={{ width: "18%", textAlign: "right" }}>Rate ({form.currency || companyCurrency || "INR"}) <span className="req">*</span></th>
-                                                <th style={{ width: "18%", textAlign: "right" }}>Amount ({form.currency || companyCurrency || "INR"})</th>
-                                                <th style={{ width: "38px", textAlign: "center" }}>
-                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ display: "inline-block", verticalAlign: "middle" }}>
-                                                        <circle cx="12" cy="12" r="3" />
-                                                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                                                    </svg>
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {rawMaterials.length === 0 ? (
-                                                <tr>
-                                                    <td colSpan="8">
-                                                        <div className="pl-empty-table">
-                                                            <span style={{ fontSize: "13px", color: "var(--pl-text-muted)", fontWeight: 500 }}>
-                                                                No Raw Materials Added
-                                                            </span>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ) : (
-                                                rawMaterials.map((rm, idx) => (
-                                                    <tr key={idx}>
-                                                        <td style={{ textAlign: "center" }}>
+                                            <table className="pl-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th style={{ width: "38px", textAlign: "center" }}>
                                                             <input
                                                                 type="checkbox"
                                                                 className="pl-checkbox"
-                                                                checked={selectedRmIndices.includes(idx)}
-                                                                onChange={() =>
-                                                                    setSelectedRmIndices((prev) =>
-                                                                        prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
-                                                                    )
+                                                                checked={rawMaterials.length > 0 && selectedRmIndices.length === rawMaterials.length}
+                                                                onChange={(e) =>
+                                                                    setSelectedRmIndices(e.target.checked ? rawMaterials.map((_, i) => i) : [])
                                                                 }
                                                             />
-                                                        </td>
-                                                        <td style={{ color: "var(--pl-text-muted)", fontWeight: 500, textAlign: "center" }}>
-                                                            {idx + 1}
-                                                        </td>
-                                                        <td>
-                                                            <StatusStyleDropdown
-                                                                compact={true}
-                                                                value={rm.item_code}
-                                                                placeholder="Item Code"
-                                                                options={itemsList.map((it) => {
-                                                                    const code = it.item_code || it.name || it.id || "";
-                                                                    const name = it.item_name || "";
-                                                                    const uom = getItemUomName(it) || "";
-                                                                    return {
-                                                                        value: code,
-                                                                        label: code,
-                                                                        sublabel: name && name !== code ? `${name} • ${uom}` : uom ? `UOM: ${uom}` : null,
-                                                                    };
-                                                                })}
-                                                                onChange={(val) => handleUpdateRawMaterial(idx, "item_code", val)}
-                                                                onCreateNew={() => {
-                                                                    setActiveItemRowIndex(idx);
-                                                                    setShowItemModal(true);
-                                                                }}
-                                                                createNewText="Create New Item"
-                                                            />
-                                                        </td>
-                                                        <td>
-                                                            <input
-                                                                type="number"
-                                                                step="any"
-                                                                className="pl-table-input"
-                                                                placeholder="Qty"
-                                                                style={{ textAlign: "right" }}
-                                                                value={rm.quantity ?? ""}
-                                                                onChange={(e) => handleUpdateRawMaterial(idx, "quantity", e.target.value)}
-                                                            />
-                                                        </td>
-                                                        <td>
-                                                            <StatusStyleDropdown
-                                                                compact={true}
-                                                                value={rm.uom || ""}
-                                                                placeholder="UOM"
-                                                                options={uomOptions}
-                                                                onChange={(val) => handleUpdateRawMaterial(idx, "uom", val)}
-                                                                onCreateNew={() => {
-                                                                    setActiveUomRowIndex(idx);
-                                                                    setShowUomModal(true);
-                                                                }}
-                                                                createNewText="Create New UOM"
-                                                            />
-                                                        </td>
-                                                        <td>
-                                                            <input
-                                                                type="number"
-                                                                step="any"
-                                                                className="pl-table-input"
-                                                                placeholder={`Rate (${form.currency || companyCurrency || "INR"})`}
-                                                                style={{ textAlign: "right", fontWeight: 600 }}
-                                                                value={rm.rate ?? ""}
-                                                                onChange={(e) => handleUpdateRawMaterial(idx, "rate", e.target.value)}
-                                                            />
-                                                        </td>
-                                                        <td>
-                                                            <input
-                                                                type="number"
-                                                                step="any"
-                                                                className="pl-table-input"
-                                                                placeholder={`Amount (${form.currency || companyCurrency || "INR"})`}
-                                                                style={{ textAlign: "right", fontWeight: 600 }}
-                                                                value={rm.amount ?? ""}
-                                                                onChange={(e) => handleUpdateRawMaterial(idx, "amount", e.target.value)}
-                                                            />
-                                                        </td>
-                                                        <td style={{ textAlign: "center" }}>
-                                                            <button
-                                                                type="button"
-                                                                className="pl-row-action-btn"
-                                                                onClick={() => {
-                                                                    setCustomizingRowType("raw_material");
-                                                                    setCustomizingRow(rm);
-                                                                    setCustomizingIndex(idx);
-                                                                }}
-                                                                title="Edit Row"
-                                                                style={{ color: "#64748b" }}
-                                                            >
-                                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                                    <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
-                                                                </svg>
-                                                            </button>
-                                                        </td>
+                                                        </th>
+                                                        <th style={{ width: "48px", textAlign: "center" }}>No.</th>
+                                                        <th style={{ width: "26%" }}>
+                                                            Item Code <span className="req">*</span>
+                                                        </th>
+                                                        <th style={{ width: "14%", textAlign: "right" }}>
+                                                            Qty <span className="req">*</span>
+                                                        </th>
+                                                        <th style={{ width: "12%" }}>
+                                                            UOM <span className="req">*</span>
+                                                        </th>
+                                                        <th style={{ width: "18%", textAlign: "right" }}>Rate ({form.currency || companyCurrency || "INR"}) <span className="req">*</span></th>
+                                                        <th style={{ width: "18%", textAlign: "right" }}>Amount ({form.currency || companyCurrency || "INR"})</th>
+                                                        <th style={{ width: "38px", textAlign: "center" }}>
+                                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ display: "inline-block", verticalAlign: "middle" }}>
+                                                                <circle cx="12" cy="12" r="3" />
+                                                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                                                            </svg>
+                                                        </th>
                                                     </tr>
-                                                ))
-                                            )}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                                </thead>
+                                                <tbody>
+                                                    {rawMaterials.length === 0 ? (
+                                                        <tr>
+                                                            <td colSpan="8">
+                                                                <div className="pl-empty-table">
+                                                                    <span style={{ fontSize: "13px", color: "var(--pl-text-muted)", fontWeight: 500 }}>
+                                                                        No Raw Materials Added
+                                                                    </span>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    ) : (
+                                                        rawMaterials.map((rm, idx) => (
+                                                            <tr key={idx}>
+                                                                <td style={{ textAlign: "center" }}>
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        className="pl-checkbox"
+                                                                        checked={selectedRmIndices.includes(idx)}
+                                                                        onChange={() =>
+                                                                            setSelectedRmIndices((prev) =>
+                                                                                prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
+                                                                            )
+                                                                        }
+                                                                    />
+                                                                </td>
+                                                                <td style={{ color: "var(--pl-text-muted)", fontWeight: 500, textAlign: "center" }}>
+                                                                    {idx + 1}
+                                                                </td>
+                                                                <td>
+                                                                    <StatusStyleDropdown
+                                                                        compact={true}
+                                                                        value={rm.item_code}
+                                                                        placeholder="Item Code"
+                                                                        options={itemsList.map((it) => {
+                                                                            const code = it.item_code || it.name || it.id || "";
+                                                                            const name = it.item_name || "";
+                                                                            const uom = getItemUomName(it) || "";
+                                                                            return {
+                                                                                value: code,
+                                                                                label: code,
+                                                                                sublabel: name && name !== code ? `${name} • ${uom}` : uom ? `UOM: ${uom}` : null,
+                                                                            };
+                                                                        })}
+                                                                        onChange={(val) => handleUpdateRawMaterial(idx, "item_code", val)}
+                                                                        onCreateNew={() => {
+                                                                            setActiveItemRowIndex(idx);
+                                                                            setShowItemModal(true);
+                                                                        }}
+                                                                        createNewText="Create New Item"
+                                                                    />
+                                                                </td>
+                                                                <td>
+                                                                    <input
+                                                                        type="number"
+                                                                        step="any"
+                                                                        className="pl-table-input"
+                                                                        placeholder="Qty"
+                                                                        style={{ textAlign: "right" }}
+                                                                        value={rm.quantity ?? ""}
+                                                                        onChange={(e) => handleUpdateRawMaterial(idx, "quantity", e.target.value)}
+                                                                    />
+                                                                </td>
+                                                                <td>
+                                                                    <StatusStyleDropdown
+                                                                        compact={true}
+                                                                        value={rm.uom || ""}
+                                                                        placeholder="UOM"
+                                                                        options={uomOptions}
+                                                                        onChange={(val) => handleUpdateRawMaterial(idx, "uom", val)}
+                                                                        onCreateNew={() => {
+                                                                            setActiveUomRowIndex(idx);
+                                                                            setShowUomModal(true);
+                                                                        }}
+                                                                        createNewText="Create New UOM"
+                                                                    />
+                                                                </td>
+                                                                <td>
+                                                                    <input
+                                                                        type="number"
+                                                                        step="any"
+                                                                        className="pl-table-input"
+                                                                        placeholder={`Rate (${form.currency || companyCurrency || "INR"})`}
+                                                                        style={{ textAlign: "right", fontWeight: 600 }}
+                                                                        value={rm.rate ?? ""}
+                                                                        onChange={(e) => handleUpdateRawMaterial(idx, "rate", e.target.value)}
+                                                                    />
+                                                                </td>
+                                                                <td>
+                                                                    <input
+                                                                        type="number"
+                                                                        step="any"
+                                                                        className="pl-table-input"
+                                                                        placeholder={`Amount (${form.currency || companyCurrency || "INR"})`}
+                                                                        style={{ textAlign: "right", fontWeight: 600 }}
+                                                                        value={rm.amount ?? ""}
+                                                                        onChange={(e) => handleUpdateRawMaterial(idx, "amount", e.target.value)}
+                                                                    />
+                                                                </td>
+                                                                <td style={{ textAlign: "center" }}>
+                                                                    <button
+                                                                        type="button"
+                                                                        className="pl-row-action-btn"
+                                                                        onClick={() => {
+                                                                            setCustomizingRowType("raw_material");
+                                                                            setCustomizingRow(rm);
+                                                                            setCustomizingIndex(idx);
+                                                                        }}
+                                                                        title="Edit Row"
+                                                                        style={{ color: "#64748b" }}
+                                                                    >
+                                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                            <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+                                                                        </svg>
+                                                                    </button>
+                                                                </td>
+                                                            </tr>
+                                                        ))
+                                                    )}
+                                                </tbody>
+                                            </table>
+                                        </div>
 
-                                <div className="pl-table-footer" style={{ marginTop: "12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                                    <div style={{ display: "flex", gap: "8px" }}>
-                                        <button
-                                            type="button"
-                                            className="pl-btn-secondary"
-                                            onClick={handleAddRawMaterialRow}
-                                            style={{ borderRadius: "5px", height: "29px", padding: "0 12px", fontSize: "12px" }}
-                                        >
-                                            Add Row
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="pl-btn-secondary"
-                                            onClick={handleAddMultipleRawMaterials}
-                                            style={{ borderRadius: "5px", height: "29px", padding: "0 12px", fontSize: "12px" }}
-                                        >
-                                            Add Multiple
-                                        </button>
-                                        {selectedRmIndices.length > 0 && (
-                                            <button
-                                                type="button"
-                                                className="pl-btn-secondary"
-                                                onClick={handleDeleteSelectedRm}
-                                                style={{ color: "#ef4444", borderColor: "rgba(239, 68, 68, 0.4)", borderRadius: "5px", height: "29px", padding: "0 12px", fontSize: "12px" }}
-                                            >
-                                                Delete Selected ({selectedRmIndices.length})
-                                            </button>
-                                        )}
-                                    </div>
+                                        <div className="pl-table-footer" style={{ marginTop: "12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                            <div style={{ display: "flex", gap: "8px" }}>
+                                                <button
+                                                    type="button"
+                                                    className="pl-btn-secondary"
+                                                    onClick={handleAddRawMaterialRow}
+                                                    style={{ borderRadius: "5px", height: "29px", padding: "0 12px", fontSize: "12px" }}
+                                                >
+                                                    Add Row
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="pl-btn-secondary"
+                                                    onClick={handleAddMultipleRawMaterials}
+                                                    style={{ borderRadius: "5px", height: "29px", padding: "0 12px", fontSize: "12px" }}
+                                                >
+                                                    Add Multiple
+                                                </button>
+                                                {selectedRmIndices.length > 0 && (
+                                                    <button
+                                                        type="button"
+                                                        className="pl-btn-secondary"
+                                                        onClick={handleDeleteSelectedRm}
+                                                        style={{ color: "#ef4444", borderColor: "rgba(239, 68, 68, 0.4)", borderRadius: "5px", height: "29px", padding: "0 12px", fontSize: "12px" }}
+                                                    >
+                                                        Delete Selected ({selectedRmIndices.length})
+                                                    </button>
+                                                )}
+                                            </div>
 
-                                    <div style={{ display: "flex", gap: "8px" }}>
-                                        <button
-                                            type="button"
-                                            className="pl-btn-secondary"
-                                            onClick={handleDownloadRawMaterials}
-                                            style={{ borderRadius: "5px", height: "29px", padding: "0 12px", fontSize: "12px" }}
-                                        >
-                                            Download
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="pl-btn-secondary"
-                                            onClick={() => uploadInputRef.current?.click()}
-                                            style={{ borderRadius: "5px", height: "29px", padding: "0 12px", fontSize: "12px" }}
-                                        >
-                                            Upload
-                                        </button>
-                                        <input
-                                            ref={uploadInputRef}
-                                            type="file"
-                                            accept=".csv"
-                                            style={{ display: "none" }}
-                                            onChange={handleUploadRawMaterials}
-                                        />
-                                    </div>
-                                </div>
+                                            <div style={{ display: "flex", gap: "8px" }}>
+                                                <button
+                                                    type="button"
+                                                    className="pl-btn-secondary"
+                                                    onClick={handleDownloadRawMaterials}
+                                                    style={{ borderRadius: "5px", height: "29px", padding: "0 12px", fontSize: "12px" }}
+                                                >
+                                                    Download
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="pl-btn-secondary"
+                                                    onClick={() => uploadInputRef.current?.click()}
+                                                    style={{ borderRadius: "5px", height: "29px", padding: "0 12px", fontSize: "12px" }}
+                                                >
+                                                    Upload
+                                                </button>
+                                                <input
+                                                    ref={uploadInputRef}
+                                                    type="file"
+                                                    accept=".csv"
+                                                    style={{ display: "none" }}
+                                                    onChange={handleUploadRawMaterials}
+                                                />
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </>
@@ -3841,78 +3843,76 @@ export default function CreateBOM() {
                                         </div>
                                     </div>
                                     <div className="clp-section-body">
-                                <div className="pl-grid-2">
-                                    <div className="pl-col">
-                                        {!form.fg_based_operating_cost && (
-                                            <div className="pl-checkbox-group">
-                                                <label className="pl-checkbox-label">
-                                                    <input
-                                                        type="checkbox"
-                                                        className="pl-checkbox"
-                                                        checked={form.with_operations}
-                                                        onChange={(e) => {
-                                                            const val = e.target.checked;
-                                                            setForm((prev) => ({
-                                                                ...prev,
-                                                                with_operations: val,
-                                                                ...(val ? { fg_based_operating_cost: false } : {}),
-                                                            }));
-                                                        }}
-                                                    />
-                                                    <span>With Operations</span>
-                                                </label>
-                                                <span className="pl-field-help">Manage cost of operations</span>
+                                        <div className="pl-grid-2">
+                                            <div className="pl-col">
+                                                {!form.fg_based_operating_cost && (
+                                                    <div className="pl-checkbox-group">
+                                                        <ToggleSwitch
+                                                            id="bom-create-with-operations"
+                                                            name="with_operations"
+                                                            checked={form.with_operations}
+                                                            onChange={(e) => {
+                                                                const val = e.target.checked;
+                                                                setForm((prev) => ({
+                                                                    ...prev,
+                                                                    with_operations: val,
+                                                                    ...(val ? { fg_based_operating_cost: false } : {}),
+                                                                }));
+                                                            }}
+                                                            label="With Operations"
+                                                            labelClassName="pl-checkbox-label"
+                                                        />
+                                                        <span className="pl-field-help">Manage cost of operations</span>
+                                                    </div>
+                                                )}
                                             </div>
-                                        )}
-                                    </div>
 
-                                    <div className="pl-col">
-                                        {form.with_operations ? (
-                                            <>
-                                                <div className="pl-field-group">
-                                                    <label className="pl-field-label">Transfer Material Against</label>
-                                                    <select
-                                                        className="pl-select"
-                                                        value={form.transfer_material_against || "Work Order"}
-                                                        onChange={(e) => setForm((prev) => ({ ...prev, transfer_material_against: e.target.value }))}
-                                                    >
-                                                        <option value="Work Order">Work Order</option>
-                                                        <option value="Job Card">Job Card</option>
-                                                    </select>
-                                                </div>
+                                            <div className="pl-col">
+                                                {form.with_operations ? (
+                                                    <>
+                                                        <div className="pl-field-group">
+                                                            <label className="pl-field-label">Transfer Material Against</label>
+                                                            <select
+                                                                className="pl-select"
+                                                                value={form.transfer_material_against || "Work Order"}
+                                                                onChange={(e) => setForm((prev) => ({ ...prev, transfer_material_against: e.target.value }))}
+                                                            >
+                                                                <option value="Work Order">Work Order</option>
+                                                                <option value="Job Card">Job Card</option>
+                                                            </select>
+                                                        </div>
 
-                                                <div className="pl-field-group">
-                                                    <label className="pl-field-label">Routing</label>
-                                                    <input
-                                                        type="text"
-                                                        className="pl-input"
-                                                        value={form.routing || ""}
-                                                        onChange={(e) => setForm((prev) => ({ ...prev, routing: e.target.value }))}
-                                                    />
-                                                </div>
-                                            </>
-                                        ) : (
-                                            <div className="pl-checkbox-group">
-                                                <label className="pl-checkbox-label">
-                                                    <input
-                                                        type="checkbox"
-                                                        className="pl-checkbox"
-                                                        checked={form.fg_based_operating_cost}
-                                                        onChange={(e) => {
-                                                            const val = e.target.checked;
-                                                            setForm((prev) => ({
-                                                                ...prev,
-                                                                fg_based_operating_cost: val,
-                                                                ...(val ? { with_operations: false } : {}),
-                                                            }));
-                                                        }}
-                                                    />
-                                                    <span>Finished Goods based Operating Cost</span>
-                                                </label>
+                                                        <div className="pl-field-group">
+                                                            <label className="pl-field-label">Routing</label>
+                                                            <input
+                                                                type="text"
+                                                                className="pl-input"
+                                                                value={form.routing || ""}
+                                                                onChange={(e) => setForm((prev) => ({ ...prev, routing: e.target.value }))}
+                                                            />
+                                                        </div>
+                                                    </>
+                                                ) : (
+                                                    <div className="pl-checkbox-group">
+                                                        <ToggleSwitch
+                                                            id="bom-create-fg-based-operating-cost"
+                                                            name="fg_based_operating_cost"
+                                                            checked={form.fg_based_operating_cost}
+                                                            onChange={(e) => {
+                                                                const val = e.target.checked;
+                                                                setForm((prev) => ({
+                                                                    ...prev,
+                                                                    fg_based_operating_cost: val,
+                                                                    ...(val ? { with_operations: false } : {}),
+                                                                }));
+                                                            }}
+                                                            label="Finished Goods based Operating Cost"
+                                                            labelClassName="pl-checkbox-label"
+                                                        />
+                                                    </div>
+                                                )}
                                             </div>
-                                        )}
-                                    </div>
-                                </div>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -3928,174 +3928,174 @@ export default function CreateBOM() {
                                             </div>
                                         </div>
                                         <div className="clp-section-body">
-                                        <div className="pl-table-wrapper">
-                                            <table className="pl-table">
-                                                <thead>
-                                                    <tr>
-                                                        <th style={{ width: "36px", textAlign: "center" }}>
-                                                            <input
-                                                                type="checkbox"
-                                                                className="pl-checkbox"
-                                                                checked={operations.length > 0 && selectedOpIndices.length === operations.length}
-                                                                onChange={(e) =>
-                                                                    setSelectedOpIndices(e.target.checked ? operations.map((_, i) => i) : [])
-                                                                }
-                                                            />
-                                                        </th>
-                                                        <th style={{ width: "42px", textAlign: "center" }}>No.</th>
-                                                        <th style={{ width: "24%" }}>
-                                                            Operation <span className="req">*</span>
-                                                        </th>
-                                                        <th style={{ width: "20%" }}>Workstation Type</th>
-                                                        <th style={{ width: "16%" }}>
-                                                            Operation Time <span className="req">*</span>
-                                                        </th>
-                                                        <th style={{ width: "12%", textAlign: "center" }}>Fixed Time</th>
-                                                        <th style={{ width: "18%", textAlign: "right" }}>Operating Cost</th>
-                                                        <th style={{ width: "56px", textAlign: "center" }}>
-                                                            <span title="Settings" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}>
-                                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                                    <circle cx="12" cy="12" r="3" />
-                                                                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                                                                </svg>
-                                                            </span>
-                                                        </th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {operations.length === 0 ? (
+                                            <div className="pl-table-wrapper">
+                                                <table className="pl-table">
+                                                    <thead>
                                                         <tr>
-                                                            <td colSpan="8" style={{ padding: "36px 16px", textAlign: "center" }}>
-                                                                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "8px" }}>
-                                                                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5">
-                                                                        <rect x="4" y="3" width="16" height="18" rx="3" />
-                                                                        <line x1="8" y1="8" x2="16" y2="8" />
-                                                                        <line x1="8" y1="12" x2="16" y2="12" />
-                                                                        <line x1="8" y1="16" x2="12" y2="16" />
+                                                            <th style={{ width: "36px", textAlign: "center" }}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    className="pl-checkbox"
+                                                                    checked={operations.length > 0 && selectedOpIndices.length === operations.length}
+                                                                    onChange={(e) =>
+                                                                        setSelectedOpIndices(e.target.checked ? operations.map((_, i) => i) : [])
+                                                                    }
+                                                                />
+                                                            </th>
+                                                            <th style={{ width: "42px", textAlign: "center" }}>No.</th>
+                                                            <th style={{ width: "24%" }}>
+                                                                Operation <span className="req">*</span>
+                                                            </th>
+                                                            <th style={{ width: "20%" }}>Workstation Type</th>
+                                                            <th style={{ width: "16%" }}>
+                                                                Operation Time <span className="req">*</span>
+                                                            </th>
+                                                            <th style={{ width: "12%", textAlign: "center" }}>Fixed Time</th>
+                                                            <th style={{ width: "18%", textAlign: "right" }}>Operating Cost</th>
+                                                            <th style={{ width: "56px", textAlign: "center" }}>
+                                                                <span title="Settings" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}>
+                                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                                        <circle cx="12" cy="12" r="3" />
+                                                                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
                                                                     </svg>
-                                                                    <span style={{ fontSize: "12.5px", color: "var(--pl-text-muted)", fontWeight: 500 }}>
-                                                                        No Data
-                                                                    </span>
-                                                                </div>
-                                                            </td>
+                                                                </span>
+                                                            </th>
                                                         </tr>
-                                                    ) : (
-                                                        operations.map((op, idx) => (
-                                                            <tr key={idx}>
-                                                                <td style={{ textAlign: "center" }}>
-                                                                    <input
-                                                                        type="checkbox"
-                                                                        className="pl-checkbox"
-                                                                        checked={selectedOpIndices.includes(idx)}
-                                                                        onChange={() =>
-                                                                            setSelectedOpIndices((prev) =>
-                                                                                prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
-                                                                            )
-                                                                        }
-                                                                    />
-                                                                </td>
-                                                                <td style={{ color: "var(--pl-text-muted)", fontWeight: 500, textAlign: "center" }}>
-                                                                    {idx + 1}
-                                                                </td>
-                                                                <td>
-                                                                    <input
-                                                                        type="text"
-                                                                        className="pl-table-input"
-                                                                        placeholder="Operation"
-                                                                        value={op.operation}
-                                                                        onChange={(e) => handleUpdateOperation(idx, "operation", e.target.value)}
-                                                                    />
-                                                                </td>
-                                                                <td>
-                                                                    <input
-                                                                        type="text"
-                                                                        className="pl-table-input"
-                                                                        placeholder="Workstation Type"
-                                                                        value={op.workstation_type || ""}
-                                                                        onChange={(e) => handleUpdateOperation(idx, "workstation_type", e.target.value)}
-                                                                    />
-                                                                </td>
-                                                                <td>
-                                                                    <input
-                                                                        type="number"
-                                                                        step="any"
-                                                                        className="pl-table-input"
-                                                                        value={op.operation_time}
-                                                                        onChange={(e) => handleUpdateOperation(idx, "operation_time", e.target.value)}
-                                                                    />
-                                                                </td>
-                                                                <td style={{ textAlign: "center" }}>
-                                                                    <input
-                                                                        type="checkbox"
-                                                                        className="pl-checkbox"
-                                                                        checked={op.fixed_time}
-                                                                        onChange={(e) => handleUpdateOperation(idx, "fixed_time", e.target.checked)}
-                                                                    />
-                                                                </td>
-                                                                <td>
-                                                                    <input
-                                                                        type="number"
-                                                                        step="any"
-                                                                        className="pl-table-input"
-                                                                        style={{ textAlign: "right" }}
-                                                                        value={op.operating_cost}
-                                                                        onChange={(e) => handleUpdateOperation(idx, "operating_cost", e.target.value)}
-                                                                    />
-                                                                </td>
-                                                                <td style={{ textAlign: "center" }}>
-                                                                    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
-                                                                        <button
-                                                                            type="button"
-                                                                            className="pl-row-action-btn"
-                                                                            onClick={() => {
-                                                                                setCustomizingRowType("operation");
-                                                                                setCustomizingRow(op);
-                                                                                setCustomizingIndex(idx);
-                                                                            }}
-                                                                            title="Edit Row"
-                                                                            style={{ color: "#64748b" }}
-                                                                        >
-                                                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                                                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
-                                                                            </svg>
-                                                                        </button>
-                                                                        <button
-                                                                            type="button"
-                                                                            className="pl-row-action-btn"
-                                                                            onClick={() => handleDeleteOperation(idx)}
-                                                                            title="Delete row"
-                                                                            style={{ color: "#ef4444" }}
-                                                                        >
-                                                                            ✕
-                                                                        </button>
+                                                    </thead>
+                                                    <tbody>
+                                                        {operations.length === 0 ? (
+                                                            <tr>
+                                                                <td colSpan="8" style={{ padding: "36px 16px", textAlign: "center" }}>
+                                                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+                                                                        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5">
+                                                                            <rect x="4" y="3" width="16" height="18" rx="3" />
+                                                                            <line x1="8" y1="8" x2="16" y2="8" />
+                                                                            <line x1="8" y1="12" x2="16" y2="12" />
+                                                                            <line x1="8" y1="16" x2="12" y2="16" />
+                                                                        </svg>
+                                                                        <span style={{ fontSize: "12.5px", color: "var(--pl-text-muted)", fontWeight: 500 }}>
+                                                                            No Data
+                                                                        </span>
                                                                     </div>
                                                                 </td>
                                                             </tr>
-                                                        ))
-                                                    )}
-                                                </tbody>
-                                            </table>
-                                        </div>
+                                                        ) : (
+                                                            operations.map((op, idx) => (
+                                                                <tr key={idx}>
+                                                                    <td style={{ textAlign: "center" }}>
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            className="pl-checkbox"
+                                                                            checked={selectedOpIndices.includes(idx)}
+                                                                            onChange={() =>
+                                                                                setSelectedOpIndices((prev) =>
+                                                                                    prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
+                                                                                )
+                                                                            }
+                                                                        />
+                                                                    </td>
+                                                                    <td style={{ color: "var(--pl-text-muted)", fontWeight: 500, textAlign: "center" }}>
+                                                                        {idx + 1}
+                                                                    </td>
+                                                                    <td>
+                                                                        <input
+                                                                            type="text"
+                                                                            className="pl-table-input"
+                                                                            placeholder="Operation"
+                                                                            value={op.operation}
+                                                                            onChange={(e) => handleUpdateOperation(idx, "operation", e.target.value)}
+                                                                        />
+                                                                    </td>
+                                                                    <td>
+                                                                        <input
+                                                                            type="text"
+                                                                            className="pl-table-input"
+                                                                            placeholder="Workstation Type"
+                                                                            value={op.workstation_type || ""}
+                                                                            onChange={(e) => handleUpdateOperation(idx, "workstation_type", e.target.value)}
+                                                                        />
+                                                                    </td>
+                                                                    <td>
+                                                                        <input
+                                                                            type="number"
+                                                                            step="any"
+                                                                            className="pl-table-input"
+                                                                            value={op.operation_time}
+                                                                            onChange={(e) => handleUpdateOperation(idx, "operation_time", e.target.value)}
+                                                                        />
+                                                                    </td>
+                                                                    <td style={{ textAlign: "center" }}>
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            className="pl-checkbox"
+                                                                            checked={op.fixed_time}
+                                                                            onChange={(e) => handleUpdateOperation(idx, "fixed_time", e.target.checked)}
+                                                                        />
+                                                                    </td>
+                                                                    <td>
+                                                                        <input
+                                                                            type="number"
+                                                                            step="any"
+                                                                            className="pl-table-input"
+                                                                            style={{ textAlign: "right" }}
+                                                                            value={op.operating_cost}
+                                                                            onChange={(e) => handleUpdateOperation(idx, "operating_cost", e.target.value)}
+                                                                        />
+                                                                    </td>
+                                                                    <td style={{ textAlign: "center" }}>
+                                                                        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
+                                                                            <button
+                                                                                type="button"
+                                                                                className="pl-row-action-btn"
+                                                                                onClick={() => {
+                                                                                    setCustomizingRowType("operation");
+                                                                                    setCustomizingRow(op);
+                                                                                    setCustomizingIndex(idx);
+                                                                                }}
+                                                                                title="Edit Row"
+                                                                                style={{ color: "#64748b" }}
+                                                                            >
+                                                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                                    <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+                                                                                </svg>
+                                                                            </button>
+                                                                            <button
+                                                                                type="button"
+                                                                                className="pl-row-action-btn"
+                                                                                onClick={() => handleDeleteOperation(idx)}
+                                                                                title="Delete row"
+                                                                                style={{ color: "#ef4444" }}
+                                                                            >
+                                                                                ✕
+                                                                            </button>
+                                                                        </div>
+                                                                    </td>
+                                                                </tr>
+                                                            ))
+                                                        )}
+                                                    </tbody>
+                                                </table>
+                                            </div>
 
-                                        <div style={{ marginTop: "12px", display: "flex", gap: "8px", alignItems: "center" }}>
-                                            <button
-                                                type="button"
-                                                className="pl-btn-secondary"
-                                                onClick={handleAddOperationRow}
-                                            >
-                                                Add Row
-                                            </button>
-                                            {selectedOpIndices.length > 0 && (
+                                            <div style={{ marginTop: "12px", display: "flex", gap: "8px", alignItems: "center" }}>
                                                 <button
                                                     type="button"
                                                     className="pl-btn-secondary"
-                                                    onClick={handleDeleteSelectedOp}
-                                                    style={{ color: "#ef4444", borderColor: "rgba(239, 68, 68, 0.4)" }}
+                                                    onClick={handleAddOperationRow}
                                                 >
-                                                    Delete Selected ({selectedOpIndices.length})
+                                                    Add Row
                                                 </button>
-                                            )}
-                                        </div>
+                                                {selectedOpIndices.length > 0 && (
+                                                    <button
+                                                        type="button"
+                                                        className="pl-btn-secondary"
+                                                        onClick={handleDeleteSelectedOp}
+                                                        style={{ color: "#ef4444", borderColor: "rgba(239, 68, 68, 0.4)" }}
+                                                    >
+                                                        Delete Selected ({selectedOpIndices.length})
+                                                    </button>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
                                 )}
@@ -4112,20 +4112,20 @@ export default function CreateBOM() {
                                             </div>
                                         </div>
                                         <div className="clp-section-body">
-                                        <div className="pl-grid-2">
-                                            <div className="pl-col">
-                                                <div className="pl-field-group">
-                                                    <label className="pl-field-label">Operating Cost Per BOM Quantity</label>
-                                                    <input
-                                                        type="number"
-                                                        step="0.01"
-                                                        className="pl-input"
-                                                        value={form.operating_cost_per_bom_quantity ?? "0.00"}
-                                                        onChange={(e) => setForm((prev) => ({ ...prev, operating_cost_per_bom_quantity: e.target.value }))}
-                                                    />
+                                            <div className="pl-grid-2">
+                                                <div className="pl-col">
+                                                    <div className="pl-field-group">
+                                                        <label className="pl-field-label">Operating Cost Per BOM Quantity</label>
+                                                        <input
+                                                            type="number"
+                                                            step="0.01"
+                                                            className="pl-input"
+                                                            value={form.operating_cost_per_bom_quantity ?? "0.00"}
+                                                            onChange={(e) => setForm((prev) => ({ ...prev, operating_cost_per_bom_quantity: e.target.value }))}
+                                                        />
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
                                         </div>
                                     </div>
                                 )}
@@ -4147,175 +4147,175 @@ export default function CreateBOM() {
                                         </div>
                                     </div>
                                     <div className="clp-section-body">
-                                <div className="pl-table-wrapper">
-                                    <table className="pl-table">
-                                        <thead>
-                                            <tr>
-                                                <th style={{ width: "36px", textAlign: "center" }}>
-                                                    <input
-                                                        type="checkbox"
-                                                        className="pl-checkbox"
-                                                        checked={scrapItems.length > 0 && selectedScrapIndices.length === scrapItems.length}
-                                                        onChange={(e) =>
-                                                            setSelectedScrapIndices(e.target.checked ? scrapItems.map((_, i) => i) : [])
-                                                        }
-                                                    />
-                                                </th>
-                                                <th style={{ width: "42px", textAlign: "center" }}>No.</th>
-                                                <th style={{ width: "26%" }}>
-                                                    Item <span className="req">*</span>
-                                                </th>
-                                                <th style={{ width: "22%" }}>Item Name</th>
-                                                <th style={{ width: "12%" }}>
-                                                    Qty <span className="req">*</span>
-                                                </th>
-                                                <th style={{ width: "16%" }}>Rate ({form.currency})</th>
-                                                <th style={{ width: "16%", textAlign: "right" }}>Amount ({form.currency})</th>
-                                                <th style={{ width: "56px", textAlign: "center" }}>
-                                                    <span title="Actions" style={{ display: "inline-flex", alignItems: "center" }}>
-                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                            <circle cx="12" cy="12" r="3" />
-                                                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                                                        </svg>
-                                                    </span>
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {scrapItems.length === 0 ? (
-                                                <tr>
-                                                    <td colSpan="8">
-                                                        <div className="pl-empty-table">
-                                                            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5">
-                                                                <polyline points="3 6 5 6 21 6" />
-                                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                                            </svg>
-                                                            <span style={{ fontSize: "13px", color: "var(--pl-text-muted)", fontWeight: 500, marginTop: "8px" }}>
-                                                                No Scrap Items Recorded
-                                                            </span>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ) : (
-                                                scrapItems.map((sc, idx) => (
-                                                    <tr key={idx}>
-                                                        <td style={{ textAlign: "center" }}>
+                                        <div className="pl-table-wrapper">
+                                            <table className="pl-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th style={{ width: "36px", textAlign: "center" }}>
                                                             <input
                                                                 type="checkbox"
                                                                 className="pl-checkbox"
-                                                                checked={selectedScrapIndices.includes(idx)}
-                                                                onChange={() =>
-                                                                    setSelectedScrapIndices((prev) =>
-                                                                        prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
-                                                                    )
+                                                                checked={scrapItems.length > 0 && selectedScrapIndices.length === scrapItems.length}
+                                                                onChange={(e) =>
+                                                                    setSelectedScrapIndices(e.target.checked ? scrapItems.map((_, i) => i) : [])
                                                                 }
                                                             />
-                                                        </td>
-                                                        <td style={{ color: "var(--pl-text-muted)", fontWeight: 500, textAlign: "center" }}>
-                                                            {idx + 1}
-                                                        </td>
-                                                        <td>
-                                                            <StatusStyleDropdown
-                                                                compact={true}
-                                                                value={sc.item_code}
-                                                                placeholder="Select Scrap Item..."
-                                                                options={itemsList.map((it) => {
-                                                                    const code = it.item_code || it.name || it.id || "";
-                                                                    const name = it.item_name || "";
-                                                                    return {
-                                                                        value: code,
-                                                                        label: code,
-                                                                        sublabel: name && name !== code ? name : null,
-                                                                    };
-                                                                })}
-                                                                onChange={(val) => handleUpdateScrap(idx, "item_code", val)}
-                                                                onCreateNew={() => {
-                                                                    setActiveItemRowIndex(`scrap_${idx}`);
-                                                                    setShowItemModal(true);
-                                                                }}
-                                                                createNewText="Create New Item"
-                                                            />
-                                                        </td>
-                                                        <td>
-                                                            <input
-                                                                type="text"
-                                                                className="pl-table-input"
-                                                                value={sc.item_name}
-                                                                onChange={(e) => handleUpdateScrap(idx, "item_name", e.target.value)}
-                                                            />
-                                                        </td>
-                                                        <td>
-                                                            <input
-                                                                type="number"
-                                                                step="any"
-                                                                className="pl-table-input"
-                                                                value={sc.quantity}
-                                                                onChange={(e) => handleUpdateScrap(idx, "quantity", e.target.value)}
-                                                            />
-                                                        </td>
-                                                        <td>
-                                                            <input
-                                                                type="number"
-                                                                step="any"
-                                                                className="pl-table-input"
-                                                                value={sc.rate}
-                                                                onChange={(e) => handleUpdateScrap(idx, "rate", e.target.value)}
-                                                            />
-                                                        </td>
-                                                        <td style={{ textAlign: "right", fontWeight: 600, color: "var(--pl-text, #0f172a)" }}>
-                                                            {(parseFloat(sc.amount) || 0).toFixed(2)}
-                                                        </td>
-                                                        <td style={{ textAlign: "center" }}>
-                                                            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
-                                                                <button
-                                                                    type="button"
-                                                                    className="pl-row-action-btn"
-                                                                    onClick={() => {
-                                                                        setCustomizingRowType("scrap_item");
-                                                                        setCustomizingRow(sc);
-                                                                        setCustomizingIndex(idx);
-                                                                    }}
-                                                                    title="Edit Row"
-                                                                    style={{ color: "#64748b" }}
-                                                                >
-                                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                                        <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
-                                                                    </svg>
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    className="pl-row-action-btn"
-                                                                    onClick={() => handleDeleteScrap(idx)}
-                                                                    title="Delete row"
-                                                                    style={{ color: "#ef4444" }}
-                                                                >
-                                                                    ✕
-                                                                </button>
-                                                            </div>
-                                                        </td>
+                                                        </th>
+                                                        <th style={{ width: "42px", textAlign: "center" }}>No.</th>
+                                                        <th style={{ width: "26%" }}>
+                                                            Item <span className="req">*</span>
+                                                        </th>
+                                                        <th style={{ width: "22%" }}>Item Name</th>
+                                                        <th style={{ width: "12%" }}>
+                                                            Qty <span className="req">*</span>
+                                                        </th>
+                                                        <th style={{ width: "16%" }}>Rate ({form.currency})</th>
+                                                        <th style={{ width: "16%", textAlign: "right" }}>Amount ({form.currency})</th>
+                                                        <th style={{ width: "56px", textAlign: "center" }}>
+                                                            <span title="Actions" style={{ display: "inline-flex", alignItems: "center" }}>
+                                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                                    <circle cx="12" cy="12" r="3" />
+                                                                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                                                                </svg>
+                                                            </span>
+                                                        </th>
                                                     </tr>
-                                                ))
-                                            )}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                                </thead>
+                                                <tbody>
+                                                    {scrapItems.length === 0 ? (
+                                                        <tr>
+                                                            <td colSpan="8">
+                                                                <div className="pl-empty-table">
+                                                                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5">
+                                                                        <polyline points="3 6 5 6 21 6" />
+                                                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                                                    </svg>
+                                                                    <span style={{ fontSize: "13px", color: "var(--pl-text-muted)", fontWeight: 500, marginTop: "8px" }}>
+                                                                        No Scrap Items Recorded
+                                                                    </span>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    ) : (
+                                                        scrapItems.map((sc, idx) => (
+                                                            <tr key={idx}>
+                                                                <td style={{ textAlign: "center" }}>
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        className="pl-checkbox"
+                                                                        checked={selectedScrapIndices.includes(idx)}
+                                                                        onChange={() =>
+                                                                            setSelectedScrapIndices((prev) =>
+                                                                                prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
+                                                                            )
+                                                                        }
+                                                                    />
+                                                                </td>
+                                                                <td style={{ color: "var(--pl-text-muted)", fontWeight: 500, textAlign: "center" }}>
+                                                                    {idx + 1}
+                                                                </td>
+                                                                <td>
+                                                                    <StatusStyleDropdown
+                                                                        compact={true}
+                                                                        value={sc.item_code}
+                                                                        placeholder="Select Scrap Item..."
+                                                                        options={itemsList.map((it) => {
+                                                                            const code = it.item_code || it.name || it.id || "";
+                                                                            const name = it.item_name || "";
+                                                                            return {
+                                                                                value: code,
+                                                                                label: code,
+                                                                                sublabel: name && name !== code ? name : null,
+                                                                            };
+                                                                        })}
+                                                                        onChange={(val) => handleUpdateScrap(idx, "item_code", val)}
+                                                                        onCreateNew={() => {
+                                                                            setActiveItemRowIndex(`scrap_${idx}`);
+                                                                            setShowItemModal(true);
+                                                                        }}
+                                                                        createNewText="Create New Item"
+                                                                    />
+                                                                </td>
+                                                                <td>
+                                                                    <input
+                                                                        type="text"
+                                                                        className="pl-table-input"
+                                                                        value={sc.item_name}
+                                                                        onChange={(e) => handleUpdateScrap(idx, "item_name", e.target.value)}
+                                                                    />
+                                                                </td>
+                                                                <td>
+                                                                    <input
+                                                                        type="number"
+                                                                        step="any"
+                                                                        className="pl-table-input"
+                                                                        value={sc.quantity}
+                                                                        onChange={(e) => handleUpdateScrap(idx, "quantity", e.target.value)}
+                                                                    />
+                                                                </td>
+                                                                <td>
+                                                                    <input
+                                                                        type="number"
+                                                                        step="any"
+                                                                        className="pl-table-input"
+                                                                        value={sc.rate}
+                                                                        onChange={(e) => handleUpdateScrap(idx, "rate", e.target.value)}
+                                                                    />
+                                                                </td>
+                                                                <td style={{ textAlign: "right", fontWeight: 600, color: "var(--pl-text, #0f172a)" }}>
+                                                                    {(parseFloat(sc.amount) || 0).toFixed(2)}
+                                                                </td>
+                                                                <td style={{ textAlign: "center" }}>
+                                                                    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
+                                                                        <button
+                                                                            type="button"
+                                                                            className="pl-row-action-btn"
+                                                                            onClick={() => {
+                                                                                setCustomizingRowType("scrap_item");
+                                                                                setCustomizingRow(sc);
+                                                                                setCustomizingIndex(idx);
+                                                                            }}
+                                                                            title="Edit Row"
+                                                                            style={{ color: "#64748b" }}
+                                                                        >
+                                                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+                                                                            </svg>
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            className="pl-row-action-btn"
+                                                                            onClick={() => handleDeleteScrap(idx)}
+                                                                            title="Delete row"
+                                                                            style={{ color: "#ef4444" }}
+                                                                        >
+                                                                            ✕
+                                                                        </button>
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        ))
+                                                    )}
+                                                </tbody>
+                                            </table>
+                                        </div>
 
-                                <div className="pl-table-footer">
-                                    <button
-                                        type="button"
-                                        className="pl-btn-secondary"
-                                        onClick={handleAddScrapRow}
-                                    >
-                                        Add Row
-                                    </button>
+                                        <div className="pl-table-footer">
+                                            <button
+                                                type="button"
+                                                className="pl-btn-secondary"
+                                                onClick={handleAddScrapRow}
+                                            >
+                                                Add Row
+                                            </button>
 
-                                    <div style={{ fontSize: "12px", fontWeight: 600, color: "var(--pl-text)" }}>
-                                        Total Scrap Recovery:{" "}
-                                        <span style={{ color: "#64748b", marginLeft: "6px" }}>
-                                            {form.currency} {costing.scrapCost.toFixed(2)}
-                                        </span>
-                                    </div>
-                                </div>
+                                            <div style={{ fontSize: "12px", fontWeight: 600, color: "var(--pl-text)" }}>
+                                                Total Scrap Recovery:{" "}
+                                                <span style={{ color: "#64748b", marginLeft: "6px" }}>
+                                                    {form.currency} {costing.scrapCost.toFixed(2)}
+                                                </span>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -4331,23 +4331,23 @@ export default function CreateBOM() {
                                         </div>
                                     </div>
                                     <div className="clp-section-body">
-                                <div className="pl-grid-2">
-                                    <div className="pl-col">
-                                        <div className="pl-field-group">
-                                            <label className="pl-field-label">% Process Loss</label>
-                                            <input
-                                                type="number"
-                                                step="0.01"
-                                                className="pl-input"
-                                                value={form.process_loss_percentage}
-                                                onChange={(e) => setForm({ ...form, process_loss_percentage: e.target.value })}
-                                            />
-                                            <span className="pl-field-help" style={{ marginLeft: 0, marginTop: "4px" }}>
-                                                Percentage of raw materials assumed lost during manufacturing process
-                                            </span>
+                                        <div className="pl-grid-2">
+                                            <div className="pl-col">
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">% Process Loss</label>
+                                                    <input
+                                                        type="number"
+                                                        step="0.01"
+                                                        className="pl-input"
+                                                        value={form.process_loss_percentage}
+                                                        onChange={(e) => setForm({ ...form, process_loss_percentage: e.target.value })}
+                                                    />
+                                                    <span className="pl-field-help" style={{ marginLeft: 0, marginTop: "4px" }}>
+                                                        Percentage of raw materials assumed lost during manufacturing process
+                                                    </span>
+                                                </div>
+                                            </div>
                                         </div>
-                                    </div>
-                                </div>
                                     </div>
                                 </div>
                             </>
@@ -4366,59 +4366,51 @@ export default function CreateBOM() {
                                     </div>
                                 </div>
                                 <div className="clp-section-body">
-                            <div className="pl-grid-2">
-                                <div className="pl-col">
-                                    <div className="pl-field-group">
-                                        <label className="pl-field-label">
-                                            Operating Cost ({form.currency || companyCurrency || "INR"})
-                                        </label>
-                                        <input
-                                            type="text"
-                                            className="pl-input"
-                                            readOnly
-                                            value={`${form.currency || companyCurrency || "INR"} ${costing.opCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                                        />
-                                    </div>
+                                    <div className="pl-grid-2">
+                                        <div className="pl-col">
+                                            {[
+                                                { label: "Operating Cost", amount: costing.opCost },
+                                                { label: "Raw Material Cost", amount: costing.rmCost },
+                                                { label: "Scrap Material Cost", amount: costing.scrapCost },
+                                            ].map(({ label, amount }) => {
+                                                const currencyCode = form.currency || companyCurrency || "INR";
+                                                const formattedAmount = amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                                                return (
+                                                    <div className="pl-field-group" key={label}>
+                                                        <label className="pl-field-label">
+                                                            {label} ({currencyCode})
+                                                        </label>
+                                                        <div className="pl-input pl-currency-readonly">
+                                                            <span style={{ whiteSpace: "nowrap" }}>{currencyCode}</span>
+                                                            <input
+                                                                type="text"
+                                                                className="pl-currency-readonly-input"
+                                                                readOnly
+                                                                value={formattedAmount}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
 
-                                    <div className="pl-field-group">
-                                        <label className="pl-field-label">
-                                            Raw Material Cost ({form.currency || companyCurrency || "INR"})
-                                        </label>
-                                        <input
-                                            type="text"
-                                            className="pl-input"
-                                            readOnly
-                                            value={`${form.currency || companyCurrency || "INR"} ${costing.rmCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                                        />
+                                        <div className="pl-col">
+                                            <div className="pl-field-group">
+                                                <label className="pl-field-label">
+                                                    Total Cost ({form.currency || companyCurrency || "INR"})
+                                                </label>
+                                                <div className="pl-input pl-currency-readonly">
+                                                    <span style={{ whiteSpace: "nowrap" }}>{form.currency || companyCurrency || "INR"}</span>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-currency-readonly-input"
+                                                        readOnly
+                                                        value={costing.totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
-
-                                    <div className="pl-field-group">
-                                        <label className="pl-field-label">
-                                            Scrap Material Cost ({form.currency || companyCurrency || "INR"})
-                                        </label>
-                                        <input
-                                            type="text"
-                                            className="pl-input"
-                                            readOnly
-                                            value={`${form.currency || companyCurrency || "INR"} ${costing.scrapCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="pl-col">
-                                    <div className="pl-field-group">
-                                        <label className="pl-field-label">
-                                            Total Cost ({form.currency || companyCurrency || "INR"})
-                                        </label>
-                                        <input
-                                            type="text"
-                                            className="pl-input"
-                                            readOnly
-                                            value={`${form.currency || companyCurrency || "INR"} ${costing.totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
                                 </div>
                             </div>
                         )}
@@ -4438,46 +4430,46 @@ export default function CreateBOM() {
                                         </div>
                                     </div>
                                     <div className="clp-section-body">
-                                <div className="pl-grid-2">
-                                    <div className="pl-col">
-                                        <div className="pl-field-group">
-                                            <label className="pl-field-label">Item Name</label>
-                                            <input
-                                                type="text"
-                                                className="pl-input"
-                                                value={form.item_name || ""}
-                                                readOnly
-                                                disabled
-                                                placeholder="Item name"
-                                            />
-                                        </div>
+                                        <div className="pl-grid-2">
+                                            <div className="pl-col">
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Item Name</label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        value={form.item_name || ""}
+                                                        readOnly
+                                                        disabled
+                                                        placeholder="Item name"
+                                                    />
+                                                </div>
 
-                                        <div className="pl-field-group">
-                                            <label className="pl-field-label">Description</label>
-                                            <textarea
-                                                className="pl-textarea"
-                                                value={form.description || ""}
-                                                readOnly
-                                                disabled
-                                                placeholder="Item description..."
-                                            />
-                                        </div>
-                                    </div>
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Description</label>
+                                                    <textarea
+                                                        className="pl-textarea"
+                                                        value={form.description || ""}
+                                                        readOnly
+                                                        disabled
+                                                        placeholder="Item description..."
+                                                    />
+                                                </div>
+                                            </div>
 
-                                    <div className="pl-col">
-                                        <div className="pl-field-group">
-                                            <label className="pl-field-label">Company</label>
-                                            <input
-                                                type="text"
-                                                className="pl-input"
-                                                value={form.company || ""}
-                                                readOnly
-                                                disabled
-                                                placeholder="Company"
-                                            />
+                                            <div className="pl-col">
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Company</label>
+                                                    <input
+                                                        type="text"
+                                                        className="pl-input"
+                                                        value={form.company || ""}
+                                                        readOnly
+                                                        disabled
+                                                        placeholder="Company"
+                                                    />
+                                                </div>
+                                            </div>
                                         </div>
-                                    </div>
-                                </div>
                                     </div>
                                 </div>
 
@@ -4493,49 +4485,48 @@ export default function CreateBOM() {
                                         </div>
                                     </div>
                                     <div className="clp-section-body">
-                                <div className="pl-grid-2">
-                                    <div className="pl-col">
-                                        <div className="pl-checkbox-group">
-                                            <label className="pl-checkbox-label">
-                                                <input
-                                                    type="checkbox"
-                                                    className="pl-checkbox"
-                                                    checked={form.quality_inspection_required}
-                                                    onChange={(e) => setForm({ ...form, quality_inspection_required: e.target.checked })}
-                                                />
-                                                <span>Quality Inspection Required</span>
-                                            </label>
-                                            <span className="pl-field-help">Requires quality check prior to submitting manufacturing stock entries</span>
+                                        <div className="pl-grid-2">
+                                            <div className="pl-col">
+                                                <div className="pl-checkbox-group">
+                                                    <ToggleSwitch
+                                                        id="bom-create-quality-inspection-required"
+                                                        name="quality_inspection_required"
+                                                        checked={form.quality_inspection_required}
+                                                        onChange={(e) => setForm({ ...form, quality_inspection_required: e.target.checked })}
+                                                        label="Quality Inspection Required"
+                                                        labelClassName="pl-checkbox-label"
+                                                    />
+                                                    <span className="pl-field-help">Requires quality check prior to submitting manufacturing stock entries</span>
+                                                </div>
+
+                                                {form.quality_inspection_required && (
+                                                    <div className="pl-field-group">
+                                                        <label className="pl-field-label">Quality Inspection Template</label>
+                                                        <input
+                                                            type="text"
+                                                            className="pl-input"
+                                                            placeholder="Template reference (optional)"
+                                                            value={form.quality_inspection_template || ""}
+                                                            onChange={(e) => setForm({ ...form, quality_inspection_template: e.target.value })}
+                                                        />
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            <div className="pl-col">
+                                                {form.amended_from && (
+                                                    <div className="pl-field-group">
+                                                        <label className="pl-field-label">Amended From</label>
+                                                        <input
+                                                            type="text"
+                                                            className="pl-input"
+                                                            value={form.amended_from}
+                                                            readOnly
+                                                        />
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
-
-                                        {form.quality_inspection_required && (
-                                            <div className="pl-field-group">
-                                                <label className="pl-field-label">Quality Inspection Template</label>
-                                                <input
-                                                    type="text"
-                                                    className="pl-input"
-                                                    placeholder="Template reference (optional)"
-                                                    value={form.quality_inspection_template || ""}
-                                                    onChange={(e) => setForm({ ...form, quality_inspection_template: e.target.value })}
-                                                />
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div className="pl-col">
-                                        {form.amended_from && (
-                                            <div className="pl-field-group">
-                                                <label className="pl-field-label">Amended From</label>
-                                                <input
-                                                    type="text"
-                                                    className="pl-input"
-                                                    value={form.amended_from}
-                                                    readOnly
-                                                />
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
                                     </div>
                                 </div>
                             </>
@@ -4556,43 +4547,17 @@ export default function CreateBOM() {
                                         </div>
                                     </div>
                                     <div className="clp-section-body">
-                                {!form.show_in_website ? (
-                                    <div style={{ maxWidth: "560px" }}>
-                                        <div className="pl-checkbox-group" style={{ marginBottom: "14px" }}>
-                                            <label className="pl-checkbox-label">
-                                                <input
-                                                    type="checkbox"
-                                                    className="pl-checkbox"
-                                                    checked={form.show_in_website}
-                                                    onChange={(e) => setForm({ ...form, show_in_website: e.target.checked })}
-                                                />
-                                                <span>Show in Website</span>
-                                            </label>
-                                        </div>
-
-                                        <div className="pl-field-group">
-                                            <label className="pl-field-label">Route</label>
-                                            <textarea
-                                                className="pl-textarea"
-                                                style={{ minHeight: "130px" }}
-                                                value={form.route || ""}
-                                                onChange={(e) => setForm({ ...form, route: e.target.value })}
-                                            />
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <div className="pl-grid-2">
-                                            <div className="pl-col">
+                                        {!form.show_in_website ? (
+                                            <div style={{ maxWidth: "560px" }}>
                                                 <div className="pl-checkbox-group" style={{ marginBottom: "14px" }}>
-                                                    <label className="pl-checkbox-label">
-                                                        <input
-                                                            type="checkbox"
-                                                            className="pl-checkbox"
-                                                            checked={form.show_in_website}
-                                                            onChange={(e) => setForm({ ...form, show_in_website: e.target.checked })}
-                                                        />
-                                                        <span>Show in Website</span>
-                                                    </label>
+                                                    <ToggleSwitch
+                                                        id="bom-create-show-in-website"
+                                                        name="show_in_website"
+                                                        checked={form.show_in_website}
+                                                        onChange={(e) => setForm({ ...form, show_in_website: e.target.checked })}
+                                                        label="Show in Website"
+                                                        labelClassName="pl-checkbox-label"
+                                                    />
                                                 </div>
 
                                                 <div className="pl-field-group">
@@ -4605,60 +4570,84 @@ export default function CreateBOM() {
                                                     />
                                                 </div>
                                             </div>
-
-                                            <div className="pl-col">
-                                                <div className="pl-field-group" style={{ marginTop: "28px" }}>
-                                                    <label className="pl-field-label">Website Image</label>
-                                                    <div>
-                                                        <button
-                                                            type="button"
-                                                            className="pl-btn-attach"
-                                                            onClick={() => websiteImageInputRef.current?.click()}
-                                                        >
-                                                            Attach
-                                                        </button>
-                                                        <input
-                                                            type="file"
-                                                            ref={websiteImageInputRef}
-                                                            style={{ display: "none" }}
-                                                            accept="image/*"
-                                                            onChange={(e) => {
-                                                                const file = e.target.files?.[0];
-                                                                if (file) {
-                                                                    setForm((prev) => ({ ...prev, website_image: file.name }));
-                                                                }
-                                                            }}
+                                        ) : (
+                                            <div className="pl-grid-2">
+                                                <div className="pl-col">
+                                                    <div className="pl-checkbox-group" style={{ marginBottom: "14px" }}>
+                                                        <ToggleSwitch
+                                                            id="bom-create-show-in-website-open"
+                                                            name="show_in_website"
+                                                            checked={form.show_in_website}
+                                                            onChange={(e) => setForm({ ...form, show_in_website: e.target.checked })}
+                                                            label="Show in Website"
+                                                            labelClassName="pl-checkbox-label"
                                                         />
-                                                        {form.website_image && (
-                                                            <div style={{ marginTop: "6px", display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                                                                <span style={{ fontSize: "11px", color: "var(--pl-text)" }}>
-                                                                    {form.website_image}
-                                                                </span>
-                                                                <button
-                                                                    type="button"
-                                                                    style={{
-                                                                        background: "none",
-                                                                        border: "none",
-                                                                        color: "#ef4444",
-                                                                        cursor: "pointer",
-                                                                        fontSize: "11px",
-                                                                        padding: "0 2px",
-                                                                    }}
-                                                                    onClick={() => setForm((prev) => ({ ...prev, website_image: "" }))}
-                                                                    title="Remove image"
-                                                                >
-                                                                    ✕
-                                                                </button>
-                                                            </div>
-                                                        )}
                                                     </div>
-                                                    <span className="pl-field-help" style={{ marginLeft: 0, marginTop: "4px" }}>
-                                                        Item Image (if not slideshow)
-                                                    </span>
+
+                                                    <div className="pl-field-group">
+                                                        <label className="pl-field-label">Route</label>
+                                                        <textarea
+                                                            className="pl-textarea"
+                                                            style={{ minHeight: "130px" }}
+                                                            value={form.route || ""}
+                                                            onChange={(e) => setForm({ ...form, route: e.target.value })}
+                                                        />
+                                                    </div>
+                                                </div>
+
+                                                <div className="pl-col">
+                                                    <div className="pl-field-group" style={{ marginTop: "28px" }}>
+                                                        <label className="pl-field-label">Website Image</label>
+                                                        <div>
+                                                            <button
+                                                                type="button"
+                                                                className="pl-btn-attach"
+                                                                onClick={() => websiteImageInputRef.current?.click()}
+                                                            >
+                                                                Attach
+                                                            </button>
+                                                            <input
+                                                                type="file"
+                                                                ref={websiteImageInputRef}
+                                                                style={{ display: "none" }}
+                                                                accept="image/*"
+                                                                onChange={(e) => {
+                                                                    const file = e.target.files?.[0];
+                                                                    if (file) {
+                                                                        setForm((prev) => ({ ...prev, website_image: file.name }));
+                                                                    }
+                                                                }}
+                                                            />
+                                                            {form.website_image && (
+                                                                <div style={{ marginTop: "6px", display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                                                                    <span style={{ fontSize: "11px", color: "var(--pl-text)" }}>
+                                                                        {form.website_image}
+                                                                    </span>
+                                                                    <button
+                                                                        type="button"
+                                                                        style={{
+                                                                            background: "none",
+                                                                            border: "none",
+                                                                            color: "#ef4444",
+                                                                            cursor: "pointer",
+                                                                            fontSize: "11px",
+                                                                            padding: "0 2px",
+                                                                        }}
+                                                                        onClick={() => setForm((prev) => ({ ...prev, website_image: "" }))}
+                                                                        title="Remove image"
+                                                                    >
+                                                                        ✕
+                                                                    </button>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                        <span className="pl-field-help" style={{ marginLeft: 0, marginTop: "4px" }}>
+                                                            Item Image (if not slideshow)
+                                                        </span>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    )}
+                                        )}
                                     </div>
                                 </div>
 
@@ -4684,15 +4673,14 @@ export default function CreateBOM() {
                                         {websiteSpecsOpen && (
                                             <div className="clp-section-body">
                                                 <div className="pl-checkbox-group" style={{ marginBottom: "16px" }}>
-                                                    <label className="pl-checkbox-label">
-                                                        <input
-                                                            type="checkbox"
-                                                            className="pl-checkbox"
-                                                            checked={form.show_items}
-                                                            onChange={(e) => setForm({ ...form, show_items: e.target.checked })}
-                                                        />
-                                                        <span>Show Items</span>
-                                                    </label>
+                                                    <ToggleSwitch
+                                                        id="bom-create-show-items"
+                                                        name="show_items"
+                                                        checked={form.show_items}
+                                                        onChange={(e) => setForm({ ...form, show_items: e.target.checked })}
+                                                        label="Show Items"
+                                                        labelClassName="pl-checkbox-label"
+                                                    />
                                                 </div>
 
                                                 <div className="pl-field-group">

@@ -1,3 +1,4 @@
+import "../../styles/clp-theme.css";
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import {
@@ -22,6 +23,7 @@ import {
     cancelBOM,
 } from "../../services/bomService";
 import RecordSidebar from "../common/RecordSidebar";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { API_BASE_URL } from "../../config";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import PermissionGuard from "../PermissionGuard";
@@ -2010,45 +2012,23 @@ export default function BOMDetail() {
                                             {/* Right Column */}
                                             <div className="pl-col">
                                                 <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                                                    <label className="pl-checkbox-label">
-                                                        <input
-                                                            type="checkbox"
-                                                            className="pl-checkbox"
-                                                            checked={Boolean(doc.is_active)}
+                                                    {[
+                                                        { key: "is_active", label: "Is Active" },
+                                                        { key: "is_default", label: "Is Default" },
+                                                        { key: "allow_alternative_item", label: "Allow Alternative Item" },
+                                                        { key: "set_rate_of_sub_assembly_item_based_on_bom", label: "Set rate of sub-assembly item based on BOM" },
+                                                    ].map(({ key, label }) => (
+                                                        <ToggleSwitch
+                                                            key={key}
+                                                            id={`bom-detail-${key}`}
+                                                            name={key}
+                                                            checked={Boolean(doc[key])}
+                                                            onChange={() => {}}
                                                             disabled
+                                                            label={label}
+                                                            labelClassName="pl-checkbox-label"
                                                         />
-                                                        <span>Is Active</span>
-                                                    </label>
-
-                                                    <label className="pl-checkbox-label">
-                                                        <input
-                                                            type="checkbox"
-                                                            className="pl-checkbox"
-                                                            checked={Boolean(doc.is_default)}
-                                                            disabled
-                                                        />
-                                                        <span>Is Default</span>
-                                                    </label>
-
-                                                    <label className="pl-checkbox-label">
-                                                        <input
-                                                            type="checkbox"
-                                                            className="pl-checkbox"
-                                                            checked={Boolean(doc.allow_alternative_item)}
-                                                            disabled
-                                                        />
-                                                        <span>Allow Alternative Item</span>
-                                                    </label>
-
-                                                    <label className="pl-checkbox-label">
-                                                        <input
-                                                            type="checkbox"
-                                                            className="pl-checkbox"
-                                                            checked={Boolean(doc.set_rate_of_sub_assembly_item_based_on_bom)}
-                                                            disabled
-                                                        />
-                                                        <span>Set rate of sub-assembly item based on BOM</span>
-                                                    </label>
+                                                    ))}
                                                 </div>
 
                                                 <div className="pl-field-group" style={{ marginTop: "4px" }}>
@@ -2262,15 +2242,15 @@ export default function BOMDetail() {
                                         <div className="pl-grid-2">
                                             <div className="pl-col">
                                                 <div className="pl-checkbox-group">
-                                                    <label className="pl-checkbox-label">
-                                                        <input
-                                                            type="checkbox"
-                                                            className="pl-checkbox"
-                                                            checked={Boolean(doc.with_operations)}
-                                                            disabled
-                                                        />
-                                                        <span>With Operations</span>
-                                                    </label>
+                                                    <ToggleSwitch
+                                                        id="bom-detail-with-operations"
+                                                        name="with_operations"
+                                                        checked={Boolean(doc.with_operations)}
+                                                        onChange={() => {}}
+                                                        disabled
+                                                        label="With Operations"
+                                                        labelClassName="pl-checkbox-label"
+                                                    />
                                                     <span className="pl-field-help">Manage cost of operations</span>
                                                 </div>
                                             </div>
@@ -2300,15 +2280,15 @@ export default function BOMDetail() {
                                                     </>
                                                 ) : (
                                                     <div className="pl-checkbox-group">
-                                                        <label className="pl-checkbox-label">
-                                                            <input
-                                                                type="checkbox"
-                                                                className="pl-checkbox"
-                                                                checked={Boolean(doc.fg_based_operating_cost)}
-                                                                disabled
-                                                            />
-                                                            <span>Finished Goods based Operating Cost</span>
-                                                        </label>
+                                                        <ToggleSwitch
+                                                            id="bom-detail-fg-based-operating-cost"
+                                                            name="fg_based_operating_cost"
+                                                            checked={Boolean(doc.fg_based_operating_cost)}
+                                                            onChange={() => {}}
+                                                            disabled
+                                                            label="Finished Goods based Operating Cost"
+                                                            labelClassName="pl-checkbox-label"
+                                                        />
                                                     </div>
                                                 )}
                                             </div>
@@ -2728,15 +2708,15 @@ export default function BOMDetail() {
                                         <div className="pl-grid-2">
                                             <div className="pl-col">
                                                 <div className="pl-checkbox-group">
-                                                    <label className="pl-checkbox-label">
-                                                        <input
-                                                            type="checkbox"
-                                                            className="pl-checkbox"
-                                                            checked={Boolean(doc.quality_inspection_required)}
-                                                            disabled
-                                                        />
-                                                        <span>Quality Inspection Required</span>
-                                                    </label>
+                                                    <ToggleSwitch
+                                                        id="bom-detail-quality-inspection-required"
+                                                        name="quality_inspection_required"
+                                                        checked={Boolean(doc.quality_inspection_required)}
+                                                        onChange={() => {}}
+                                                        disabled
+                                                        label="Quality Inspection Required"
+                                                        labelClassName="pl-checkbox-label"
+                                                    />
                                                     <span className="pl-field-help">Requires quality check prior to submitting manufacturing stock entries</span>
                                                 </div>
 
@@ -2850,15 +2830,15 @@ export default function BOMDetail() {
                                         <div className="pl-grid-2">
                                             <div className="pl-col">
                                                 <div className="pl-checkbox-group" style={{ marginBottom: "14px" }}>
-                                                    <label className="pl-checkbox-label">
-                                                        <input
-                                                            type="checkbox"
-                                                            className="pl-checkbox"
-                                                            checked={Boolean(doc.show_in_website)}
-                                                            disabled
-                                                        />
-                                                        <span>Show in Website</span>
-                                                    </label>
+                                                    <ToggleSwitch
+                                                        id="bom-detail-show-in-website"
+                                                        name="show_in_website"
+                                                        checked={Boolean(doc.show_in_website)}
+                                                        onChange={() => {}}
+                                                        disabled
+                                                        label="Show in Website"
+                                                        labelClassName="pl-checkbox-label"
+                                                    />
                                                 </div>
 
                                                 <div className="pl-field-group">
@@ -2914,15 +2894,15 @@ export default function BOMDetail() {
                                                 {websiteSpecsOpen && (
                                                     <div className="clp-section-body">
                                                         <div className="pl-checkbox-group" style={{ marginBottom: "16px" }}>
-                                                            <label className="pl-checkbox-label">
-                                                                <input
-                                                                    type="checkbox"
-                                                                    className="pl-checkbox"
-                                                                    checked={Boolean(doc.show_items)}
-                                                                    disabled
-                                                                />
-                                                                <span>Show Items</span>
-                                                            </label>
+                                                            <ToggleSwitch
+                                                                id="bom-detail-show-items"
+                                                                name="show_items"
+                                                                checked={Boolean(doc.show_items)}
+                                                                onChange={() => {}}
+                                                                disabled
+                                                                label="Show Items"
+                                                                labelClassName="pl-checkbox-label"
+                                                            />
                                                         </div>
 
                                                         <div className="pl-field-group">

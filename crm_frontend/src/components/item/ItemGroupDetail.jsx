@@ -1105,44 +1105,44 @@ export default function ItemGroupDetail() {
                 {/* Left Column: Form Details */}
                 <div className="detail-main-column">
                   <form onSubmit={handleSubmit}>
-                {/* Card 1: General Settings */}
-                <CollapsibleSection
-                  number="01"
-                  title="General Settings"
-                  defaultExpanded={true}
-                >
-                  <div className="two-col-grid">
-                    <div className="form-group">
-                      <label>
-                        Item Group Name <span className="required-star">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        className="searchable-input"
-                        required
-                        value={formData.name}
-                        onChange={e => handleChange("name", e.target.value)}
-                        placeholder="e.g., Electronics, Furniture"
-                      />
-                    </div>
+                    {/* Card 1: General Settings */}
+                    <CollapsibleSection
+                      number="01"
+                      title="General Settings"
+                      defaultExpanded={true}
+                    >
+                      <div className="two-col-grid">
+                        <div className="form-group">
+                          <label>
+                            Item Group Name <span className="required-star">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            className="searchable-input"
+                            required
+                            value={formData.name}
+                            onChange={e => handleChange("name", e.target.value)}
+                            placeholder="e.g., Electronics, Furniture"
+                          />
+                        </div>
 
-                    <div className="form-group">
-                      <label>Parent Item Group</label>
-                      <SearchableSelect
-                        options={groups.filter(g => g !== formData.name)}
-                        value={getGroupName(formData.parent_group_id)}
-                        onChange={(val) => {
-                          const found = groupsData.find(g => g.name === val);
-                          handleChange("parent_group_id", found?.id || val);
-                        }}
-                        placeholder="Select parent group..."
-                        entityName="Item Group"
-                        onAdvancedSearch={() => {
-                          setAdvSearchOptions(groups.filter(g => g !== formData.name));
-                          setActiveAdvSearch("parent_group");
-                        }}
-                      />
-                    </div>
+                        <div className="form-group">
+                          <label>Parent Item Group</label>
+                          <SearchableSelect
+                            options={groups.filter(g => g !== formData.name)}
+                            value={getGroupName(formData.parent_group_id)}
+                            onChange={(val) => {
+                              const found = groupsData.find(g => g.name === val);
+                              handleChange("parent_group_id", found?.id || val);
+                            }}
+                            placeholder="Select parent group..."
+                            entityName="Item Group"
+                            onAdvancedSearch={() => {
+                              setAdvSearchOptions(groups.filter(g => g !== formData.name));
+                              setActiveAdvSearch("parent_group");
+                            }}
+                          />
+                        </div>
 
                     <div className="form-group">
                       <label className="checkbox-wrapper">
@@ -1153,381 +1153,381 @@ export default function ItemGroupDetail() {
                         />
                         <span>Is Group (Folder)</span>
                       </label>
-                      <div className="helper-text" style={{ marginLeft: "22px" }}>
+                      <div className="helper-text" style={{ marginLeft: "39px" }}>
                         Only leaf nodes (non-group) can be assigned to items.
                       </div>
                     </div>
 
-                    <div className="form-group">
-                      <label className="checkbox-wrapper">
-                        <input
-                          type="checkbox"
-                          checked={formData.is_active}
-                          onChange={e => handleChange("is_active", e.target.checked)}
-                        />
-                        <span>Enabled (Active)</span>
-                      </label>
-                    </div>
+                        <div className="form-group">
+                          <label className="checkbox-wrapper">
+                            <input
+                              type="checkbox"
+                              checked={formData.is_active}
+                              onChange={e => handleChange("is_active", e.target.checked)}
+                            />
+                            <span>Enabled (Active)</span>
+                          </label>
+                        </div>
 
-                    <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                      <label>Description</label>
-                      <textarea
-                        rows={3}
-                        value={formData.description}
-                        onChange={e => handleChange("description", e.target.value)}
-                        placeholder="Brief description of this item group..."
-                      />
-                    </div>
-                  </div>
-                </CollapsibleSection>
-
-                {/* Card 2: Defaults Table */}
-                <CollapsibleSection
-                  number="02"
-                  title="Defaults"
-                  defaultExpanded={true}
-                >
-                  <div className="child-table-container">
-                    <table className="child-table">
-                      <thead>
-                        <tr>
-                          <th style={{ width: '40px', textAlign: 'center' }}>No</th>
-                          <th>Company <span className="required-star">*</span></th>
-                          <th>Default Warehouse</th>
-                          <th>Default Price List</th>
-                          <th style={{ width: '48px', textAlign: 'center' }}>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {formData.defaults.length === 0 ? (
-                          <tr>
-                            <td colSpan={5} className="child-table-empty">
-                              No defaults added yet.
-                            </td>
-                          </tr>
-                        ) : (
-                          formData.defaults.map((defaultRow, index) => (
-                            <tr key={index}>
-                              <td style={{ textAlign: 'center', color: 'var(--clp-text-muted, #94a3b8)' }}>{index + 1}</td>
-                              <td style={{ minWidth: '220px' }}>
-                                <SearchableSelect
-                                  options={companies}
-                                  value={getCompanyName(defaultRow.company_id)}
-                                  onChange={(val) => {
-                                    let found = companiesData.find(c => c.company_name === val);
-                                    if (!found) found = companiesData.find(c => c.id === val);
-                                    handleDefaultChange(index, 'company_id', found?.id || val);
-                                  }}
-                                  placeholder="Select Company..."
-                                  entityName="Company"
-                                  onCreateNew={() => {
-                                    setEditingDefaultRowIndex(index);
-                                    setShowCreateCompanyModal(true);
-                                  }}
-                                  onAdvancedSearch={() => {
-                                    setAdvSearchOptions(companies);
-                                    setActiveAdvSearch("company");
-                                  }}
-                                />
-                              </td>
-                              <td style={{ minWidth: '220px' }}>
-                                <SearchableSelect
-                                  options={warehouses}
-                                  value={getWarehouseName(defaultRow.warehouse_id)}
-                                  onChange={(val) => {
-                                    let found = warehousesData.find(w => w.warehouse_name === val);
-                                    if (!found) found = warehousesData.find(w => w.id === val);
-                                    handleDefaultChange(index, 'warehouse_id', found?.id || val);
-                                  }}
-                                  placeholder="Select Warehouse..."
-                                  entityName="Warehouse"
-                                  onCreateNew={() => {
-                                    setPendingWarehouseRowIndex(index);
-                                    setShowCreateWarehouseModal(true);
-                                  }}
-                                  onAdvancedSearch={() => {
-                                    setAdvSearchOptions(warehouses);
-                                    setActiveAdvSearch("warehouse");
-                                  }}
-                                />
-                              </td>
-                              <td style={{ minWidth: '220px' }}>
-                                <SearchableSelect
-                                  options={priceLists}
-                                  value={getPriceListName(defaultRow.price_list_id)}
-                                  onChange={(val) => {
-                                    let found = priceListsData.find(pl => pl.price_list_name === val);
-                                    if (!found) found = priceListsData.find(pl => pl.id === val);
-                                    handleDefaultChange(index, 'price_list_id', found?.id || val);
-                                  }}
-                                  placeholder="Select Price List..."
-                                  entityName="Price List"
-                                  onCreateNew={() => {
-                                    setEditingDefaultRowIndex(index);
-                                    setShowCreatePriceListModal(true);
-                                  }}
-                                  onAdvancedSearch={() => {
-                                    setAdvSearchOptions(priceLists);
-                                    setActiveAdvSearch("price_list");
-                                  }}
-                                />
-                              </td>
-                              <td style={{ textAlign: 'center' }}>
-                                <button
-                                  type="button"
-                                  className="delete-row-btn"
-                                  onClick={() => removeDefaultRow(index)}
-                                  title="Delete row"
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                  <button type="button" className="add-row-btn" onClick={addDefaultRow}>
-                    <Plus size={13} /> Add Default Row
-                  </button>
-                </CollapsibleSection>
-
-                {/* Card 3: Item Tax Table */}
-                <CollapsibleSection
-                  number="03"
-                  title="Item Tax"
-                  defaultExpanded={true}
-                >
-                  <div className="child-table-container">
-                    <table className="child-table">
-                      <thead>
-                        <tr>
-                          <th style={{ width: '40px', textAlign: 'center' }}>No</th>
-                          <th>Item Tax Template</th>
-                          <th>Tax Category</th>
-                          <th style={{ width: '150px' }}>Valid From</th>
-                          <th style={{ width: '120px' }}>Min Net Rate</th>
-                          <th style={{ width: '120px' }}>Max Net Rate</th>
-                          <th style={{ width: '48px', textAlign: 'center' }}>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {formData.taxes.length === 0 ? (
-                          <tr>
-                            <td colSpan={7} className="child-table-empty">
-                              No tax rules added yet.
-                            </td>
-                          </tr>
-                        ) : (
-                          formData.taxes.map((taxRow, index) => (
-                            <tr key={index}>
-                              <td style={{ textAlign: 'center', color: 'var(--clp-text-muted, #94a3b8)' }}>{index + 1}</td>
-                              <td style={{ minWidth: '220px' }}>
-                                <SearchableSelect
-                                  options={taxTemplates}
-                                  value={getTaxTemplateName(taxRow.item_tax_template_id)}
-                                  onChange={(val) => {
-                                    let found = taxTemplatesData.find(t => t.name === val);
-                                    if (!found) found = taxTemplatesData.find(t => t.id === val);
-                                    handleTaxChange(index, 'item_tax_template_id', found?.id || val);
-                                  }}
-                                  placeholder="Select Tax Template..."
-                                  entityName="Tax Template"
-                                  onCreateNew={() => {
-                                    setEditingTaxRowIndex(index);
-                                    setShowCreateTaxTemplateModal(true);
-                                  }}
-                                  onAdvancedSearch={() => {
-                                    setAdvSearchOptions(taxTemplates);
-                                    setActiveAdvSearch("tax_template");
-                                  }}
-                                />
-                              </td>
-                              <td style={{ minWidth: '220px' }}>
-                                <SearchableSelect
-                                  options={taxCategories}
-                                  value={getTaxCategoryName(taxRow.tax_category)}
-                                  onChange={(val) => {
-                                    let found = taxCategoriesData.find(tc => (tc.title || tc.name) === val);
-                                    if (!found) found = taxCategoriesData.find(tc => tc.id === val);
-                                    handleTaxChange(index, 'tax_category', found?.id || val);
-                                  }}
-                                  placeholder="Select Tax Category..."
-                                  entityName="Tax Category"
-                                  onCreateNew={() => {
-                                    setEditingTaxRowIndex(index);
-                                    setShowCreateTaxCategoryModal(true);
-                                  }}
-                                  onAdvancedSearch={() => {
-                                    setAdvSearchOptions(taxCategories);
-                                    setActiveAdvSearch("tax_category");
-                                  }}
-                                />
-                              </td>
-                              <td>
-                                <input
-                                  type="date"
-                                  value={taxRow.valid_from || ""}
-                                  onChange={e => handleTaxChange(index, 'valid_from', e.target.value)}
-                                />
-                              </td>
-                              <td>
-                                <input
-                                  type="number"
-                                  value={taxRow.min_net_rate || ""}
-                                  onChange={e => handleTaxChange(index, 'min_net_rate', e.target.value)}
-                                  placeholder="0.00"
-                                  step="0.01"
-                                />
-                              </td>
-                              <td>
-                                <input
-                                  type="number"
-                                  value={taxRow.max_net_rate || ""}
-                                  onChange={e => handleTaxChange(index, 'max_net_rate', e.target.value)}
-                                  placeholder="0.00"
-                                  step="0.01"
-                                />
-                              </td>
-                              <td style={{ textAlign: 'center' }}>
-                                <button
-                                  type="button"
-                                  className="delete-row-btn"
-                                  onClick={() => removeTaxRow(index)}
-                                  title="Delete row"
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                  <button type="button" className="add-row-btn" onClick={addTaxRow}>
-                    <Plus size={13} /> Add Tax Row
-                  </button>
-                </CollapsibleSection>
-              </form>
-            </div>
-
-            {/* Right Column: Live Summary Table / Panel */}
-            <aside className="detail-summary-column">
-              <div className="ls-panel">
-                <div className="ls-panel-head">
-                  <div className="ls-panel-title-wrap">
-                    <div className="ls-panel-icon">
-                      <Folder size={13} strokeWidth={2.5} />
-                    </div>
-                    <span className="ls-panel-heading">Live Summary</span>
-                  </div>
-                  <span
-                    className="ls-panel-id"
-                    title={formData.name}
-                  >
-                    {formData.name || '—'}
-                  </span>
-                </div>
-
-                {/* Section 1: Group Overview */}
-                <div className="ls-section">
-                  <div className="ls-row" onClick={() => toggleSummarySection('overview')}>
-                    <div className="ls-row-left">
-                      <div className="ls-row-icon">
-                        <Box size={12} strokeWidth={2.2} />
-                      </div>
-                      <span className="ls-row-label">Group Overview</span>
-                    </div>
-                    <div className="ls-row-right">
-                      <span className="ls-row-preview">
-                        {formData.is_active ? 'Active' : 'Disabled'}
-                      </span>
-                      <div
-                        className="ls-chevron"
-                        style={{
-                          transform: openSummarySections.overview ? 'rotate(180deg)' : 'rotate(0deg)',
-                          transition: 'transform 0.2s ease',
-                          display: 'flex',
-                          alignItems: 'center'
-                        }}
-                      >
-                        <ChevronDown size={14} />
-                      </div>
-                    </div>
-                  </div>
-                  {openSummarySections.overview && (
-                    <div className="ls-body-inner">
-                      <div className="ls-kv">
-                        <span className="ls-k">Status</span>
-                        <span
-                          className="clp-status-pill"
-                          style={{
-                            fontSize: '9px',
-                            padding: '1px 6px',
-                            color: formData.is_active ? '#065f46' : '#64748b',
-                            background: formData.is_active ? '#ecfdf5' : '#f1f5f9',
-                            borderColor: formData.is_active ? '#a7f3d0' : '#e2e8f0'
-                          }}
-                        >
-                          <span
-                            className="clp-status-dot"
-                            style={{ background: formData.is_active ? '#10b981' : '#94a3b8' }}
+                        <div className="form-group" style={{ gridColumn: "1 / -1" }}>
+                          <label>Description</label>
+                          <textarea
+                            rows={3}
+                            value={formData.description}
+                            onChange={e => handleChange("description", e.target.value)}
+                            placeholder="Brief description of this item group..."
                           />
-                          {formData.is_active ? 'Active' : 'Disabled'}
-                        </span>
+                        </div>
                       </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Group Name</span>
-                        <span className="ls-v">{formData.name || '—'}</span>
+                    </CollapsibleSection>
+
+                    {/* Card 2: Defaults Table */}
+                    <CollapsibleSection
+                      number="02"
+                      title="Defaults"
+                      defaultExpanded={true}
+                    >
+                      <div className="child-table-container">
+                        <table className="child-table">
+                          <thead>
+                            <tr>
+                              <th style={{ width: '40px', textAlign: 'center' }}>No</th>
+                              <th>Company <span className="required-star">*</span></th>
+                              <th>Default Warehouse</th>
+                              <th>Default Price List</th>
+                              <th style={{ width: '48px', textAlign: 'center' }}>Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {formData.defaults.length === 0 ? (
+                              <tr>
+                                <td colSpan={5} className="child-table-empty">
+                                  No defaults added yet.
+                                </td>
+                              </tr>
+                            ) : (
+                              formData.defaults.map((defaultRow, index) => (
+                                <tr key={index}>
+                                  <td style={{ textAlign: 'center', color: 'var(--clp-text-muted, #94a3b8)' }}>{index + 1}</td>
+                                  <td style={{ minWidth: '220px' }}>
+                                    <SearchableSelect
+                                      options={companies}
+                                      value={getCompanyName(defaultRow.company_id)}
+                                      onChange={(val) => {
+                                        let found = companiesData.find(c => c.company_name === val);
+                                        if (!found) found = companiesData.find(c => c.id === val);
+                                        handleDefaultChange(index, 'company_id', found?.id || val);
+                                      }}
+                                      placeholder="Select Company..."
+                                      entityName="Company"
+                                      onCreateNew={() => {
+                                        setEditingDefaultRowIndex(index);
+                                        setShowCreateCompanyModal(true);
+                                      }}
+                                      onAdvancedSearch={() => {
+                                        setAdvSearchOptions(companies);
+                                        setActiveAdvSearch("company");
+                                      }}
+                                    />
+                                  </td>
+                                  <td style={{ minWidth: '220px' }}>
+                                    <SearchableSelect
+                                      options={warehouses}
+                                      value={getWarehouseName(defaultRow.warehouse_id)}
+                                      onChange={(val) => {
+                                        let found = warehousesData.find(w => w.warehouse_name === val);
+                                        if (!found) found = warehousesData.find(w => w.id === val);
+                                        handleDefaultChange(index, 'warehouse_id', found?.id || val);
+                                      }}
+                                      placeholder="Select Warehouse..."
+                                      entityName="Warehouse"
+                                      onCreateNew={() => {
+                                        setPendingWarehouseRowIndex(index);
+                                        setShowCreateWarehouseModal(true);
+                                      }}
+                                      onAdvancedSearch={() => {
+                                        setAdvSearchOptions(warehouses);
+                                        setActiveAdvSearch("warehouse");
+                                      }}
+                                    />
+                                  </td>
+                                  <td style={{ minWidth: '220px' }}>
+                                    <SearchableSelect
+                                      options={priceLists}
+                                      value={getPriceListName(defaultRow.price_list_id)}
+                                      onChange={(val) => {
+                                        let found = priceListsData.find(pl => pl.price_list_name === val);
+                                        if (!found) found = priceListsData.find(pl => pl.id === val);
+                                        handleDefaultChange(index, 'price_list_id', found?.id || val);
+                                      }}
+                                      placeholder="Select Price List..."
+                                      entityName="Price List"
+                                      onCreateNew={() => {
+                                        setEditingDefaultRowIndex(index);
+                                        setShowCreatePriceListModal(true);
+                                      }}
+                                      onAdvancedSearch={() => {
+                                        setAdvSearchOptions(priceLists);
+                                        setActiveAdvSearch("price_list");
+                                      }}
+                                    />
+                                  </td>
+                                  <td style={{ textAlign: 'center' }}>
+                                    <button
+                                      type="button"
+                                      className="delete-row-btn"
+                                      onClick={() => removeDefaultRow(index)}
+                                      title="Delete row"
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
                       </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Parent Group</span>
-                        <span className="ls-v">{getGroupName(formData.parent_group_id) || 'None (Root Level)'}</span>
+                      <button type="button" className="add-row-btn" onClick={addDefaultRow}>
+                        <Plus size={13} /> Add Default Row
+                      </button>
+                    </CollapsibleSection>
+
+                    {/* Card 3: Item Tax Table */}
+                    <CollapsibleSection
+                      number="03"
+                      title="Item Tax"
+                      defaultExpanded={true}
+                    >
+                      <div className="child-table-container">
+                        <table className="child-table">
+                          <thead>
+                            <tr>
+                              <th style={{ width: '40px', textAlign: 'center' }}>No</th>
+                              <th>Item Tax Template</th>
+                              <th>Tax Category</th>
+                              <th style={{ width: '150px' }}>Valid From</th>
+                              <th style={{ width: '120px' }}>Min Net Rate</th>
+                              <th style={{ width: '120px' }}>Max Net Rate</th>
+                              <th style={{ width: '48px', textAlign: 'center' }}>Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {formData.taxes.length === 0 ? (
+                              <tr>
+                                <td colSpan={7} className="child-table-empty">
+                                  No tax rules added yet.
+                                </td>
+                              </tr>
+                            ) : (
+                              formData.taxes.map((taxRow, index) => (
+                                <tr key={index}>
+                                  <td style={{ textAlign: 'center', color: 'var(--clp-text-muted, #94a3b8)' }}>{index + 1}</td>
+                                  <td style={{ minWidth: '220px' }}>
+                                    <SearchableSelect
+                                      options={taxTemplates}
+                                      value={getTaxTemplateName(taxRow.item_tax_template_id)}
+                                      onChange={(val) => {
+                                        let found = taxTemplatesData.find(t => t.name === val);
+                                        if (!found) found = taxTemplatesData.find(t => t.id === val);
+                                        handleTaxChange(index, 'item_tax_template_id', found?.id || val);
+                                      }}
+                                      placeholder="Select Tax Template..."
+                                      entityName="Tax Template"
+                                      onCreateNew={() => {
+                                        setEditingTaxRowIndex(index);
+                                        setShowCreateTaxTemplateModal(true);
+                                      }}
+                                      onAdvancedSearch={() => {
+                                        setAdvSearchOptions(taxTemplates);
+                                        setActiveAdvSearch("tax_template");
+                                      }}
+                                    />
+                                  </td>
+                                  <td style={{ minWidth: '220px' }}>
+                                    <SearchableSelect
+                                      options={taxCategories}
+                                      value={getTaxCategoryName(taxRow.tax_category)}
+                                      onChange={(val) => {
+                                        let found = taxCategoriesData.find(tc => (tc.title || tc.name) === val);
+                                        if (!found) found = taxCategoriesData.find(tc => tc.id === val);
+                                        handleTaxChange(index, 'tax_category', found?.id || val);
+                                      }}
+                                      placeholder="Select Tax Category..."
+                                      entityName="Tax Category"
+                                      onCreateNew={() => {
+                                        setEditingTaxRowIndex(index);
+                                        setShowCreateTaxCategoryModal(true);
+                                      }}
+                                      onAdvancedSearch={() => {
+                                        setAdvSearchOptions(taxCategories);
+                                        setActiveAdvSearch("tax_category");
+                                      }}
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      type="date"
+                                      value={taxRow.valid_from || ""}
+                                      onChange={e => handleTaxChange(index, 'valid_from', e.target.value)}
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      type="number"
+                                      value={taxRow.min_net_rate || ""}
+                                      onChange={e => handleTaxChange(index, 'min_net_rate', e.target.value)}
+                                      placeholder="0.00"
+                                      step="0.01"
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      type="number"
+                                      value={taxRow.max_net_rate || ""}
+                                      onChange={e => handleTaxChange(index, 'max_net_rate', e.target.value)}
+                                      placeholder="0.00"
+                                      step="0.01"
+                                    />
+                                  </td>
+                                  <td style={{ textAlign: 'center' }}>
+                                    <button
+                                      type="button"
+                                      className="delete-row-btn"
+                                      onClick={() => removeTaxRow(index)}
+                                      title="Delete row"
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
                       </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Node Type</span>
-                        <span className="ls-v">{formData.is_group ? 'Folder' : 'Leaf'}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Defaults</span>
-                        <span className="ls-v">{formData.defaults?.length || 0} configured</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Tax Rules</span>
-                        <span className="ls-v">{formData.taxes?.length || 0} configured</span>
-                      </div>
-                    </div>
-                  )}
+                      <button type="button" className="add-row-btn" onClick={addTaxRow}>
+                        <Plus size={13} /> Add Tax Row
+                      </button>
+                    </CollapsibleSection>
+                  </form>
                 </div>
 
-                {/* Section 2: Record Actions */}
-                <div className="ls-record-wrap">
-                  <div className="ls-record-head">
-                    <div className="ls-panel-icon">
-                      <Users size={12} strokeWidth={2.2} />
+                {/* Right Column: Live Summary Table / Panel */}
+                <aside className="detail-summary-column">
+                  <div className="ls-panel">
+                    <div className="ls-panel-head">
+                      <div className="ls-panel-title-wrap">
+                        <div className="ls-panel-icon">
+                          <Folder size={13} strokeWidth={2.5} />
+                        </div>
+                        <span className="ls-panel-heading">Live Summary</span>
+                      </div>
+                      <span
+                        className="ls-panel-id"
+                        title={formData.name}
+                      >
+                        {formData.name || '—'}
+                      </span>
                     </div>
-                    <span className="ls-record-heading">Record Actions</span>
+
+                    {/* Section 1: Group Overview */}
+                    <div className="ls-section">
+                      <div className="ls-row" onClick={() => toggleSummarySection('overview')}>
+                        <div className="ls-row-left">
+                          <div className="ls-row-icon">
+                            <Box size={12} strokeWidth={2.2} />
+                          </div>
+                          <span className="ls-row-label">Group Overview</span>
+                        </div>
+                        <div className="ls-row-right">
+                          <span className="ls-row-preview">
+                            {formData.is_active ? 'Active' : 'Disabled'}
+                          </span>
+                          <div
+                            className="ls-chevron"
+                            style={{
+                              transform: openSummarySections.overview ? 'rotate(180deg)' : 'rotate(0deg)',
+                              transition: 'transform 0.2s ease',
+                              display: 'flex',
+                              alignItems: 'center'
+                            }}
+                          >
+                            <ChevronDown size={14} />
+                          </div>
+                        </div>
+                      </div>
+                      {openSummarySections.overview && (
+                        <div className="ls-body-inner">
+                          <div className="ls-kv">
+                            <span className="ls-k">Status</span>
+                            <span
+                              className="clp-status-pill"
+                              style={{
+                                fontSize: '9px',
+                                padding: '1px 6px',
+                                color: formData.is_active ? '#065f46' : '#64748b',
+                                background: formData.is_active ? '#ecfdf5' : '#f1f5f9',
+                                borderColor: formData.is_active ? '#a7f3d0' : '#e2e8f0'
+                              }}
+                            >
+                              <span
+                                className="clp-status-dot"
+                                style={{ background: formData.is_active ? '#10b981' : '#94a3b8' }}
+                              />
+                              {formData.is_active ? 'Active' : 'Disabled'}
+                            </span>
+                          </div>
+                          <div className="ls-kv">
+                            <span className="ls-k">Group Name</span>
+                            <span className="ls-v">{formData.name || '—'}</span>
+                          </div>
+                          <div className="ls-kv">
+                            <span className="ls-k">Parent Group</span>
+                            <span className="ls-v">{getGroupName(formData.parent_group_id) || 'None (Root Level)'}</span>
+                          </div>
+                          <div className="ls-kv">
+                            <span className="ls-k">Node Type</span>
+                            <span className="ls-v">{formData.is_group ? 'Folder' : 'Leaf'}</span>
+                          </div>
+                          <div className="ls-kv">
+                            <span className="ls-k">Defaults</span>
+                            <span className="ls-v">{formData.defaults?.length || 0} configured</span>
+                          </div>
+                          <div className="ls-kv">
+                            <span className="ls-k">Tax Rules</span>
+                            <span className="ls-v">{formData.taxes?.length || 0} configured</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Section 2: Record Actions */}
+                    <div className="ls-record-wrap">
+                      <div className="ls-record-head">
+                        <div className="ls-panel-icon">
+                          <Users size={12} strokeWidth={2.2} />
+                        </div>
+                        <span className="ls-record-heading">Record Actions</span>
+                      </div>
+                      <div className="ls-record-body">
+                        <RecordSidebar
+                          doctype="ItemGroup"
+                          docId={id}
+                          assignedTo={assignedTo}
+                          onAssignedTo={setAssignedTo}
+                          ownerOptions={ownerOptions}
+                          tags={tags.join(", ")}
+                          onTagsChange={(newTags) => {
+                            setTags(typeof newTags === 'string' ? newTags.split(",").map(t => t.trim()).filter(Boolean) : newTags);
+                          }}
+                        />
+                      </div>
+                    </div>
                   </div>
-                  <div className="ls-record-body">
-                    <RecordSidebar
-                      doctype="ItemGroup"
-                      docId={id}
-                      assignedTo={assignedTo}
-                      onAssignedTo={setAssignedTo}
-                      ownerOptions={ownerOptions}
-                      tags={tags.join(", ")}
-                      onTagsChange={(newTags) => {
-                        setTags(typeof newTags === 'string' ? newTags.split(",").map(t => t.trim()).filter(Boolean) : newTags);
-                      }}
-                    />
-                  </div>
-                </div>
+                </aside>
               </div>
-            </aside>
-          </div>
-        )}
+            )}
           </div>
         </div>
 
@@ -1627,7 +1627,7 @@ export default function ItemGroupDetail() {
           </div>
         </div>
       )}
-      
+
       {showCreateTaxCategoryModal && (
         <TaxCategoryModal
           isOpen={showCreateTaxCategoryModal}
