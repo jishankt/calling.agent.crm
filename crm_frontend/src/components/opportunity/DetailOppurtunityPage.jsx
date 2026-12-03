@@ -5314,7 +5314,10 @@ export default function DetailOpportunityPage() {
                         <div className="clp-section-body">
                           <ItemTable
                             items={items}
-                            setItems={setItems}
+                            setItems={(updater) => {
+                              setItems(updater);
+                              setIsDirty(true);
+                            }}
                             currency={formData.currency || companyCurrency || "INR"}
                             parentDocType="Opportunity"
                             isReadOnly={getFieldProperty('items', {}).read_only}
