@@ -1950,10 +1950,10 @@ export function useDocTypeCustomization(doctype, options = {}) {
     if (!hasSavedLayout || layoutRestored) {
       return defaultOrder;
     }
-    const activeSecs = (savedLayout && savedLayout.length > 0) ? savedLayout : (sections && sections.length > 0 ? sections : null);
-    if (!activeSecs || !Array.isArray(activeSecs) || activeSecs.length === 0) {
+    if (!hasSavedLayout || !savedLayout || !Array.isArray(savedLayout) || savedLayout.length === 0) {
       return defaultOrder;
     }
+    const activeSecs = savedLayout;
 
     const targetNorm = rawTarget.toLowerCase().replace(/[^a-z0-9]/g, '');
 
