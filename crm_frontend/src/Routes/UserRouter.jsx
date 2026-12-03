@@ -148,6 +148,7 @@ import CreateProject from '../components/Project/CreateProject'
 import ListProject from '../components/Project/ListProject'
 import DetailProject from '../components/Project/DetailsProject'
 import PaymentTermsTemplateModal from '../components/modeOfPayment/PaymentTermsTemplateModal'
+import PaymentTermModal from '../components/modeOfPayment/PaymentTermModal'
 import CreateProjectTemplate from '../components/ProjectTemplate/CreateProjectTemplate'
 import ListProjectTemplate from '../components/ProjectTemplate/ListProjectTemplate'
 import DetailProjectTemplate from '../components/ProjectTemplate/DetailProjectTemplate'
@@ -443,6 +444,7 @@ const ROUTE_DOCTYPE_RULES = [
   { pattern: /^\/create-tax-category(?:\/|$)/, doctype: "TaxCategory", action: "create" },
   { pattern: /^\/tax-categories(?:\/|$)/, doctype: "TaxCategory", action: "read" },
   { pattern: /^\/mode-of-payment(?:\/|$)/, doctype: "ModeOfPayment", action: "read" },
+  { pattern: /^\/create-payment-terms(?:\/|$)/, doctype: "PaymentTerm", action: "create" },
   { pattern: /^\/payment-terms(?:\/|$)/, doctype: "PaymentTerm", action: "read" },
   { pattern: /^\/create-payment-terms-template(?:\/|$)/, doctype: "PaymentTermsTemplate", action: "create" },
   { pattern: /^\/payment-terms-templates(?:\/|$)/, doctype: "PaymentTermsTemplate", action: "read" },
@@ -1071,6 +1073,7 @@ function UserRouter() {
         <Route path="/projects/new" element={<CreateProject />} />
         <Route path="/projects" element={<ListProject />} />
         <Route path="/projects/:id" element={<DetailProject />} />
+        <Route path='/create-payment-terms' element={<PaymentTermModal isOpen={true} onClose={() => window.history.back()} />} />
         <Route path='/create-payment-terms-template' element={<PaymentTermsTemplateModal isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/project-templates/new" element={<CreateProjectTemplate />} />
         <Route path="/project-templates" element={<ListProjectTemplate />} />

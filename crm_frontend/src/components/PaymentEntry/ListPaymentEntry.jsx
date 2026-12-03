@@ -772,7 +772,7 @@ const ListPaymentEntry = () => {
         ...(token && { "Authorization": `Bearer ${token}` })
       };
 
-      const response = await fetch(`${API_BASE_URL}/payment-entries/`, {
+      const response = await fetch(`${API_BASE_URL}/payment-entries/?limit=1000`, {
         method: "GET",
         headers: headers
       });
@@ -816,7 +816,16 @@ const ListPaymentEntry = () => {
           (String(entry.purchase_invoice_id) === purchaseInvoiceParam ||
             (location.state?.purchaseInvoiceId && String(entry.purchase_invoice_id) === String(location.state.purchaseInvoiceId)))
         );
-        if (!matchesIdSet && !matchesPI) return false;
+        const matchesRef = Boolean(
+          Array.isArray(entry.references) &&
+          entry.references.some(r =>
+            r &&
+            String(r.reference_doctype || "").toLowerCase() === "purchase invoice" &&
+            (String(r.reference_name || "") === purchaseInvoiceParam ||
+              (location.state?.purchaseInvoiceId && String(r.reference_name || "") === String(location.state.purchaseInvoiceId)))
+          )
+        );
+        if (!matchesIdSet && !matchesPI && !matchesRef) return false;
       }
 
       const series = (entry.series || `PE-${entry.id}`).toLowerCase();

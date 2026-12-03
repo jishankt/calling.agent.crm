@@ -265,6 +265,7 @@ const DetailsPaymentEntry = () => {
                             project: data.project || "",
                             cost_center: data.cost_center || "",
                             sales_invoice_id: data.sales_invoice_id || "",
+                            purchase_invoice_id: data.purchase_invoice_id || "",
                             custom_fields: data.custom_fields || {}
                         }));
                         if (data.taxes && Array.isArray(data.taxes) && data.taxes.length > 0) {
@@ -597,6 +598,7 @@ const DetailsPaymentEntry = () => {
             account_paid_from: formData.account_paid_from || null,
             account_paid_to: formData.account_paid_to || null,
             sales_invoice_id: formData.sales_invoice_id || null,
+            purchase_invoice_id: formData.purchase_invoice_id || null,
             sales_taxes_template: formData.sales_taxes_template || null,
             purchase_taxes_template: formData.purchase_taxes_template || null,
             apply_tax_withholding: formData.apply_tax_withholding || false,

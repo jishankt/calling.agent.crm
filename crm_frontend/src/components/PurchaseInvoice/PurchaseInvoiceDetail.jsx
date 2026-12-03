@@ -583,7 +583,7 @@ const PurchaseInvoiceDetail = () => {
             const piSeries = piOverride?.series ?? form.series ?? piMetaRef.current.series ?? "";
 
             const [peRes, invRes] = await Promise.all([
-                fetch(`${API_BASE_URL}/payment-entries/`, { headers }).catch(() => null),
+                fetch(`${API_BASE_URL}/payment-entries/?limit=1000`, { headers }).catch(() => null),
                 fetch(`${API_BASE_URL}/purchase-invoices/`, { headers }).catch(() => null)
             ]);
 
@@ -594,23 +594,53 @@ const PurchaseInvoiceDetail = () => {
 
                 try { sessionStorage.removeItem("pi_pending_payment_link"); } catch (e) { }
 
-                const peStorageKey = `pi_linked_payments_${piIdStr}`;
+                const piKeys = Array.from(new Set([
+                    piIdStr,
+                    piOverride?.id ? String(piOverride.id) : "",
+                    form.id ? String(form.id) : "",
+                    piSeries ? String(piSeries) : ""
+                ].filter(Boolean)));
+                const piKeySet = new Set(piKeys);
+
                 let storedPeIds = [];
-                try {
-                    storedPeIds = JSON.parse(localStorage.getItem(peStorageKey) || "[]").map(String);
-                } catch (e) {
-                    storedPeIds = [];
-                }
+                piKeys.forEach(k => {
+                    try {
+                        const parsed = JSON.parse(localStorage.getItem(`pi_linked_payments_${k}`) || "[]");
+                        if (Array.isArray(parsed)) {
+                            parsed.forEach(peId => storedPeIds.push(String(peId)));
+                        }
+                    } catch (e) { }
+                });
 
                 const storedPeSet = new Set(storedPeIds);
                 const peMap = new Map();
+                const newlyObservedIds = [];
                 allPayments.forEach(pe => {
                     const matchesStored = storedPeSet.has(String(pe.id));
-                    const matchesPI = Boolean(pe.purchase_invoice_id && (String(pe.purchase_invoice_id) === piIdStr || (piSeries && String(pe.purchase_invoice_id) === piSeries)));
-                    if (matchesStored || matchesPI) {
+                    const matchesPI = Boolean(pe.purchase_invoice_id && piKeySet.has(String(pe.purchase_invoice_id)));
+                    const matchesRef = Boolean(
+                        Array.isArray(pe.references) &&
+                        pe.references.some(r =>
+                            r &&
+                            String(r.reference_doctype || "").toLowerCase() === "purchase invoice" &&
+                            piKeySet.has(String(r.reference_name || ""))
+                        )
+                    );
+                    if (matchesStored || matchesPI || matchesRef) {
                         peMap.set(String(pe.id), pe);
+                        if ((matchesPI || matchesRef) && !matchesStored) {
+                            newlyObservedIds.push(String(pe.id));
+                        }
                     }
                 });
+                if (newlyObservedIds.length > 0) {
+                    const merged = Array.from(new Set([...storedPeIds, ...newlyObservedIds]));
+                    piKeys.forEach(k => {
+                        try {
+                            localStorage.setItem(`pi_linked_payments_${k}`, JSON.stringify(merged));
+                        } catch (e) { }
+                    });
+                }
                 const matchedPayments = Array.from(peMap.values()).sort((a, b) => Number(b.id) - Number(a.id));
                 setLinkedPaymentEntries(matchedPayments);
                 setPaymentEntryCount(matchedPayments.length);
