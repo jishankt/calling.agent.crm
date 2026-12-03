@@ -9386,7 +9386,10 @@ export default function LeadScreen() {
       });
       if (response.ok) {
         const data = await response.json();
-        setQuotationCount(Array.isArray(data) ? data.length : 0);
+        const submittedQuots = Array.isArray(data)
+          ? data.filter(q => q.docstatus === 1 || String(q.docstatus) === '1' || (q.docstatus == null && q.status === 'Submitted'))
+          : [];
+        setQuotationCount(submittedQuots.length);
       }
     } catch (error) {
       console.error("Failed to fetch quotation count:", error);
@@ -9402,7 +9405,10 @@ export default function LeadScreen() {
       });
       if (response.ok) {
         const data = await response.json();
-        setSalesOrderCount(Array.isArray(data) ? data.length : 0);
+        const submittedSOs = Array.isArray(data)
+          ? data.filter(o => o.doc_status === 'Submitted')
+          : [];
+        setSalesOrderCount(submittedSOs.length);
       }
     } catch (error) {
       console.error("Failed to fetch sales order count:", error);
@@ -18784,7 +18790,9 @@ export default function LeadScreen() {
           onSuccess={async (newCustomer) => {
             setShowCreateCustomerModal(false);
             await fetchCustomerCount();
-            alert('Customer created successfully!');
+            if (newCustomer?.id) {
+              navigate(`/customers/${newCustomer.id}`);
+            }
           }}
           initialData={{
             lead_id: id !== 'new' ? id : null,

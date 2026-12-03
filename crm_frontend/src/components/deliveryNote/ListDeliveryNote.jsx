@@ -1969,6 +1969,11 @@ const ListDeliveryNote = () => {
                                                         </td>
                                                         <td>
                                                             <span className="series-badge">{note.series}</span>
+                                                            {(note._type === 'sales_return' || note.is_return) && (
+                                                                <span style={{ marginLeft: "8px", fontSize: "10px", background: "rgba(245, 158, 11, 0.15)", color: "#fbbf24", padding: "2px 6px", borderRadius: "10px", fontWeight: "700" }}>
+                                                                    Sales Return
+                                                                </span>
+                                                            )}
                                                         </td>
                                                         <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
                                                             <PermissionGuard doctype="Delivery Note" action="delete">

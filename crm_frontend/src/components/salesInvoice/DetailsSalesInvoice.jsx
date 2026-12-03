@@ -1149,6 +1149,26 @@ const DetailsSalesInvoice = () => {
         }
     };
 
+    const handleCreateCreditNote = () => {
+        navigate('/sales-invoices/new', {
+            state: {
+                sourceData: {
+                    ...formData,
+                    items,
+                    taxes,
+                    payment_schedule,
+                    addresses,
+                    sales_team: salesTeam,
+                    is_return: true,
+                    isFromSalesInvoice: true,
+                    return_against: id,
+                    return_against_series: formData.series || id
+                },
+                returnTo: `/sales-invoices/${id}`
+            }
+        });
+    };
+
     const handleCancelDocument = async () => {
         try {
             const payload = { ...formData, doc_status: "Cancelled", assigned_to: assignedTo, tc_details: tcDetails };
@@ -2098,7 +2118,7 @@ const DetailsSalesInvoice = () => {
                                             Delivery Note
                                         </div>
                                         <div
-                                            style={{ padding: "10px 16px", cursor: "pointer", fontSize: "13px", color: "var(--clp-text-primary)" }}
+                                            style={{ padding: "10px 16px", cursor: "pointer", borderBottom: !formData.is_return ? "1px solid var(--clp-border-subtle)" : "none", fontSize: "13px", color: "var(--clp-text-primary)" }}
                                             onMouseEnter={(e) => { e.currentTarget.style.background = "var(--clp-card-subtle)"; }}
                                             onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                                             onMouseDown={() => navigate(`/payment-entries/new?sales_invoice_id=${formData.series || id}`, {
@@ -2117,6 +2137,16 @@ const DetailsSalesInvoice = () => {
                                         >
                                             Payment Entry
                                         </div>
+                                        {!formData.is_return && (
+                                            <div
+                                                style={{ padding: "10px 16px", cursor: "pointer", fontSize: "13px", color: "var(--clp-text-primary)" }}
+                                                onMouseEnter={(e) => { e.currentTarget.style.background = "var(--clp-card-subtle)"; }}
+                                                onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                                                onMouseDown={handleCreateCreditNote}
+                                            >
+                                                Credit Note
+                                            </div>
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -2987,7 +3017,7 @@ const DetailsSalesInvoice = () => {
                                                         <CustomFormField fieldname="additional_discount_amount" section="additional_discount" customization={salesInvoiceCustom} label="Additional Discount Amount" defaultOrder={4} showLabel={false}>
                                                             <div className="clp-form-group">
                                                                 <label className="clp-label">{getFieldProperty('additional_discount_amount', { label: `Additional Discount Amount (${formData?.currency || companyCurrency || ''})` }).label}</label>
-                                                                <input className="clp-input" type="number" name="additional_discount_amount" value={formData.additional_discount_amount} onChange={handleChange} placeholder="0.00" />
+                                                                <input className="clp-input" style={{ textAlign: 'right' }} type="number" name="additional_discount_amount" value={formData.additional_discount_amount} onChange={handleChange} placeholder="0.00" />
                                                             </div>
                                                         </CustomFormField>
                                                         <CustomFormField fieldname="is_cash_or_non_trade" section="additional_discount" customization={salesInvoiceCustom} label="Is Cash or Non Trade Discount" defaultOrder={5} showLabel={false}>
@@ -3489,6 +3519,20 @@ const DetailsSalesInvoice = () => {
                                         }),
                                         createTitle: "Create Payment Entry",
                                         viewTitle: "View linked Payment Entries"
+                                    },
+                                    {
+                                        key: "credit_note",
+                                        label: "Credit Note",
+                                        count: creditNoteCount,
+                                        unitSingular: "credit note",
+                                        unitPlural: "credit notes",
+                                        color: "#7c3aed",
+                                        bgColor: "#f5f3ff",
+                                        icon: <RotateCcw size={18} />,
+                                        onClick: () => navigate(`/sales-invoices?return_against=${encodeURIComponent(id)}&return_against_series=${encodeURIComponent(formData.series || id)}`),
+                                        onCreate: handleCreateCreditNote,
+                                        createTitle: "Create Credit Note",
+                                        viewTitle: "View linked Credit Notes"
                                     }
                                 ]}
                             />

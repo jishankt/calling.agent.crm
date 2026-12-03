@@ -65,9 +65,12 @@ def count_payment_entries_by_sales_invoice(sales_invoice_id: str, request: Reque
     schema = getattr(db, 'active_schema', 'public')
     query_str = f"""
         SELECT count(DISTINCT id) FROM {schema}.payment_entries 
-        WHERE sales_invoice_id = :si_id 
-           OR sales_invoice_id IN (SELECT id::text FROM {schema}.sales_invoices WHERE series = :si_id)
-           OR sales_invoice_id IN (SELECT series FROM {schema}.sales_invoices WHERE id::text = :si_id)
+        WHERE docstatus IN ('Submitted', '1')
+          AND (
+              sales_invoice_id = :si_id 
+              OR sales_invoice_id IN (SELECT id::text FROM {schema}.sales_invoices WHERE series = :si_id)
+              OR sales_invoice_id IN (SELECT series FROM {schema}.sales_invoices WHERE id::text = :si_id)
+          )
     """
     result = db.execute(text(query_str), {"si_id": sales_invoice_id}).scalar()
     return {"count": result or 0}

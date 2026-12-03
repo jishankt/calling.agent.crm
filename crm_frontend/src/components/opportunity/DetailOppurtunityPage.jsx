@@ -2709,14 +2709,30 @@ export default function DetailOpportunityPage() {
         if (quotRes.ok) {
           const quotData = await quotRes.json();
           const allQuots = Array.isArray(quotData) ? quotData : (quotData.data || []);
-          const linkedQuots = allQuots.filter(q => String(q.opportunity) === String(id) || String(q.opportunity_id) === String(id));
+          const linkedQuots = allQuots.filter(q =>
+            (String(q.opportunity) === String(id) || String(q.opportunity_id) === String(id)) &&
+            (q.docstatus === 1 || String(q.docstatus) === '1' || (q.docstatus == null && q.status === 'Submitted'))
+          );
           setQuotationCount(linkedQuots.length);
         }
 
-        const oppRes = await fetch(`${API_BASE_URL}/opportunities/${id}`, { headers });
+        const [oppRes, custRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/opportunities/${id}`, { headers }),
+          fetch(`${API_BASE_URL}/customers?limit=1000`, { headers })
+        ]);
         if (oppRes.ok) {
           const oppData = await oppRes.json();
-          setCustomerCount(oppData.opportunity_from === 'Customer' ? 1 : 0);
+          if (custRes.ok) {
+            const custData = await custRes.json();
+            const allCusts = Array.isArray(custData) ? custData : (custData.data || []);
+            const linkedCusts = allCusts.filter(c =>
+              String(c.custom_fields?.opportunity_id || '') === String(id) ||
+              (oppData.opportunity_from === 'Customer' && oppData.lead_name && (c.customer_name === oppData.lead_name || c.id === oppData.lead_name))
+            );
+            setCustomerCount(linkedCusts.length);
+          } else {
+            setCustomerCount(oppData.opportunity_from === 'Customer' ? 1 : 0);
+          }
         }
       } catch (error) {
         console.error("Error fetching connection counts:", error);

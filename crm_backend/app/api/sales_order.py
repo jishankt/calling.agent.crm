@@ -332,7 +332,12 @@ def count_sales_orders_by_sales_invoice(
     if not inv:
         inv = db.query(models.SalesInvoice).filter(models.SalesInvoice.series == sales_invoice_id).first()
     if inv and inv.sales_order:
-        return {"count": 1}
+        so_ref = str(inv.sales_order)
+        so = db.query(models.SalesOrder).filter(
+            (models.SalesOrder.series == so_ref) | (models.SalesOrder.id == (int(so_ref) if so_ref.isdigit() else -1))
+        ).first()
+        if so and so.doc_status == "Submitted":
+            return {"count": 1}
     return {"count": 0}
 
 

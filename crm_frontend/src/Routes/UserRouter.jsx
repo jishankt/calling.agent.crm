@@ -762,10 +762,13 @@ function CustomerRouteWrapper() {
       sessionStorage.setItem('newlyCreatedCustomer', name);
     }
     const returnTo = resolveReturnDestination(location);
-    if (returnTo) {
+    const isLookupReturn = returnTo && /\/(new|edit)(\/|$|\?)/i.test(returnTo);
+    if (isLookupReturn) {
       navigate(returnTo, { state: { ...location.state, newCustomer: name, newCustomerId: data?.id }, replace: true });
     } else if (data?.id) {
       navigate(`/customers/${data.id}`, { replace: true });
+    } else if (returnTo) {
+      navigate(returnTo, { state: { ...location.state, newCustomer: name, newCustomerId: data?.id }, replace: true });
     } else {
       navigate('/customers', { replace: true });
     }

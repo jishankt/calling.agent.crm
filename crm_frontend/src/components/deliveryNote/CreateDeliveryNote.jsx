@@ -1120,7 +1120,7 @@ const deliveryNoteCustom = useDocTypeCustomization("DeliveryNote", {
                     sessionStorage.removeItem('dnCreateItemsData');
                     sessionStorage.removeItem('dnCreateSalesTaxesData');
                     sessionStorage.removeItem('dnActiveSection');
-                    navigate(location.state?.returnTo || `/delivery-notes/${newId}`);
+                    navigate(`/delivery-notes/${newId}`);
                 } else {
                     const err = await response.json();
                     console.error("Save Error:", err);
@@ -1736,7 +1736,7 @@ const deliveryNoteCustom = useDocTypeCustomization("DeliveryNote", {
                                             onMouseDown={() => {
                                                 const returnItems = items.map(i => ({ ...i, qty: -Math.abs(i.qty || 0), amount: -Math.abs(i.amount || 0) }));
                                                 const returnTaxes = sales_taxes.map(t => ({ ...t, amount: -Math.abs(t.amount || 0), total: -Math.abs(t.total || 0) }));
-                                                navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, sales_team: salesTeam, isFromDeliveryNote: true, is_return: true } } });
+                                                navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, sales_team: salesTeam, isFromDeliveryNote: true, is_return: true, return_against: deliveryNoteId || formData.id || '', return_against_series: formData.series || '' } } });
                                             }}
                                         >
                                             Sales Return
@@ -2169,6 +2169,7 @@ const deliveryNoteCustom = useDocTypeCustomization("DeliveryNote", {
                                                                         type="number"
                                                                         step="any"
                                                                         className="clp-input"
+                                                                        style={{ textAlign: 'right' }}
                                                                         name="additional_discount_amount"
                                                                         value={formData.additional_discount_amount}
                                                                         onChange={(e) => {

@@ -1067,6 +1067,7 @@ const DetailsSalesOrder = () => {
                 const soSeries = String(data.series || "");
                 const soId = String(data.id || id);
                 const count = list.filter(pe => {
+                  if (!["Submitted", 1, "1"].includes(pe.docstatus)) return false;
                   const cf = pe.custom_fields || {};
                   const candidates = [pe.sales_order_id, cf.sales_order_id, cf.sales_order_pk, cf.sales_order_series].filter(Boolean).map(String);
                   if (candidates.includes(soId) || (soSeries && candidates.includes(soSeries))) return true;
@@ -3025,7 +3026,7 @@ const DetailsSalesOrder = () => {
                                     <CustomFormField fieldname="additional_discount_amount" label="Discount Amount" section="discounts_net_total" customization={salesOrderCustom} showLabel={false}>
                                       <div className="clp-form-group">
                                         <label className="clp-label" style={{ textTransform: "none" }}>Discount Amount ({(formData?.currency || companyCurrency || 'INR')})</label>
-                                        <input type="number" step="any" className="clp-input" value={formData.additional_discount_amount} onFocus={(e) => e.target.select()} onChange={e => handleDiscountAmountChange(e.target.value)} disabled={isReadOnly || !!formData.coupon_code} />
+                                        <input type="number" step="any" className="clp-input" style={{ textAlign: 'right' }} value={formData.additional_discount_amount} onFocus={(e) => e.target.select()} onChange={e => handleDiscountAmountChange(e.target.value)} disabled={isReadOnly || !!formData.coupon_code} />
                                       </div>
                                     </CustomFormField>
 

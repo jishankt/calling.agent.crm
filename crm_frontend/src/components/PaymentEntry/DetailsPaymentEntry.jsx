@@ -1834,6 +1834,7 @@ const DetailsPaymentEntry = () => {
                                                         <span className="so-sum-label">Total Taxes and Charges ({(formData?.account_currency || companyCurrency || '')})</span>
                                                         <input
                                                             className="so-sum-input"
+                                                            style={{ textAlign: 'right' }}
                                                             value={`${(formData?.account_currency || companyCurrency || '')} ${advanceTaxes.reduce((sum, t) => sum + (Number(t.total) || 0), 0).toFixed(2)}`}
                                                             readOnly
                                                             disabled={isReadOnly}

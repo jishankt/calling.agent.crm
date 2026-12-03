@@ -1680,14 +1680,11 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
           const oppRes = await fetch(`${API_BASE_URL}/opportunities/${oppIdParam}`, {
             headers: { Authorization: `Bearer ${token}` }
           });
-          if (oppRes.ok) {
-            const oppData = await oppRes.json();
-            if (oppData.opportunity_from === "Customer" && oppData.lead_name) {
-              data = data.filter((c) => c.customer_name === oppData.lead_name || c.id === oppData.lead_name);
-            } else {
-              data = [];
-            }
-          }
+          const oppData = oppRes.ok ? await oppRes.json() : null;
+          data = data.filter((c) =>
+            String(c.custom_fields?.opportunity_id || '') === String(oppIdParam) ||
+            (oppData?.opportunity_from === "Customer" && oppData?.lead_name && (c.customer_name === oppData.lead_name || c.id === oppData.lead_name))
+          );
         }
 
         setCustomers([...data].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)));

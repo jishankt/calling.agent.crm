@@ -32,7 +32,7 @@ export default function CostCenterList() {
     const [statusFilter, setStatusFilter] = useState("All Status");
     const [companyFilter, setCompanyFilter] = useState("All Companies");
 
-    const itemsPerPage = 12;
+    const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
 
     const fetchCompanies = async () => {
         try {

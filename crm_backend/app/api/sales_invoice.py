@@ -437,9 +437,12 @@ def count_invoices_by_sales_order(sales_order_id: str, request: Request = None, 
     schema = getattr(db, 'active_schema', 'public')
     query_str = f"""
         SELECT count(*) FROM {schema}.sales_invoices 
-        WHERE sales_order = :so_id 
-           OR sales_order IN (SELECT id::text FROM {schema}.sales_orders WHERE series = :so_id)
-           OR sales_order IN (SELECT series FROM {schema}.sales_orders WHERE id::text = :so_id)
+        WHERE doc_status = 'Submitted'
+          AND (
+              sales_order = :so_id 
+              OR sales_order IN (SELECT id::text FROM {schema}.sales_orders WHERE series = :so_id)
+              OR sales_order IN (SELECT series FROM {schema}.sales_orders WHERE id::text = :so_id)
+          )
     """
     result = db.execute(text(query_str), {"so_id": sales_order_id}).scalar()
     return {"count": result or 0}
@@ -452,9 +455,13 @@ def count_invoices_by_delivery_note(delivery_note_id: str, request: Request = No
     schema = getattr(db, 'active_schema', 'public')
     query_str = f"""
         SELECT count(*) FROM {schema}.sales_invoices 
-        WHERE delivery_note = :dn_id 
-           OR delivery_note IN (SELECT id::text FROM {schema}.delivery_notes WHERE series = :dn_id)
-           OR delivery_note IN (SELECT series FROM {schema}.delivery_notes WHERE id::text = :dn_id)
+        WHERE doc_status = 'Submitted'
+          AND COALESCE(is_return, false) = false
+          AND (
+              delivery_note = :dn_id 
+              OR delivery_note IN (SELECT id::text FROM {schema}.delivery_notes WHERE series = :dn_id)
+              OR delivery_note IN (SELECT series FROM {schema}.delivery_notes WHERE id::text = :dn_id)
+          )
     """
     result = db.execute(text(query_str), {"dn_id": delivery_note_id}).scalar()
     return {"count": result or 0}
@@ -468,11 +475,13 @@ def count_returns_by_sales_invoice(invoice_id: str, request: Request = None, db:
     query_str = f"""
         SELECT count(*) FROM {schema}.sales_invoices
         WHERE is_return = true
+          AND doc_status = 'Submitted'
           AND (
-              (custom_fields->>'return_against') = :inv_id
-              OR (custom_fields->>'return_against_series') = :inv_id
-              OR (custom_fields->>'return_against') IN (SELECT id::text FROM {schema}.sales_invoices WHERE series = :inv_id)
-              OR (custom_fields->>'return_against') IN (SELECT series FROM {schema}.sales_invoices WHERE id::text = :inv_id)
+              COALESCE(custom_fields->>'return_against', custom_fields->'custom_fields'->>'return_against') = :inv_id
+              OR COALESCE(custom_fields->>'return_against_series', custom_fields->'custom_fields'->>'return_against_series') = :inv_id
+              OR COALESCE(custom_fields->>'return_against', custom_fields->'custom_fields'->>'return_against') IN (SELECT id::text FROM {schema}.sales_invoices WHERE series = :inv_id)
+              OR COALESCE(custom_fields->>'return_against', custom_fields->'custom_fields'->>'return_against') IN (SELECT series FROM {schema}.sales_invoices WHERE id::text = :inv_id)
+              OR COALESCE(custom_fields->>'return_against_series', custom_fields->'custom_fields'->>'return_against_series') IN (SELECT series FROM {schema}.sales_invoices WHERE id::text = :inv_id)
           )
     """
     result = db.execute(text(query_str), {"inv_id": invoice_id}).scalar()
