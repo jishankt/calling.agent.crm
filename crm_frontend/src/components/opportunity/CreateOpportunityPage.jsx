@@ -2606,9 +2606,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
         alert(`Opportunity successfully ${isEdit ? 'updated' : 'created'}!`);
         const newOppId = data?.id || data?.opportunity_id || data?.data?.id || (data?.opportunity && data.opportunity.id);
-        if (location.state?.returnTo) {
-          navigate(location.state.returnTo, { replace: true });
-        } else if (newOppId) {
+        if (newOppId) {
           navigate(`/opportunity/${newOppId}`, { replace: true });
         } else {
           navigate('/opportunity', { replace: true });

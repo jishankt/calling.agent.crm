@@ -9097,16 +9097,6 @@ export default function LeadScreen() {
       }
     });
 
-    // Append any default sections that weren't in saved layout (with deduplication safety)
-    base.forEach(s => {
-      const isAlreadyAdded = usedKeys.has(s.key) ||
-        orderedLayout.some(existing => isMatchingSection(existing, s.key) || isMatchingSection(existing, s.label));
-      if (!isAlreadyAdded) {
-        usedKeys.add(s.key);
-        orderedLayout.push(s);
-      }
-    });
-
     return orderedLayout;
   };
 
@@ -9155,6 +9145,12 @@ export default function LeadScreen() {
   const currentStepIndex = STEP_CONFIG.findIndex(s => s.id === activeStep) !== -1
     ? STEP_CONFIG.findIndex(s => s.id === activeStep)
     : 0;
+
+  useEffect(() => {
+    if (STEP_CONFIG.length > 0 && !STEP_CONFIG.some(s => s.id === activeStep)) {
+      setActiveStep(STEP_CONFIG[0].id);
+    }
+  }, [STEP_CONFIG, activeStep]);
   const isFirstStep = currentStepIndex === 0;
   const isLastStep = currentStepIndex === STEP_CONFIG.length - 1;
 

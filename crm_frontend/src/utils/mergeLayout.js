@@ -149,14 +149,17 @@ export function mergeLayout(base, saved, customFields) {
     });
   });
 
-  // Rule 5: For each base section: if not in the output yet, add it with a copy of its fields.
-  // Then append every base field not yet placed.
+  // Rule 5: For each base section: if no saved layout exists, add it with a copy of its fields.
+  // If a saved layout exists, do not re-add base sections that the user removed or merged.
   safeBase.forEach(baseSec => {
     if (!baseSec) return;
     const normSecKey = normalizeKey(baseSec.key);
     let targetOutSec = outputSections.find(s => normalizeKey(s.key) === normSecKey);
 
     if (!targetOutSec) {
+      if (safeSaved.length > 0) {
+        return;
+      }
       targetOutSec = {
         ...baseSec,
         fields: []

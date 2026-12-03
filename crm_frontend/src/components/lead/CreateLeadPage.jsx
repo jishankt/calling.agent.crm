@@ -4622,6 +4622,12 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   const currentStepIndex = STEP_CONFIG.findIndex(s => s.id === activeStep) !== -1
     ? STEP_CONFIG.findIndex(s => s.id === activeStep)
     : 0;
+
+  useEffect(() => {
+    if (STEP_CONFIG.length > 0 && !STEP_CONFIG.some(s => s.id === activeStep)) {
+      setActiveStep(STEP_CONFIG[0].id);
+    }
+  }, [STEP_CONFIG, activeStep]);
   const isFirstStep = currentStepIndex === 0;
   const isLastStep = currentStepIndex === STEP_CONFIG.length - 1;
 

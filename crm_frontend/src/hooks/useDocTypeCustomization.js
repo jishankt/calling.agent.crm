@@ -2030,7 +2030,11 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
         const matchTokens = new Set([secKeyTok, secLabelTok, tabKeyTok, tabLabelTok].filter(Boolean));
         const pool = [...allCandidateSteps, ...mainSteps, ...(reviewStep ? [reviewStep] : [])];
-        if (pool.some((s) => stepMatchesTokens(s, matchTokens))) {
+        if (pool.some((s) =>
+          stepMatchesTokens(s, matchTokens) ||
+          isMatchingSection({ key: s.id || s.key, label: s.title || s.label }, sec.key) ||
+          isMatchingSection({ key: s.id || s.key, label: s.title || s.label }, sec.label)
+        )) {
           return;
         }
 
