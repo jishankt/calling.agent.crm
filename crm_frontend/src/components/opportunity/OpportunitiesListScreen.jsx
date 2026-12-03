@@ -1955,7 +1955,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                         </th>
                         <th onClick={() => handleSort('company')}>Opportunity / Company</th>
                         <th onClick={() => handleSort('stage')}>Stage</th>
-                        <th className="col-amount" onClick={() => handleSort('amount')}>Amount</th>
+                        <th className="col-amount" style={{ textAlign: 'right' }} onClick={() => handleSort('amount')}>Amount</th>
                         <th className="col-probability" onClick={() => handleSort('probability')}>Probability</th>
                         <th className="col-expected-close" onClick={() => handleSort('expectedClose')}>Expected Close</th>
                         <th className="col-priority" onClick={() => handleSort('priority')}>Priority</th>
@@ -2012,7 +2012,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                                 {opp.stage}
                               </span>
                             </td>
-                            <td className="col-amount" style={{ fontWeight: 700, color: '#38bdf8' }}>{opp.amount}</td>
+                            <td className="col-amount crm-currency-cell" style={{ fontWeight: 700, color: '#38bdf8', textAlign: 'right' }}>{opp.amount}</td>
                             <td className="col-probability">
                               <span style={{ fontWeight: 600, color: '#94a3b8' }}>{opp.probability}%</span>
                             </td>
@@ -2125,7 +2125,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                     <th style={{ padding: '12px 16px' }}>ID</th>
                     <th style={{ padding: '12px 16px' }}>Opportunity / Company</th>
                     <th style={{ padding: '12px 16px' }}>Stage</th>
-                    <th style={{ padding: '12px 16px' }}>Amount</th>
+                    <th style={{ padding: '12px 16px', textAlign: 'right' }}>Amount</th>
                     <th style={{ padding: '12px 16px' }}>Probability</th>
                     <th style={{ padding: '12px 16px' }}>Priority</th>
                     <th style={{ padding: '12px 16px' }}>Assigned To</th>
