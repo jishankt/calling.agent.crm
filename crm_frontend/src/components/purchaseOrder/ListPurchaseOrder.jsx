@@ -1982,10 +1982,8 @@ const ListPurchaseOrder = () => {
                 </svg>
               </button>
               {showMoreMenu && (
-                <div className="more-menu-dropdown" style={{ position: 'absolute', top: '100%', right: 0, marginTop: 6, background: '#131827', border: '1px solid #263044', borderRadius: 12, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.5)', zIndex: 100, minWidth: 140, overflow: 'hidden' }}>
-                  {viewMode === 'report' && (
-                    <button className="more-menu-item" onClick={() => { setShowExportModal(true); setShowMoreMenu(false); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#f8fafc', fontWeight: 600 }}>↓ Export</button>
-                  )}
+                <div className="more-menu-dropdown" style={{ position: 'absolute', top: '100%', right: 0, marginTop: 6, background: '#131827', border: '1px solid #263044', borderRadius: 12, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.5)', zIndex: 9999, minWidth: 140, overflow: 'hidden' }}>
+                  <button className="more-menu-item" onClick={() => { setShowExportModal(true); setShowMoreMenu(false); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 16px', background: 'none', border: 'none', textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#f8fafc', fontWeight: 600 }}>↓ Export</button>
                 </div>
               )}
             </div>

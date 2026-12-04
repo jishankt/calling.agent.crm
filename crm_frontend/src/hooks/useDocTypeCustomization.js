@@ -1358,6 +1358,17 @@ export function useDocTypeCustomization(doctype, options = {}) {
           }
 
           if (val === undefined || val === null || val === '') {
+            const fnStripped = String(fn || '').toLowerCase().replace(/_/g, '');
+            for (const [k, v] of Object.entries(formData || {})) {
+              const kStripped = String(k || '').toLowerCase().replace(/_/g, '');
+              if ((matchesFieldname(k, fn) || (fnStripped && kStripped === fnStripped)) && v !== undefined && v !== null && v !== '') {
+                val = v;
+                break;
+              }
+            }
+          }
+
+          if (val === undefined || val === null || val === '') {
 
             for (const [k, v] of Object.entries(customFieldValues || {})) {
 

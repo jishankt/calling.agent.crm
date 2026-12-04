@@ -1,5 +1,5 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { ChevronDown, ChevronUp, Settings, Barcode, MoreVertical } from "lucide-react";
 import CustomizeFormModal from "../CustomizeFormModal";
 import CustomFormField from "../common/CustomFormField";
@@ -2100,9 +2100,17 @@ const CreatePurchaseReceipt = () => {
     const BASE_TABS = useMemo(() => ["Details", "Address & Contact", "Terms", "More Info"], []);
     const tabs = useMemo(() => {
         if (typeof purchaseReceiptCustom?.getDynamicStepConfig === "function") {
-            const dynamic = purchaseReceiptCustom.getDynamicStepConfig(BASE_TABS, { includeReview: false });
+            const baseStepObjs = BASE_TABS.map((t, idx) => ({
+                id: t,
+                key: t,
+                title: t,
+                label: t,
+                num: String(idx + 1).padStart(2, "0"),
+            }));
+            const dynamic = purchaseReceiptCustom.getDynamicStepConfig(baseStepObjs, { includeReview: false });
             if (Array.isArray(dynamic) && dynamic.length > 0) {
-                return dynamic.map((s) => s.label || s.title || s.id || s.key).filter(Boolean);
+                const mapped = dynamic.map((s) => s.label || s.title || s.id || s.key).filter(Boolean);
+                if (mapped.length > 0) return mapped;
             }
         }
         return BASE_TABS;

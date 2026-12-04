@@ -12770,7 +12770,7 @@ export default function LeadScreen() {
               <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
             </label>
             <AdvancedSearchableDropdown
-              options={printLanguages}
+              options={['English', 'Arabic', 'Spanish', 'French', 'German', 'Hindi', 'Chinese']}
               value={form.printLanguage}
               onChange={(val) => handleChange('printLanguage', val)}
               placeholder="Select language..."

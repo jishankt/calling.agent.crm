@@ -219,16 +219,7 @@ const PurchaseInvoiceDetail = () => {
 
     const getCustomSections = () => {
         if (!purchaseInvoiceCustom?.sections || purchaseInvoiceCustom.sections.length === 0) return [];
-        const STANDARD_KEYS = new Set([
-            'primary_details', 'supplier_invoice', 'accounting_dimensions',
-            'currency_and_price_list', 'items', 'taxes_and_charges',
-            'totals', 'additional_discount', 'advance_payments', 'write_off',
-            'address_and_contact', 'terms', 'more_info'
-        ]);
-        return purchaseInvoiceCustom.sections.filter(s => {
-            const k = toSnake(s.key || s.id || s.label || '');
-            return !STANDARD_KEYS.has(k);
-        });
+        return purchaseInvoiceCustom.sections.filter(s => Boolean(s && s.is_custom));
     };
 
     const renderCustomSection = (sec, idx = 0) => {

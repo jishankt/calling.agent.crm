@@ -2993,10 +2993,17 @@ const DetailsPurchaseReceipt = () => {
     const BASE_TABS = React.useMemo(() => ["Details", "Address & Contact", "Terms", "More Info"], []);
     const tabs = React.useMemo(() => {
         if (typeof purchaseReceiptCustom?.getDynamicStepConfig === "function") {
-            const dynamic = purchaseReceiptCustom.getDynamicStepConfig(BASE_TABS, { includeReview: false });
+            const baseStepObjs = BASE_TABS.map((t, idx) => ({
+                id: t,
+                key: t,
+                title: t,
+                label: t,
+                num: String(idx + 1).padStart(2, "0"),
+            }));
+            const dynamic = purchaseReceiptCustom.getDynamicStepConfig(baseStepObjs, { includeReview: false });
             if (Array.isArray(dynamic) && dynamic.length > 0) {
                 const resolved = dynamic.map((s) => s.label || s.title || s.id || s.key).filter(Boolean);
-                return resolved;
+                if (resolved.length > 0) return resolved;
             }
         }
         return BASE_TABS;

@@ -61,7 +61,6 @@ def list_cost_centers(db: Session = Depends(get_db), current_user: dict = Depend
     """
     check_doc_permission(db, current_user, "CostCenter", "read")
     try:
-        print("DEBUG: Active Schema in list_cost_centers:", getattr(db, 'active_schema', 'public'))
         query = db.query(models.CostCenter)
         query = filter_query_by_owner(db, current_user, "CostCenter", query, models.CostCenter)
         ccs = query.all()
