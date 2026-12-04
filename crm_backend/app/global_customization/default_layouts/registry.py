@@ -11,10 +11,29 @@ from typing import Dict, Any, Optional, List
 from ..metadata_registry import normalize_doctype_name
 from .lead import LEAD_CANONICAL_LAYOUT
 from .opportunity import OPPORTUNITY_CANONICAL_LAYOUT
+from .customer import CUSTOMER_CANONICAL_LAYOUT
+from .item import ITEM_CANONICAL_LAYOUT
+from .supplier import SUPPLIER_CANONICAL_LAYOUT
+from .employee import EMPLOYEE_CANONICAL_LAYOUT
+from .sales_order import SALES_ORDER_CANONICAL_LAYOUT
+from .sales_invoice import SALES_INVOICE_CANONICAL_LAYOUT
+from .purchase_order import PURCHASE_ORDER_CANONICAL_LAYOUT
+from .purchase_receipt import PURCHASE_RECEIPT_CANONICAL_LAYOUT
+from .purchase_invoice import PURCHASE_INVOICE_CANONICAL_LAYOUT
 
 _CANONICAL_REGISTRY: Dict[str, Dict[str, Any]] = {
     "lead": LEAD_CANONICAL_LAYOUT,
     "opportunity": OPPORTUNITY_CANONICAL_LAYOUT,
+    "customer": CUSTOMER_CANONICAL_LAYOUT,
+    "item": ITEM_CANONICAL_LAYOUT,
+    "itemmaster": ITEM_CANONICAL_LAYOUT,
+    "supplier": SUPPLIER_CANONICAL_LAYOUT,
+    "employee": EMPLOYEE_CANONICAL_LAYOUT,
+    "salesorder": SALES_ORDER_CANONICAL_LAYOUT,
+    "salesinvoice": SALES_INVOICE_CANONICAL_LAYOUT,
+    "purchaseorder": PURCHASE_ORDER_CANONICAL_LAYOUT,
+    "purchasereceipt": PURCHASE_RECEIPT_CANONICAL_LAYOUT,
+    "purchaseinvoice": PURCHASE_INVOICE_CANONICAL_LAYOUT,
 }
 
 

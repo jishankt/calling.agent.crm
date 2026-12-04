@@ -105,7 +105,7 @@ class TestGlobalMetadataEngine(unittest.TestCase):
             {"fieldname": "total_amount", "label": "Total Amount", "fieldtype": "Currency"},
             {"fieldname": "created_at", "label": "Created At"}
         ]
-        layout = extract_doctype_layout("Sales Order", fields)
+        layout = extract_doctype_layout("Territory", fields)
         self.assertEqual(layout["tier"], 2)
         self.assertEqual(layout["source"], "dynamic_schema_layout")
         keys = [s["key"] for s in layout["sections"]]
