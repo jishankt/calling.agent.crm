@@ -1462,7 +1462,7 @@ const QuotationList = () => {
 
       const quotsUrl = leadIdParam
         ? `${API_BASE_URL}/quotations/?lead_id=${encodeURIComponent(leadIdParam)}`
-        : `${API_BASE_URL}/quotations`;
+        : `${API_BASE_URL}/quotations/`;
       const quotsPromise = fetch(quotsUrl, { headers: { 'Authorization': `Bearer ${token}` } });
       const custPromise = fetch(`${API_BASE_URL}/customers`, { headers: { 'Authorization': `Bearer ${token}` } }).catch(() => null);
       const leadsPromise = fetch(`${API_BASE_URL}/leads`, { headers: { 'Authorization': `Bearer ${token}` } }).catch(() => null);
@@ -1865,10 +1865,16 @@ const QuotationList = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {paginatedQuotations.length === 0 ? (
+                      {error ? (
+                        <tr>
+                          <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#ef4444' }}>
+                            {error === '403' ? 'You do not have permission to view quotations.' : error}
+                          </td>
+                        </tr>
+                      ) : paginatedQuotations.length === 0 ? (
                         <tr>
                           <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
-                            No quotations found.
+                            {loading ? 'Loading quotations...' : 'No quotations found.'}
                           </td>
                         </tr>
                       ) : (

@@ -2,7 +2,7 @@ import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   CheckCircle2,
   Plus,
@@ -116,6 +116,7 @@ function SearchableDropdown({ options = [], value, onChange, placeholder, loadin
 
 export default function NewTerritoryPage({ isOpen = true, onClose, close, onSuccess }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -345,13 +346,21 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
       }
 
       const saved = await response.json();
+      const createdName = saved.territory_name || territoryName;
+      if (location.state?.returnUrl) {
+        sessionStorage.setItem("newlyCreatedTerritory", createdName);
+      }
       setSuccess("Territory established successfully.");
       if (onSuccess) {
-        onSuccess(saved.territory_name || territoryName);
+        onSuccess(createdName);
       }
       setTimeout(() => {
         setLoading(false);
-        handleClose();
+        if (location.state?.returnUrl) {
+          navigate(location.state.returnUrl);
+        } else {
+          handleClose();
+        }
       }, 400);
     } catch (err) {
       setError(err.message || "Failed to save territory");

@@ -1252,6 +1252,22 @@ const CreateSupplierQuotation = () => {
             });
             if (res.ok) {
                 alert("Document submitted successfully!");
+                const returnUrl = location.state?.returnUrl;
+                if (returnUrl) {
+                    let selectedSqVal = formData.series || String(orderId);
+                    try {
+                        const sqRes = await fetch(`${API_BASE_URL}/supplier-quotations/${orderId}`, {
+                            headers: { "Authorization": `Bearer ${token}` }
+                        });
+                        if (sqRes.ok) {
+                            const sqData = await sqRes.json();
+                            selectedSqVal = sqData?.series || selectedSqVal;
+                        }
+                    } catch (_) {}
+                    sessionStorage.setItem('newlyCreatedSupplierQuotation', selectedSqVal);
+                    navigate(returnUrl);
+                    return;
+                }
                 navigate(`/supplier-quotations/${orderId}`);
             } else {
                 const errData = await res.json().catch(() => ({}));

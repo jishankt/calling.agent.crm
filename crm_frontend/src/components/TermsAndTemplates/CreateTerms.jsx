@@ -1,4 +1,4 @@
-﻿import "../../styles/clp-theme.css";
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -71,8 +71,8 @@ const CreateTerms = () => {
     setMessage({ type: "", text: "" });
 
     try {
-      const token = localStorage.getItem("access_token");
-      const response = await fetch(`${API_BASE_URL}/terms/`, {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const response = await fetch(`${API_BASE_URL}/terms`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -84,7 +84,10 @@ const CreateTerms = () => {
         }),
       });
 
-      if (!response.ok) throw new Error("Failed to create Terms and Conditions");
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.detail || "Failed to create Terms and Conditions");
+      }
 
       setMessage({
         type: "success",

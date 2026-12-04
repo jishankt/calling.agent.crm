@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import {
     getIncoterm,
     createIncoterm,
@@ -588,6 +588,7 @@ const css = `
 
 const CreateIncoterm = () => {
     const navigate = useNavigate();
+    const location = useLocation();
     const { id } = useParams();
     const isEditMode = Boolean(id);
 
@@ -676,6 +677,12 @@ const CreateIncoterm = () => {
                 navigate(`/incoterms/${encodeURIComponent(updated.id || id)}`);
             } else {
                 const created = await createIncoterm(payload);
+                const returnUrl = location.state?.returnUrl;
+                if (returnUrl) {
+                    sessionStorage.setItem('newlyCreatedIncoterm', created?.code || payload.code);
+                    navigate(returnUrl);
+                    return;
+                }
                 alert(`Incoterm "${created.code}" created successfully!`);
                 navigate(`/incoterms/${encodeURIComponent(created.id)}`);
             }
