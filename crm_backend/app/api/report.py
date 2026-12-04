@@ -604,6 +604,36 @@ def execute_report(report_name: str, request: Request, db: Session = Depends(get
     user_role = current_user.get("role")
     user_id = current_user.get("user_id") or current_user.get("id")
 
+    if report_name == "Trial Balance":
+        from app.standard_reports.accounts.trial_balance.trial_balance import execute as execute_tb
+        qp = dict(request.query_params)
+        columns, data = execute_tb(filters=qp, db=db)
+        filters_def = [
+            {"label": "Company", "fieldname": "company", "fieldtype": "Link", "options": "Company", "mandatory": False},
+            {"label": "Fiscal Year", "fieldname": "fiscal_year", "fieldtype": "Link", "options": "Fiscal Year", "mandatory": False},
+            {"label": "From Date", "fieldname": "from_date", "fieldtype": "Date", "options": "", "mandatory": False},
+            {"label": "To Date", "fieldname": "to_date", "fieldtype": "Date", "options": "", "mandatory": False},
+            {"label": "Cost Center", "fieldname": "cost_center", "fieldtype": "Link", "options": "Cost Center", "mandatory": False},
+            {"label": "Project", "fieldname": "project", "fieldtype": "Link", "options": "Project", "mandatory": False},
+            {"label": "Finance Book", "fieldname": "finance_book", "fieldtype": "Data", "options": "", "mandatory": False},
+            {"label": "Currency", "fieldname": "presentation_currency", "fieldtype": "Link", "options": "Currency", "mandatory": False},
+            {"label": "With Period Closing Entry For Opening Balances", "fieldname": "with_period_closing_entry_for_opening", "fieldtype": "Check", "options": "", "mandatory": False, "default": 1},
+            {"label": "Period Closing Entry For Current Period", "fieldname": "with_period_closing_entry_for_current_period", "fieldtype": "Check", "options": "", "mandatory": False, "default": 1},
+            {"label": "Show Zero Values", "fieldname": "show_zero_values", "fieldtype": "Check", "options": "", "mandatory": False, "default": 0},
+            {"label": "Show Unclosed Fiscal Year's P&L Balances", "fieldname": "show_unclosed_fy_pl_balances", "fieldtype": "Check", "options": "", "mandatory": False, "default": 0},
+            {"label": "Include Default FB Entries", "fieldname": "include_default_fb_entries", "fieldtype": "Check", "options": "", "mandatory": False, "default": 1},
+            {"label": "Show Net Values in Opening and Closing Columns", "fieldname": "show_net_values", "fieldtype": "Check", "options": "", "mandatory": False, "default": 1},
+            {"label": "Show Group Accounts", "fieldname": "show_group_accounts", "fieldtype": "Check", "options": "", "mandatory": False, "default": 1},
+        ]
+        return {
+            "id": None,
+            "ref_doctype": "GL Entry",
+            "report_name": "Trial Balance",
+            "filters": filters_def,
+            "columns": columns,
+            "data": data,
+        }
+
     if report_name == "Cash Flow":
         from app.standard_reports.accounts.cash_flow.cash_flow import execute as execute_cash_flow
         qp = dict(request.query_params)
@@ -1036,13 +1066,12 @@ def execute_report(report_name: str, request: Request, db: Session = Depends(get
         # Generate rows
         for i in range(max_rows):
             row_dict = {}
-            # We map all requested columns
+            # Always include all model columns so client-side Edit Columns has data immediately
+            for col in model_class.__table__.columns:
+                row_dict[col.name] = getattr(record, col.name, None)
+            # Also map any configured/child columns
             cols_to_map = report.columns if report.columns else []
-            if not cols_to_map:
-                # Fallback to model columns if no columns specified
-                for col in model_class.__table__.columns:
-                    row_dict[col.name] = getattr(record, col.name, None)
-            else:
+            if cols_to_map:
                 for c in cols_to_map:
                     if '.' in c.fieldname:
                         rel, child_col = c.fieldname.split('.', 1)

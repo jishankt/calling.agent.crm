@@ -25,6 +25,7 @@ function NamingSeries() {
     "Sales Invoice",
     "Payment Entry",
     "Journal Entry",
+    "GL Entry",
     "Stock Entry",
     "Material Request",
     "Stock Reconciliation"

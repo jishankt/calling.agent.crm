@@ -159,22 +159,6 @@ def validate_invoice_submission(db: Session, invoice_data: dict, customer_record
     if not new_invoice_date:
         new_invoice_date = datetime.date.today()
 
-    overdue_invoice = db.query(SalesInvoiceModel).filter(
-        (SalesInvoiceModel.customer == customer_record.customer_name) |
-        (SalesInvoiceModel.customer == customer_record.id),
-        SalesInvoiceModel.doc_status == "Submitted",
-        SalesInvoiceModel.payment_due_date != None,
-        SalesInvoiceModel.payment_due_date < new_invoice_date
-    ).first()
-
-    if overdue_invoice:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Invoice blocked! Customer '{customer_record.customer_name}' has an overdue invoice: "
-                   f"{overdue_invoice.series or 'N/A'} (Due: {overdue_invoice.payment_due_date}). "
-                   f"Please clear outstanding dues before creating a new invoice."
-        )
-
 
 def _sync_invoice_addresses(db: Session, db_invoice: models.SalesInvoice, addresses_payload):
     """Sync AddressLink records for a Sales Invoice without duplicating links."""

@@ -1,3 +1,4 @@
+import re
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
@@ -7,15 +8,31 @@ from app import models
 router = APIRouter(prefix="/gl-entries", tags=["GL Entry"])
 
 
-def _format_gl_id(entry_id: int, posting_date: Optional[str]) -> str:
+def _format_gl_id(entry_id: int, posting_date: Optional[str], db: Optional[Session] = None) -> str:
     yr = (posting_date or "2026")[:4]
+    mo = (posting_date or "2026-01")[5:7] if posting_date and len(posting_date) >= 7 else "01"
+    pattern = None
+    if db is not None and hasattr(models, "DocumentNamingSetup"):
+        ns = db.query(models.DocumentNamingSetup).filter(models.DocumentNamingSetup.doctype == "GL Entry").first()
+        if ns and getattr(ns, "series_list", None):
+            lines = [ln.strip() for ln in str(ns.series_list).splitlines() if ln.strip()]
+            if lines:
+                pattern = lines[0]
+    if pattern:
+        res = pattern.replace(".YYYY.", yr).replace(".MM.", mo)
+        m = re.search(r"(#+)", res)
+        if m:
+            res = res.replace(m.group(1), str(entry_id).zfill(len(m.group(1))), 1)
+        else:
+            res = f"{res}{entry_id:05d}"
+        return res.replace(".", "")
     return f"ACC-GLE-{yr}-{entry_id:05d}"
 
 
-def _serialize(row: models.GLEntry) -> dict:
+def _serialize(row: models.GLEntry, db: Optional[Session] = None) -> dict:
     return {
         "id": row.id,
-        "name": _format_gl_id(row.id, row.posting_date),
+        "name": _format_gl_id(row.id, row.posting_date, db),
         "posting_date": row.posting_date,
         "account": row.account,
         "party_type": row.party_type,
@@ -133,8 +150,16 @@ def list_gl_entries(
         q = q.filter(models.GLEntry.posting_date == posting_date)
     if search:
         s = search.strip()
+        m_id = re.search(r"(?:^|-)0*(\d+)$", s)
         if s.isdigit():
             q = q.filter(models.GLEntry.id == int(s))
+        elif m_id:
+            q = q.filter(
+                (models.GLEntry.id == int(m_id.group(1)))
+                | (models.GLEntry.account.ilike(f"%{s}%"))
+                | (models.GLEntry.voucher_no.ilike(f"%{s}%"))
+                | (models.GLEntry.party.ilike(f"%{s}%"))
+            )
         else:
             q = q.filter(
                 (models.GLEntry.account.ilike(f"%{s}%"))
@@ -146,7 +171,7 @@ def list_gl_entries(
     rows = q.order_by(models.GLEntry.id.desc()).offset(skip).limit(limit).all()
     return {
         "total": total,
-        "items": [_serialize(r) for r in rows],
+        "items": [_serialize(r, db) for r in rows],
     }
 
 
@@ -155,4 +180,4 @@ def get_gl_entry(entry_id: int, db: Session = Depends(get_db)):
     row = db.query(models.GLEntry).filter(models.GLEntry.id == entry_id).first()
     if not row:
         raise HTTPException(status_code=404, detail="GL Entry not found")
-    return _serialize(row)
+    return _serialize(row, db)

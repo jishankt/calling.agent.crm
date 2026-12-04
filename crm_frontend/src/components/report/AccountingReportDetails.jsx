@@ -70,10 +70,13 @@ export default function AccountingReportDetails({ reportType = "AP" }) {
     const isGL = reportType === "GL";
     const isPL = reportType === "PL";
     const isCF = reportType === "CF";
-    const title = isCF ? "Cash Flow" : isPL ? "Profit and Loss Statement" : isGL ? "General Ledger" : isBS ? "Balance Sheet" : isAP ? "Accounts Payable" : "Accounts Receivable";
-    const refDoctype = isCF ? "Account" : isPL ? "Account" : isGL ? "Journal Entry" : isBS ? "Account" : isAP ? "Purchase Invoice" : "Sales Invoice";
+    const isTB = reportType === "TB";
+    const title = isTB ? "Trial Balance" : isCF ? "Cash Flow" : isPL ? "Profit and Loss Statement" : isGL ? "General Ledger" : isBS ? "Balance Sheet" : isAP ? "Accounts Payable" : "Accounts Receivable";
+    const refDoctype = (isTB || isCF || isPL || isBS) ? "GL Entry" : isGL ? "Journal Entry" : isAP ? "Purchase Invoice" : "Sales Invoice";
     const moduleName = "Accounts";
-    const viewRoute = isCF
+    const viewRoute = isTB
+        ? "/reports/view/Trial Balance"
+        : isCF
         ? "/reports/view/Cash Flow"
         : isPL
         ? "/reports/view/Profit and Loss Statement"

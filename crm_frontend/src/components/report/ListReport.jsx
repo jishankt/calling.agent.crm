@@ -52,7 +52,7 @@ const ListReport = () => {
                     id: "balance-sheet",
                     report_name: "Balance Sheet",
                     report_type: "Script Report",
-                    ref_doctype: "Account",
+                    ref_doctype: "GL Entry",
                     disabled: 0,
                     customRoute: "/reports/balance-sheet/details",
                 },
@@ -68,7 +68,7 @@ const ListReport = () => {
                     id: "profit-and-loss",
                     report_name: "Profit and Loss Statement",
                     report_type: "Script Report",
-                    ref_doctype: "Account",
+                    ref_doctype: "GL Entry",
                     disabled: 0,
                     customRoute: "/reports/profit-and-loss/details",
                 },
@@ -76,9 +76,17 @@ const ListReport = () => {
                     id: "cash-flow",
                     report_name: "Cash Flow",
                     report_type: "Script Report",
-                    ref_doctype: "Account",
+                    ref_doctype: "GL Entry",
                     disabled: 0,
                     customRoute: "/reports/cash-flow/details",
+                },
+                {
+                    id: "trial-balance",
+                    report_name: "Trial Balance",
+                    report_type: "Script Report",
+                    ref_doctype: "GL Entry",
+                    disabled: 0,
+                    customRoute: "/reports/trial-balance/details",
                 },
             ];
             const existingNames = new Set((data || []).map((r) => r.report_name));
@@ -311,7 +319,7 @@ const ListReport = () => {
                                                     {report.report_name}
                                                 </td>
                                                 <td>{report.report_type}</td>
-                                                <td>{report.ref_doctype}</td>
+                                                <td>{report.report_name === "Stock Balance" ? "Stock Ledger Entry" : report.ref_doctype}</td>
 
                                                 <td>
                                                     <span className={`status-badge ${report.disabled ? "status-disabled" : "status-active"}`}>
@@ -319,13 +327,27 @@ const ListReport = () => {
                                                     </span>
                                                 </td>
                                                 <td style={{ textAlign: "center" }}>
-                                                    <button
-                                                        className="del-row-btn"
-                                                        onClick={(e) => handleDeleteSingle(e, report.id)}
-                                                        title="Delete Report"
-                                                    >
-                                                        🗑️
-                                                    </button>
+                                                    {![
+                                                        "Stock Ledger",
+                                                        "Stock Balance",
+                                                        "Purchase Register",
+                                                        "Sales Register",
+                                                        "Accounts Payable",
+                                                        "Accounts Receivable",
+                                                        "Balance Sheet",
+                                                        "General Ledger",
+                                                        "Profit and Loss Statement",
+                                                        "Cash Flow",
+                                                        "Trial Balance",
+                                                    ].includes(report.report_name) && (
+                                                        <button
+                                                            className="del-row-btn"
+                                                            onClick={(e) => handleDeleteSingle(e, report.id)}
+                                                            title="Delete Report"
+                                                        >
+                                                            🗑️
+                                                        </button>
+                                                    )}
                                                 </td>
                                             </tr>
                                         ))

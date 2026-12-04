@@ -3655,6 +3655,23 @@ class PaymentEntryTax(Base):
     payment_entry = relationship('PaymentEntry', back_populates='taxes')
 
 
+class PaymentReconciliationLog(Base):
+    __tablename__ = 'payment_reconciliation_logs'
+    id = Column(Integer, primary_key=True, index=True)
+    company = Column(String(255), nullable=True, index=True)
+    party_type = Column(String(50), nullable=False, index=True)
+    party = Column(String(255), nullable=False, index=True)
+    payment_entry_id = Column(Integer, ForeignKey('payment_entries.id', ondelete='CASCADE'), nullable=False, index=True)
+    reference_id = Column(Integer, nullable=True, index=True)
+    reference_doctype = Column(String(50), nullable=False)
+    reference_name = Column(String(100), nullable=False, index=True)
+    allocated_amount = Column(Numeric(14, 2), nullable=False, default=0)
+    allocated_amount_in_company_currency = Column(Numeric(14, 2), nullable=False, default=0)
+    action = Column(String(30), nullable=False, default='Reconcile')  # Reconcile | Unreconcile
+    created_by = Column(String(255), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
 
 
 class BankAccount(Base):

@@ -768,8 +768,9 @@ app.include_router(dynamic_documents.router)
 app.include_router(estimations.router)
 app.include_router(estimation_based_on.router)
 app.include_router(report.router)
-from app.api import gl_entry
-app.include_router(gl_entry.router)
+from app.api import gl_entry, payment_reconciliation
+app.include_router(gl_entry.router, prefix="/api")
+app.include_router(payment_reconciliation.router, prefix="/api")
 app.include_router(doctype_schema.router)
 app.include_router(customisation.router)
 app.include_router(exchange_rate.router)

@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import SearchableSelect from "../common/SearchableSelect";
 
 export default function GLEntryList() {
+    const navigate = useNavigate();
     const [items, setItems] = useState([]);
     const [total, setTotal] = useState(0);
     const [loading, setLoading] = useState(true);
@@ -90,50 +93,78 @@ export default function GLEntryList() {
                     onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))}
                     style={{ padding: "8px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "13px" }}
                 />
-                <input
-                    placeholder="Account"
+                <SearchableSelect
+                    options={[...new Set(items.map((i) => i.account).filter(Boolean))].map((v) => ({ value: v, label: v }))}
                     value={filters.account}
-                    onChange={(e) => setFilters((p) => ({ ...p, account: e.target.value }))}
-                    style={{ padding: "8px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "13px" }}
+                    onChange={(val) => setFilters((p) => ({ ...p, account: val || "" }))}
+                    placeholder="Select Account..."
                 />
-                <input
-                    placeholder="Party"
+                <SearchableSelect
+                    options={[...new Set(items.map((i) => i.party).filter(Boolean))].map((v) => ({ value: v, label: v }))}
                     value={filters.party}
-                    onChange={(e) => setFilters((p) => ({ ...p, party: e.target.value }))}
-                    style={{ padding: "8px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "13px" }}
+                    onChange={(val) => setFilters((p) => ({ ...p, party: val || "" }))}
+                    placeholder="Select Party..."
                 />
-                <input
-                    placeholder="Voucher No"
+                <SearchableSelect
+                    options={[...new Set(items.map((i) => i.voucher_no).filter(Boolean))].map((v) => ({ value: v, label: v }))}
                     value={filters.voucher_no}
-                    onChange={(e) => setFilters((p) => ({ ...p, voucher_no: e.target.value }))}
-                    style={{ padding: "8px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "13px" }}
+                    onChange={(val) => setFilters((p) => ({ ...p, voucher_no: val || "" }))}
+                    placeholder="Select Voucher No..."
                 />
-                <input
-                    placeholder="Cost Center"
+                <SearchableSelect
+                    options={[...new Set(items.map((i) => i.cost_center).filter(Boolean))].map((v) => ({ value: v, label: v }))}
                     value={filters.cost_center}
-                    onChange={(e) => setFilters((p) => ({ ...p, cost_center: e.target.value }))}
-                    style={{ padding: "8px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "13px" }}
+                    onChange={(val) => setFilters((p) => ({ ...p, cost_center: val || "" }))}
+                    placeholder="Select Cost Center..."
                 />
                 <input
                     type="date"
                     value={filters.posting_date}
+                    onClick={(e) => e.currentTarget.showPicker?.()}
                     onChange={(e) => setFilters((p) => ({ ...p, posting_date: e.target.value }))}
                     style={{ padding: "8px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "13px" }}
                 />
+                {Object.values(filters).some(Boolean) && (
+                    <button
+                        type="button"
+                        onClick={() =>
+                            setFilters({
+                                search: "",
+                                account: "",
+                                party: "",
+                                voucher_no: "",
+                                cost_center: "",
+                                posting_date: "",
+                            })
+                        }
+                        style={{
+                            padding: "8px 12px",
+                            borderRadius: "6px",
+                            border: "none",
+                            background: "#2563eb",
+                            color: "#fff",
+                            fontSize: "13px",
+                            fontWeight: 600,
+                            cursor: "pointer",
+                        }}
+                    >
+                        Clear Filters
+                    </button>
+                )}
             </div>
 
             <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "10px", overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
                     <thead>
-                        <tr style={{ background: "#f1f5f9", textAlign: "left", color: "#475569" }}>
-                            <th style={{ padding: "10px 12px" }}>ID</th>
-                            <th style={{ padding: "10px 12px" }}>Posting Date</th>
-                            <th style={{ padding: "10px 12px" }}>Account</th>
-                            <th style={{ padding: "10px 12px" }}>Cost Center</th>
-                            <th style={{ padding: "10px 12px" }}>Party</th>
-                            <th style={{ padding: "10px 12px" }}>Voucher</th>
-                            <th style={{ padding: "10px 12px", textAlign: "right" }}>Debit</th>
-                            <th style={{ padding: "10px 12px", textAlign: "right" }}>Credit</th>
+                        <tr style={{ background: "#f8fafc", textAlign: "left", color: "#64748b", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                            <th style={{ padding: "12px 14px" }}>ID</th>
+                            <th style={{ padding: "12px 14px" }}>Posting Date</th>
+                            <th style={{ padding: "12px 14px" }}>Account</th>
+                            <th style={{ padding: "12px 14px" }}>Cost Center</th>
+                            <th style={{ padding: "12px 14px" }}>Party</th>
+                            <th style={{ padding: "12px 14px" }}>Voucher</th>
+                            <th style={{ padding: "12px 14px", textAlign: "right" }}>Debit</th>
+                            <th style={{ padding: "12px 14px", textAlign: "right" }}>Credit</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -153,19 +184,25 @@ export default function GLEntryList() {
                             items.map((row) => (
                                 <tr
                                     key={row.id}
-                                    onClick={() => setSelectedEntry(row)}
-                                    style={{ borderTop: "1px solid #e2e8f0", cursor: "pointer" }}
+                                    onClick={() => navigate(`/accounting/gl-entry/${row.id}`)}
+                                    style={{ borderTop: "1px solid #f1f5f9", cursor: "pointer", transition: "background 0.15s" }}
+                                    onMouseEnter={(e) => (e.currentTarget.style.background = "#f8fafc")}
+                                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                                 >
-                                    <td style={{ padding: "10px 12px", fontWeight: 600, color: "#1d4ed8" }}>{row.name}</td>
-                                    <td style={{ padding: "10px 12px" }}>{row.posting_date}</td>
-                                    <td style={{ padding: "10px 12px" }}>{row.account}</td>
-                                    <td style={{ padding: "10px 12px" }}>{row.cost_center || "—"}</td>
-                                    <td style={{ padding: "10px 12px" }}>{row.party || "—"}</td>
-                                    <td style={{ padding: "10px 12px" }}>
+                                    <td style={{ padding: "12px 14px" }}>
+                                        <span style={{ display: "inline-block", padding: "3px 8px", borderRadius: "6px", background: "#f1f5f9", color: "#334155", fontSize: "12px", fontWeight: 600 }}>
+                                            {row.name}
+                                        </span>
+                                    </td>
+                                    <td style={{ padding: "12px 14px", color: "#334155" }}>{row.posting_date}</td>
+                                    <td style={{ padding: "12px 14px", fontWeight: 500, color: "#0f172a" }}>{row.account}</td>
+                                    <td style={{ padding: "12px 14px", color: "#475569" }}>{row.cost_center || "—"}</td>
+                                    <td style={{ padding: "12px 14px", color: "#475569" }}>{row.party || "—"}</td>
+                                    <td style={{ padding: "12px 14px", color: "#475569" }}>
                                         {row.voucher_type}: {row.voucher_no}
                                     </td>
-                                    <td style={{ padding: "10px 12px", textAlign: "right" }}>₹{fmtAmt(row.debit)}</td>
-                                    <td style={{ padding: "10px 12px", textAlign: "right" }}>₹{fmtAmt(row.credit)}</td>
+                                    <td style={{ padding: "12px 14px", textAlign: "right", fontWeight: 500, color: "#0f172a" }}>₹{fmtAmt(row.debit)}</td>
+                                    <td style={{ padding: "12px 14px", textAlign: "right", fontWeight: 500, color: "#0f172a" }}>₹{fmtAmt(row.credit)}</td>
                                 </tr>
                             ))
                         )}
