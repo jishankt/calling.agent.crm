@@ -1965,6 +1965,7 @@ export const PAGES = [
   { title: "Fiscal Year List", path: "/fiscal-year", icon: "FY", keywords: ["fiscal", "year", "fiscal year", "financial"] },
 
   { title: "Payment Entries", path: "/payment-entries", icon: "PE", keywords: ["payment", "payment entry", "payment entries"] },
+  { title: "Payment Reconciliation", path: "/accounting/payment-reconciliation", icon: "PR", keywords: ["payment reconciliation", "reconcile", "reconcilation", "allocation"] },
   { title: "Bank Accounts List", path: "/bank-accounts", icon: "BA", keywords: ["bank account", "bank accounts", "account", "accounts"] },
   { title: "Banks List", path: "/banks", icon: "B", keywords: ["bank", "bank list", "list"] },
   { title: "Bank Account Types List", path: "/bank-account-types", icon: "BAT", keywords: ["bank account type", "bank account types", "account type", "account types"] },

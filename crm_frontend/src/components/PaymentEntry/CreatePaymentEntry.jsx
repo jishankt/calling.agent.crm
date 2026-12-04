@@ -729,6 +729,51 @@ const CreatePaymentEntry = () => {
         setIsDirty(true);
     };
 
+    const [paidAmount, setPaidAmount] = useState(() => {
+        const sd = location.state?.sourceData;
+        if (sd) return String(sd.outstanding_amount || sd.grand_total || sd.paid_amount || "");
+        return "";
+    });
+    const [references, setReferences] = useState([]);
+
+    const handleGetOutstandingInvoices = async () => {
+        if (!formData.party_type || !formData.party) {
+            alert("Please select Party Type and Party first.");
+            return;
+        }
+        try {
+            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+            const qp = new URLSearchParams({
+                party_type: formData.party_type,
+                party: formData.party,
+            });
+            const res = await fetch(`${API_BASE_URL}/payment-reconciliation/unreconciled?${qp.toString()}`, {
+                headers: { Authorization: token ? `Bearer ${token}` : "" },
+            });
+            if (!res.ok) throw new Error("Failed to fetch outstanding invoices");
+            const data = await res.json();
+            const invs = data.invoices || [];
+            let rem = Number(paidAmount || 0);
+            const rows = invs.map((inv) => {
+                const out = Number(inv.outstanding_amount || 0);
+                const alloc = rem > 0 ? Math.min(rem, out) : 0;
+                rem -= alloc;
+                return {
+                    id: Date.now() + Math.random(),
+                    reference_doctype: inv.doctype,
+                    reference_name: inv.invoice_number,
+                    posting_date: inv.posting_date,
+                    grand_total: inv.invoice_amount,
+                    outstanding_amount: out,
+                    allocated_amount: alloc,
+                };
+            });
+            setReferences(rows);
+        } catch (err) {
+            alert(err.message);
+        }
+    };
+
     // --- API Save & Submit Handlers ---
     const buildPayload = (targetStatus = null) => {
         const validTaxes = advanceTaxes
@@ -743,6 +788,17 @@ const CreatePaymentEntry = () => {
 
         return {
             series: formData.series,
+            paid_amount: Number(paidAmount || 0),
+            received_amount: Number(paidAmount || 0),
+            references: references
+                .filter((r) => r.reference_name && Number(r.allocated_amount || 0) > 0)
+                .map((r) => ({
+                    reference_doctype: r.reference_doctype,
+                    reference_name: r.reference_name,
+                    allocated_amount: Number(r.allocated_amount || 0),
+                    allocated_amount_in_company_currency: Number(r.allocated_amount || 0),
+                    exchange_rate: 1,
+                })),
             posting_date: formData.posting_date,
             payment_type: formData.payment_type,
             mode_of_payment: formData.mode_of_payment || null,
@@ -1823,6 +1879,108 @@ const CreatePaymentEntry = () => {
                             )}
 
                             {/* 5. Accounting Dimensions */}
+                                {/* 4b. Amount & Reference */}
+                                <div className="so-card" data-section="amount_and_reference" style={{ order: 4 }}>
+                                    <div className="so-card-header">
+                                        <div className="so-section-badge">05</div>
+                                        <span className="so-card-title">Amount & Reference</span>
+                                    </div>
+                                    <div className="so-card-body">
+                                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "14px", alignItems: "end" }}>
+                                            <div className="so-fg">
+                                                <label style={{ fontSize: "12px", fontWeight: 500, color: "#475569" }}>Paid Amount</label>
+                                                <input
+                                                    type="number"
+                                                    className="so-input"
+                                                    placeholder="0.00"
+                                                    value={paidAmount}
+                                                    onChange={(e) => setPaidAmount(e.target.value)}
+                                                />
+                                            </div>
+                                            <div className="so-fg" style={{ display: "flex", alignItems: "flex-end" }}>
+                                                <button
+                                                    type="button"
+                                                    onClick={handleGetOutstandingInvoices}
+                                                    style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", cursor: "pointer", fontSize: "13px", fontWeight: 600, color: "#0f172a" }}
+                                                >
+                                                    Get Outstanding Invoices
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div style={{ overflowX: "auto", marginBottom: "12px" }}>
+                                            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
+                                                <thead>
+                                                    <tr style={{ background: "#f8fafc", textAlign: "left", color: "#64748b" }}>
+                                                        <th style={{ padding: "8px" }}>Type</th>
+                                                        <th style={{ padding: "8px" }}>Name</th>
+                                                        <th style={{ padding: "8px" }}>Date</th>
+                                                        <th style={{ padding: "8px", textAlign: "right" }}>Grand Total</th>
+                                                        <th style={{ padding: "8px", textAlign: "right" }}>Outstanding</th>
+                                                        <th style={{ padding: "8px", textAlign: "right" }}>Allocated</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {references.length === 0 ? (
+                                                        <tr>
+                                                            <td colSpan={6} style={{ padding: "16px", textAlign: "center", color: "#94a3b8" }}>
+                                                                No rows
+                                                            </td>
+                                                        </tr>
+                                                    ) : (
+                                                        references.map((r, idx) => (
+                                                            <tr key={r.id} style={{ borderTop: "1px solid #f1f5f9" }}>
+                                                                <td style={{ padding: "8px" }}>{r.reference_doctype}</td>
+                                                                <td style={{ padding: "8px", fontWeight: 600 }}>{r.reference_name}</td>
+                                                                <td style={{ padding: "8px" }}>{r.posting_date}</td>
+                                                                <td style={{ padding: "8px", textAlign: "right" }}>{Number(r.grand_total || 0).toFixed(2)}</td>
+                                                                <td style={{ padding: "8px", textAlign: "right" }}>{Number(r.outstanding_amount || 0).toFixed(2)}</td>
+                                                                <td style={{ padding: "8px", textAlign: "right" }}>
+                                                                    <input
+                                                                        type="number"
+                                                                        value={r.allocated_amount}
+                                                                        onFocus={() => {
+                                                                            if (Number(r.allocated_amount) === 0) {
+                                                                                setReferences((prev) => prev.map((row, i) => (i === idx ? { ...row, allocated_amount: "" } : row)));
+                                                                            }
+                                                                        }}
+                                                                        onChange={(e) => {
+                                                                            const val = e.target.value;
+                                                                            setReferences((prev) => prev.map((row, i) => (i === idx ? { ...row, allocated_amount: val } : row)));
+                                                                        }}
+                                                                        style={{ width: "110px", padding: "4px 8px", borderRadius: "6px", border: "1px solid #cbd5e1", textAlign: "right" }}
+                                                                    />
+                                                                </td>
+                                                            </tr>
+                                                        ))
+                                                    )}
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+                                            <div className="so-fg">
+                                                <label style={{ fontSize: "12px", fontWeight: 500, color: "#475569" }}>Total Allocated Amount</label>
+                                                <input
+                                                    type="text"
+                                                    className="so-input"
+                                                    readOnly
+                                                    value={references.reduce((s, r) => s + Number(r.allocated_amount || 0), 0).toFixed(2)}
+                                                />
+                                            </div>
+                                            <div className="so-fg">
+                                                <label style={{ fontSize: "12px", fontWeight: 500, color: "#475569" }}>Unallocated Amount</label>
+                                                <input
+                                                    type="text"
+                                                    className="so-input"
+                                                    readOnly
+                                                    value={Math.max(0, Number(paidAmount || 0) - references.reduce((s, r) => s + Number(r.allocated_amount || 0), 0)).toFixed(2)}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
                             {!paymentEntryCustom?.isSectionHidden('accounting_dimensions') && (
                                 <div className="so-card" data-section="accounting_dimensions" style={{ order: paymentEntryCustom?.getSectionOrder('accounting_dimensions', 5) }}>
                                     <div className="so-card-header">

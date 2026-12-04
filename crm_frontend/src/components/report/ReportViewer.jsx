@@ -666,7 +666,7 @@ const ReportViewer = () => {
                                                             minWidth: "60px",
                                                             height: "24px",
                                                             padding: "2px 8px",
-                                                            borderRadius: "9999px",
+                                                            borderRadius: "6px",
                                                             border: "1px solid #cbd5e1",
                                                             background: "#e2e8f0",
                                                             fontSize: "12px",
@@ -724,6 +724,9 @@ const ReportViewer = () => {
                                                                         ? { paddingLeft: `${12 + (row.indent || 0) * 20}px`, fontWeight: row.is_group ? 600 : 400 }
                                                                         : {}),
                                                                     ...(["Currency", "Float", "Int"].includes(c.fieldtype) ? { textAlign: "right" } : {}),
+                                                                    ...((c.fieldtype === "Date" || (c.fieldname || "").includes("date") || (((c.fieldname || "").includes("voucher") || c.fieldname === "series") && !["voucher_type", "voucher_subtype"].includes(c.fieldname)))
+                                                                        ? { fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" }
+                                                                        : {}),
                                                                 }}
                                                             >
                                                                 {isTree && colIndex === 0 && row.is_group && (

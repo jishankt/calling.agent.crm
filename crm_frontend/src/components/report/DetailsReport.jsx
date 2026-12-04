@@ -411,18 +411,13 @@ const DetailsReport = () => {
                                         <label className="so-label">
                                             Ref DocType <span className="so-star">*</span>
                                         </label>
-                                        <select
-                                            className="so-select"
+                                        <input
+                                            type="text"
+                                            className="so-input"
                                             name="ref_doctype"
-                                            value={formData.ref_doctype}
-                                            onChange={handleInputChange}
-                                            required
-                                        >
-                                            <option value="" disabled>Select Ref DocType...</option>
-                                            {docTypeOptions.map((dt) => (
-                                                <option key={dt} value={dt}>{dt}</option>
-                                            ))}
-                                        </select>
+                                            value={formData.report_name === "Stock Balance" ? "Stock Ledger Entry" : (formData.ref_doctype || "")}
+                                            readOnly
+                                        />
                                     </div>
 
                                     <div className="so-fg">

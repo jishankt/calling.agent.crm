@@ -1591,10 +1591,10 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
   };
 
   const handleBack = () => {
-    if (isPageMode) {
-      navigate('/companies');
-    } else if (onClose) {
+    if (onClose) {
       onClose();
+    } else if (isPageMode) {
+      navigate('/companies');
     } else {
       navigate(-1);
     }
