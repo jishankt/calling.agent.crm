@@ -1,288 +1,725 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft,
   CheckCircle2,
-  Tag,
-  User,
-  Paperclip,
-  Plus,
-  Share2,
-  Heart,
-  MessageSquare,
-  ChevronDown,
-  X
+  RefreshCw,
+  MoreVertical,
+  Trash2
 } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
 import CustomizeFormModal from '../CustomizeFormModal';
+import RecordSidebar from '../common/RecordSidebar';
+import { SearchableSelect } from './CostCenterForm';
 
 // =============================================
-// CSS
+// CSS (Matched 1:1 to DetailsDeliveryTrip.jsx)
 // =============================================
 const pageCss = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-  .cc-page-container {
-    background: #f4f5fa;
-    width: 100%;
-    height: 100vh;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    font-family: 'Inter', sans-serif;
-    line-height: 1.5;
-    position: relative;
+  :root {
+    --pl-shell-bg: #f8fafc;
+    --pl-header-bg: #ffffff;
+    --pl-header-border: #e2e8f0;
+    --pl-card-bg: #ffffff;
+    --pl-card-border: #e2e8f0;
+    --pl-card-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02);
+    --pl-card-title-color: #0f172a;
+    --pl-field-label: #334155;
+    --pl-field-desc: #64748b;
+    --pl-input-bg: #ffffff;
+    --pl-input-border: #cbd5e1;
+    --pl-input-text: #0f172a;
+    --pl-btn-secondary-bg: #ffffff;
+    --pl-btn-secondary-border: #cbd5e1;
+    --pl-btn-secondary-text: #334155;
+    --pl-btn-secondary-hover-bg: #f8fafc;
+    --pl-scrollbar-thumb: #cbd5e1;
+    --pl-checkbox-desc: #64748b;
   }
 
-  .cc-page-header {
-    height: 64px;
+  html[data-theme="dark"],
+  [data-theme="dark"],
+  :root:not([data-theme="light"]) {
+    --pl-shell-bg: #0b131e;
+    --pl-header-bg: #111A24;
+    --pl-header-border: #263445;
+    --pl-card-bg: #111A24;
+    --pl-card-border: #263445;
+    --pl-card-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    --pl-card-title-color: #ffffff;
+    --pl-field-label: #CBD5E1;
+    --pl-field-desc: #94A3B8;
+    --pl-input-bg: #1B2430;
+    --pl-input-border: #263445;
+    --pl-input-text: #ffffff;
+    --pl-btn-secondary-bg: #1B2430;
+    --pl-btn-secondary-border: #263445;
+    --pl-btn-secondary-text: #CBD5E1;
+    --pl-btn-secondary-hover-bg: #222d3d;
+    --pl-scrollbar-thumb: #263445;
+    --pl-checkbox-desc: #94A3B8;
+  }
+
+  .pl-form-shell {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 64px);
+    overflow: hidden;
+    background: var(--pl-shell-bg);
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .clp-header, .pl-header {
+    height: 52px;
+    background: var(--pl-header-bg);
+    border-bottom: 1px solid var(--pl-header-border);
     padding: 0 24px;
-    background: #ffffff;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-shrink: 0;
-    z-index: 10;
+    z-index: 20;
   }
 
-  .cc-back-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: #64748b;
-    font-weight: 700;
-    transition: all 0.2s ease;
-  }
-
-  .cc-back-btn:hover {
-    background: #f1f5f9;
-    color: #0f172a;
-    transform: translateX(-2px);
-    border-color: #94a3b8;
-  }
-
-  .cc-left-panel {
-    width: 280px;
-    background: white;
-    border-right: 1px solid #e2e8f0;
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-    height: calc(100vh - 64px);
-    position: sticky;
-    top: 0;
-    overflow-y: auto;
-  }
-
-  .cc-avatar-box { 
-    padding: 40px 24px 32px; 
-    display: flex; 
-    flex-direction: column; 
-    align-items: center; 
-    gap: 16px; 
-    border-bottom: 1px solid #e2e8f0; 
-  }
-
-  .cc-avatar-circle { 
-    width: 140px; 
-    height: 140px; 
-    background: linear-gradient(135deg, #e2e8f0, #cbd5e1); 
-    border-radius: 24px; 
-    display: flex; 
-    align-items: center; 
-    justify-content: center; 
-    font-size: 48px; 
-    font-weight: 700; 
-    color: #64748b; 
-    box-shadow: 0 4px 12px rgba(0,0,0,0.08); 
-    flex-direction: column; 
-    gap: 10px; 
-  }
-
-  .cc-sidebar-tabs {
-    display: flex;
-    flex-direction: column;
-    padding: 16px 24px 0px 24px;
-    gap: 8px;
-  }
-  
-  .cc-sidebar-tab-button {
-    background: transparent;
-    border: none;
-    padding: 12px 16px;
-    font-size: 14px;
-    font-weight: 500;
-    color: #64748b;
-    cursor: pointer;
-    font-family: 'Inter', sans-serif;
-    text-align: left;
-    border-radius: 8px;
-    transition: all 0.2s ease;
-  }
-  
-  .cc-sidebar-tab-button:hover {
-    background: #f8fafc;
-    color: #0f172a;
-  }
-  
-  .cc-sidebar-tab-button.active {
-    background: #ecfdf5;
-    color: #099268;
-  }
-
-  .cc-meta-items { padding: 16px 0; flex: 1; }
-  .cc-meta-row { 
-    display: flex; 
-    align-items: center; 
-    justify-content: space-between; 
-    padding: 12px 24px; 
-    cursor: pointer; 
-    transition: all 0.2s; 
-    color: #1e293b; 
-    font-size: 14px; 
-    font-weight: 500; 
-  }
-  .cc-meta-row:hover { background: #f8fafc; }
-  .cc-meta-row-left { display: flex; align-items: center; gap: 12px; }
-  .cc-meta-add { 
-    background: #f1f5f9; 
-    border: none; 
-    cursor: pointer; 
-    color: #64748b; 
-    width: 28px; 
-    height: 28px; 
-    display: flex; 
-    align-items: center; 
-    justify-content: center; 
-    border-radius: 8px; 
-    transition: all 0.2s; 
-  }
-  .cc-meta-add:hover { background: #099268; color: white; }
-  .cc-meta-divider { height: 1px; background: #f1f3f5; margin: 8px 24px; }
-  .cc-meta-footer { padding: 20px 24px; background: #f8fafc; border-top: 1px solid #e2e8f0; }
-
-  .cc-page-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 24px;
-    scroll-behavior: smooth;
-    background: #f4f5fa;
-  }
-
-  .cc-page-body::-webkit-scrollbar { width: 6px; }
-  .cc-page-body::-webkit-scrollbar-track { background: transparent; }
-  .cc-page-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-
-  .cc-form-section-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 24px;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-    margin-bottom: 16px;
-    overflow: visible;
-  }
-
-  .cc-section-title-wrapper {
+  .clp-header-left, .pl-header-left {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 20px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid #f1f5f9;
+    min-width: 0;
   }
 
-  .cc-section-icon {
-    width: 28px;
+  .clp-title-row, .pl-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .clp-title, .pl-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .clp-header-actions, .pl-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .pl-btn-secondary {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: var(--pl-btn-secondary-bg);
+    border: 1px solid var(--pl-btn-secondary-border);
+    color: var(--pl-btn-secondary-text);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .pl-btn-secondary:hover {
+    background: var(--pl-btn-secondary-hover-bg);
+  }
+
+  /* Form Body & 2-Column Workspace Layout */
+  .pl-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+  }
+  .pl-body::-webkit-scrollbar { width: 6px; }
+  .pl-body::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
+
+  .pl-layout {
+    display: flex;
+    gap: 24px;
+    width: 100%;
+    align-items: flex-start;
+    box-sizing: border-box;
+  }
+  .pl-main-column {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .pl-summary-column {
+    flex: 0 0 310px;
+    min-width: 290px;
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  @media (max-width: 1080px) {
+    .pl-layout {
+      flex-direction: column;
+      gap: 20px;
+    }
+    .pl-summary-column {
+      flex: 1 1 auto;
+      width: 100%;
+      min-width: 0;
+      position: static;
+    }
+  }
+
+  .clp-section-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+  }
+
+  .clp-section-card {
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 12px;
+    box-shadow: var(--pl-card-shadow);
+    overflow: visible;
+  }
+
+  .clp-section-header {
+    padding: 12px 22px;
+    border-bottom: 1px solid var(--pl-card-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--pl-card-bg);
+    border-radius: 11px 11px 0 0;
+  }
+
+  .clp-section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .clp-section-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .clp-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--pl-card-title-color);
+    margin: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .clp-section-body {
+    padding: 20px 24px;
+  }
+
+  .clp-section-number-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #eff6ff !important;
+    color: #2563eb !important;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(37, 99, 235, 0.25) !important;
+    flex-shrink: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  [data-theme="dark"] .clp-section-number-badge,
+  html[data-theme="dark"] .clp-section-number-badge {
+    background: rgba(0, 168, 120, 0.15) !important;
+    color: #34d399 !important;
+    border: 1px solid rgba(0, 168, 120, 0.3) !important;
+  }
+
+  .pl-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 36px;
+    row-gap: 16px;
+  }
+
+  @media (max-width: 768px) {
+    .pl-grid-2 { grid-template-columns: 1fr !important; column-gap: 0 !important; }
+    .pl-body { padding: 14px; }
+    .clp-header, .pl-header { padding: 0 16px; }
+    .clp-section-header { padding: 10px 14px; }
+    .clp-section-body { padding: 14px; }
+  }
+
+  .pl-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .pl-field-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--pl-field-label);
+  }
+  .pl-field-label .req {
+    color: #ef4444;
+    margin-left: 2px;
+    font-weight: 700;
+  }
+
+  .pl-input {
+    height: 32px !important;
+    background: var(--pl-input-bg) !important;
+    border: 1px solid var(--pl-input-border) !important;
+    border-radius: 7px !important;
+    padding: 0 10px !important;
+    color: var(--pl-input-text) !important;
+    font-size: 12px !important;
+    outline: none !important;
+    transition: border-color 0.2s, box-shadow 0.2s !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    font-family: 'Inter', sans-serif !important;
+  }
+  .pl-input:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+  }
+
+  .pl-display-value {
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--pl-input-border);
+    border-radius: 7px;
+    background: var(--pl-input-bg);
+    color: var(--pl-input-text);
+    font-size: 12px;
+    font-weight: 500;
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+  }
+  .pl-display-value.editable {
+    cursor: pointer;
+  }
+  .pl-display-value.editable:hover {
+    border-color: #3b82f6;
+  }
+  .pl-display-value.muted {
+    color: var(--pl-field-desc);
+  }
+
+  .pl-checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--pl-field-label);
+  }
+  .pl-checkbox {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    position: relative !important;
+    width: 32px !important;
+    height: 17px !important;
+    min-width: 32px !important;
+    min-height: 17px !important;
+    max-width: 32px !important;
+    max-height: 17px !important;
+    border-radius: 5px !important;
+    background: #e2e8f0 !important;
+    border: 1.2px solid #cbd5e1 !important;
+    cursor: pointer !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    flex-shrink: 0 !important;
+    transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+    box-sizing: border-box !important;
+    display: inline-block !important;
+    vertical-align: middle !important;
+  }
+  .pl-checkbox::before {
+    content: "" !important;
+    position: absolute !important;
+    top: 1px !important;
+    left: 1px !important;
+    transform: translateX(0) !important;
+    width: 13px !important;
+    height: 13px !important;
+    border-radius: 3.5px !important;
+    background-color: #ffffff !important;
+    background-image: linear-gradient(
+      90deg,
+      transparent 3px,
+      #cbd5e1 3px,
+      #cbd5e1 4px,
+      transparent 4px,
+      transparent 5.5px,
+      #cbd5e1 5.5px,
+      #cbd5e1 6.5px,
+      transparent 6.5px,
+      transparent 8px,
+      #cbd5e1 8px,
+      #cbd5e1 9px,
+      transparent 9px
+    ) !important;
+    background-size: 100% 6px !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 0.5px 1px rgba(0, 0, 0, 0.08) !important;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  }
+  .pl-checkbox::after {
+    content: "×" !important;
+    position: absolute !important;
+    right: 3.5px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    color: #94a3b8 !important;
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    pointer-events: none !important;
+  }
+  .pl-checkbox:checked {
+    background: #16a34a !important;
+    border-color: #15803d !important;
+    box-shadow: 0 1.5px 5px rgba(22, 163, 74, 0.28) !important;
+  }
+  .pl-checkbox:checked::before {
+    transform: translateX(14.5px) !important;
+  }
+  .pl-checkbox:checked::after {
+    content: "✓" !important;
+    left: 3.5px !important;
+    right: auto !important;
+    color: #ffffff !important;
+    font-size: 9px !important;
+    font-weight: 800 !important;
+  }
+  .pl-checkbox:disabled {
+    opacity: 0.6 !important;
+    cursor: not-allowed !important;
+  }
+  html[data-theme="dark"] .pl-checkbox:not(:checked),
+  [data-theme="dark"] .pl-checkbox:not(:checked) {
+    background: #1E293B !important;
+    border-color: #334155 !important;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+  }
+  html[data-theme="dark"] .pl-checkbox:checked,
+  [data-theme="dark"] .pl-checkbox:checked {
+    background: #16a34a !important;
+    border-color: #22c55e !important;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.4) !important;
+  }
+
+  .cc-tabs-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cc-tab-pill {
     height: 28px;
-    border-radius: 8px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid var(--pl-card-border);
+    background: var(--pl-card-bg);
+    color: var(--pl-field-desc);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .cc-tab-pill.active {
+    background: #eff6ff;
+    border-color: rgba(37, 99, 235, 0.3);
+    color: #2563eb;
+  }
+  [data-theme="dark"] .cc-tab-pill.active,
+  html[data-theme="dark"] .cc-tab-pill.active {
+    background: rgba(0, 168, 120, 0.16);
+    border-color: rgba(0, 168, 120, 0.35);
+    color: #34d399;
+  }
+
+  /* ===== ACCORDION LIVE SUMMARY ===== */
+  .ls-panel {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow-y: auto;
+    max-height: calc(100vh - 120px);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .ls-panel::-webkit-scrollbar { display: none; }
+  .ls-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px 11px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .ls-panel-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .ls-panel-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    flex-shrink: 0;
     background: #eff6ff;
     color: #2563eb;
-    border: 1px solid #dbeafe;
-    font-family: 'Inter', sans-serif;
-    font-size: 12px;
-    font-weight: 700;
+  }
+  .ls-panel-heading {
+    font-size: 11px;
+    font-weight: 800;
+    color: #0f172a;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .ls-panel-id {
+    font-size: 11px;
+    font-weight: 600;
+    color: #94a3b8;
+    letter-spacing: 0.02em;
+    font-family: monospace;
+  }
+  .ls-section {
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .ls-section:last-of-type,
+  .ls-section:last-child {
+    border-bottom: none;
+  }
+  .ls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    gap: 8px;
+    user-select: none;
+  }
+  .ls-row:hover { background: #f8fafc; }
+  .ls-row-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .ls-row-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    background: #eff6ff;
+    color: #2563eb;
   }
-
-  .cc-section-title {
-    font-family: 'Inter', sans-serif;
-    font-size: 18px;
+  .ls-row-label {
+    font-size: 12.5px;
     font-weight: 600;
-    color: #0f172a;
-    letter-spacing: -0.3px;
-  }
-
-  .cc-grid-2col {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px 32px;
-  }
-
-  .cc-full-width { grid-column: span 2; }
-
-  .cc-form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .cc-form-group label {
-    font-family: 'Inter', sans-serif;
-    font-size: 14px;
-    font-weight: 500;
     color: #334155;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+  }
+  .ls-row-right {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
+    flex-shrink: 0;
   }
-
-  .cc-required-star { color: #ef4444; font-size: 14px; font-weight: 700; }
-
-  .cc-input {
-    height: 44px;
-    padding: 0 16px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 14px;
-    font-family: 'Inter', sans-serif;
-    font-weight: 400;
+  .ls-row-preview {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #64748b;
+    white-space: nowrap;
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ls-chevron {
+    width: 14px;
+    height: 14px;
+    color: #94a3b8;
+    flex-shrink: 0;
+    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .ls-chevron.open { transform: rotate(90deg); }
+  .ls-body {
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .ls-body.open { max-height: 600px; }
+  .ls-body-inner {
+    padding: 4px 16px 12px;
+    border-top: 1px solid #f1f5f9;
+  }
+  .ls-kv {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 6px 0;
+    border-bottom: 1px solid #f8fafc;
+    gap: 8px;
+  }
+  .ls-kv:last-child { border-bottom: none; }
+  .ls-k {
+    font-size: 11px;
+    color: #94a3b8;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .ls-v {
+    font-size: 12px;
+    font-weight: 600;
     color: #1e293b;
-    background: #ffffff;
-    transition: all 0.2s ease;
-    outline: none;
+    text-align: right;
+    word-break: break-word;
+    max-width: 170px;
+  }
+
+  html[data-theme="dark"] .ls-panel, [data-theme="dark"] .ls-panel { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+  html[data-theme="dark"] .ls-panel-head, [data-theme="dark"] .ls-panel-head { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-panel-heading, [data-theme="dark"] .ls-panel-heading { color: #F1F5F9; }
+  html[data-theme="dark"] .ls-panel-id, [data-theme="dark"] .ls-panel-id { color: #475569; }
+  html[data-theme="dark"] .ls-section, [data-theme="dark"] .ls-section { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-row:hover, [data-theme="dark"] .ls-row:hover { background: #182330; }
+  html[data-theme="dark"] .ls-row-label, [data-theme="dark"] .ls-row-label { color: #CBD5E1; }
+  html[data-theme="dark"] .ls-row-preview, [data-theme="dark"] .ls-row-preview { color: #64748B; }
+  html[data-theme="dark"] .ls-chevron, [data-theme="dark"] .ls-chevron { color: #475569; }
+  html[data-theme="dark"] .ls-body-inner, [data-theme="dark"] .ls-body-inner { border-color: #1E293B; }
+  html[data-theme="dark"] .ls-kv, [data-theme="dark"] .ls-kv { border-color: #182330; }
+  html[data-theme="dark"] .ls-k, [data-theme="dark"] .ls-k { color: #475569; }
+  html[data-theme="dark"] .ls-v, [data-theme="dark"] .ls-v { color: #F1F5F9; }
+  html[data-theme="dark"] .ls-panel-icon, html[data-theme="dark"] .ls-row-icon,
+  [data-theme="dark"] .ls-panel-icon, [data-theme="dark"] .ls-row-icon {
+    background: rgba(0, 168, 120, 0.18) !important;
+    color: #00A878 !important;
+  }
+
+  /* Record Actions in sidebar */
+  .ls-record-wrap {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    margin-top: 0;
+    border-top: none;
+  }
+  .ls-record-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 16px 8px;
+    border-bottom: none;
+  }
+  .ls-record-heading {
+    font-size: 11px;
+    font-weight: 800;
+    color: #0f172a;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .ls-record-body {
+    padding: 4px 0 6px;
+  }
+  html[data-theme="dark"] .ls-record-heading, [data-theme="dark"] .ls-record-heading { color: #CBD5E1; }
+  .ls-record-body > div { background: transparent !important; border: none !important; padding: 0 16px !important; }
+  .ls-record-body > div > div { border-bottom-color: #f1f5f9 !important; }
+  html[data-theme="dark"] .ls-record-body > div > div { border-bottom-color: #1E293B !important; }
+  html[data-theme="dark"] .ls-record-body span { color: #CBD5E1 !important; }
+  html[data-theme="dark"] .ls-record-body svg { stroke: #94A3B8 !important; }
+  html[data-theme="dark"] .ls-record-body button { background: #1E293B !important; }
+  html[data-theme="dark"] .ls-record-body button svg { stroke: #94A3B8 !important; }
+  html[data-theme="dark"] .ls-record-body button:hover { background: #334155 !important; }
+
+  .cc-options-wrap { position: relative; }
+  .cc-options-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--pl-btn-secondary-border);
+    background: var(--pl-btn-secondary-bg);
+    color: var(--pl-btn-secondary-text);
+    font-size: 11.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+  }
+  .cc-options-btn:hover { background: var(--pl-btn-secondary-hover-bg); }
+  .cc-options-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    min-width: 170px;
+    background: var(--pl-card-bg);
+    border: 1px solid var(--pl-card-border);
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    padding: 4px;
+    z-index: 60;
+  }
+  .cc-options-item {
     width: 100%;
+    padding: 8px 10px;
+    border: none;
+    background: transparent;
+    color: var(--pl-input-text);
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
   }
+  .cc-options-item:hover { background: var(--pl-btn-secondary-hover-bg); }
+  .cc-options-item.danger { color: #ef4444; }
 
-  .cc-input:focus {
-    border-color: #099268;
-    box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.15);
-  }
-
-  .cc-checkbox-group { display: flex; align-items: center; gap: 24px; padding-top: 8px; flex-wrap: wrap; }
-  .cc-checkbox-label {
-    display: flex; align-items: center; gap: 10px;
-    cursor: pointer; font-size: 14px; font-weight: 500; color: #2d2a44;
-  }
-  .cc-checkbox-label input { width: 18px; height: 18px; accent-color: #099268; cursor: pointer; }
-
-  @media (max-width: 1024px) { 
-    .cc-grid-2col { grid-template-columns: 1fr; }
-    .cc-page-body { padding: 20px; }
-    .cc-page-header { padding: 0 20px; }
-  }
+  @keyframes spin { to { transform: rotate(360deg); } }
 `;
 
 // =============================================
@@ -305,6 +742,7 @@ export default function CostCenterDetail() {
 
   // Data for lookups
   const [companiesData, setCompaniesData] = useState([]);
+  const [costCentersData, setCostCentersData] = useState([]);
 
   const [formData, setFormData] = useState({
     cost_center_name: "",
@@ -318,6 +756,7 @@ export default function CostCenterDetail() {
   const [initialFormData, setInitialFormData] = useState(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [summaryOverviewOpen, setSummaryOverviewOpen] = useState(true);
 
   // Helper to get initials
   const getInitials = (name) => {
@@ -327,7 +766,7 @@ export default function CostCenterDetail() {
 
   const fetchCompanies = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/companies?limit=500`, {
+      const res = await fetch(`${API_BASE_URL}/companies`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -368,8 +807,21 @@ export default function CostCenterDetail() {
     }
   };
 
+  const fetchAllCostCenters = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/cost-centers`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCostCentersData(Array.isArray(data) ? data : data.data || []);
+      }
+    } catch (e) { console.error("Failed to fetch cost centers:", e); }
+  };
+
   useEffect(() => {
     fetchCompanies();
+    fetchAllCostCenters();
     fetchCostCenter();
   }, [id]);
 
@@ -422,7 +874,11 @@ export default function CostCenterDetail() {
   };
 
   const handleSave = async () => {
-    if (!formData.cost_center_name) {
+    if (!hasUnsavedChanges) {
+      alert("No changes to save.");
+      return;
+    }
+    if (!formData.cost_center_name?.trim()) {
       alert("Cost Center Name is required.");
       return;
     }
@@ -447,10 +903,9 @@ export default function CostCenterDetail() {
       });
 
       if (res.ok) {
-        await fetchCostCenter();
         setHasUnsavedChanges(false);
-        // Re-fetch to get the fresh data
-        setFormData(initialFormData);
+        alert("Changes saved successfully!");
+        navigate('/cost-centers');
       } else {
         const err = await res.json();
         console.error("Backend Validation Error:", err);
@@ -470,298 +925,303 @@ export default function CostCenterDetail() {
     setHasUnsavedChanges(false);
   };
 
-  if (loading) return <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>Loading Cost Center...</div>;
-  if (!costCenter) return <div style={{ padding: '40px', textAlign: 'center' }}>Cost Center not found.</div>;
+  const handleDeleteCostCenter = async () => {
+    setIsMoreMenuOpen(false);
+    if (!window.confirm(`Permanently delete cost center "${costCenter?.cost_center_name}"?`)) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/cost-centers/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        navigate('/cost-centers');
+      } else {
+        const err = await res.json().catch(() => ({}));
+        alert(err.detail || "Failed to delete cost center.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Network error while deleting cost center.");
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="pl-form-shell" style={{ alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+        <RefreshCw size={22} style={{ animation: 'spin 0.8s linear infinite', color: '#2563eb' }} />
+        <span style={{ fontSize: 13, color: 'var(--pl-field-desc)' }}>Loading Cost Center...</span>
+      </div>
+    );
+  }
+  if (!costCenter) {
+    return (
+      <div className="pl-form-shell" style={{ alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ fontSize: 14, color: 'var(--pl-field-desc)' }}>Cost Center not found.</span>
+      </div>
+    );
+  }
+
+  const companyName = companiesData.find(c => String(c.id) === String(formData.company_id))?.company_name || '';
+  const parentCostCenterName = costCentersData.find(cc => String(cc.id) === String(formData.parent_cost_center_id))?.cost_center_name || costCenter.parent?.cost_center_name || '';
+  const parentOptions = costCentersData.filter(cc => String(cc.id) !== String(id)).map(cc => cc.cost_center_name);
+  const companyOptions = companiesData.map(c => c.company_name);
 
   return (
     <>
-      <style>{pageCss}</style>
-      <div className="cc-page-container">
-
-        {/* HEADER */}
-        <div className="cc-page-header">
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <button type="button" className="cc-back-btn" onClick={() => navigate('/cost-centers')}>
-              <ArrowLeft size={18} />
-            </button>
-            <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: "20px", fontWeight: 700, color: "#0f172a", margin: 0, display: "flex", alignItems: "center", gap: "10px" }}> {getDoctypeAlias('Cost Center')} Details <span style={{ fontSize: "14px", color: "#64748b", fontWeight: 400, borderLeft: "1px solid #cbd5e1", paddingLeft: "10px" }}>
-              {costCenter.cost_center_name}
-            </span>
-            </h2>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            {!hasUnsavedChanges && (
-              <>
-                {/* More Menu */}
-
-              </>
-            )}
-
-            {hasUnsavedChanges && (
-              <>
-                <button type="button" onClick={handleCancel} style={{
-                  height: '38px', padding: '0 16px', fontSize: '13px',
-                  background: '#f8fafc', color: '#475569', border: '1px solid #cbd5e1',
-                  borderRadius: '8px', fontWeight: '500', cursor: 'pointer',
-                }}>
-                  Cancel
-                </button>
-                <button type="button" onClick={handleSave} disabled={isSaving} style={{
-                  height: '38px', padding: '0 16px', fontSize: '13px',
-                  background: '#099268', color: '#fff', border: 'none',
-                  borderRadius: '8px', fontWeight: '600', cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', gap: '6px'
-                }}>
-                  {isSaving ? "Saving..." : <><CheckCircle2 size={16} /> Save</>}
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* body WRAPPER */}
-        <div style={{ display: 'flex', flex: 1, minHeight: '0' }}>
-
-          {/* LEFT SIDEBAR */}
-          <div className="cc-left-panel">
-            <div className="cc-avatar-box">
-              <div className="cc-avatar-circle">
-                <div style={{ fontSize: '44px', fontWeight: 700, lineHeight: 1 }}>
-                  {getInitials(costCenter.cost_center_name)}
+      <style dangerouslySetInnerHTML={{ __html: pageCss }} />
+      <div className="pl-form-shell">
+        {/* Header - Matching DetailsDeliveryTrip */}
+        <div className="clp-header pl-header">
+          <div className="clp-header-left pl-header-left">
+            <div className="clp-title-row pl-title-row">
+              <button
+                type="button"
+                className="uiverse-back-btn"
+                onClick={() => navigate('/cost-centers')}
+              >
+                <div className="back-arrow-box green-box">
+                  <svg className="back-arrow-icon" viewBox="0 0 24 24">
+                    <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
+                  </svg>
                 </div>
-                <div style={{ fontSize: '12px', fontWeight: 500, maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: '4px' }}>
-                  {costCenter.cost_center_name.substring(0, 16)}
-                </div>
+                <span className="btn-label">Go Back</span>
+              </button>
+
+              <h1 className="clp-title pl-title">
+                {costCenter.cost_center_name || getDoctypeAlias('Cost Center')}
+              </h1>
+              <div className={`clp-status-pill pl-status-pill ${costCenter.disabled ? 'status-cancelled' : 'status-submitted'}`}>
+                <div className={`clp-status-dot ${costCenter.disabled ? 'status-cancelled' : 'status-submitted'}`} />
+                {costCenter.disabled ? 'Disabled' : 'Active'}
               </div>
             </div>
+          </div>
 
-            <div className="cc-sidebar-tabs">
-              {['Details', 'Connections'].map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  className={`cc-sidebar-tab-button ${activeTab === tab ? 'active' : ''}`}
-                  onClick={() => setActiveTab(tab)}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
-
-            {/* Meta Items */}
-            <div className="cc-meta-items">
-              <div className="cc-meta-row">
-                <div className="cc-meta-row-left">
-                  <User size={18} />
-                  <span>Active Status</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 600, color: costCenter.disabled ? '#dc2626' : '#166534' }}>
-                    {costCenter.disabled ? 'Disabled' : 'Active'}
+          <div className="clp-header-actions pl-header-actions">
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSave}
+              disabled={isSaving}
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <CheckCircle2 size={12} strokeWidth={2.5} />
+                    {isSaving ? "Saving..." : "Save"}
                   </span>
                 </div>
               </div>
-
-              <div className="cc-meta-row" style={{ flexDirection: 'column', alignItems: 'stretch', padding: '12px 24px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                  <div className="cc-meta-row-left">
-                    <Paperclip size={18} />
-                    <span>Attachments</span>
-                  </div>
-                  <button className="cc-meta-add">
-                    <Plus size={16} />
-                  </button>
-                </div>
-                <div style={{ fontSize: '12px', color: '#94a3b8', textAlign: 'center', padding: '8px' }}>
-                  No attachments yet
-                </div>
-              </div>
-
-              <div className="cc-meta-row">
-                <div className="cc-meta-row-left">
-                  <Tag size={18} />
-                  <span>Tags</span>
-                </div>
-                <button className="cc-meta-add">
-                  <Plus size={16} />
-                </button>
-              </div>
-
-              <div className="cc-meta-row">
-                <div className="cc-meta-row-left">
-                  <Share2 size={18} />
-                  <span>Share</span>
-                </div>
-                <button className="cc-meta-add">
-                  <Plus size={16} />
-                </button>
-              </div>
-
-              <div className="cc-meta-divider" />
-
-              <div className="cc-meta-footer">
-                <div style={{ display: 'flex', gap: '20px', fontSize: '14px', color: '#64748b' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Heart size={16} />
-                    <span>0</span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <MessageSquare size={16} />
-                    <span>0</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            </button>
           </div>
+        </div>
 
-          {/* MAIN CONTENT area */}
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto', height: 'calc(100vh - 64px)' }}>
-
-            <div className="cc-page-body">
-              {activeTab === "Details" ? (
-                <div>
-                  {/* Section 1: {getDoctypeAlias('Cost Center')} Details */}
-                  <div className="cc-form-section-card">
-                    <div className="cc-section-title-wrapper">
-                      <div className="cc-section-icon">01</div>
-                      <div className="cc-section-title"> {getDoctypeAlias('Cost Center')} Details </div>
-                    </div>
-                    <div className="cc-grid-2col">
-
-                      {/* Cost Center Name */}
-                      <div className="cc-form-group">
-                        <label>Cost Center Name <span className="cc-required-star">*</span></label>
-                        {editingField === 'cost_center_name' ? (
-                          <input
-                            ref={inputRef}
-                            className="cc-input"
-                            value={formData.cost_center_name}
-                            onChange={(e) => handleFieldChange(e, 'cost_center_name')}
-                            onBlur={() => handleFieldBlur('cost_center_name')}
-                            onKeyDown={(e) => handleFieldKeyDown(e, 'cost_center_name')}
-                            placeholder="e.g., Marketing, R&D, Admin"
-                            autoFocus
-                          />
-                        ) : (
-                          <div
-                            style={{ padding: '10px 0', fontSize: '15px', fontWeight: 500, color: '#0f172a', cursor: 'pointer' }}
-                            onClick={() => handleFieldClick('cost_center_name')}
-                          >
-                            {costCenter.cost_center_name}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Cost Center Number */}
-                      <div className="cc-form-group">
-                        <label>Cost Center Number</label>
-                        {editingField === 'cost_center_number' ? (
-                          <input
-                            ref={inputRef}
-                            className="cc-input"
-                            value={formData.cost_center_number}
-                            onChange={(e) => handleFieldChange(e, 'cost_center_number')}
-                            onBlur={() => handleFieldBlur('cost_center_number')}
-                            onKeyDown={(e) => handleFieldKeyDown(e, 'cost_center_number')}
-                            placeholder="Optional unique identifier"
-                            autoFocus
-                          />
-                        ) : (
-                          <div
-                            style={{ padding: '10px 0', fontSize: '15px', color: '#64748b', cursor: 'pointer' }}
-                            onClick={() => handleFieldClick('cost_center_number')}
-                          >
-                            {costCenter.cost_center_number || '-'}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Flags */}
-                      <div className="cc-form-group cc-full-width">
-                        <label>Flags</label>
-                        {editingField === 'is_group' || editingField === 'disabled' ? (
-                          <div className="cc-checkbox-group">
-                            <label className="cc-checkbox-label">
-                              <input
-                                type="checkbox"
-                                checked={formData.is_group}
-                                onChange={(e) => handleFieldChange(e, 'is_group')}
-                                onBlur={() => handleFieldBlur('is_group')}
-                              />
-                              Is Group
-                            </label>
-                            <label className="cc-checkbox-label">
-                              <input
-                                type="checkbox"
-                                checked={formData.disabled}
-                                onChange={(e) => handleFieldChange(e, 'disabled')}
-                                onBlur={() => handleFieldBlur('disabled')}
-                              />
-                              Disabled
-                            </label>
-                          </div>
-                        ) : (
-                          <div
-                            style={{ display: 'flex', gap: '16px', paddingTop: '4px', cursor: 'pointer' }}
-                            onClick={() => handleFieldClick('is_group')}
-                          >
-                            <span style={{ background: costCenter.is_group ? '#dcfce7' : '#f1f5f9', color: costCenter.is_group ? '#166534' : '#64748b', padding: '4px 12px', borderRadius: '12px', fontSize: '12px', fontWeight: 600 }}>
-                              {costCenter.is_group ? 'Is Group' : 'Not Group'}
-                            </span>
-                            <span style={{ background: costCenter.disabled ? '#fee2e2' : '#f1f5f9', color: costCenter.disabled ? '#991b1b' : '#64748b', padding: '4px 12px', borderRadius: '12px', fontSize: '12px', fontWeight: 600 }}>
-                              {costCenter.disabled ? 'Disabled' : 'Active'}
-                            </span>
-                          </div>
-                        )}
+        {/* Form Body with 2-Column Workspace Layout */}
+        <div className="pl-body">
+          <div className="pl-layout">
+            {/* Left Column: Separated Section Cards */}
+            <div className="pl-main-column">
+              <div className="clp-section-stack">
+                {/* SECTION 01: COST CENTER DETAILS */}
+                <div className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">01</div>
+                      <div className="clp-section-title-wrap">
+                        <h3 className="clp-section-title">
+                          {getDoctypeAlias('Cost Center')} Details
+                        </h3>
                       </div>
                     </div>
                   </div>
+                  <div className="clp-section-body">
+                    <div className="pl-grid-2">
+                      <div className="pl-field-group">
+                        <label className="pl-field-label">
+                          Cost Center Name <span className="req">*</span>
+                        </label>
+                        <input
+                          className="clp-input"
+                          value={formData.cost_center_name}
+                          onChange={(e) => handleFieldChange(e, 'cost_center_name')}
+                          placeholder="e.g., Marketing, R&D, Admin"
+                        />
+                      </div>
 
-                  {/* Section 2: Relationships - Read Only */}
-                  <div className="cc-form-section-card">
-                    <div className="cc-section-title-wrapper">
-                      <div className="cc-section-icon">02</div>
-                      <div className="cc-section-title">Hierarchy &amp; Company</div>
-                    </div>
-                    <div className="cc-grid-2col">
-                      <div className="cc-form-group">
-                        <label>Parent Cost Center</label>
-                        <div style={{ padding: '10px 0', fontSize: '15px', color: '#64748b' }}>
-                          {costCenter.parent ? costCenter.parent.cost_center_name : '-'}
+                      <div className="pl-field-group">
+                        <label className="pl-field-label">Cost Center Number</label>
+                        <input
+                          className="clp-input"
+                          value={formData.cost_center_number}
+                          onChange={(e) => handleFieldChange(e, 'cost_center_number')}
+                          placeholder="Optional unique identifier"
+                        />
+                      </div>
+
+                      <div className="pl-field-group">
+                        <label className="pl-field-label">Group Flag</label>
+                        <div style={{ display: 'flex', alignItems: 'center', minHeight: 32, paddingTop: 4 }}>
+                          <label className="pl-checkbox-label">
+                            <input
+                              type="checkbox"
+                              className="pl-checkbox"
+                              checked={formData.is_group}
+                              onChange={(e) => handleFieldChange(e, 'is_group')}
+                            />
+                            <span>Is Group</span>
+                          </label>
                         </div>
                       </div>
-                      <div className="cc-form-group">
-                        <label>Company <span className="cc-required-star">*</span></label>
-                        <div style={{ padding: '10px 0', fontSize: '15px', color: '#64748b' }}>
-                          {companiesData.find(c => c.id === costCenter.company_id)?.company_name || '-'}
+
+                      <div className="pl-field-group">
+                        <label className="pl-field-label">Status Flag</label>
+                        <div style={{ display: 'flex', alignItems: 'center', minHeight: 32, paddingTop: 4 }}>
+                          <label className="pl-checkbox-label">
+                            <input
+                              type="checkbox"
+                              className="pl-checkbox"
+                              checked={formData.disabled}
+                              onChange={(e) => handleFieldChange(e, 'disabled')}
+                            />
+                            <span>Disabled</span>
+                          </label>
                         </div>
                       </div>
                     </div>
                   </div>
                 </div>
-              ) : activeTab === "Connections" ? (
-                <div className="cc-form-section-card">
-                  <div className="cc-section-title-wrapper">
-                    <div className="cc-section-icon">01</div>
-                    <div className="cc-section-title">Connections</div>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      <div style={{ fontSize: '15px', fontWeight: 500, color: '#1e293b' }}></div>
+
+                {/* SECTION 02: HIERARCHY & COMPANY */}
+                <div className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">02</div>
+                      <div className="clp-section-title-wrap">
+                        <h3 className="clp-section-title">Hierarchy &amp; Company</h3>
+                      </div>
                     </div>
-                    <div style={{ color: '#64748b', fontSize: '14px' }}>
-                      No connected records yet.
+                  </div>
+                  <div className="clp-section-body">
+                    <div className="pl-grid-2">
+                      <div className="pl-field-group">
+                        <SearchableSelect
+                          options={parentOptions}
+                          value={parentCostCenterName}
+                          onChange={(val) => {
+                            const found = costCentersData.find(cc => cc.cost_center_name === val);
+                            setFormData(prev => ({ ...prev, parent_cost_center_id: found ? found.id : null }));
+                          }}
+                          placeholder="Select parent cost center..."
+                          entityName="Cost Center"
+                          label="Parent Cost Center"
+                        />
+                      </div>
+
+                      <div className="pl-field-group">
+                        <SearchableSelect
+                          options={companyOptions}
+                          value={companyName}
+                          onChange={(val) => {
+                            const found = companiesData.find(c => c.company_name === val);
+                            setFormData(prev => ({ ...prev, company_id: found ? found.id : "" }));
+                          }}
+                          placeholder="Select company..."
+                          entityName="Company"
+                          label="Company"
+                          required={true}
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
-              ) : null}
+              </div>
             </div>
 
+            {/* Right Column: Live Summary Sidebar (Matching DetailsDeliveryTrip) */}
+            <aside className="pl-summary-column">
+              <div className="ls-panel">
+                <div className="ls-panel-head">
+                  <div className="ls-panel-title-wrap">
+                    <div className="ls-panel-icon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
+                        <rect x="3" y="3" width="18" height="18" rx="3" />
+                        <path d="M9 9h6M9 12h6M9 15h4" />
+                      </svg>
+                    </div>
+                    <span className="ls-panel-heading">Live Summary</span>
+                  </div>
+                  <span className="ls-panel-id">{formData.cost_center_name || costCenter.cost_center_name}</span>
+                </div>
+
+                <div className="ls-section">
+                  <div className="ls-row" onClick={() => setSummaryOverviewOpen(v => !v)}>
+                    <div className="ls-row-left">
+                      <div className="ls-row-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 12, height: 12 }}>
+                          <circle cx="12" cy="12" r="10" />
+                          <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                      </div>
+                      <span className="ls-row-label">Cost Center Overview</span>
+                    </div>
+                    <div className="ls-row-right">
+                      <span className="ls-row-preview">{costCenter.disabled ? 'Disabled' : 'Active'}</span>
+                      <svg className={`ls-chevron${summaryOverviewOpen ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                        <polyline points="9 18 15 12 9 6" />
+                      </svg>
+                    </div>
+                  </div>
+                  <div className={`ls-body${summaryOverviewOpen ? ' open' : ''}`}>
+                    <div className="ls-body-inner">
+                      <div className="ls-kv">
+                        <span className="ls-k">Status</span>
+                        <span className="ls-v">{costCenter.disabled ? 'Disabled' : 'Active'}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Company</span>
+                        <span className="ls-v">{companyName || '—'}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Parent Cost Center</span>
+                        <span className="ls-v">{parentCostCenterName || '—'}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Classification</span>
+                        <span className="ls-v">{formData.is_group ? 'Group (Folder)' : 'Unit Center'}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Number</span>
+                        <span className="ls-v">{formData.cost_center_number || '—'}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Record Actions Section in Live Summary */}
+                <div className="ls-record-wrap">
+                  <div className="ls-record-head">
+                    <div className="ls-panel-icon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                      </svg>
+                    </div>
+                    <span className="ls-record-heading">Record Actions</span>
+                  </div>
+                  <div className="ls-record-body">
+                    <RecordSidebar
+                      doctype="cost-centers"
+                      docId={id}
+                    />
+                  </div>
+                </div>
+              </div>
+            </aside>
           </div>
         </div>
       </div>
-
     </>
   );
 }

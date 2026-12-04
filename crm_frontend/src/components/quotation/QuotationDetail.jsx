@@ -458,6 +458,7 @@ const QuotationDetail = () => {
           const data = await soRes.value.json();
           const list = Array.isArray(data) ? data : (data.sales_orders || data.data || data.items || []);
           const count = list.filter(o => {
+            if (o.doc_status !== 'Submitted') return false;
             const cf = o.custom_fields || {};
             const candidates = [o.quotation, o.quotation_id, cf.quotation_id, cf.quotation_series].filter(Boolean).map(String);
             return candidates.includes(String(id)) || (header.series && candidates.includes(String(header.series)));
@@ -468,8 +469,9 @@ const QuotationDetail = () => {
           const data = await estRes.value.json();
           const list = Array.isArray(data) ? data : (data.estimations || data.data || data.items || []);
           const count = list.filter(e =>
-            String(e.quotation_id || '') === String(id) ||
-            (header.series && String(e.quotation_id || '') === String(header.series))
+            (e.doc_status === 'Submitted' || e.status === 'Submitted') &&
+            (String(e.quotation_id || '') === String(id) ||
+            (header.series && String(e.quotation_id || '') === String(header.series)))
           ).length;
           setEstimationCount(count);
         }

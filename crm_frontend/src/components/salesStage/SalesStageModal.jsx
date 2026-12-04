@@ -65,7 +65,7 @@ const css = `
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 9999;
+    z-index: 900;
     overflow-y: auto;
     min-height: calc(100vh - 64px);
     background: var(--pl-bg);

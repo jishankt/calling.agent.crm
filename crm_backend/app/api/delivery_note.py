@@ -265,9 +265,13 @@ def count_delivery_notes_by_sales_order(
     schema = getattr(db, 'active_schema', 'public')
     query_str = f"""
         SELECT count(*) FROM {schema}.delivery_notes 
-        WHERE sales_order = :so_id 
-           OR sales_order IN (SELECT id::text FROM {schema}.sales_orders WHERE series = :so_id)
-           OR sales_order IN (SELECT series FROM {schema}.sales_orders WHERE id::text = :so_id)
+        WHERE doc_status = 'Submitted'
+          AND COALESCE(is_return, false) = false
+          AND (
+              sales_order = :so_id 
+              OR sales_order IN (SELECT id::text FROM {schema}.sales_orders WHERE series = :so_id)
+              OR sales_order IN (SELECT series FROM {schema}.sales_orders WHERE id::text = :so_id)
+          )
     """
     result = db.execute(text(query_str), {"so_id": sales_order_id}).scalar()
     return {"count": result or 0}
@@ -284,13 +288,17 @@ def count_delivery_notes_by_sales_invoice(
     schema = getattr(db, 'active_schema', 'public')
     query_str = f"""
         SELECT count(*) FROM {schema}.delivery_notes
-        WHERE (custom_fields->>'sales_invoice_id') = :si_id
-           OR (custom_fields->>'sales_invoice_pk') = :si_id
-           OR (custom_fields->>'sales_invoice_series') = :si_id
-           OR (custom_fields->>'sales_invoice_id') IN (SELECT id::text FROM {schema}.sales_invoices WHERE series = :si_id)
-           OR (custom_fields->>'sales_invoice_id') IN (SELECT series FROM {schema}.sales_invoices WHERE id::text = :si_id)
-           OR (custom_fields->>'sales_invoice_pk') IN (SELECT id::text FROM {schema}.sales_invoices WHERE series = :si_id)
-           OR (custom_fields->>'sales_invoice_series') IN (SELECT series FROM {schema}.sales_invoices WHERE id::text = :si_id)
+        WHERE doc_status = 'Submitted'
+          AND COALESCE(is_return, false) = false
+          AND (
+              (custom_fields->>'sales_invoice_id') = :si_id
+              OR (custom_fields->>'sales_invoice_pk') = :si_id
+              OR (custom_fields->>'sales_invoice_series') = :si_id
+              OR (custom_fields->>'sales_invoice_id') IN (SELECT id::text FROM {schema}.sales_invoices WHERE series = :si_id)
+              OR (custom_fields->>'sales_invoice_id') IN (SELECT series FROM {schema}.sales_invoices WHERE id::text = :si_id)
+              OR (custom_fields->>'sales_invoice_pk') IN (SELECT id::text FROM {schema}.sales_invoices WHERE series = :si_id)
+              OR (custom_fields->>'sales_invoice_series') IN (SELECT series FROM {schema}.sales_invoices WHERE id::text = :si_id)
+          )
     """
     result = db.execute(text(query_str), {"si_id": sales_invoice_id}).scalar()
     return {"count": result or 0}
@@ -308,11 +316,13 @@ def count_returns_by_delivery_note(
     query_str = f"""
         SELECT count(*) FROM {schema}.delivery_notes
         WHERE is_return = true
+          AND doc_status = 'Submitted'
           AND (
               (custom_fields->>'return_against') = :dn_id
               OR (custom_fields->>'return_against_series') = :dn_id
               OR (custom_fields->>'return_against') IN (SELECT id::text FROM {schema}.delivery_notes WHERE series = :dn_id)
               OR (custom_fields->>'return_against') IN (SELECT series FROM {schema}.delivery_notes WHERE id::text = :dn_id)
+              OR (custom_fields->>'return_against_series') IN (SELECT series FROM {schema}.delivery_notes WHERE id::text = :dn_id)
           )
     """
     result = db.execute(text(query_str), {"dn_id": note_id}).scalar()

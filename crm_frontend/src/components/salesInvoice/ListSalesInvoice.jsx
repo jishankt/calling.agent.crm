@@ -1516,7 +1516,8 @@ const ListSalesInvoice = () => {
             (deliveryNoteIdFilter && invoiceDn === String(deliveryNoteIdFilter)) ||
             (deliveryNotePkFilter && invoiceDn === String(deliveryNotePkFilter));
         const invCf = invoice.custom_fields || {};
-        const invReturnCandidates = [invoice.return_against, invCf.return_against, invCf.return_against_series].filter(Boolean).map(String);
+        const invCfInner = (invCf.custom_fields && typeof invCf.custom_fields === 'object') ? invCf.custom_fields : {};
+        const invReturnCandidates = [invoice.return_against, invCf.return_against, invCf.return_against_series, invCfInner.return_against, invCfInner.return_against_series].filter(Boolean).map(String);
         const matchesReturnAgainst = (!returnAgainstFilter && !returnAgainstSeriesFilter) ||
             (returnAgainstFilter && invReturnCandidates.includes(String(returnAgainstFilter))) ||
             (returnAgainstSeriesFilter && invReturnCandidates.includes(String(returnAgainstSeriesFilter)));

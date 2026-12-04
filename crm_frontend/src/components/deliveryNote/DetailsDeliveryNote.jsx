@@ -495,7 +495,7 @@ const DetailsDeliveryNote = () => {
                             .then(res => res.ok ? res.json() : { count: 0 })
                             .then(d => setDeliveryTripCount(d.count || 0))
                             .catch(() => setDeliveryTripCount(0));
-                        fetch(`${API_BASE_URL}/delivery-notes/count-returns/${data.series || id}`, { headers: authHeaders })
+                        fetch(`${API_BASE_URL}/delivery-notes/count-returns/${encodeURIComponent(data.series || id)}`, { headers: authHeaders })
                             .then(res => res.ok ? res.json() : { count: 0 })
                             .then(d => setSalesReturnCount(d.count || 0))
                             .catch(() => setSalesReturnCount(0));
@@ -2503,7 +2503,7 @@ const DetailsDeliveryNote = () => {
                                                     setIsCreateDropdownOpen(false);
                                                     const returnItems = items.map(item => ({ ...item, qty: -Math.abs(item.qty || 0), amount: -Math.abs(item.amount || 0), total: -Math.abs(item.total || 0) }));
                                                     const returnTaxes = sales_taxes.map(tax => ({ ...tax, amount: -Math.abs(tax.amount || 0), total: -Math.abs(tax.total || 0) }));
-                                                    navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, sales_team: salesTeam, is_return: true, isFromDeliveryNote: true, return_against: id } } });
+                                                    navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, sales_team: salesTeam, is_return: true, isFromDeliveryNote: true, return_against: id, return_against_series: formData.series || id } } });
                                                 }}
                                                 style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
                                                 onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover, #f8fafc)'}
@@ -3174,6 +3174,7 @@ const DetailsDeliveryNote = () => {
                                                                         type="number"
                                                                         step="any"
                                                                         className="clp-input"
+                                                                        style={{ textAlign: 'right' }}
                                                                         name="additional_discount_amount"
                                                                         value={formData.additional_discount_amount || 0}
                                                                         onChange={(e) => {

@@ -1388,7 +1388,7 @@ const ListSalesOrder = () => {
     /* Card View Styles */
     .card-view-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
       gap: 16px;
       padding: 10px 0;
       width: 100%;
@@ -1400,6 +1400,8 @@ const ListSalesOrder = () => {
       padding: 16px;
       cursor: pointer;
       transition: all 0.2s;
+      overflow: hidden;
+      min-width: 0;
     }
     .order-card:hover {
       transform: translateY(-2px);
@@ -1419,9 +1421,36 @@ const ListSalesOrder = () => {
     }
     .order-card-header {
       display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
+      flex-direction: column;
+      gap: 10px;
       margin-bottom: 12px;
+      min-width: 0;
+    }
+    .order-card .status-pipeline-track {
+      width: 100%;
+      max-width: 100%;
+    }
+    .order-card .pipeline-step {
+      flex: 1 1 0;
+      min-width: 0;
+      font-size: 8.5px;
+      letter-spacing: 0.02em;
+      padding: 0 8px 0 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .order-card .pipeline-step.first-step {
+      flex: 0.75 1 0;
+      padding-left: 8px;
+      padding-right: 10px;
+    }
+    .order-card .pipeline-step.middle-step,
+    .order-card .pipeline-step.last-step {
+      flex: 1.15 1 0;
+    }
+    .order-card .pipeline-step.last-step {
+      padding-left: 12px;
+      padding-right: 8px;
     }
     .order-card-id {
       font-family: 'JetBrains Mono', monospace;

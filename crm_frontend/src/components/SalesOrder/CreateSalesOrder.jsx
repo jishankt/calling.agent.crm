@@ -269,7 +269,7 @@ const CreateSalesOrder = () => {
           <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
           <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
           {sec.label && <div id={`slot-section-${toSnake(sec.label)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>}
-          
+
           {visibleFields.length > 0 ? (
             <div
               className="clp-multi-column-grid"
@@ -331,7 +331,7 @@ const CreateSalesOrder = () => {
       fields = salesOrderCustom.customFields.filter(f => {
         const fSecNorm = String(f.section || '').toLowerCase().replace(/[^a-z0-9]/g, '');
         return fSecNorm === targetNorm || fSecNorm.includes(targetNorm) || targetNorm.includes(fSecNorm) ||
-               (targetNorm.includes('general') && (fSecNorm === '' || fSecNorm === 'default'));
+          (targetNorm.includes('general') && (fSecNorm === '' || fSecNorm === 'default'));
       });
     }
     if (!fields || fields.length === 0) return null;
@@ -1161,7 +1161,7 @@ const CreateSalesOrder = () => {
           const newSchedule = foundTemplate.rows.map(row => {
             const portion = parseFloat(row.invoice_portion) || 0;
             const termName = row.payment_term?.term_name || row.payment_term?.name || "";
-            
+
             // Auto calculate due date based on term credit days or name
             let days = null;
             if (row.payment_term && row.payment_term.credit_days !== undefined && row.payment_term.credit_days !== null && Number(row.payment_term.credit_days) > 0) {
@@ -1531,11 +1531,6 @@ const CreateSalesOrder = () => {
           setIsSaved(true);
           setIsDirty(false);
           sessionStorage.removeItem('soFormData');
-          if (location.state?.returnTo) {
-            alert("Sales Order created successfully!");
-            navigate(location.state.returnTo, { replace: true });
-            return;
-          }
         } else {
           const err = await response.json();
           return alert(`Error: ${JSON.stringify(err)}`);
@@ -1606,7 +1601,10 @@ const CreateSalesOrder = () => {
         }
       }
 
-      // 4. Stay on the Create Sales Order page until Submit is clicked
+      // 4. Navigate to the new Sales Order detail page when created from Connections; otherwise stay until Submit
+      if (location.state?.returnTo && currentOrderId) {
+        navigate(`/sales-orders/${currentOrderId}`, { replace: true });
+      }
 
     } catch {
       alert("Network error. Make sure the backend server is running.");
@@ -2496,7 +2494,7 @@ const CreateSalesOrder = () => {
             {getFieldProperty('additional_discount_amount', { label: 'Discount Amount' }).label} ({(formData?.currency || companyCurrency || 'INR')})
             {isFieldRequired('additional_discount_amount') && <span className="clp-required-star">*</span>}
           </label>
-          <input type="number" step="any" className="clp-input" value={formData.additional_discount_amount} onFocus={(e) => e.target.select()} onChange={e => handleDiscountAmountChange(e.target.value)} disabled={!!formData.coupon_code || isReadOnly || isFieldReadOnly('additional_discount_amount')} />
+          <input type="number" step="any" className="clp-input" style={{ textAlign: 'right' }} value={formData.additional_discount_amount} onFocus={(e) => e.target.select()} onChange={e => handleDiscountAmountChange(e.target.value)} disabled={!!formData.coupon_code || isReadOnly || isFieldReadOnly('additional_discount_amount')} />
         </div>
       )
     }

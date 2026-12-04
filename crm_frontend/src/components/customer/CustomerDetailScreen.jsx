@@ -2428,27 +2428,27 @@ export default function CustomerDetailScreen() {
         if (quotesRes.status === "fulfilled" && quotesRes.value.ok) {
           const d = await quotesRes.value.json();
           const list = Array.isArray(d) ? d : (d.quotations || d.items || []);
-          setQuotationCount(list.filter(matchCustomer).length);
+          setQuotationCount(list.filter(q => matchCustomer(q) && (q.docstatus === 1 || String(q.docstatus) === "1" || (q.docstatus == null && q.status === "Submitted"))).length);
         }
         if (soRes.status === "fulfilled" && soRes.value.ok) {
           const d = await soRes.value.json();
           const list = Array.isArray(d) ? d : (d.sales_orders || d.items || []);
-          setSalesOrderCount(list.filter(matchCustomer).length);
+          setSalesOrderCount(list.filter(o => matchCustomer(o) && o.doc_status === "Submitted").length);
         }
         if (siRes.status === "fulfilled" && siRes.value.ok) {
           const d = await siRes.value.json();
           const list = Array.isArray(d) ? d : (d.sales_invoices || d.items || []);
-          setSalesInvoiceCount(list.filter(matchCustomer).length);
+          setSalesInvoiceCount(list.filter(i => matchCustomer(i) && i.doc_status === "Submitted").length);
         }
         if (dnRes.status === "fulfilled" && dnRes.value.ok) {
           const d = await dnRes.value.json();
           const list = Array.isArray(d) ? d : (d.delivery_notes || d.data || d.items || []);
-          setDeliveryNoteCount(list.filter(matchCustomer).length);
+          setDeliveryNoteCount(list.filter(dn => matchCustomer(dn) && dn.doc_status === "Submitted").length);
         }
         if (peRes.status === "fulfilled" && peRes.value.ok) {
           const d = await peRes.value.json();
           const list = Array.isArray(d) ? d : (d.payment_entries || d.data || d.items || []);
-          setPaymentEntryCount(list.filter(matchCustomer).length);
+          setPaymentEntryCount(list.filter(pe => matchCustomer(pe) && ["Submitted", 1, "1"].includes(pe.docstatus)).length);
         }
         if (projRes.status === "fulfilled" && projRes.value.ok) {
           const d = await projRes.value.json();

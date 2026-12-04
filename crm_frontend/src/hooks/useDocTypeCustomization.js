@@ -1972,10 +1972,10 @@ export function useDocTypeCustomization(doctype, options = {}) {
     if (!hasSavedLayout || layoutRestored) {
       return defaultOrder;
     }
-    const activeSecs = (savedLayout && savedLayout.length > 0) ? savedLayout : (sections && sections.length > 0 ? sections : null);
-    if (!activeSecs || !Array.isArray(activeSecs) || activeSecs.length === 0) {
+    if (!hasSavedLayout || !savedLayout || !Array.isArray(savedLayout) || savedLayout.length === 0) {
       return defaultOrder;
     }
+    const activeSecs = savedLayout;
 
     const targetNorm = rawTarget.toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -2052,7 +2052,11 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
         const matchTokens = new Set([secKeyTok, secLabelTok, tabKeyTok, tabLabelTok].filter(Boolean));
         const pool = [...allCandidateSteps, ...mainSteps, ...(reviewStep ? [reviewStep] : [])];
-        if (pool.some((s) => stepMatchesTokens(s, matchTokens))) {
+        if (pool.some((s) =>
+          stepMatchesTokens(s, matchTokens) ||
+          isMatchingSection({ key: s.id || s.key, label: s.title || s.label }, sec.key) ||
+          isMatchingSection({ key: s.id || s.key, label: s.title || s.label }, sec.label)
+        )) {
           return;
         }
 

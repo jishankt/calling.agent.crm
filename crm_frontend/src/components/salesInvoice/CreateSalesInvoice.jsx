@@ -1085,6 +1085,22 @@ const CreateSalesInvoice = () => {
     const handleAddRow = (setter, emptyRow) => setter(prev => [...prev, emptyRow]);
     const handleRemoveRow = (setter, id) => setter(prev => prev.filter(row => row.id !== id));
 
+    const buildCustomFieldsPayload = () => {
+        const existing = formData.custom_fields && typeof formData.custom_fields === 'object' ? formData.custom_fields : {};
+        const raw = typeof prepareCustomFieldsForSave === 'function'
+            ? prepareCustomFieldsForSave()
+            : existing;
+        const unwrapped = (raw && raw.custom_fields && typeof raw.custom_fields === 'object' && ('supports_persistence' in raw || 'warning' in raw))
+            ? raw.custom_fields
+            : raw;
+        const { custom_fields: _nested, supports_persistence: _sp, warning: _w, ...cleanExisting } = existing;
+        const { custom_fields: _nestedU, supports_persistence: _spU, warning: _wU, ...cleanUnwrapped } = (unwrapped && typeof unwrapped === 'object' ? unwrapped : {});
+        return {
+            ...cleanExisting,
+            ...cleanUnwrapped
+        };
+    };
+
     const handleSaveDocument = async () => {
         // Fallback default for debit_to / receivable_account if not already set
         let currentDebitTo = formData.debit_to || formData.receivable_account;
@@ -1100,9 +1116,7 @@ const CreateSalesInvoice = () => {
             }
         }
 
-        const customPayload = typeof prepareCustomFieldsForSave === 'function'
-            ? prepareCustomFieldsForSave()
-            : (formData.custom_fields || {});
+        const customPayload = buildCustomFieldsPayload();
 
         if (typeof validateForm === 'function') {
             const formValidation = validateForm({ ...formData, debit_to: currentDebitTo || formData.debit_to, receivable_account: currentDebitTo || formData.receivable_account, items }, customPayload);
@@ -1214,7 +1228,7 @@ const CreateSalesInvoice = () => {
                         setPendingAttachments([]);
                         setSidebarRefresh(prev => prev + 1);
                     }
-                    navigate(location.state?.returnTo || `/sales-invoices/${currentInvoiceId}`);
+                    navigate(`/sales-invoices/${currentInvoiceId}`);
                 } else {
                     const errorData = await response.json().catch(() => ({}));
                     alert(errorData.detail || "Failed to save document");
@@ -1270,9 +1284,7 @@ const CreateSalesInvoice = () => {
             }
         }
 
-        const customPayload = typeof prepareCustomFieldsForSave === 'function'
-            ? prepareCustomFieldsForSave()
-            : (formData.custom_fields || {});
+        const customPayload = buildCustomFieldsPayload();
 
         if (typeof validateForm === 'function') {
             const formValidation = validateForm({ ...formData, debit_to: currentDebitTo || formData.debit_to, receivable_account: currentDebitTo || formData.receivable_account, items }, customPayload);
@@ -2362,7 +2374,7 @@ const CreateSalesInvoice = () => {
                                                                             {getFieldProperty('grand_total', { label: `Grand Total (${formData?.currency || companyCurrency || ''})` }).label}
                                                                             {(isFieldRequired('grand_total') || true) && <span className="clp-required-star">*</span>}
                                                                         </label>
-                                                                        <input className="clp-input" disabled readOnly value={`${(formData?.currency || companyCurrency || '')} ${formData.grand_total || 0}`} />
+                                                                        <input className="clp-input" style={{ textAlign: 'right' }} disabled readOnly value={`${(formData?.currency || companyCurrency || '')} ${formData.grand_total || 0}`} />
                                                                     </div>
                                                                 )}
                                                             </CustomFormField>
@@ -2374,7 +2386,7 @@ const CreateSalesInvoice = () => {
                                                                             {getFieldProperty('rounding_adjustment', { label: `Rounding Adjustment (${formData?.currency || companyCurrency || ''})` }).label}
                                                                             {isFieldRequired('rounding_adjustment') && <span className="clp-required-star">*</span>}
                                                                         </label>
-                                                                        <input className="clp-input" disabled readOnly value={`${(formData?.currency || companyCurrency || '')} ${formData.rounding_adjustment || 0}`} />
+                                                                        <input className="clp-input" style={{ textAlign: 'right' }} disabled readOnly value={`${(formData?.currency || companyCurrency || '')} ${formData.rounding_adjustment || 0}`} />
                                                                     </div>
                                                                 )}
                                                             </CustomFormField>
@@ -2408,7 +2420,7 @@ const CreateSalesInvoice = () => {
                                                                             {getFieldProperty('rounded_total', { label: `Rounded Total (${formData?.currency || companyCurrency || ''})` }).label}
                                                                             {isFieldRequired('rounded_total') && <span className="clp-required-star">*</span>}
                                                                         </label>
-                                                                        <input className="clp-input" disabled readOnly value={`${(formData?.currency || companyCurrency || '')} ${formData.rounded_total || 0}`} />
+                                                                        <input className="clp-input" style={{ textAlign: 'right' }} disabled readOnly value={`${(formData?.currency || companyCurrency || '')} ${formData.rounded_total || 0}`} />
                                                                     </div>
                                                                 )}
                                                             </CustomFormField>
@@ -2420,7 +2432,7 @@ const CreateSalesInvoice = () => {
                                                                             {getFieldProperty('total_advance', { label: `Total Advance (${formData?.currency || companyCurrency || ''})` }).label}
                                                                             {isFieldRequired('total_advance') && <span className="clp-required-star">*</span>}
                                                                         </label>
-                                                                        <input className="clp-input" disabled readOnly value={`${(formData?.currency || companyCurrency || '')} ${formData.total_advance || 0}`} />
+                                                                        <input className="clp-input" style={{ textAlign: 'right' }} disabled readOnly value={`${(formData?.currency || companyCurrency || '')} ${formData.total_advance || 0}`} />
                                                                     </div>
                                                                 )}
                                                             </CustomFormField>
@@ -2432,7 +2444,7 @@ const CreateSalesInvoice = () => {
                                                                             {getFieldProperty('outstanding_amount', { label: `Outstanding Amount (${formData?.currency || companyCurrency || ''})` }).label}
                                                                             {isFieldRequired('outstanding_amount') && <span className="clp-required-star">*</span>}
                                                                         </label>
-                                                                        <input className="clp-input" disabled readOnly value={`${(formData?.currency || companyCurrency || '')} ${formData.outstanding_amount || 0}`} />
+                                                                        <input className="clp-input" style={{ textAlign: 'right' }} disabled readOnly value={`${(formData?.currency || companyCurrency || '')} ${formData.outstanding_amount || 0}`} />
                                                                     </div>
                                                                 )}
                                                             </CustomFormField>
@@ -2499,6 +2511,7 @@ const CreateSalesInvoice = () => {
                                                                         </label>
                                                                         <input
                                                                             className="clp-input"
+                                                                            style={{ textAlign: 'right' }}
                                                                             type="number"
                                                                             name="additional_discount_percentage"
                                                                             value={formData.additional_discount_percentage}
@@ -2539,6 +2552,7 @@ const CreateSalesInvoice = () => {
                                                                         </label>
                                                                         <input
                                                                             className="clp-input"
+                                                                            style={{ textAlign: 'right' }}
                                                                             type="number"
                                                                             name="additional_discount_amount"
                                                                             value={formData.additional_discount_amount}

@@ -50,9 +50,19 @@ const css = `
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 999;
-    overflow-y: auto;
+    z-index: 99999;
+    width: 100%;
     min-height: calc(100vh - 64px);
+    max-height: calc(100vh - 64px);
+    border-radius: 0;
+    border: none;
+    transform: none;
+    overflow-y: auto;
+  }
+
+  .pl-form-shell .clp-section-header {
+    justify-content: flex-start !important;
+    gap: 10px !important;
   }
 
   /* ================================================================
@@ -762,8 +772,10 @@ const css = `
   @media (max-width: 768px) {
     .pl-form-shell.as-modal {
       top: 0;
+      width: 100%;
       min-height: 100vh;
-      z-index: 9999;
+      max-height: 100vh;
+      z-index: 99999;
     }
     .clp-header, .pl-header {
       height: 48px !important;

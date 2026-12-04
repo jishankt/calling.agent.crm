@@ -2060,7 +2060,7 @@ const CreateQuotation = () => {
       }
       alert(`Success! Quotation saved with ID: ${response.data.quotation_id}`);
       sessionStorage.removeItem('quotationCreateFormState');
-      navigate(location.state?.returnTo || `/quotations/${response.data.quotation_id}`);
+      navigate(`/quotations/${response.data.quotation_id}`);
     } catch (error) {
       console.error('Error saving quotation:', error.response?.data || error);
       let errMsg = 'Failed to save quotation.';

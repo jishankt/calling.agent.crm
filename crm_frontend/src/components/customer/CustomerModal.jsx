@@ -932,7 +932,8 @@ const modalCss = `
     overflow: visible;
   }
 
-  .clp-label {
+  .clp-label,
+  .customer-label {
     font-size: 11.5px;
     font-weight: 600;
     color: var(--clp-text-secondary);
@@ -940,6 +941,7 @@ const modalCss = `
     letter-spacing: normal !important;
     display: flex;
     align-items: center;
+    justify-content: flex-start !important;
     gap: 3px;
     font-family: 'Inter', sans-serif;
   }
@@ -1932,6 +1934,8 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     closeSubModal();
     if (typeof onClose === 'function') {
       onClose();
+    } else if (location.state?.returnUrl) {
+      navigate(location.state.returnUrl, { replace: true, state: location.state.returnState || {} });
     } else if (isPage) {
       navigate('/customers', { replace: true });
     } else if (window.history.length > 1) {
@@ -3074,11 +3078,11 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         }
       }
 
+      const linkedOpportunityId = initState.opportunity_id || searchParams.get('opportunity_id') || null;
       const { custom_fields } = prepareCustomFieldsForSave(initState?.custom_fields || {});
       const submitData = {
         ...formData,
         mobile_no: formData.primary_contact_number || formData.mobile_no,
-        custom_fields,
         credit_limit: formData.credit_limit ? parseFloat(formData.credit_limit) : null,
         annual_revenue: formData.annual_revenue ? parseFloat(formData.annual_revenue) : null,
         employee_count: formData.employee_count ? parseInt(formData.employee_count) : null,
@@ -3087,7 +3091,9 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         primary_address_id: formData.primary_address_id,
         country: formData.primary_address_country || formData.country || null,
         custom_fields: {
+          ...custom_fields,
           ...(formData.custom_fields || {}),
+          ...(linkedOpportunityId ? { opportunity_id: String(linkedOpportunityId) } : {}),
           country: formData.primary_address_country || null,
           primary_address_country: formData.primary_address_country || null
         },

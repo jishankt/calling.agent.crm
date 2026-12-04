@@ -51,10 +51,14 @@ def count_trips_by_delivery_note(delivery_note_id: str, request: Request = None,
     from sqlalchemy import text
     schema = getattr(db, 'active_schema', 'public')
     query_str = f"""
-        SELECT count(DISTINCT trip_id) FROM {schema}.delivery_trip_stops 
-        WHERE delivery_note = :dn_id 
-           OR delivery_note IN (SELECT id::text FROM {schema}.delivery_notes WHERE series = :dn_id)
-           OR delivery_note IN (SELECT series FROM {schema}.delivery_notes WHERE id::text = :dn_id)
+        SELECT count(DISTINCT dts.trip_id) FROM {schema}.delivery_trip_stops dts
+        JOIN {schema}.delivery_trips dt ON dt.id = dts.trip_id
+        WHERE dt.status = 'Submitted'
+          AND (
+              dts.delivery_note = :dn_id 
+              OR dts.delivery_note IN (SELECT id::text FROM {schema}.delivery_notes WHERE series = :dn_id)
+              OR dts.delivery_note IN (SELECT series FROM {schema}.delivery_notes WHERE id::text = :dn_id)
+          )
     """
     result = db.execute(text(query_str), {"dn_id": delivery_note_id}).scalar()
     return {"count": result or 0}
