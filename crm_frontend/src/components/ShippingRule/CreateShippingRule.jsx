@@ -1273,15 +1273,7 @@ function StatusStyleDropdown({
     }, []);
 
     const calculateDropUp = () => {
-        if (ref.current) {
-            const rect = ref.current.getBoundingClientRect();
-            const spaceBelow = window.innerHeight - rect.bottom;
-            if (spaceBelow < 260 && rect.top > 260) {
-                setDropUp(true);
-            } else {
-                setDropUp(false);
-            }
-        }
+        setDropUp(false);
     };
 
     const handleFocus = () => {
@@ -2154,6 +2146,13 @@ export default function CreateShippingRule() {
                 res = await updateShippingRule(id, payload);
             } else {
                 res = await createShippingRule(payload);
+            }
+
+            const returnUrl = location.state?.returnUrl;
+            if (!isEditMode && returnUrl) {
+                sessionStorage.setItem('newlyCreatedShippingRule', res?.shipping_rule_label || payload.shipping_rule_label);
+                navigate(returnUrl);
+                return;
             }
 
             const redirectId = res?.id || id;

@@ -13,6 +13,7 @@ router = APIRouter(
 
 # 1. Create a new Term
 @router.post("", response_model=schemas.TermsResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/", response_model=schemas.TermsResponse, status_code=status.HTTP_201_CREATED, include_in_schema=False)
 def create_term(
     term: schemas.TermsCreate,
     db: Session = Depends(get_db),

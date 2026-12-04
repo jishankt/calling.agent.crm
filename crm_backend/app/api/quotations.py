@@ -225,6 +225,7 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
 
 
 
+@router.get("/api/quotations", include_in_schema=False)
 @router.get("/api/quotations/")
 def get_all_quotations(lead_id: Optional[str] = None, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     query = filter_query_by_owner(db.query(models.Quotation), models.Quotation, db, current_user, "Quotation", "read")

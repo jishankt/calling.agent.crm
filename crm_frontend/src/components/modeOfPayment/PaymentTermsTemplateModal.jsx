@@ -37,7 +37,7 @@ function SearchablePaymentTermSelect({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0, width: 260 });
+  const [dropdownPos, setDropdownPos] = useState({ top: 0, bottom: "auto", left: 0, width: 260 });
   const [isDark, setIsDark] = useState(() => {
     return document.documentElement.getAttribute("data-theme") === "dark" ||
       document.body.getAttribute("data-theme") === "dark" ||
@@ -69,14 +69,15 @@ function SearchablePaymentTermSelect({
     if (inputRef.current) {
       const rect = inputRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
-      const openUpward = spaceBelow < 220 && rect.top > 220;
+      const openUpward = spaceBelow < 180 && rect.top > spaceBelow;
       const targetWidth = Math.max(rect.width, 240);
       const screenW = window.innerWidth || 360;
       const clampedLeft = Math.max(8, Math.min(rect.left, screenW - targetWidth - 8));
       setDropdownPos({
-        top: openUpward ? Math.max(10, rect.top - 230) : rect.bottom + 2,
-        left: clampedLeft,
-        width: Math.min(targetWidth, screenW - 16)
+        top: openUpward ? "auto" : `${rect.bottom + 4}px`,
+        bottom: openUpward ? `${window.innerHeight - rect.top + 4}px` : "auto",
+        left: `${clampedLeft}px`,
+        width: `${Math.min(targetWidth, screenW - 16)}px`
       });
     }
   };
@@ -172,9 +173,10 @@ function SearchablePaymentTermSelect({
             data-theme={isDark ? 'dark' : 'light'}
             style={{
               position: "fixed",
-              top: `${dropdownPos.top}px`,
-              left: `${dropdownPos.left}px`,
-              width: `${dropdownPos.width}px`,
+              top: dropdownPos.top,
+              bottom: dropdownPos.bottom,
+              left: dropdownPos.left,
+              width: dropdownPos.width,
               zIndex: 999999,
               maxHeight: "260px",
               display: "flex",
