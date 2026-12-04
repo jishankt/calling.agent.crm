@@ -1,6 +1,6 @@
 import logging
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 from typing import Any, Dict, List, Optional, Set, Tuple
 from pydantic import BaseModel, Field
@@ -171,6 +171,13 @@ class CapabilitiesMetadata(BaseModel):
 class CustomisationResolveResponse(BaseModel):
     doctype: str
     metadata_version: int = 1
+    schema_version: int = 1
+    layout_version: int = 1
+    layout_revision: int = 0
+    layout_type: str = "generated"
+    has_canonical_layout: bool = False
+    companion_fields: Dict[str, str] = {}
+    widgets: Dict[str, Any] = {}
     fields: List[Dict[str, Any]]
     custom_fields: List[Dict[str, Any]]
     sections: List[Dict[str, Any]]
@@ -224,6 +231,8 @@ class SaveCustomizationRequest(BaseModel):
     tabs: Optional[List[Dict[str, Any]]] = None
     property_setters: Optional[List[Dict[str, Any]]] = None
     custom_fields: Optional[List[Dict[str, Any]]] = None
+    expected_revision: Optional[int] = None
+    view_type: str = "form"
 
 
 @router.post("/save")
@@ -269,6 +278,19 @@ def save_doctype_customization(
             if sec_key in seen_sec_keys:
                 raise HTTPException(status_code=400, detail=f"Duplicate section key '{sec.get('key')}' in payload.")
             seen_sec_keys.add(sec_key)
+            cols = sec.get("columns", 2)
+            try:
+                cols_int = int(cols)
+                if cols_int < 1 or cols_int > 4:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Section '{sec.get('key')}' columns must be between 1 and 4 (got {cols}).",
+                    )
+            except (TypeError, ValueError):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Section '{sec.get('key')}' has invalid columns value '{cols}'.",
+                )
 
     validated_ps: List[Dict[str, Any]] = []
     if payload.property_setters is not None:
@@ -304,8 +326,13 @@ def save_doctype_customization(
             seen_cf_names.add(fn_low)
             validated_cfs.append({**cf, "fieldname": fn})
 
+    saved_revision: Optional[int] = None
     try:
-        # 2. Save / Update Form Layout (strictly scoped to current company)
+        # 2. Save / Update Form Layout (strictly scoped to current company & view_type)
+        view_type = (payload.view_type or "form").strip().lower()
+        if view_type not in ("form", "list"):
+            view_type = "form"
+
         if payload.sections is not None:
             clean_tabs = _deduplicate_tabs(payload.tabs)
             tab_lookup: Dict[str, Dict[str, Any]] = {}
@@ -333,23 +360,52 @@ def save_doctype_customization(
                 "tabs": clean_tabs
             }
             all_layout_variants = list(target_variants | legacy_variants)
-            matching_layouts = apply_company_filter(
-                db.query(models.FormLayout).filter(
-                    _normalized_sql_expr(models.FormLayout.doctype).in_(all_layout_variants)
-                ),
-                models.FormLayout,
-                company_id
-            ).all()
+            fl_query = db.query(models.FormLayout).filter(
+                _normalized_sql_expr(models.FormLayout.doctype).in_(all_layout_variants)
+            )
+            if view_type == "list":
+                fl_query = fl_query.filter(models.FormLayout.view_type == "list")
+            else:
+                fl_query = fl_query.filter(
+                    or_(models.FormLayout.view_type == "form", models.FormLayout.view_type.is_(None))
+                )
+            matching_layouts = apply_company_filter(fl_query, models.FormLayout, company_id).all()
+
             if matching_layouts:
                 fl = matching_layouts[0]
+                current_rev = int(getattr(fl, "layout_revision", None) or 1)
+                if payload.expected_revision is not None and payload.expected_revision != current_rev:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail=f"Customization for '{doctype}' was updated elsewhere (current revision {current_rev}, expected {payload.expected_revision}). Please reload and try again.",
+                    )
+                new_rev = current_rev + 1
                 fl.doctype = doctype
+                fl.view_type = view_type
                 fl.company_id = company_id
                 fl.layout_json = fl_data
+                fl.layout_revision = new_rev
+                fl.schema_version = 2
+                saved_revision = new_rev
                 for extra in matching_layouts[1:]:
                     db.delete(extra)
             else:
-                fl = models.FormLayout(doctype=doctype, layout_json=fl_data, company_id=company_id)
+                if payload.expected_revision not in (None, 0):
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail=f"Customization state changed for '{doctype}' (current revision 0, expected {payload.expected_revision}). Please reload and try again.",
+                    )
+                new_rev = 1
+                fl = models.FormLayout(
+                    doctype=doctype,
+                    view_type=view_type,
+                    layout_json=fl_data,
+                    layout_revision=new_rev,
+                    schema_version=2,
+                    company_id=company_id,
+                )
                 db.add(fl)
+                saved_revision = new_rev
 
             # Clean up legacy layout records from CustomField table ONLY for this DocType and company
             if legacy_variants:
@@ -533,19 +589,25 @@ def save_doctype_customization(
     # 5. Invalidate company-scoped tenant cache across all DocType variants
     _invalidate_doctype_cache(tenant_key, doctype, target_variants)
 
-    return {"status": "success", "detail": f"Customization for DocType '{doctype}' saved successfully."}
+    return {
+        "status": "success",
+        "detail": f"Customization for DocType '{doctype}' saved successfully.",
+        "layout_revision": saved_revision,
+    }
 
 
 @router.delete("/reset/{doctype}")
 def reset_doctype_customization(
     doctype: str,
+    mode: str = Query("all", description="'layout' resets sections/tabs/positions only; 'all' resets layouts, property setters, and custom fields."),
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
     """
     Central Reset Endpoint:
-    Enforces administrator authorization, deletes tenant-specific layouts, property setters,
-    and custom fields strictly for the target DocType, and invalidates its tenant cache.
+    - mode='layout': Deletes FormLayout (plus `custom_column` property setters) while preserving
+      custom_fields and label/required/hidden/read_only PropertySetters.
+    - mode='all' (default): Deletes FormLayout, PropertySetters, and CustomFields for the DocType.
     """
     user_roles = current_user.get("roles") or [current_user.get("role")]
     if not is_admin_user(user_roles):
@@ -557,6 +619,10 @@ def reset_doctype_customization(
     clean_input = (doctype or "").strip()
     if not clean_input:
         raise HTTPException(status_code=400, detail="DocType parameter cannot be empty.")
+
+    reset_mode = (mode or "all").strip().lower()
+    if reset_mode not in ("layout", "all"):
+        raise HTTPException(status_code=400, detail="Reset mode must be 'layout' or 'all'.")
 
     company_ctx = resolve_validated_company_context(db, current_user)
     company_id = company_ctx["company_id"]
@@ -575,25 +641,37 @@ def reset_doctype_customization(
         ).all():
             db.delete(fl)
 
-        # 2. Delete Property Setters strictly matching target DocType and current company
-        for ps in apply_company_filter(
-            db.query(models.PropertySetter).filter(
-                _normalized_sql_expr(models.PropertySetter.doctype).in_(list(target_variants))
-            ),
-            models.PropertySetter,
-            company_id
-        ).all():
-            db.delete(ps)
+        if reset_mode == "layout":
+            # Only remove column positioning overrides so labels/required/custom_fields survive
+            for ps in apply_company_filter(
+                db.query(models.PropertySetter).filter(
+                    _normalized_sql_expr(models.PropertySetter.doctype).in_(list(target_variants)),
+                    func.lower(models.PropertySetter.property) == "custom_column",
+                ),
+                models.PropertySetter,
+                company_id
+            ).all():
+                db.delete(ps)
+        else:
+            # 2. Delete ALL Property Setters strictly matching target DocType and current company
+            for ps in apply_company_filter(
+                db.query(models.PropertySetter).filter(
+                    _normalized_sql_expr(models.PropertySetter.doctype).in_(list(target_variants))
+                ),
+                models.PropertySetter,
+                company_id
+            ).all():
+                db.delete(ps)
 
-        # 3. Delete Custom Fields strictly matching target DocType and current company
-        for cf in apply_company_filter(
-            db.query(models.CustomField).filter(
-                _normalized_sql_expr(models.CustomField.doctype).in_(all_layout_variants)
-            ),
-            models.CustomField,
-            company_id
-        ).all():
-            db.delete(cf)
+            # 3. Delete Custom Fields strictly matching target DocType and current company
+            for cf in apply_company_filter(
+                db.query(models.CustomField).filter(
+                    _normalized_sql_expr(models.CustomField.doctype).in_(all_layout_variants)
+                ),
+                models.CustomField,
+                company_id
+            ).all():
+                db.delete(cf)
 
         db.commit()
     except HTTPException:
@@ -610,5 +688,13 @@ def reset_doctype_customization(
     # 4. Invalidate company-scoped cache across all DocType variants
     _invalidate_doctype_cache(tenant_key, clean_input, target_variants)
 
-    return {"status": "success", "detail": f"Customization for DocType '{doctype}' reset to standard defaults."}
+    return {
+        "status": "success",
+        "mode": reset_mode,
+        "detail": (
+            f"Layout for DocType '{doctype}' reset to canonical defaults (custom fields preserved)."
+            if reset_mode == "layout"
+            else f"All customizations for DocType '{doctype}' reset to standard defaults."
+        ),
+    }
 

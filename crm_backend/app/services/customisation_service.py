@@ -1061,7 +1061,33 @@ def fetch_property_setters(doctype: str, db: Session, company_id: Optional[str] 
     return overrides
 
 
-def fetch_saved_layout(doctype: str, db: Session, company_id: Optional[str] = None) -> Optional[List[Dict[str, Any]]]:
+def _get_saved_layout_record(doctype: str, db: Session, company_id: Optional[str] = None, view_type: str = "form"):
+    from sqlalchemy import or_
+    from app.global_customization.company_context import apply_company_filter
+    target_set = _build_doctype_target_set(doctype)
+    fl_query = db.query(models.FormLayout).filter(
+        func.lower(func.replace(func.replace(func.replace(models.FormLayout.doctype, ' ', ''), '_', ''), '-', '')).in_(list(target_set))
+    )
+    if view_type == "list":
+        fl_query = fl_query.filter(models.FormLayout.view_type == "list")
+    else:
+        fl_query = fl_query.filter(or_(models.FormLayout.view_type == "form", models.FormLayout.view_type.is_(None)))
+    fl_query = apply_company_filter(fl_query, models.FormLayout, company_id)
+    return fl_query.first()
+
+
+def fetch_layout_revision(doctype: str, db: Session, company_id: Optional[str] = None, view_type: str = "form") -> int:
+    """Return current layout revision for optimistic locking and cross-worker cache freshness."""
+    try:
+        fl_record = _get_saved_layout_record(doctype, db, company_id=company_id, view_type=view_type)
+        if fl_record:
+            return int(getattr(fl_record, "layout_revision", None) or 1)
+    except Exception:
+        pass
+    return 0
+
+
+def fetch_saved_layout(doctype: str, db: Session, company_id: Optional[str] = None, view_type: str = "form") -> Optional[List[Dict[str, Any]]]:
     """
     Retrieve company-isolated stored form layout from FormLayout table or legacy CustomField options.
     Returns valid list of sections, or None.
@@ -1069,12 +1095,7 @@ def fetch_saved_layout(doctype: str, db: Session, company_id: Optional[str] = No
     from app.global_customization.company_context import apply_company_filter
     # 1. Check FormLayout table if it exists
     try:
-        target_set = _build_doctype_target_set(doctype)
-        fl_query = db.query(models.FormLayout).filter(
-            func.lower(func.replace(func.replace(func.replace(models.FormLayout.doctype, ' ', ''), '_', ''), '-', '')).in_(list(target_set))
-        )
-        fl_query = apply_company_filter(fl_query, models.FormLayout, company_id)
-        fl_record = fl_query.first()
+        fl_record = _get_saved_layout_record(doctype, db, company_id=company_id, view_type=view_type)
 
         if fl_record and fl_record.layout_json:
             parsed = fl_record.layout_json
@@ -1089,6 +1110,9 @@ def fetch_saved_layout(doctype: str, db: Session, company_id: Optional[str] = No
                 return parsed
     except Exception:
         pass
+
+    if view_type == "list":
+        return None
 
     # 2. Check legacy CustomField storage: {doctype}_form_layout
     try:
@@ -1125,19 +1149,13 @@ def fetch_saved_layout(doctype: str, db: Session, company_id: Optional[str] = No
     return None
 
 
-def fetch_saved_tabs(doctype: str, db: Session, company_id: Optional[str] = None) -> Optional[List[Dict[str, Any]]]:
+def fetch_saved_tabs(doctype: str, db: Session, company_id: Optional[str] = None, view_type: str = "form") -> Optional[List[Dict[str, Any]]]:
     """
     Retrieve company-isolated stored form tabs from FormLayout table if customized tabs were saved.
     Returns valid list of tabs, or None.
     """
-    from app.global_customization.company_context import apply_company_filter
     try:
-        target_set = _build_doctype_target_set(doctype)
-        fl_query = db.query(models.FormLayout).filter(
-            func.lower(func.replace(func.replace(func.replace(models.FormLayout.doctype, ' ', ''), '_', ''), '-', '')).in_(list(target_set))
-        )
-        fl_query = apply_company_filter(fl_query, models.FormLayout, company_id)
-        fl_record = fl_query.first()
+        fl_record = _get_saved_layout_record(doctype, db, company_id=company_id, view_type=view_type)
 
         if fl_record and fl_record.layout_json:
             parsed = fl_record.layout_json

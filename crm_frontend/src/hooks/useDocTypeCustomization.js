@@ -561,9 +561,16 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
   const customFields = useMemo(() => metadata?.custom_fields || [], [metadata]);
 
+  const isSchemaV2 = Boolean(
+    Number(metadata?.schema_version || 1) >= 2 &&
+    (metadata?.layout_type === 'canonical' || metadata?.has_canonical_layout)
+  );
+
   const sanitizedSavedLayout = useMemo(
-    () => (Array.isArray(savedLayout) ? sanitizeFormSections(savedLayout, doctype) : savedLayout),
-    [savedLayout, doctype]
+    () => (Array.isArray(savedLayout)
+      ? (isSchemaV2 ? savedLayout : sanitizeFormSections(savedLayout, doctype))
+      : savedLayout),
+    [savedLayout, doctype, isSchemaV2]
   );
 
   const rawSections = useMemo(() => sanitizedSavedLayout || metadata?.sections || [], [sanitizedSavedLayout, metadata]);
@@ -571,6 +578,10 @@ export function useDocTypeCustomization(doctype, options = {}) {
   const sections = useMemo(() => {
 
     if (!rawSections || !Array.isArray(rawSections)) return [];
+
+    if (isSchemaV2) {
+      return rawSections.filter(Boolean);
+    }
 
     const deduped = [];
 
@@ -620,7 +631,7 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
     return deduped;
 
-  }, [rawSections]);
+  }, [rawSections, isSchemaV2, doctype]);
 
   const hasSavedLayout = Boolean(
     !layoutRestored && (
@@ -2436,7 +2447,7 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
     const applyColumnLayoutEngine = () => {
       if (isDestroyed || isApplying) return;
-      if (!hasSavedLayout || layoutRestored || !Array.isArray(sections) || sections.length === 0) {
+      if (!options?.enableDomEngine || options?.disableDomEngine || !hasSavedLayout || layoutRestored || !Array.isArray(sections) || sections.length === 0) {
         isApplying = true;
         try {
           cleanupLegacyDomStyles();
@@ -2479,17 +2490,22 @@ export function useDocTypeCustomization(doctype, options = {}) {
             secEl.removeAttribute('data-custom-hidden');
           }
 
-          // 2. Section ordering inside flex column stacks & container parents
+          // 2. Section ordering inside flex column stacks & multi-section container parents
+          // Never override `display: none` on React-controlled inactive wizard tab wrappers!
           const secOrder = sec.section_order ?? sec.order ?? (secIdx + 1);
           const parent = secEl.parentElement;
           if (parent) {
-            secEl.style.order = String(secOrder);
-            secEl.setAttribute('data-custom-order-override', 'true');
             const computedParentDisplay = typeof window !== 'undefined' ? window.getComputedStyle(parent).display : '';
-            if (computedParentDisplay !== 'flex' && computedParentDisplay !== 'inline-flex' && computedParentDisplay !== 'grid') {
-              parent.style.display = 'flex';
-              parent.style.flexDirection = 'column';
-              parent.setAttribute('data-custom-flex-parent', 'true');
+            const isHiddenWrapper = computedParentDisplay === 'none' || parent.style?.display === 'none';
+            const isMultiSectionContainer = Boolean(parent.children && parent.children.length > 1);
+            if (!isHiddenWrapper) {
+              secEl.style.order = String(secOrder);
+              secEl.setAttribute('data-custom-order-override', 'true');
+              if (isMultiSectionContainer && computedParentDisplay !== 'flex' && computedParentDisplay !== 'inline-flex' && computedParentDisplay !== 'grid') {
+                parent.style.display = 'flex';
+                parent.style.flexDirection = 'column';
+                parent.setAttribute('data-custom-flex-parent', 'true');
+              }
             }
           }
 
@@ -3235,6 +3251,18 @@ export function useDocTypeCustomization(doctype, options = {}) {
     has_saved_layout: hasSavedLayout,
 
     metadata,
+
+    schemaVersion: metadata?.schema_version ?? 1,
+
+    layoutVersion: metadata?.layout_version ?? 1,
+
+    layoutRevision: metadata?.layout_revision ?? 0,
+
+    layoutType: metadata?.layout_type || 'legacy',
+
+    companionFields: metadata?.companion_fields || {},
+
+    widgets: metadata?.widgets || {},
 
     propertyOverrides,
 

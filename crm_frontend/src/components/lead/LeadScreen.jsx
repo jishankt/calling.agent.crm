@@ -31,6 +31,7 @@ import NewSourcePage from "../subModals/NewSourcePage";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
+import LeadFormBody from "./LeadFormBody";
 import NewGenderPage from "../subModals/NewGenderPage";
 import AddSalutation from "../subModals/AddSalutation";
 import WhatsAppChatWidget from "../whatsapp/WhatsAppChatWidget";
@@ -8922,6 +8923,10 @@ export default function LeadScreen() {
   };
 
   const getActiveLayout = () => {
+    if (Number(leadCustom?.schemaVersion || 1) >= 2 && Array.isArray(leadCustom?.sections) && leadCustom.sections.length > 0) {
+      return leadCustom.sections;
+    }
+
     const base = mergeMetadata(INITIAL_LAYOUT, customFields, propertySetters);
     const activeSavedLayout = (Array.isArray(savedLayout) && savedLayout.length > 0)
       ? savedLayout
@@ -9170,24 +9175,24 @@ export default function LeadScreen() {
     }
   };
 
-  const isSectionComplete = (key) => {
+  const isSectionComplete = (key, sectionKeys = []) => {
     if (!form) return false;
-    switch (key) {
-      case "main_info":
-        return Boolean(form.firstName?.trim());
-      case "organization":
-        return Boolean(form.organizationName?.trim());
-      case "address_contacts":
-        return Boolean(form.city?.trim() || form.addressLine1?.trim() || form.country?.trim() || form.stateProvince?.trim() || form.postalCode?.trim());
-      case "contact_info":
-        return Boolean(form.mobileNo?.trim());
-      case "additional_info":
-        return Boolean(form.campaignName || form.company?.trim() || form.disabled || form.unsubscribed || form.blogSubscriber);
-      case "review_save":
-        return Boolean(form.firstName?.trim() && form.organizationName?.trim() && form.mobileNo?.trim());
-      default:
-        return false;
+    const candidates = [key, ...(Array.isArray(sectionKeys) ? sectionKeys : [])].map((k) =>
+      String(k || "").toLowerCase().replace(/[^a-z0-9]/g, "")
+    );
+    const has = (...tokens) => candidates.some((c) => tokens.includes(c));
+
+    if (has("maininfo", "maininformation")) return Boolean(form.firstName?.trim());
+    if (has("organization", "organizationdetails")) return Boolean(form.organizationName?.trim());
+    if (has("address", "addressinfo", "addresscontacts")) {
+      return Boolean(form.city?.trim() || form.addressLine1?.trim() || form.country?.trim() || form.stateProvince?.trim() || form.postalCode?.trim());
     }
+    if (has("contactinfo", "contact")) return Boolean(form.mobileNo?.trim());
+    if (has("additionalinfo", "additional")) {
+      return Boolean(form.campaignName || form.company?.trim() || form.disabled || form.unsubscribed || form.blogSubscriber);
+    }
+    if (has("reviewsave")) return Boolean(form.firstName?.trim() && form.organizationName?.trim() && form.mobileNo?.trim());
+    return false;
   };
 
   const AVATAR_COLORS = [
@@ -12835,18 +12840,6 @@ export default function LeadScreen() {
           </div>
         );
       default: {
-        const foundCustom = (customFields || []).find(cf => cf.fieldname === fieldname || toSnake(cf.fieldname) === toSnake(fieldname));
-        const foundField = foundCustom || (getActiveLayout() || []).flatMap(s => s.fields || []).find(f => f.fieldname === fieldname || toSnake(f.fieldname) === toSnake(fieldname));
-        if (foundField) {
-          return renderCustomField({
-            fieldname: foundField.fieldname,
-            label: finalLabel || label || foundField.label || fieldname,
-            fieldtype: foundField.fieldtype || "Data",
-            options: foundField.options,
-            required: finalRequired !== undefined ? finalRequired : foundField.required,
-            read_only: finalReadOnly || isReadOnly || foundField.read_only
-          });
-        }
         return null;
       }
     }
@@ -14615,360 +14608,50 @@ export default function LeadScreen() {
               {/* ── LEFT COLUMN: STEPPER + ACTIVE CARD + ACCORDIONS ── */}
               <div className="clp-form-column">
 
-                {/* Stepper Bar */}
-                <div className="clp-stepper-bar" style={{ order: 0 }}>
-                  {STEP_CONFIG.map(step => {
-                    const isActive = activeStep === step.id;
-                    return (
-                      <div
-                        key={step.id}
-                        className={`clp-step-item ${isActive ? "active" : ""}`}
-                        onClick={() => setActiveStep(step.id)}
-                      >
-                        <div className="clp-step-badge">
-                          {step.num}
-                        </div>
-                        <div className="clp-step-info">
-                          <span className="clp-step-title">{step.title}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Active Step Section Card */}
-                {activeStep === "review_save" ? (
-                  /* REVIEW & SAVE STEP */
-                  <section id="sec-review_save" className="clp-section-card" style={{ order: 1 }}>
-                    <div className="clp-section-header">
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">{STEP_CONFIG[currentStepIndex]?.num || String(STEP_CONFIG.length).padStart(2, "0")}</div>
-                        <div className="clp-section-title-wrap">
-                          <h2 className="clp-section-title">
-                            [ {STEP_CONFIG[currentStepIndex]?.num || String(STEP_CONFIG.length).padStart(2, "0")} ] Review & Save Summary
-                          </h2>
-                          <p className="clp-section-desc">
-                            Verify lead information and save changes
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="clp-section-body">
-                      <div className="clp-review-grid">
-                        {/* Review Card 1: Lead Identity */}
-                        <div className="clp-review-card">
-                          <div className="clp-review-card-header">
-                            <span className="clp-review-card-title"><User size={14} /> Lead Identity</span>
-                            <button type="button" className="clp-review-edit-btn" onClick={() => setActiveStep("main_info")}>
-                              <Edit3 size={12} /> Edit
-                            </button>
-                          </div>
-                          <div className="clp-review-row">
-                            <span className="clp-review-label">Full Name:</span>
-                            <span className="clp-review-value">{form?.salutation} {form?.firstName} {form?.lastName || ""}</span>
-                          </div>
-                          <div className="clp-review-row">
-                            <span className="clp-review-label">Job Title:</span>
-                            <span className="clp-review-value">{form?.jobTitle || "--"}</span>
-                          </div>
-                          <div className="clp-review-row">
-                            <span className="clp-review-label">Lead Owner:</span>
-                            <span className="clp-review-value">{form?.leadOwner || "--"}</span>
-                          </div>
-                          <div className="clp-review-row">
-                            <span className="clp-review-label">Status:</span>
-                            <span className="clp-review-value">{form?.status || "Lead"}</span>
-                          </div>
-                        </div>
-
-                        {/* Review Card 2: Organization */}
-                        <div className="clp-review-card">
-                          <div className="clp-review-card-header">
-                            <span className="clp-review-card-title"><Building size={14} /> Organization</span>
-                            <button type="button" className="clp-review-edit-btn" onClick={() => setActiveStep("organization")}>
-                              <Edit3 size={12} /> Edit
-                            </button>
-                          </div>
-                          <div className="clp-review-row">
-                            <span className="clp-review-label">Organization:</span>
-                            <span className="clp-review-value">{form?.organizationName || "--"}</span>
-                          </div>
-                          <div className="clp-review-row">
-                            <span className="clp-review-label">Territory:</span>
-                            <span className="clp-review-value">{form?.territory || "--"}</span>
-                          </div>
-                          <div className="clp-review-row">
-                            <span className="clp-review-label">Industry:</span>
-                            <span className="clp-review-value">{form?.industry || "--"}</span>
-                          </div>
-                          <div className="clp-review-row">
-                            <span className="clp-review-label">Currency:</span>
-                            <span className="clp-review-value">{form?.currency || companyCurrency || "INR"}</span>
-                          </div>
-                        </div>
-
-                        {/* Review Card 3: Contact Channels */}
-                        <div className="clp-review-card">
-                          <div className="clp-review-card-header">
-                            <span className="clp-review-card-title"><Phone size={14} /> Contact Details</span>
-                            <button type="button" className="clp-review-edit-btn" onClick={() => setActiveStep("contact_info")}>
-                              <Edit3 size={12} /> Edit
-                            </button>
-                          </div>
-                          <div className="clp-review-row">
-                            <span className="clp-review-label">Email:</span>
-                            <span className="clp-review-value">{form?.email || "--"}</span>
-                          </div>
-                          <div className="clp-review-row">
-                            <span className="clp-review-label">Mobile:</span>
-                            <span className="clp-review-value">{form?.countryCode} {form?.mobileNo || "--"}</span>
-                          </div>
-                          <div className="clp-review-row">
-                            <span className="clp-review-label">WhatsApp:</span>
-                            <span className="clp-review-value">{form?.whatsapp ? `${form?.whatsappCode || ""} ${form.whatsapp}` : "--"}</span>
-                          </div>
-                          <div className="clp-review-row">
-                            <span className="clp-review-label">Website:</span>
-                            <span className="clp-review-value">{form?.website || "--"}</span>
-                          </div>
-                        </div>
-
-                        {/* Review Card 4: Location */}
-                        <div className="clp-review-card">
-                          <div className="clp-review-card-header">
-                            <span className="clp-review-card-title"><MapPin size={14} /> Location</span>
-                            <button type="button" className="clp-review-edit-btn" onClick={() => setActiveStep("address_contacts")}>
-                              <Edit3 size={12} /> Edit
-                            </button>
-                          </div>
-                          <div className="clp-review-row">
-                            <span className="clp-review-label">Address:</span>
-                            <span className="clp-review-value">{form?.addressLine1 || "--"}</span>
-                          </div>
-                          <div className="clp-review-row">
-                            <span className="clp-review-label">City / State:</span>
-                            <span className="clp-review-value">{form?.city || "--"}, {form?.stateProvince || "--"}</span>
-                          </div>
-                          <div className="clp-review-row">
-                            <span className="clp-review-label">Country:</span>
-                            <span className="clp-review-value">{form?.country || "--"}</span>
-                          </div>
-                        </div>
-
-                        {/* Dynamic Custom Sections Review Cards */}
-                        {getActiveLayout().filter(s => s.is_custom && !s.hidden).map(sec => (
-                          <div className="clp-review-card" key={sec.key}>
-                            <div className="clp-review-card-header">
-                              <span className="clp-review-card-title">{sec.label}</span>
-                              <button type="button" className="clp-review-edit-btn" onClick={() => setActiveStep(sec.key)}>
-                                <Edit3 size={12} /> Edit
-                              </button>
-                            </div>
-                            {(sec.fields || []).map(f => {
-                              const val = form?.custom_fields?.[f.fieldname] ?? form?.[f.fieldname];
-                              const displayVal = typeof val === 'boolean' ? (val ? 'Yes' : 'No') : (val !== undefined && val !== null && val !== '' ? String(val) : '--');
-                              return (
-                                <div className="clp-review-row" key={f.fieldname}>
-                                  <span className="clp-review-label">{f.label || f.fieldname}:</span>
-                                  <span className="clp-review-value">{displayVal}</span>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Wizard Footer Navigation */}
-                      <div className="clp-section-footer">
-                        <button
-                          type="button"
-                          className="clp-btn clp-btn-primary"
-                          onClick={handlePrevStep}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "6px"
-                          }}
-                        >
-                          <ChevronLeft size={16} />
-                          Previous
-                        </button>
-
-                        <button
-                          type="button"
-                          className="clp-btn clp-btn-primary"
-                          onClick={handleSave}
-                          disabled={saving}
-                        >
-                          {saving ? (
-                            <>Saving...</>
-                          ) : (
-                            <>
-                              <Check size={16} strokeWidth={2.5} />
-                              Save Changes
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  </section>
-                ) : (
-                  /* STANDARD ACTIVE STEP CARD */
-                  (() => {
-                    const activeLayoutList = getActiveLayout();
-                    const currentSection = activeLayoutList.find(s => s.key === activeStep) || activeLayoutList[0];
-                    const sectionIdx = activeLayoutList.findIndex(s => s.key === currentSection.key);
-                    const sectionNum = String(sectionIdx + 1).padStart(2, "0");
-
-                    return (
-                      <section
-                        key={currentSection.key}
-                        id={`sec-${currentSection.key}`}
-                        data-section={currentSection.key}
-                        data-section-label={currentSection.label}
-                        data-section-columns={currentSection.columns || 2}
-                        className="clp-section-card"
-                        style={{ order: 1 }}
-                      >
-                        <div className="clp-section-header">
-                          <div className="clp-section-header-left">
-                            <div className="clp-section-number-badge">
-                              {isSectionComplete(currentSection.key) ? <Check size={14} /> : sectionNum}
-                            </div>
-                            <div className="clp-section-title-wrap">
-                              <h2 className="clp-section-title">
-                                [ {sectionNum} ] {currentSection.label}
-                              </h2>
-                              <p className="clp-section-desc">
-                                {currentSection.desc || `Enter details for ${currentSection.label}`}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="clp-section-body">
-                          <div id={`slot-section-${currentSection.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                          {(() => {
-                            const numCols = currentSection.columns || 2;
-                            const fieldsToRender = (currentSection.fields || []).filter(field => !field.hidden);
-                            const toggleKeys = new Set(['disabled', 'unsubscribed', 'blogSubscriber', 'blog_subscriber']);
-                            const isAdditionalSec = currentSection.key === 'additional_info';
-                            const toggleFields = isAdditionalSec ? fieldsToRender.filter(f => toggleKeys.has(f.fieldname) || toggleKeys.has(toCamel(toSnake(f.fieldname)))) : [];
-                            const gridFields = isAdditionalSec ? fieldsToRender.filter(f => !toggleKeys.has(f.fieldname) && !toggleKeys.has(toCamel(toSnake(f.fieldname)))) : fieldsToRender;
-                            const hasCustomColAssignment = gridFields.some(f => f.custom_column);
-
-                            const renderGridContent = () => {
-                              if (gridFields.length === 0) return null;
-                              if (hasCustomColAssignment || numCols > 2) {
-                                const columnBuckets = Array.from({ length: numCols }, () => []);
-
-                                gridFields.forEach((field, flatIdx) => {
-                                  let cIdx = -1;
-                                  if (field.custom_column && field.custom_column.startsWith("col_")) {
-                                    cIdx = parseInt(field.custom_column.replace("col_", ""), 10);
-                                  }
-                                  if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
-                                    cIdx = flatIdx % Math.min(2, numCols);
-                                  }
-                                  columnBuckets[cIdx].push(field);
-                                });
-
-                                return (
-                                  <div
-                                    className="clp-multi-column-grid"
-                                    style={{
-                                      display: "grid",
-                                      gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
-                                      gap: "16px",
-                                      alignItems: "start"
-                                    }}
-                                  >
-                                    {columnBuckets.map((colFields, cIdx) => (
-                                      <div
-                                        key={`col-${cIdx}`}
-                                        style={{
-                                          display: "flex",
-                                          flexDirection: "column",
-                                          gap: "16px",
-                                          minWidth: 0
-                                        }}
-                                      >
-                                        {colFields.map(field =>
-                                          renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only))
-                                        )}
-                                      </div>
-                                    ))}
-                                  </div>
-                                );
-                              }
-
-                              return (
-                                <div
-                                  className="clp-grid-3"
-                                  style={{
-                                    gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`
-                                  }}
-                                >
-                                  {gridFields.map(field =>
-                                    renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only))
-                                  )}
-                                </div>
-                              );
-                            };
-
-                            if (isAdditionalSec) {
-                              return (
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
-                                  {renderGridContent()}
-                                  {toggleFields.length > 0 && (
-                                    <div className="clp-additional-toggles-grid">
-                                      {toggleFields.map(field => (
-                                        <div className="clp-toggle-box" key={field.fieldname}>
-                                          {renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only))}
-                                        </div>
-                                      ))}
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            }
-
-                            return renderGridContent();
-                          })()}
-
-                          {/* Wizard Footer Navigation */}
-                          <div className="clp-section-footer">
-                            <button
-                              type="button"
-                              className="clp-btn clp-btn-primary"
-                              onClick={handlePrevStep}
-                              disabled={isFirstStep}
-                              style={{
-                                visibility: isFirstStep ? "hidden" : "visible",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "6px"
-                              }}
-                            >
-                              <ChevronLeft size={16} />
-                              Previous
-                            </button>
-
-                            <button
-                              type="button"
-                              className="clp-btn clp-btn-primary"
-                              onClick={handleNextStep}
-                            >
-                              Next
-                              <ChevronRight size={15} />
-                            </button>
-                          </div>
-                        </div>
-                      </section>
-                    );
-                  })()
-                )}
+                <LeadFormBody
+                  leadCustom={leadCustom}
+                  fallbackSections={INITIAL_LAYOUT}
+                  formData={form || {}}
+                  onFieldChange={(fieldname, val) => handleChange(toCamel(fieldname), val)}
+                  customFieldValues={form?.custom_fields || leadCustom?.customFieldValues || {}}
+                  onCustomFieldChange={(fieldname, val) => {
+                    handleCustomChange(fieldname, val);
+                    if (typeof leadCustom?.setFieldValue === "function") {
+                      leadCustom.setFieldValue(fieldname, val);
+                    }
+                  }}
+                  widgetContext={{
+                    users,
+                    usersLoading,
+                    onRefreshUsers: fetchUsers,
+                    fieldRenderers: Object.fromEntries(
+                      [
+                        "series", "salutation", "first_name", "middle_name", "last_name",
+                        "lead_owner", "lead_category", "status", "gender", "source", "date",
+                        "next_follow_up", "estimated_value", "currency", "request_type",
+                        "job_title", "organization_name", "annual_revenue", "territory",
+                        "no_of_employees", "industry", "market_segment", "address_line_1",
+                        "address_line_2", "landmark", "city", "state_province", "postal_code",
+                        "country", "address_type", "qualification_status", "qualified_by",
+                        "qualified_on", "email", "mobile_no", "primary_contact_number",
+                        "phone", "website", "whatsapp", "phone_ext", "primary_contact",
+                        "campaign_name", "print_language", "company", "disabled",
+                        "unsubscribed", "blog_subscriber"
+                      ].map((fn) => [
+                        fn,
+                        ({ label, required, readOnly: fieldRO }) =>
+                          renderDefaultField(toCamel(fn), label, required, fieldRO)
+                      ])
+                    ),
+                  }}
+                  activeStep={activeStep}
+                  onStepChange={setActiveStep}
+                  onSubmit={handleSave}
+                  isSubmitting={saving}
+                  submitLabel="Save Changes"
+                  isStepComplete={isSectionComplete}
+                  wrapFormColumn={false}
+                />
 
                 {/* ── COLLAPSIBLE UTILITY ACCORDIONS (Connections, Notes & Tags, Activities & Events) ── */}
                 <div className="clp-lead-accordions-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '100%', order: 99 }}>

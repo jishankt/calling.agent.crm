@@ -130,6 +130,14 @@ def validate_final_configuration(config: Dict[str, Any]) -> Dict[str, Any]:
         if not sec.get("label"):
             warnings.append(f"Section '{k}' has empty label.")
 
+        cols = sec.get("columns", 2)
+        try:
+            cols_int = int(cols)
+            if cols_int < 1 or cols_int > 4:
+                errors.append(f"Section '{k}' has invalid column count '{cols}' (allowed: 1..4).")
+        except (TypeError, ValueError):
+            errors.append(f"Section '{k}' has non-numeric column count '{cols}'.")
+
     # 2b. Tab uniqueness check (if tabs present)
     seen_tab_keys = set()
     for idx, t in enumerate(config.get("tabs") or []):

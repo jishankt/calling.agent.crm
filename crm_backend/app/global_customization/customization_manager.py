@@ -53,6 +53,17 @@ def fetch_saved_tabs_for_doctype(doctype: str, db: Session, company_id: Optional
     return _svc_fetch_saved_tabs(doctype, db, company_id=company_id)
 
 
+def fetch_layout_revision_for_doctype(doctype: str, db: Session, company_id: Optional[str] = None, view_type: str = "form") -> int:
+    """
+    Retrieves current DB layout revision for optimistic locking and multi-worker cache validation.
+    """
+    try:
+        from app.services.customisation_service import fetch_layout_revision as _svc_fetch_layout_revision
+        return _svc_fetch_layout_revision(doctype, db, company_id=company_id, view_type=view_type)
+    except Exception:
+        return 0
+
+
 def fetch_role_field_permissions(
     doctype: str,
     roles: List[str],

@@ -38,7 +38,8 @@ class GlobalCustomizationCache:
         self,
         tenant_key: str,
         doctype: str,
-        user_context: Optional[str] = None
+        user_context: Optional[str] = None,
+        expected_revision: Optional[int] = None,
     ) -> Optional[Any]:
         key = (
             tenant_key or "public",
@@ -48,8 +49,11 @@ class GlobalCustomizationCache:
         entry = self._tenant_config_cache.get(key)
         if not entry:
             return None
-        timestamp, data = entry
+        timestamp, rev, data = entry
         if time.time() - timestamp > self._ttl:
+            del self._tenant_config_cache[key]
+            return None
+        if expected_revision is not None and rev != expected_revision:
             del self._tenant_config_cache[key]
             return None
         return data
@@ -59,14 +63,15 @@ class GlobalCustomizationCache:
         tenant_key: str,
         doctype: str,
         data: Any,
-        user_context: Optional[str] = None
+        user_context: Optional[str] = None,
+        revision: int = 0,
     ):
         key = (
             tenant_key or "public",
             self._build_context_key(user_context),
             doctype.lower()
         )
-        self._tenant_config_cache[key] = (time.time(), data)
+        self._tenant_config_cache[key] = (time.time(), revision, data)
 
     def invalidate_tenant(self, tenant_key: str, doctype: Optional[str] = None):
         """Invalidates cached configs for a tenant (and optionally specific doctype)."""

@@ -147,6 +147,7 @@ const CreateSalesOrder = () => {
   });
 
   const salesOrderCustom = useDocTypeCustomization("SalesOrder", {
+    disableDomEngine: true,
     form: formData,
     custom_fields: formData.custom_fields
   });
@@ -1848,7 +1849,8 @@ const CreateSalesOrder = () => {
     .so-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #f4f5fa; }
     /* HORIZONTAL TABS END */
     
-    .so-main { flex: 1; overflow-y: auto; padding: 0; background: transparent; }
+    .so-main { flex: 1; width: 100%; min-width: 0; overflow-y: auto; padding: 0; background: transparent; }
+    .so-main .clp-section-card { width: 100%; }
     .so-main::-webkit-scrollbar { width: 6px; }
     .so-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
     .so-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
@@ -2110,7 +2112,7 @@ const CreateSalesOrder = () => {
     const isLast = currentIndex === STEP_CONFIG.length - 1;
 
     return (
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px', paddingTop: '16px', borderTop: '1px solid #e9ecf2', order: 9999 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', marginTop: '20px', paddingTop: '16px', borderTop: '1px solid #e9ecf2', order: 9999 }}>
         <div>
           {hasPrev && (
             <button type="button" className="so-btn so-btn-primary" onClick={() => setActiveSection(STEP_CONFIG[currentIndex - 1].id)}><ChevronLeft size={16} /> Previous</button>

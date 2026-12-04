@@ -3,6 +3,8 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { LEAD_DEFAULT_SECTIONS } from "./CreateLeadPage";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { resolveSchemaListColumns } from "../customization/renderer/SchemaListRenderer";
 import { usePermissions, canViewLead } from "../../hooks/usePermissions";
 import LeadReportView from "./LeadReportView";
 import ExportReportModal from "../common/ExportReportModal";
@@ -1765,6 +1767,18 @@ export default function LeadListScreen({ currentModule }) {
   const [filters, setFilters] = useState({ id: initialSearchId, name: '', organization: '' });
   const [isFilterActive, setIsFilterActive] = useState(!!initialSearchId);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const leadCustom = useDocTypeCustomization("Lead");
+  const resolvedListColumns = resolveSchemaListColumns({
+    doctype: "Lead",
+    metadata: leadCustom?.metadata,
+    baseColumns: [
+      { fieldname: "organization_name", label: "Name / Company", alwaysVisible: true },
+      { fieldname: "status", label: "Status" },
+      { fieldname: "title", label: "Job Title" },
+      { fieldname: "id", label: "ID", alwaysVisible: true },
+      ...(isSuperAdmin ? [{ fieldname: "companySchema", label: "Workspace", alwaysVisible: true }] : []),
+    ],
+  });
   const [showExportModal, setShowExportModal] = useState(false);
   const [advancedFilters, setAdvancedFilters] = useState([]);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -2346,18 +2360,16 @@ export default function LeadListScreen({ currentModule }) {
                             checked={paginatedLeads.length > 0 && selectedLeads.length === paginatedLeads.length}
                           />
                         </th>
-                        <th>Name / Company</th>
-                        <th>Status</th>
-                        <th>Job Title</th>
-                        <th>ID</th>
-                        {isSuperAdmin && <th>Workspace</th>}
+                        {resolvedListColumns.map((col) => (
+                          <th key={col.fieldname}>{col.label}</th>
+                        ))}
                         <th>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {loading ? (
                         <tr>
-                          <td colSpan={isSuperAdmin ? 7 : 6} style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
+                          <td colSpan={resolvedListColumns.length + 2} style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
                               <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
                               <span>Loading leads...</span>
@@ -2374,29 +2386,55 @@ export default function LeadListScreen({ currentModule }) {
                               onChange={(e) => handleSelectLead(lead.id, e)}
                             />
                           </td>
-                          <td>
-                            <div className="lead-name-cell">
-                              <div className="lead-avatar">{lead.initials}</div>
-                              <div className="lead-info-text">
-                                <span className="lead-name">{lead.organization_name || lead.name}</span>
-                                <span className="lead-company">{lead.organization_name && lead.organization_name !== lead.name ? lead.name : ''}</span>
-                              </div>
-                            </div>
-                          </td>
-                          <td>
-                            <span className={`status-badge ${getStatusClass(lead.status)}`}>
-                              {lead.status}
-                            </span>
-                          </td>
-                          <td>
-                            <span className="job-title-text" title={lead.title}>{lead.title || '—'}</span>
-                          </td>
-                          <td>
-                            <span className="lead-id-code">{lead.series || lead.id}</span>
-                          </td>
-                          {isSuperAdmin && (
-                            <td><span className="workspace-badge">{lead.companySchema || 'Main'}</span></td>
-                          )}
+                          {resolvedListColumns.map((col) => {
+                            if (col.fieldname === 'organization_name') {
+                              return (
+                                <td key={col.fieldname}>
+                                  <div className="lead-name-cell">
+                                    <div className="lead-avatar">{lead.initials}</div>
+                                    <div className="lead-info-text">
+                                      <span className="lead-name">{lead.organization_name || lead.name}</span>
+                                      <span className="lead-company">{lead.organization_name && lead.organization_name !== lead.name ? lead.name : ''}</span>
+                                    </div>
+                                  </div>
+                                </td>
+                              );
+                            }
+                            if (col.fieldname === 'status') {
+                              return (
+                                <td key={col.fieldname}>
+                                  <span className={`status-badge ${getStatusClass(lead.status)}`}>
+                                    {lead.status}
+                                  </span>
+                                </td>
+                              );
+                            }
+                            if (col.fieldname === 'title') {
+                              return (
+                                <td key={col.fieldname}>
+                                  <span className="job-title-text" title={lead.title}>{lead.title || '—'}</span>
+                                </td>
+                              );
+                            }
+                            if (col.fieldname === 'id') {
+                              return (
+                                <td key={col.fieldname}>
+                                  <span className="lead-id-code">{lead.series || lead.id}</span>
+                                </td>
+                              );
+                            }
+                            if (col.fieldname === 'companySchema') {
+                              return (
+                                <td key={col.fieldname}><span className="workspace-badge">{lead.companySchema || 'Main'}</span></td>
+                              );
+                            }
+                            const val = lead.custom_fields?.[col.fieldname] ?? lead?.[col.fieldname];
+                            return (
+                              <td key={col.fieldname}>
+                                <span>{typeof val === 'boolean' ? (val ? 'Yes' : 'No') : (val !== undefined && val !== null && val !== '' ? String(val) : '—')}</span>
+                              </td>
+                            );
+                          })}
                           <td onClick={(e) => e.stopPropagation()}>
                             <button className="trash-btn" title="Delete Lead" onClick={(e) => handleDeleteLead(lead.id, e)}>
                               <TrashIcon />
@@ -2589,7 +2627,20 @@ export default function LeadListScreen({ currentModule }) {
       </div>
 
       {/* Modals & Toasts */}
-      <CustomizeFormModal isOpen={showCustomizeModal} onClose={() => setShowCustomizeModal(false)} doctype="Lead" defaultSections={LEAD_DEFAULT_SECTIONS} onSave={() => { setSuccessMessage("Form layout saved"); setShowSuccess(true); setTimeout(() => setShowSuccess(false), 3000); }} />
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="Lead"
+        defaultSections={leadCustom?.sections?.length ? leadCustom.sections : LEAD_DEFAULT_SECTIONS}
+        onSave={() => {
+          if (leadCustom && typeof leadCustom.refresh === 'function') {
+            leadCustom.refresh();
+          }
+          setSuccessMessage("Form layout saved");
+          setShowSuccess(true);
+          setTimeout(() => setShowSuccess(false), 3000);
+        }}
+      />
 
       <ExportReportModal
         isOpen={showExportModal}

@@ -6,6 +6,7 @@ import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
 import CustomizeFormModal from "../CustomizeFormModal";
 import CustomFormField from "../common/CustomFormField";
+import LeadFormBody from "./LeadFormBody";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -3229,31 +3230,24 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   }, [formData.country]);
 
   // Section completion helper (checks mandatory / filled fields)
-  const isSectionComplete = (key) => {
-    switch (key) {
-      case "main_info":
-        // Mandatory: firstName
-        return Boolean(formData.firstName?.trim());
-      case "organization":
-        // Mandatory: organizationName
-        return Boolean(formData.organizationName?.trim());
-      case "address":
-      case "address_contacts":
-        // Optional section: complete if user filled any address detail
-        return Boolean(formData.city?.trim() || formData.addressLine1?.trim() || formData.country?.trim() || formData.stateProvince?.trim() || formData.postalCode?.trim());
-      case "contact_info":
-        // Mandatory: mobileNo
-        return Boolean(formData.mobileNo?.trim());
-      case "additional_info":
-        // Optional section: complete if any marketing / additional field is filled
-        return Boolean(formData.campaignName || formData.company?.trim() || formData.disabled || formData.unsubscribed || formData.blogSubscriber);
-      case "custom_fields":
-        return customFields.length > 0 && Object.keys(customFieldValues).length > 0;
-      case "review_save":
-        return Boolean(formData.firstName?.trim() && formData.organizationName?.trim() && formData.mobileNo?.trim());
-      default:
-        return false;
+  const isSectionComplete = (key, sectionKeys = []) => {
+    const candidates = [key, ...(Array.isArray(sectionKeys) ? sectionKeys : [])].map((k) =>
+      String(k || "").toLowerCase().replace(/[^a-z0-9]/g, "")
+    );
+    const has = (...tokens) => candidates.some((c) => tokens.includes(c));
+
+    if (has("maininfo", "maininformation")) return Boolean(formData.firstName?.trim());
+    if (has("organization", "organizationdetails")) return Boolean(formData.organizationName?.trim());
+    if (has("address", "addressinfo", "addresscontacts")) {
+      return Boolean(formData.city?.trim() || formData.addressLine1?.trim() || formData.country?.trim() || formData.stateProvince?.trim() || formData.postalCode?.trim());
     }
+    if (has("contactinfo", "contact")) return Boolean(formData.mobileNo?.trim());
+    if (has("additionalinfo", "additional")) {
+      return Boolean(formData.campaignName || formData.company?.trim() || formData.disabled || formData.unsubscribed || formData.blogSubscriber);
+    }
+    if (has("customfields")) return customFields.length > 0 && Object.keys(customFieldValues).length > 0;
+    if (has("reviewsave")) return Boolean(formData.firstName?.trim() && formData.organizationName?.trim() && formData.mobileNo?.trim());
+    return false;
   };
 
   // Live Summary Accordion State (single accordion: only one section open at a time)
@@ -4457,58 +4451,6 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           );
 
         default: {
-          const isCustom = Boolean(fieldObj?.is_custom || fieldObj?.isCustom);
-          if (!isCustom) {
-            console.warn(`[Lead] no renderer for field "${fieldname}"`);
-            return null;
-          }
-
-          const foundCustom = (customFields || []).find(cf => cf.fieldname === fieldname || toSnake(cf.fieldname) === toSnake(fieldname));
-          const foundField = foundCustom || (savedLayout || []).flatMap(s => s.fields || []).find(f => f.fieldname === fieldname || toSnake(f.fieldname) === toSnake(fieldname));
-          if (foundField) {
-            const fn = foundField.fieldname;
-            const val = customFieldValues[fn] !== undefined ? customFieldValues[fn] : (customFieldValues[toSnake(fn)] || "");
-            const setVal = (v) => setCustomFieldValues(prev => ({ ...prev, [fn]: v, [toSnake(fn)]: v }));
-            const fieldtype = foundField.fieldtype || "Data";
-            const fieldReadOnly = finalReadOnly || isReadOnly || !!foundField.read_only;
-
-            if (fieldtype === "Select") {
-              return (
-                <div className="clp-form-group" key={fn}>
-                  <label className="clp-label">
-                    <span>{finalLabel || foundField.label}{finalRequired && <span className="clp-required-star">*</span>}</span>
-                  </label>
-                  <select
-                    className="clp-select"
-                    value={val}
-                    onChange={(e) => setVal(e.target.value)}
-                    disabled={fieldReadOnly}
-                    style={fieldReadOnly ? { backgroundColor: "#f1f5f9", cursor: "not-allowed" } : {}}
-                  >
-                    <option value="">Select...</option>
-                    {(foundField.options || "").split("\n").filter(Boolean).map(opt => (
-                      <option key={opt.trim()} value={opt.trim()}>{opt.trim()}</option>
-                    ))}
-                  </select>
-                </div>
-              );
-            }
-
-            return (
-              <DynamicCustomField
-                key={fn}
-                field={{
-                  ...foundField,
-                  label: finalLabel,
-                  required: finalRequired,
-                  read_only: fieldReadOnly
-                }}
-                value={val}
-                disabled={fieldReadOnly}
-                onChange={setVal}
-              />
-            );
-          }
           return null;
         }
       }
@@ -4529,6 +4471,10 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   };
 
   const getActiveLayout = () => {
+    if (Number(leadCustom?.schemaVersion || 1) >= 2 && Array.isArray(leadCustom?.sections) && leadCustom.sections.length > 0) {
+      return leadCustom.sections;
+    }
+
     const hasSaved = Boolean(
       leadCustom?.hasSavedLayout &&
       ((Array.isArray(leadCustom?.sections) && leadCustom.sections.length > 0) ||
@@ -4625,11 +4571,15 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   const isFirstStep = currentStepIndex === 0;
   const isLastStep = currentStepIndex === STEP_CONFIG.length - 1;
 
-  const validateSection = (sectionKey) => {
-    // Check dynamic fields from activeLayout for this section
+  const validateSection = (sectionKey, sectionKeys = []) => {
+    // Check dynamic fields from all sections belonging to this step/tab
     const activeLayout = getActiveLayout();
-    const sec = activeLayout.find(s => s.key === sectionKey);
-    if (sec && !sec.hidden) {
+    const targetKeys = new Set([sectionKey, ...(Array.isArray(sectionKeys) ? sectionKeys : [])]);
+    const matchingSecs = activeLayout.filter((s) =>
+      targetKeys.has(s.key) || s.tab_key === sectionKey || s.tab === sectionKey
+    );
+    for (const sec of matchingSecs) {
+      if (sec.hidden) continue;
       for (const field of (sec.fields || [])) {
         if (field.hidden) continue;
         if (field.required) {
@@ -4653,17 +4603,23 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
       }
     }
 
+    const normKeySet = new Set(
+      [...targetKeys, ...matchingSecs.map((s) => s.key)].map((k) =>
+        String(k || "").toLowerCase().replace(/[^a-z0-9]/g, "")
+      )
+    );
+
     // Default mandatory checks for core sections
     const fnProp = leadCustom.getFieldProperty("first_name", { required: true });
-    if (sectionKey === "main_info" && !fnProp.hidden && fnProp.required !== false && !formData.firstName?.trim()) {
+    if ((normKeySet.has("maininfo") || normKeySet.has("maininformation")) && !fnProp.hidden && fnProp.required !== false && !formData.firstName?.trim()) {
       return "First Name is required in Main Information.";
     }
     const orgProp = leadCustom.getFieldProperty("organization_name", { required: true });
-    if (sectionKey === "organization" && !orgProp.hidden && orgProp.required !== false && !formData.organizationName?.trim()) {
+    if ((normKeySet.has("organization") || normKeySet.has("organizationdetails")) && !orgProp.hidden && orgProp.required !== false && !formData.organizationName?.trim()) {
       return "Organization Name is required in Organization section.";
     }
     const mobProp = leadCustom.getFieldProperty("mobile_no", { required: true });
-    if (sectionKey === "contact_info" && !mobProp.hidden && mobProp.required !== false && !formData.mobileNo?.trim()) {
+    if ((normKeySet.has("contactinfo") || normKeySet.has("contact")) && !mobProp.hidden && mobProp.required !== false && !formData.mobileNo?.trim()) {
       return "Mobile Number is required in Contact Information.";
     }
 
@@ -4828,402 +4784,47 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
               </div>
             )}
 
-            {/* ── 7-STEP HORIZONTAL PROGRESS BAR ── */}
-            <div className="clp-stepper-bar">
-              {STEP_CONFIG.map(step => {
-                const complete = isSectionComplete(step.id);
-                const isActive = activeStep === step.id;
-                return (
-                  <div
-                    key={step.id}
-                    className={`clp-step-item ${isActive ? "active" : ""} ${complete ? "completed" : ""}`}
-                    onClick={() => handleStepClick(step.id)}
-                  >
-                    <div className="clp-step-badge">
-                      {complete ? <Check size={14} /> : step.num}
-                    </div>
-                    <div className="clp-step-info">
-                      <span className="clp-step-title">{step.title}</span>
-                      <span className="clp-step-desc">{step.desc}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* ── MAIN FORM CONTENT (FULL WIDTH) ── */}
-            <div id="create-lead-comprehensive-form" className="clp-form-column">
-
-              {/* ── SECTION: REVIEW & SAVE SUMMARY ── */}
-              <section id="sec-review_save" className="clp-section-card" style={{ display: activeStep === "review_save" ? "block" : "none" }}>
-                <div className="clp-section-header">
-                  <div className="clp-section-header-left">
-                    <div className="clp-section-number-badge">
-                      {STEP_CONFIG[currentStepIndex]?.num || String(getActiveLayout().length + (hasCustomFields ? 2 : 1)).padStart(2, "0")}
-                    </div>
-                    <div className="clp-section-title-wrap">
-                      <h2 className="clp-section-title">
-                        [ {STEP_CONFIG[currentStepIndex]?.num || String(getActiveLayout().length + (hasCustomFields ? 2 : 1)).padStart(2, "0")} ] Review & Save Summary
-                      </h2>
-                      <p className="clp-section-desc">
-                        Verify entered information before final submission
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="clp-section-body">
-                  <div className="clp-review-grid">
-                    {/* Card 1: Lead Information */}
-                    <div className="clp-review-card">
-                      <div className="clp-review-card-header">
-                        <span className="clp-review-card-title"><User size={14} /> Lead Identity</span>
-                        <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection("main_info")}>
-                          <Edit3 size={12} /> Edit
-                        </button>
-                      </div>
-                      <div className="clp-review-row">
-                        <span className="clp-review-label">Full Name:</span>
-                        <span className="clp-review-value">{formData.salutation} {formData.firstName} {formData.lastName || ""}</span>
-                      </div>
-                      <div className="clp-review-row">
-                        <span className="clp-review-label">Job Title:</span>
-                        <span className="clp-review-value">{formData.jobTitle || "--"}</span>
-                      </div>
-                      <div className="clp-review-row">
-                        <span className="clp-review-label">Lead Owner:</span>
-                        <span className="clp-review-value">{formData.leadOwner || "--"}</span>
-                      </div>
-                      <div className="clp-review-row">
-                        <span className="clp-review-label">Status:</span>
-                        <span className="clp-review-value">{formData.status}</span>
-                      </div>
-                    </div>
-
-                    {/* Card 2: Organization */}
-                    <div className="clp-review-card">
-                      <div className="clp-review-card-header">
-                        <span className="clp-review-card-title"><Building size={14} /> Organization</span>
-                        <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection("organization")}>
-                          <Edit3 size={12} /> Edit
-                        </button>
-                      </div>
-                      <div className="clp-review-row">
-                        <span className="clp-review-label">Organization:</span>
-                        <span className="clp-review-value">{formData.organizationName || "--"}</span>
-                      </div>
-                      <div className="clp-review-row">
-                        <span className="clp-review-label">Territory:</span>
-                        <span className="clp-review-value">{formData.territory || "--"}</span>
-                      </div>
-                      <div className="clp-review-row">
-                        <span className="clp-review-label">Industry:</span>
-                        <span className="clp-review-value">{formData.industry || "--"}</span>
-                      </div>
-                      <div className="clp-review-row">
-                        <span className="clp-review-label">Currency:</span>
-                        <span className="clp-review-value">{formData.currency || "-"}</span>
-                      </div>
-                    </div>
-
-                    {/* Card 3: Contact Channels */}
-                    <div className="clp-review-card">
-                      <div className="clp-review-card-header">
-                        <span className="clp-review-card-title"><Phone size={14} /> Contact Details</span>
-                        <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection("contact_info")}>
-                          <Edit3 size={12} /> Edit
-                        </button>
-                      </div>
-                      <div className="clp-review-row">
-                        <span className="clp-review-label">Email:</span>
-                        <span className="clp-review-value">{formData.email || "--"}</span>
-                      </div>
-                      <div className="clp-review-row">
-                        <span className="clp-review-label">Mobile:</span>
-                        <span className="clp-review-value">{formData.countryCode} {formData.mobileNo || "--"}</span>
-                      </div>
-                      <div className="clp-review-row">
-                        <span className="clp-review-label">WhatsApp:</span>
-                        <span className="clp-review-value">{formData.whatsapp ? `${formData.whatsappCode} ${formData.whatsapp}` : "--"}</span>
-                      </div>
-                      <div className="clp-review-row">
-                        <span className="clp-review-label">Website:</span>
-                        <span className="clp-review-value">{formData.website || "--"}</span>
-                      </div>
-                    </div>
-
-                    {/* Card 4: Location */}
-                    <div className="clp-review-card">
-                      <div className="clp-review-card-header">
-                        <span className="clp-review-card-title"><MapPin size={14} /> Location</span>
-                        <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection("address")}>
-                          <Edit3 size={12} /> Edit
-                        </button>
-                      </div>
-                      <div className="clp-review-row">
-                        <span className="clp-review-label">Address:</span>
-                        <span className="clp-review-value">{formData.addressLine1 || "--"}</span>
-                      </div>
-                      <div className="clp-review-row">
-                        <span className="clp-review-label">City / State:</span>
-                        <span className="clp-review-value">{formData.city || "--"}, {formData.stateProvince || "--"}</span>
-                      </div>
-                      <div className="clp-review-row">
-                        <span className="clp-review-label">Country:</span>
-                        <span className="clp-review-value">{formData.country || "--"}</span>
-                      </div>
-                      <div className="clp-review-row">
-                        <span className="clp-review-label">Type:</span>
-                        <span className="clp-review-value">{formData.addressType}</span>
-                      </div>
-                    </div>
-
-                    {/* Dynamic Custom Sections Review Cards */}
-                    {getActiveLayout().filter(s => s.is_custom && !s.hidden).map(sec => (
-                      <div className="clp-review-card" key={sec.key}>
-                        <div className="clp-review-card-header">
-                          <span className="clp-review-card-title">{sec.label}</span>
-                          <button type="button" className="clp-review-edit-btn" onClick={() => scrollToSection(resolveStepForSection(sec))}>
-                            <Edit3 size={12} /> Edit
-                          </button>
-                        </div>
-                        {(sec.fields || []).map(f => {
-                          const val = customFieldValues?.[f.fieldname] ?? formData?.[f.fieldname];
-                          const displayVal = typeof val === 'boolean' ? (val ? 'Yes' : 'No') : (val !== undefined && val !== null && val !== '' ? String(val) : '--');
-                          return (
-                            <div className="clp-review-row" key={f.fieldname}>
-                              <span className="clp-review-label">{f.label || f.fieldname}:</span>
-                              <span className="clp-review-value">{displayVal}</span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Wizard Footer Navigation */}
-                  <div className="clp-section-footer">
-                    <button
-                      type="button"
-                      className="clp-btn clp-btn-primary"
-                      onClick={handlePrevStep}
-                      disabled={isFirstStep}
-                      style={{
-                        visibility: isFirstStep ? "hidden" : "visible",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "6px"
-                      }}
-                    >
-                      <ChevronLeft size={16} />
-                      Previous
-                    </button>
-
-                    <button
-                      type="button"
-                      className="clp-btn clp-btn-primary"
-                      onClick={handleSubmit}
-                      disabled={loading}
-                    >
-                      {loading ? (
-                        <>Saving...</>
-                      ) : (
-                        <>
-                          <Check size={16} strokeWidth={2.5} />
-                          {isEditing ? "Update Lead" : "Save Lead"}
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </section>
-
-              {/* ── ALL LAYOUT SECTIONS (RETAINED MOUNT) ── */}
-              {(() => {
-                const activeLayoutList = getActiveLayout();
-                const visibleInTabKeys = activeLayoutList
-                  .filter(sec => {
-                    const secHidden = leadCustom && typeof leadCustom.isSectionHidden === 'function'
-                      ? leadCustom.isSectionHidden(sec.key) || leadCustom.isSectionHidden(sec.label)
-                      : false;
-                    return !sec.hidden && !secHidden && isSectionInActiveTab(sec);
-                  })
-                  .map(sec => sec.key);
-                const lastVisibleKeyInTab = visibleInTabKeys[visibleInTabKeys.length - 1];
-
-                return activeLayoutList.map((currentSection, sectionIdx) => {
-                  const sectionNum = String(sectionIdx + 1).padStart(2, "0");
-                  const isSecHidden = leadCustom && typeof leadCustom.isSectionHidden === 'function'
-                    ? leadCustom.isSectionHidden(currentSection.key) || leadCustom.isSectionHidden(currentSection.label)
-                    : false;
-                  if (isSecHidden) return null;
-                  const isVisibleNow = !currentSection.hidden && isSectionInActiveTab(currentSection);
-                  const showFooter = currentSection.key === lastVisibleKeyInTab;
-
-                  return (
-                    <section
-                      key={currentSection.key}
-                      id={`sec-${currentSection.key}`}
-                      data-section={currentSection.key}
-                      data-section-label={currentSection.label}
-                      data-section-columns={currentSection.columns || 2}
-                      className="clp-section-card"
-                      style={{
-                        display: isVisibleNow ? "block" : "none",
-                        marginBottom: showFooter ? 0 : "16px",
-                        order: leadCustom && typeof leadCustom.getSectionOrder === 'function' ? leadCustom.getSectionOrder(currentSection.key, sectionIdx + 1) : sectionIdx + 1
-                      }}
-                    >
-                    <div className="clp-section-header">
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">
-                          {isSectionComplete(currentSection.key) ? <Check size={14} /> : sectionNum}
-                        </div>
-                        <div className="clp-section-title-wrap">
-                          <h2 className="clp-section-title">
-                            {currentSection.label}
-                          </h2>
-                          <p className="clp-section-desc">
-                            {currentSection.desc || `Enter details for ${currentSection.label}`}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="clp-section-body">
-                      <div id={`slot-section-${currentSection.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                      {(() => {
-                        const numCols = currentSection.columns || 2;
-                        const fieldsToRender = (currentSection.fields || []).filter(field => !field.hidden);
-                        const isLayoutOrColsCustomized = Boolean(
-                          currentSection.is_columns_customized ||
-                          currentSection.is_layout_customized ||
-                          currentSection.is_custom
-                        );
-                        const toggleKeys = new Set(["disabled", "unsubscribed", "blogSubscriber", "blog_subscriber"]);
-                        const isDefaultAdditional = currentSection.key === "additional_info" && !isLayoutOrColsCustomized && numCols <= 2;
-
-                        const renderFieldListGrid = (list) => {
-                          if (!list || list.length === 0) return null;
-                          const hasCustomColAssignment = isLayoutOrColsCustomized && list.some(f => f.custom_column && f.custom_column !== "col_0");
-                          if (hasCustomColAssignment || numCols > 2) {
-                            const columnBuckets = Array.from({ length: numCols }, () => []);
-                            list.forEach((field, flatIdx) => {
-                              let cIdx = -1;
-                              if (field.custom_column && field.custom_column.startsWith("col_")) {
-                                cIdx = parseInt(field.custom_column.replace("col_", ""), 10);
-                              }
-                              if (isNaN(cIdx) || cIdx < 0 || cIdx >= numCols) {
-                                cIdx = flatIdx % numCols;
-                              }
-                              columnBuckets[cIdx].push(field);
-                            });
-
-                            return (
-                              <div
-                                className="clp-multi-column-grid"
-                                style={{
-                                  display: "grid",
-                                  gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
-                                  gap: "16px",
-                                  alignItems: "start",
-                                  width: "100%"
-                                }}
-                              >
-                                {columnBuckets.map((colFields, cIdx) => (
-                                  <div
-                                    key={`col-${cIdx}`}
-                                    style={{
-                                      display: "flex",
-                                      flexDirection: "column",
-                                      gap: "16px",
-                                      minWidth: 0,
-                                      width: "100%"
-                                    }}
-                                  >
-                                    {colFields.map(field =>
-                                      renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only), field)
-                                    )}
-                                  </div>
-                                ))}
-                              </div>
-                            );
-                          }
-
-                          return (
-                            <div
-                              className="clp-grid-2"
-                              style={{
-                                width: "100%",
-                                display: "grid",
-                                gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
-                                gap: "12px 16px"
-                              }}
-                            >
-                              {list.map(field =>
-                                renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only), field)
-                              )}
-                            </div>
-                          );
-                        };
-
-                        if (isDefaultAdditional) {
-                          const toggleFields = fieldsToRender.filter(f => toggleKeys.has(f.fieldname) || toggleKeys.has(toSnake(f.fieldname)));
-                          const gridFields = fieldsToRender.filter(f => !toggleKeys.has(f.fieldname) && !toggleKeys.has(toSnake(f.fieldname)));
-                          return (
-                            <div style={{ display: "flex", flexDirection: "column", gap: "16px", width: "100%" }}>
-                              {renderFieldListGrid(gridFields)}
-                              {toggleFields.length > 0 && (
-                                <div className="clp-additional-toggles-grid">
-                                  {toggleFields.map(field => (
-                                    <div className="clp-toggle-box" key={field.fieldname}>
-                                      {renderDefaultField(field.fieldname, field.label, field.required, Boolean(field.read_only || currentSection.read_only), field)}
-                                    </div>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        }
-
-                        return renderFieldListGrid(fieldsToRender);
-                      })()}
-
-                      {/* Wizard Footer Navigation (only on the last visible section of the active tab) */}
-                      {showFooter && (
-                        <div className="clp-section-footer">
-                          <button
-                            type="button"
-                            className="clp-btn clp-btn-primary"
-                            onClick={handlePrevStep}
-                            disabled={isFirstStep}
-                            style={{
-                              visibility: isFirstStep ? "hidden" : "visible",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "6px"
-                            }}
-                          >
-                            <ChevronLeft size={16} />
-                            Previous
-                          </button>
-
-                          <button
-                            type="button"
-                            className="clp-btn clp-btn-primary"
-                            onClick={handleNextStep}
-                          >
-                            Next
-                            <ChevronRight size={15} />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </section>
-                );
-                });
-              })()}
-            </div>
+            <LeadFormBody
+              leadCustom={leadCustom}
+              fallbackSections={INITIAL_LAYOUT}
+              formData={formData}
+              onFieldChange={(fieldname, val) => handleChange(toCamel(fieldname), val)}
+              customFieldValues={customFieldValues}
+              onCustomFieldChange={(fieldname, val) =>
+                setCustomFieldValues(prev => ({ ...prev, [fieldname]: val, [toSnake(fieldname)]: val }))
+              }
+              widgetContext={{
+                users,
+                usersLoading,
+                onRefreshUsers: fetchUsers,
+                countryCodes,
+                fieldRenderers: Object.fromEntries(
+                  [
+                    "series", "job_title", "salutation", "first_name", "middle_name", "last_name",
+                    "lead_category", "status", "gender", "source", "date", "next_follow_up",
+                    "estimated_value", "currency", "request_type", "organization_name",
+                    "annual_revenue", "territory", "no_of_employees", "industry", "market_segment",
+                    "address_line_1", "address_line_2", "landmark", "city", "state_province",
+                    "postal_code", "country", "address_type", "email", "phone_ext", "phone",
+                    "website", "primary_contact", "campaign_name", "company", "disabled",
+                    "unsubscribed", "blog_subscriber"
+                  ].map((fn) => [
+                    fn,
+                    ({ label, required, readOnly: fieldRO, field }) =>
+                      renderDefaultField(toCamel(fn), label, required, fieldRO, field)
+                  ])
+                ),
+              }}
+              activeStep={activeStep}
+              onStepChange={(stepId) => scrollToSection(stepId)}
+              onSubmit={handleSubmit}
+              isSubmitting={loading}
+              submitLabel={isEditing ? "Update Lead" : "Save Lead"}
+              validateStep={validateSection}
+              isStepComplete={isSectionComplete}
+              onValidationError={(msg) => setError(msg)}
+              formColumnId="create-lead-comprehensive-form"
+            />
 
           </div>
         </main>
@@ -5397,7 +4998,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           isOpen={showCustomizeModal}
           onClose={() => setShowCustomizeModal(false)}
           doctype="Lead"
-          defaultSections={INITIAL_LAYOUT}
+          defaultSections={getActiveLayout()}
           onSave={() => {
             if (leadCustom && typeof leadCustom.refresh === 'function') {
               leadCustom.refresh();

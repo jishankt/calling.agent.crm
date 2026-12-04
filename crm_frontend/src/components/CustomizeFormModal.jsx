@@ -2018,7 +2018,7 @@ function normalizeSectionList(rawSections, existingBaseSections = [], isReset = 
     }
     usedSectionKeys.add(normKey(keyCandidate));
 
-    const numCols = Math.max(1, parseInt(sec.columns, 10) || 2);
+    const numCols = Math.min(4, Math.max(1, parseInt(sec.columns, 10) || 2));
     const keyLow = String(keyCandidate).toLowerCase();
     const isCustomSec = Boolean(
       sec.is_custom === true ||
@@ -2284,6 +2284,7 @@ export default function CustomizeFormModal({
 
   const currentDocTypeRef = useRef(doctype);
   const requestSeqRef = useRef(0);
+  const layoutRevisionRef = useRef(0);
   const savingInFlightRef = useRef(false);
   const toastTimerRef = useRef(null);
   const builderContainerRef = useRef(null);
@@ -2489,33 +2490,14 @@ export default function CustomizeFormModal({
 
     const isParentScope = normKey(targetDocType) === normKey(doctype);
     let discoveredInfo = isParentScope ? getDiscoveredParentLayout() : { source: "none", list: [] };
-    if (isParentScope && typeof document !== "undefined") {
-      const domTabs = discoverFormTabsFromDOM(document);
-      const discoveredTabCount = new Set(
-        (discoveredInfo.list || [])
-          .map((s) => normKey(s?.tab_key || s?.tab || ""))
-          .filter(Boolean)
-      ).size;
-      const needsMultiTabDiscovery =
-        domTabs.length > 1 &&
-        (discoveredInfo.source !== "prop" ||
-          discoveredInfo.list.length < domTabs.length ||
-          (discoveredTabCount > 0 && discoveredTabCount < domTabs.length));
-      if (needsMultiTabDiscovery) {
-        const allTabSecs = await discoverAllTabsLayoutFromDOM(document);
-        if (seq !== requestSeqRef.current || normKey(targetDocType) !== normKey(currentDocTypeRef.current)) {
-          return;
-        }
-        if (Array.isArray(allTabSecs) && allTabSecs.length > discoveredInfo.list.length) {
-          discoveredInfo = { source: "dom_all_tabs", list: allTabSecs };
-        }
-      }
-    }
 
+    const abortController = new AbortController();
+    const fetchTimeoutId = setTimeout(() => abortController.abort(), 15000);
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const res = await fetch(`${API_BASE_URL}/customisation/resolve/${encodeURIComponent(targetDocType)}`, {
         cache: "no-store",
+        signal: abortController.signal,
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
 
@@ -2532,6 +2514,37 @@ export default function CustomizeFormModal({
       if (seq !== requestSeqRef.current || normKey(targetDocType) !== normKey(currentDocTypeRef.current)) {
         return;
       }
+
+      const isSchemaV2Preview = Number(data?.schema_version || 1) >= 2;
+      const hasSavedPreview = Boolean(data?.has_saved_layout) && Array.isArray(data?.sections) && data.sections.length > 0;
+      const hasAuthBackend = Boolean(
+        hasSavedPreview || (isSchemaV2Preview && data?.layout_type === "canonical")
+      );
+
+      if (!hasAuthBackend && isParentScope && typeof document !== "undefined") {
+        const domTabs = discoverFormTabsFromDOM(document);
+        const discoveredTabCount = new Set(
+          (discoveredInfo.list || [])
+            .map((s) => normKey(s?.tab_key || s?.tab || ""))
+            .filter(Boolean)
+        ).size;
+        const needsMultiTabDiscovery =
+          domTabs.length > 1 &&
+          (discoveredInfo.source !== "prop" ||
+            discoveredInfo.list.length < domTabs.length ||
+            (discoveredTabCount > 0 && discoveredTabCount < domTabs.length));
+        if (needsMultiTabDiscovery) {
+          const allTabSecs = await discoverAllTabsLayoutFromDOM(document);
+          if (seq !== requestSeqRef.current || normKey(targetDocType) !== normKey(currentDocTypeRef.current)) {
+            return;
+          }
+          if (Array.isArray(allTabSecs) && allTabSecs.length > discoveredInfo.list.length) {
+            discoveredInfo = { source: "dom_all_tabs", list: allTabSecs };
+          }
+        }
+      }
+
+      layoutRevisionRef.current = Number(data?.layout_revision ?? 0);
 
       // Keep Customize Form scoped to the main DocType (child tables render inline under their Table heading)
 
@@ -2575,7 +2588,11 @@ export default function CustomizeFormModal({
         return null;
       };
 
+      const isSchemaV2 = Number(data?.schema_version || 1) >= 2;
       const hasSavedLayout = Boolean(data?.has_saved_layout) && Array.isArray(data?.sections) && data.sections.length > 0;
+      const hasAuthoritativeBackendLayout = Boolean(
+        hasSavedLayout || (isSchemaV2 && data?.layout_type === "canonical")
+      );
       const backendSections = Array.isArray(data?.sections) ? data.sections : [];
 
       const enrichStandardField = (f, placedSet = null) => {
@@ -2608,7 +2625,7 @@ export default function CustomizeFormModal({
       if (hasSavedLayout && !isReset) {
         // Tier 1 saved layout from backend already contains saved section order, column placements,
         // renamed labels, custom fields, and PropertySetter overrides.
-        const sourceBackendSections = (normKey(targetDocType) === "lead" && discoveredInfo.source === "prop" && discoveredInfo.list.length > 0)
+        const sourceBackendSections = (!isSchemaV2 && normKey(targetDocType) === "lead" && discoveredInfo.source === "prop" && discoveredInfo.list.length > 0)
           ? sanitizeLeadSavedLayout(backendSections, discoveredInfo.list)
           : backendSections;
         const placedNorm = new Set();
@@ -2631,7 +2648,7 @@ export default function CustomizeFormModal({
           })
         }));
 
-        if (discoveredInfo.list.length > 0) {
+        if (!hasAuthoritativeBackendLayout && discoveredInfo.list.length > 0) {
           baseSnapshot = discoveredInfo.list;
           // Append any newly added in-code standard fields or sections not yet present in saved layout
           discoveredInfo.list.forEach((discSec) => {
@@ -2656,10 +2673,14 @@ export default function CustomizeFormModal({
               }
             }
           });
+        } else {
+          baseSnapshot = backendSections.filter((s) => !s.is_custom);
         }
       } else {
-        // Clean defaults or first-time customization / Restore Defaults
+        // Canonical backend layout (e.g., Lead) replaces frontend DOM scraping;
+        // generated fallback DocTypes still retain DOM/prop discovery until migrated.
         const useDiscovered =
+          !hasAuthoritativeBackendLayout &&
           discoveredInfo.list.length > 0 &&
           (discoveredInfo.source === "prop" ||
             discoveredInfo.source === "dom_all_tabs" ||
@@ -3016,6 +3037,7 @@ export default function CustomizeFormModal({
         setActiveSection(0);
       }
     } finally {
+      clearTimeout(fetchTimeoutId);
       if (seq === requestSeqRef.current && normKey(targetDocType) === normKey(currentDocTypeRef.current)) {
         setLoading(false);
       }
@@ -3040,7 +3062,7 @@ export default function CustomizeFormModal({
       const propertySettersToSave = [];
 
       const layoutToSave = sections.map((sec, secIdx) => {
-        const numCols = Math.max(1, parseInt(sec.columns, 10) || 2);
+        const numCols = Math.min(4, Math.max(1, parseInt(sec.columns, 10) || 2));
         const secKey = sec.key || `sec_${secIdx + 1}`;
         const secLabel = (sec.label || "").trim() || `Section ${secIdx + 1}`;
 
@@ -3219,7 +3241,9 @@ export default function CustomizeFormModal({
         sections: layoutToSave,
         tabs: dedupedTabsToSave,
         property_setters: propertySettersToSave,
-        custom_fields: allCustomFields
+        custom_fields: allCustomFields,
+        expected_revision: layoutRevisionRef.current,
+        view_type: "form"
       };
 
       const saveRes = await fetch(`${API_BASE_URL}/customisation/save`, {
@@ -3233,7 +3257,18 @@ export default function CustomizeFormModal({
 
       if (!saveRes.ok) {
         const errData = await saveRes.json().catch(() => ({}));
+        if (saveRes.status === 409) {
+          throw new Error(
+            errData.detail ||
+            "This layout was updated by another user. Click 'Reload' to load the latest revision before saving."
+          );
+        }
         throw new Error(errData.detail || `Failed to save customization (${saveRes.status})`);
+      }
+
+      const saveResData = await saveRes.json().catch(() => ({}));
+      if (saveResData?.layout_revision !== undefined) {
+        layoutRevisionRef.current = Number(saveResData.layout_revision);
       }
 
       // 0b. Persist any modified child-table DocType customizations globally
@@ -3449,11 +3484,15 @@ export default function CustomizeFormModal({
     }
   };
 
-  // ── Restore Defaults ──────────────────────────────────────────────────────
-  const handleRestoreDefaults = async () => {
+  // ── Restore Defaults ("layout" vs "all") ──────────────────────────────────
+  const handleRestoreDefaults = async (mode = "all") => {
     if (savingInFlightRef.current) return;
+    const resetMode = mode === "layout" ? "layout" : "all";
     const targetDoc = activeDocType || doctype;
-    if (!window.confirm(`Restore default layout and standard fields for ${targetDoc}? This will remove saved layout overrides and custom fields for ${targetDoc} only.`)) {
+    const confirmMsg = resetMode === "layout"
+      ? `Reset tab, section, and column arrangement for ${targetDoc} to canonical defaults? Your custom fields and label/required overrides will be kept.`
+      : `Reset ALL customizations for ${targetDoc}? This will remove saved layout overrides, property setters, and custom fields for ${targetDoc} only.`;
+    if (!window.confirm(confirmMsg)) {
       return;
     }
 
@@ -3461,7 +3500,7 @@ export default function CustomizeFormModal({
     setSaving(true);
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-      const res = await fetch(`${API_BASE_URL}/customisation/reset/${encodeURIComponent(targetDoc)}`, {
+      const res = await fetch(`${API_BASE_URL}/customisation/reset/${encodeURIComponent(targetDoc)}?mode=${resetMode}`, {
         method: "DELETE",
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
@@ -3472,6 +3511,7 @@ export default function CustomizeFormModal({
       }
 
       invalidateDocTypeCustomizationCache(targetDoc);
+      layoutRevisionRef.current = 0;
       initialOverridesRef.current = {};
       setSelectedField(null);
       setShowAddField(null);
@@ -3486,15 +3526,19 @@ export default function CustomizeFormModal({
 
       try {
         window.dispatchEvent(new CustomEvent("crm:layout_updated", {
-          detail: { doctype: targetDoc, restored: true }
+          detail: { doctype: targetDoc, restored: true, mode: resetMode }
         }));
       } catch {
         /* ignore event dispatch errors */
       }
 
       await new Promise((resolve) => setTimeout(resolve, 60));
-      await loadSections(true);
-      showToast(`✓ ${targetDoc} restored to default layout and fields`);
+      await loadSections(resetMode === "all");
+      showToast(
+        resetMode === "layout"
+          ? `✓ ${targetDoc} layout reset to canonical defaults (custom fields preserved)`
+          : `✓ ${targetDoc} restored to clean defaults`
+      );
 
       await Promise.allSettled([
         Promise.resolve(onSave?.()),
@@ -4411,11 +4455,20 @@ export default function CustomizeFormModal({
               <button
                 type="button"
                 className="cfm-btn cfm-btn-ghost"
-                onClick={handleRestoreDefaults}
+                onClick={() => handleRestoreDefaults("layout")}
                 disabled={saving}
-                title="Restore Defaults"
+                title="Reset tabs, sections, and columns while keeping custom fields"
               >
-                {isMobile ? "⚠ Defaults" : "⚠ Restore Defaults"}
+                {isMobile ? "Reset Layout" : "↺ Reset Layout"}
+              </button>
+              <button
+                type="button"
+                className="cfm-btn cfm-btn-ghost"
+                onClick={() => handleRestoreDefaults("all")}
+                disabled={saving}
+                title="Remove all layout overrides, property setters, and custom fields"
+              >
+                {isMobile ? "⚠ Reset All" : "⚠ Reset All"}
               </button>
               <button
                 type="button"
@@ -4424,7 +4477,7 @@ export default function CustomizeFormModal({
                 onClick={() => loadSections(false)}
                 title="Discard unsaved changes"
               >
-                ↺ Reset
+                ↺ Reload
               </button>
               <button
                 type="button"
@@ -4805,7 +4858,7 @@ export default function CustomizeFormModal({
                   const isSecOver = dragState.type === "section" && dragState.over?.secIdx === secIdx;
                   const isSubSection = Boolean(sec.is_sub_section || sec.parent_key);
 
-                  const numCols = Math.max(1, parseInt(sec.columns, 10) || 2);
+                  const numCols = Math.min(4, Math.max(1, parseInt(sec.columns, 10) || 2));
                   const columnBuckets = Array.from({ length: numCols }, () => []);
                   (sec.fields || []).forEach((field, flatIdx) => {
                     const cIdx = getColumnIndex(field.custom_column, flatIdx, numCols);

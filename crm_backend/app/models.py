@@ -480,8 +480,12 @@ class FormLayout(Base):
     __tablename__ = "form_layouts"
     id = Column(Integer, primary_key=True, index=True)
     doctype = Column(String, index=True) # e.g., "Opportunity"
+    view_type = Column(String(20), default="form", nullable=True, index=True) # "form" | "list"
     layout_json = Column(JSON, nullable=False) # Complete JSON of sections, columns, ordering
+    layout_revision = Column(Integer, default=1, nullable=True)
+    schema_version = Column(Integer, default=2, nullable=True)
     company_id = Column(String(100), nullable=True, index=True)
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 class ClientScript(Base):
     __tablename__ = "client_scripts"

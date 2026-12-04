@@ -65,7 +65,7 @@ def normalize_layout_sections(
             continue
 
         try:
-            sec_columns = max(1, int(sec.get("columns") or 2))
+            sec_columns = max(1, min(4, int(sec.get("columns") or 2)))
         except (TypeError, ValueError):
             sec_columns = 2
 
@@ -383,6 +383,10 @@ def extract_doctype_layout(
         return _dedupe_tabs(derived)
 
     # Tier 1: Saved DB layout (safely handle JSON-stringified arrays or dicts)
+    from .default_layouts import get_canonical_layout, build_deterministic_default_layout
+
+    canonical_spec = get_canonical_layout(doctype)
+
     if saved_layout:
         if isinstance(saved_layout, str):
             try:
@@ -408,15 +412,46 @@ def extract_doctype_layout(
                 "source": "form_layouts_table",
                 "layout_accuracy": "exact",
                 "is_exact_layout": True,
+                "layout_type": "saved",
+                "schema_version": canonical_spec.get("schema_version", 2) if canonical_spec else 1,
+                "layout_version": canonical_spec.get("layout_version", 1) if canonical_spec else 1,
+                "companion_fields": canonical_spec.get("companion_fields", {}) if canonical_spec else {},
+                "widgets": canonical_spec.get("widgets", {}) if canonical_spec else {},
+                "canonical_spec": canonical_spec,
                 "tabs": resolved_tabs,
                 "child_tables": cts,
                 "sections": normalized,
                 "version": 1
             }
 
-    # Tier 2: Dynamic Schema Layout (universal, 0 hardcoded Doctypes)
-    auto_secs = generate_intelligent_layout(fields, cts, doctype)
-    normalized = normalize_layout_sections(auto_secs, fields, cts, doctype)
+    # Tier 2: Explicit Canonical Layout for bespoke DocTypes (e.g., Lead)
+    if canonical_spec:
+        canonical_tabs = canonical_spec.get("tabs") or []
+        if not tabs and canonical_tabs:
+            tabs = canonical_tabs
+        normalized = normalize_layout_sections(canonical_spec.get("sections", []), fields, cts, doctype)
+        resolved_tabs = _enrich_tabs(normalized)
+        return {
+            "doctype": doctype,
+            "tier": 2,
+            "source": "canonical_layout",
+            "layout_accuracy": "exact",
+            "is_exact_layout": True,
+            "layout_type": "canonical",
+            "schema_version": canonical_spec.get("schema_version", 2),
+            "layout_version": canonical_spec.get("layout_version", 1),
+            "companion_fields": canonical_spec.get("companion_fields", {}),
+            "widgets": canonical_spec.get("widgets", {}),
+            "canonical_spec": canonical_spec,
+            "tabs": resolved_tabs,
+            "child_tables": cts,
+            "sections": normalized,
+            "version": 1
+        }
+
+    # Tier 3: Deterministic Schema Layout (universal fallback for ~230 ordinary DocTypes)
+    det_spec = build_deterministic_default_layout(doctype, fields, cts)
+    normalized = normalize_layout_sections(det_spec["sections"], fields, cts, doctype)
     resolved_tabs = _enrich_tabs(normalized)
     return {
         "doctype": doctype,
@@ -424,6 +459,12 @@ def extract_doctype_layout(
         "source": "dynamic_schema_layout",
         "layout_accuracy": "exact",
         "is_exact_layout": True,
+        "layout_type": "generated",
+        "schema_version": det_spec.get("schema_version", 1),
+        "layout_version": det_spec.get("layout_version", 1),
+        "companion_fields": {},
+        "widgets": {},
+        "canonical_spec": det_spec,
         "tabs": resolved_tabs,
         "child_tables": cts,
         "sections": normalized,

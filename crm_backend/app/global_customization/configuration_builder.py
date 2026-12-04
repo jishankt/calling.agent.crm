@@ -20,11 +20,13 @@ from sqlalchemy.orm import Session
 from .metadata_registry import get_doctype_entry, find_model_for_doctype, normalize_doctype_name
 from .metadata_extractor import extract_doctype_metadata
 from .layout_extractor import extract_doctype_layout
+from .layout_reconciler import reconcile_layout
 from .customization_manager import (
     fetch_custom_fields_for_doctype,
     fetch_property_setters_for_doctype,
     fetch_saved_layout_for_doctype,
     fetch_saved_tabs_for_doctype,
+    fetch_layout_revision_for_doctype,
     fetch_role_field_permissions,
     fetch_user_field_permissions,
     fetch_user_section_permissions
@@ -54,9 +56,14 @@ def get_final_doctype_configuration(
     user_id: Optional[int] = None
     user_roles: List[str] = []
     if current_user:
-        user_id = current_user.get("user_id") or current_user.get("id")
-        raw_role = current_user.get("role")
-        raw_roles = current_user.get("roles") or []
+        if isinstance(current_user, dict):
+            user_id = current_user.get("user_id") or current_user.get("id")
+            raw_role = current_user.get("role")
+            raw_roles = current_user.get("roles") or []
+        else:
+            user_id = getattr(current_user, "id", None)
+            raw_role = getattr(current_user, "role", None)
+            raw_roles = getattr(current_user, "roles", None) or []
         if isinstance(raw_roles, list):
             user_roles = [str(r) for r in raw_roles if r]
         elif isinstance(raw_roles, str):
@@ -68,12 +75,15 @@ def get_final_doctype_configuration(
     roles_str = ",".join(sorted([r.lower() for r in user_roles]))
     user_context = f"{roles_str}:uid_{user_id or 0}"
 
-    # 1. Check company-scoped tenant cache
+    current_revision = fetch_layout_revision_for_doctype(doctype, db, company_id=company_id)
+
+    # 1. Check company-scoped tenant cache (validated against DB layout revision for cross-worker freshness)
     if use_cache:
         cached_conf = metadata_cache.get_tenant_configuration(
             tenant_key=tenant_cache_key,
             doctype=clean_dt,
-            user_context=user_context
+            user_context=user_context,
+            expected_revision=current_revision,
         )
         if cached_conf:
             return cached_conf
@@ -110,7 +120,7 @@ def get_final_doctype_configuration(
     user_field_perms = fetch_user_field_permissions(doctype, user_id, db) if user_id else {}
     user_section_perms = fetch_user_section_permissions(doctype, user_id, db) if user_id else {}
 
-    # 5. Resolve layout according to Phase 3 3-Tier Strategy
+    # 5. Resolve layout according to 3-Tier Strategy + Reconcile against live metadata
     layout_resolution = extract_doctype_layout(
         doctype=doctype,
         fields=base_meta["fields"],
@@ -118,7 +128,20 @@ def get_final_doctype_configuration(
         saved_layout=saved_layout,
         saved_tabs=saved_tabs
     )
-    resolved_sections = layout_resolution["sections"]
+    reconciled = reconcile_layout(
+        doctype=base_meta["doctype"],
+        sections=layout_resolution["sections"],
+        tabs=layout_resolution.get("tabs", []),
+        base_fields=base_meta["fields"],
+        custom_fields=custom_fields,
+        child_tables=base_meta.get("child_tables", []),
+        canonical_spec=layout_resolution.get("canonical_spec"),
+        is_saved_layout=bool(saved_layout),
+    )
+    resolved_sections = reconciled["sections"]
+    resolved_tabs = reconciled["tabs"]
+    companion_fields = reconciled.get("companion_fields") or {}
+    widgets_meta = reconciled.get("widgets") or {}
 
     # 6. Build lookup map for fast base field merging
     base_fields_map: Dict[str, Dict[str, Any]] = {
@@ -265,6 +288,16 @@ def get_final_doctype_configuration(
     final_payload = {
         "doctype": base_meta["doctype"],
         "metadata_version": 2,
+        "schema_version": reconciled.get("schema_version", 1),
+        "layout_version": reconciled.get("layout_version", 1),
+        "layout_revision": current_revision,
+        "layout_type": reconciled.get("layout_type", layout_resolution.get("layout_type", "generated")),
+        "has_canonical_layout": bool(
+            layout_resolution.get("canonical_spec")
+            and layout_resolution["canonical_spec"].get("layout_type") == "canonical"
+        ),
+        "companion_fields": companion_fields,
+        "widgets": widgets_meta,
         "fields": all_resolved_fields,
         "custom_fields": custom_fields,
         "sections": final_sections,
@@ -274,7 +307,7 @@ def get_final_doctype_configuration(
         "has_saved_layout": bool(saved_layout),
         "relationships": base_meta.get("relationships", []),
         "child_tables": base_meta.get("child_tables", []),
-        "tabs": layout_resolution.get("tabs", []),
+        "tabs": resolved_tabs,
         "layout_tier": layout_resolution.get("tier", 3),
         "layout_accuracy": layout_resolution.get("layout_accuracy", "generated"),
         "is_exact_layout": layout_resolution.get("is_exact_layout", False),
@@ -291,13 +324,14 @@ def get_final_doctype_configuration(
     if not validation_res["valid"]:
         final_payload["configuration_warnings"] = validation_res.get("errors", [])
 
-    # 11. Cache per tenant, company, and user context
+    # 11. Cache per tenant, company, and user context (stamped with DB layout_revision)
     if use_cache:
         metadata_cache.set_tenant_configuration(
             tenant_key=tenant_cache_key,
             doctype=clean_dt,
             data=final_payload,
-            user_context=user_context
+            user_context=user_context,
+            revision=current_revision,
         )
 
     return final_payload

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Trash2, ChevronDown, ChevronUp, ArrowUp, ArrowDown } from 'lucide-react';
 import SearchableSelect from '../common/SearchableSelect';
 import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../../config';
 
 const PickListCustomizeRowModal = ({
     isOpen,
@@ -23,7 +24,6 @@ const PickListCustomizeRowModal = ({
 }) => {
     if (!isOpen || !rowData) return null;
 
-    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api";
     const navigate = useNavigate();
     const [localData, setLocalData] = useState({ ...rowData });
     const [showMore, setShowMore] = useState(false);
