@@ -1210,11 +1210,12 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
                                         className="clp-input"
                                         placeholder="0"
                                         value={row.target_qty}
+                                        onFocus={(e) => e.target.select()}
                                         onChange={(e) =>
                                           handleTargetChange(
                                             idx,
                                             "target_qty",
-                                            e.target.value
+                                            e.target.value.replace(/^0+(?=\d)/, "")
                                           )
                                         }
                                       />
@@ -1224,13 +1225,15 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
                                         type="number"
                                         min="0"
                                         className="clp-input"
+                                        style={{ textAlign: "right" }}
                                         placeholder="0.00"
                                         value={row.target_amount}
+                                        onFocus={(e) => e.target.select()}
                                         onChange={(e) =>
                                           handleTargetChange(
                                             idx,
                                             "target_amount",
-                                            e.target.value
+                                            e.target.value.replace(/^0+(?=\d)/, "")
                                           )
                                         }
                                       />

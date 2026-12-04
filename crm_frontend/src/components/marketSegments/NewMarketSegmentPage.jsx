@@ -1,4 +1,4 @@
-﻿import "../../styles/clp-theme.css";
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState } from "react";
 import { createPortal } from "react-dom";
@@ -434,8 +434,8 @@ export default function NewMarketSegmentPage({ isOpen, onClose, onSuccess }) {
                     <div className="clp-section-body">
                       <div style={{ width: "100%" }}>
                         <div className="clp-form-group">
-                          <label className="clp-label">
-                            Official Segment Name <span className="clp-required-star">*</span>
+                          <label className="clp-label" style={{ justifyContent: "flex-start", gap: "4px" }}>
+                            <span>Official Segment Name <span className="clp-required-star">*</span></span>
                           </label>
                           <input
                             type="text"

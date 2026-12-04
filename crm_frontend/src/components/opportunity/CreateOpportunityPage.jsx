@@ -17,6 +17,10 @@ import ItemTable from '../item/ItemTable';
 import AddToDoModal from '../lead/AddToDoModal';
 import ShareModal from '../lead/ShareModal';
 import NewSourcePage from '../subModals/NewSourcePage';
+import IndustryModal from '../industry/IndustryModal';
+import NewTerritoryPage from '../territory/NewTerritoryPage';
+import NewMarketSegmentPage from '../marketSegments/NewMarketSegmentPage';
+import StateCreatePage from '../state/StateCreatePage';
 import RecordSidebar from '../common/RecordSidebar';
 import { useCompanyCurrency } from '../../hooks/useCompanyCurrency';
 import { useDocTypeCustomization } from '../../hooks/useDocTypeCustomization';
@@ -1866,17 +1870,6 @@ function SearchableDropdown({
               + Create New {entityName}
             </div>
           )}
-          {onAdvancedSearch && (
-            <div
-              className="searchable-dropdown-adv"
-              onClick={() => {
-                onAdvancedSearch();
-                setIsOpen(false);
-              }}
-            >
-              Advanced Search
-            </div>
-          )}
         </div>,
         portalTarget
       )}
@@ -2002,6 +1995,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const [showSalesStageModal, setShowSalesStageModal] = useState(false);
   const [showNewSourceModal, setShowNewSourceModal] = useState(false);
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
+  const [userModalTarget, setUserModalTarget] = useState('opportunityOwner');
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [showAddToDoModal, setShowAddToDoModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
@@ -2116,6 +2110,31 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const [countriesRawData, setCountriesRawData] = useState([]);
   const [countryCodes, setCountryCodes] = useState(DEFAULT_COUNTRY_CODES);
   const [stateProvinceOptions, setStateProvinceOptions] = useState([]);
+  const [showTerritoryModal, setShowTerritoryModal] = useState(false);
+  const [showOppTypeModal, setShowOppTypeModal] = useState(false);
+  const [showIndustryModal, setShowIndustryModal] = useState(false);
+  const [showMarketSegmentModal, setShowMarketSegmentModal] = useState(false);
+  const [showStateModal, setShowStateModal] = useState(false);
+
+  useEffect(() => {
+    if (location.state?.newCustomer) {
+      fetchParties();
+      setFormData(prev => ({
+        ...prev,
+        opportunityFrom: 'Customer',
+        leadName: location.state.newCustomer,
+        title: prev.title || location.state.newCustomer
+      }));
+    } else if (location.state?.newLead) {
+      fetchParties();
+      setFormData(prev => ({
+        ...prev,
+        opportunityFrom: 'Lead',
+        leadName: location.state.newLead,
+        title: prev.title || location.state.newLead
+      }));
+    }
+  }, [location.state?.newCustomer, location.state?.newLead]);
 
   // Sync to sessionStorage
   useEffect(() => {
@@ -2290,7 +2309,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const fetchUsers = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/users`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(`${API_BASE_URL}/users?t=${Date.now()}`, { headers: { Authorization: `Bearer ${token}` } });
       if (res.ok) {
         const data = await res.json();
         const raw = data.users || [];
@@ -2836,7 +2855,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                     onChange={handlePartySelect}
                                     placeholder={formData.opportunityFrom === 'Customer' ? 'Select Customer...' : 'Select Lead...'}
                                     entityName={formData.opportunityFrom === 'Customer' ? 'Customer' : 'Lead'}
-                                    onCreateNew={() => navigate(formData.opportunityFrom === 'Customer' ? '/customers/new' : '/leads/new')}
+                                    onCreateNew={() => navigate(formData.opportunityFrom === 'Customer' ? '/customers/new' : '/lead/new', { state: { returnUrl: location.pathname, returnTo: location.pathname } })}
                                   />
                                 </div>
                               )
@@ -3048,7 +3067,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                   onChange={(val) => handleChange('territory', val)}
                                   placeholder="Select territory..."
                                   entityName="Territory"
-                                  onCreateNew={() => navigate('/territories/new')}
+                                  onCreateNew={() => setShowTerritoryModal(true)}
                                 />
                               </div>
                             )
@@ -3129,6 +3148,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                 <input
                                   type="number"
                                   className="clp-input"
+                                  style={{ textAlign: 'right' }}
                                   value={formData.dealValue}
                                   onChange={(e) => handleChange('dealValue', e.target.value)}
                                   placeholder="e.g. 50000"
@@ -3201,7 +3221,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                   onChange={(val) => handleChange('opportunityType', val)}
                                   placeholder="Select type..."
                                   entityName="Opportunity Type"
-                                  onCreateNew={() => navigate('/opportunity-types/new')}
+                                  onCreateNew={() => setShowOppTypeModal(true)}
                                   onAdvancedSearch={() => setIsOppTypeAdvSearchOpen(true)}
                                 />
                               </div>
@@ -3223,7 +3243,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                   onChange={(val) => handleChange('opportunityOwner', val)}
                                   placeholder="Select owner..."
                                   entityName="User"
-                                  onCreateNew={() => setShowCreateUserModal(true)}
+                                  onCreateNew={() => { setUserModalTarget('opportunityOwner'); setShowCreateUserModal(true); }}
                                 />
                               </div>
                             )
@@ -3244,7 +3264,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                   onChange={(val) => handleChange('assignedTo', val)}
                                   placeholder="Select user..."
                                   entityName="User"
-                                  onCreateNew={() => setShowCreateUserModal(true)}
+                                  onCreateNew={() => { setUserModalTarget('assignedTo'); setShowCreateUserModal(true); }}
                                 />
                               </div>
                             )
@@ -3265,7 +3285,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                   onChange={(val) => handleChange('industry', val)}
                                   placeholder="Select industry..."
                                   entityName="Industry"
-                                  onCreateNew={() => navigate('/industries/new')}
+                                  onCreateNew={() => setShowIndustryModal(true)}
                                 />
                               </div>
                             )
@@ -3286,7 +3306,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                   onChange={(val) => handleChange('marketSegment', val)}
                                   placeholder="Select market segment..."
                                   entityName="Market Segment"
-                                  onCreateNew={() => navigate('/market-segments/new')}
+                                  onCreateNew={() => setShowMarketSegmentModal(true)}
                                 />
                               </div>
                             )
@@ -3330,6 +3350,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                 <input
                                   type="number"
                                   className="clp-input"
+                                  style={{ textAlign: 'right' }}
                                   value={formData.annualRevenue}
                                   onChange={(e) => handleChange('annualRevenue', e.target.value)}
                                   placeholder="Annual revenue"
@@ -3407,7 +3428,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                   onChange={(val) => handleChange('stateProvince', val)}
                                   placeholder="Select state..."
                                   entityName="State"
-                                  onCreateNew={() => navigate('/states/new')}
+                                  onCreateNew={() => setShowStateModal(true)}
                                 />
                               </div>
                             )
@@ -4401,6 +4422,72 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         />
       )}
 
+      {showTerritoryModal && (
+        <NewTerritoryPage
+          isOpen={showTerritoryModal}
+          onClose={() => setShowTerritoryModal(false)}
+          onSuccess={async (newTerritory) => {
+            await fetchTerritories();
+            const name = typeof newTerritory === 'string' ? newTerritory : (newTerritory?.territory_name || newTerritory?.name);
+            if (name) handleChange('territory', name);
+            setShowTerritoryModal(false);
+          }}
+        />
+      )}
+
+      {showOppTypeModal && (
+        <OpportunityTypeModal
+          isOpen={showOppTypeModal}
+          onClose={() => setShowOppTypeModal(false)}
+          onSuccess={async (newType) => {
+            await fetchOppTypes();
+            const name = typeof newType === 'string' ? newType : (newType?.name || newType?.opportunity_type);
+            if (name) handleChange('opportunityType', name);
+            setShowOppTypeModal(false);
+          }}
+        />
+      )}
+
+      {showIndustryModal && (
+        <IndustryModal
+          isOpen={showIndustryModal}
+          onClose={() => setShowIndustryModal(false)}
+          onSuccess={async (newIndustry) => {
+            await fetchIndustries();
+            const name = typeof newIndustry === 'string' ? newIndustry : (newIndustry?.industry_name || newIndustry?.name);
+            if (name) handleChange('industry', name);
+            setShowIndustryModal(false);
+          }}
+        />
+      )}
+
+      {showMarketSegmentModal && (
+        <NewMarketSegmentPage
+          isOpen={showMarketSegmentModal}
+          onClose={() => setShowMarketSegmentModal(false)}
+          onSuccess={async (newSeg) => {
+            await fetchMarketSegments();
+            const name = typeof newSeg === 'string' ? newSeg : (newSeg?.market_segment_name || newSeg?.market_segment || newSeg?.name);
+            if (name) handleChange('marketSegment', name);
+            setShowMarketSegmentModal(false);
+          }}
+        />
+      )}
+
+      {showStateModal && (
+        <StateCreatePage
+          isOpen={showStateModal}
+          onClose={() => setShowStateModal(false)}
+          defaultCountry={formData.country}
+          onSuccess={async (newState) => {
+            await fetchStates(formData.country);
+            const name = typeof newState === 'string' ? newState : (newState?.state_name || newState?.name);
+            if (name) handleChange('stateProvince', name);
+            setShowStateModal(false);
+          }}
+        />
+      )}
+
       {showCreateUserModal && (
         <div className="sub-modal-overlay" onClick={() => setShowCreateUserModal(false)}>
           <div onClick={(e) => e.stopPropagation()}>
@@ -4409,7 +4496,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
               onClose={() => setShowCreateUserModal(false)}
               onSubmit={async (newUser) => {
                 await fetchUsers();
-                if (newUser?.email) setFormData(prev => ({ ...prev, opportunityOwner: newUser.email }));
+                const email = newUser?.email || newUser?.user?.email || newUser?.data?.email || '';
+                if (email) {
+                  setOwnerOptions(prev => prev.includes(email) ? prev : [...prev, email]);
+                  handleChange(userModalTarget, email);
+                }
                 setShowCreateUserModal(false);
               }}
             />

@@ -433,8 +433,8 @@ export default function NewGenderPage({ isOpen, onClose, onSuccess }) {
                     <div className="clp-section-body">
                       <div style={{ width: "100%" }}>
                         <div className="clp-form-group">
-                          <label className="clp-label">
-                            Gender Classification <span className="clp-required-star">*</span>
+                          <label className="clp-label" style={{ justifyContent: "flex-start", gap: "4px" }}>
+                            <span>Gender Classification <span className="clp-required-star">*</span></span>
                           </label>
                           <input
                             type="text"

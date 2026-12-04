@@ -457,8 +457,8 @@ export default function NewSourcePage({ isOpen = true, onClose, close, onSuccess
                     <div className="clp-section-body">
                       <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "16px" }}>
                         <div className="clp-form-group">
-                          <label className="clp-label">
-                            Source Name <span className="clp-required-star">*</span>
+                          <label className="clp-label" style={{ justifyContent: "flex-start", gap: "4px" }}>
+                            <span>Source Name <span className="clp-required-star">*</span></span>
                           </label>
                           <input
                             type="text"

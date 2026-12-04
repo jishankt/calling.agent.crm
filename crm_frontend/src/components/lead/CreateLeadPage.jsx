@@ -2603,11 +2603,25 @@ function SearchableDropdown({
   }, []);
 
   useEffect(() => {
-    if (isOpen && dropdownRef.current && !disabled) {
+    if (!isOpen || disabled) return;
+
+    const updatePosition = () => {
+      if (!dropdownRef.current) return;
       const rect = dropdownRef.current.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > window.innerHeight) {
+        setIsOpen(false);
+        return;
+      }
+      const spaceBelow = window.innerHeight - rect.bottom - 8;
+      const spaceAbove = rect.top - 8;
+      const openUpward = spaceBelow < 180 && spaceAbove > spaceBelow;
+      const maxHeight = Math.min(250, Math.max(120, openUpward ? spaceAbove : spaceBelow));
+
       setDropdownStyle({
         position: "fixed",
-        top: rect.bottom + 4,
+        ...(openUpward
+          ? { bottom: window.innerHeight - rect.top + 4, top: "auto" }
+          : { top: rect.bottom + 4, bottom: "auto" }),
         left: rect.left,
         width: rect.width,
         zIndex: 999999,
@@ -2615,11 +2629,19 @@ function SearchableDropdown({
         border: "1px solid var(--clp-border, #E2E8F0)",
         borderRadius: "7px",
         boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
-        maxHeight: "250px",
+        maxHeight: `${maxHeight}px`,
         overflowY: "auto",
         padding: "4px 0"
       });
-    }
+    };
+
+    updatePosition();
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+    return () => {
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+    };
   }, [isOpen, disabled]);
 
   const filteredOptions = (options || []).filter(opt => {
@@ -3473,7 +3495,12 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
       if (onSubmit) {
         onSubmit(saved);
       } else {
-        navigate(location.state?.returnTo || "/leadlist");
+        if (location.state?.returnTo) {
+          const newLeadName = saved?.first_name || saved?.organization_name || saved?.company || saved?.name || formData.firstName || formData.organizationName;
+          navigate(location.state.returnTo, { replace: true, state: { newLead: newLeadName, newLeadId: saved?.id } });
+        } else {
+          navigate("/leadlist");
+        }
       }
     } catch (err) {
       setError(err.message);
@@ -3831,7 +3858,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                   placeholder={placeholder}
                   disabled={finalReadOnly}
                   readOnly={finalReadOnly}
-                  style={readOnlyInputStyle}
+                  style={{ ...readOnlyInputStyle, textAlign: "right" }}
                 />
               </div>
             </div>
@@ -3892,7 +3919,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                 placeholder={`e.g. ${getCleanCurrencyCode(formData.currency || companyCurrency || 'INR')} 1,000,000`}
                 disabled={finalReadOnly}
                 readOnly={finalReadOnly}
-                style={readOnlyInputStyle}
+                style={{ ...readOnlyInputStyle, textAlign: "right" }}
               />
             </div>
           );

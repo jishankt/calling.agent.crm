@@ -40,9 +40,9 @@ const modalCss = `
     -moz-osx-font-smoothing: grayscale;
   }
 
-  .modal-overlay {
+  .igc-modal-overlay {
     position: fixed;
-    top: 64px;
+    top: 0;
     left: 0;
     right: 0;
     bottom: 0;
@@ -60,7 +60,7 @@ const modalCss = `
     to { opacity: 1; }
   }
 
-  .modal-container {
+  .igc-modal-container {
     background: var(--clp-bg, #f8fafc);
     color: var(--clp-text-primary, #0f172a);
     width: 100vw;
@@ -537,7 +537,7 @@ const modalCss = `
     transform: translateY(-1px);
   }
 
-  .sub-modal-overlay {
+  .igc-sub-modal-overlay {
     position: fixed;
     inset: 0;
     background: rgba(15, 23, 42, 0.45);
@@ -1067,17 +1067,17 @@ const modalCss = `
   /* ═════════════════════════════════════════════════════════
      EXPLICIT DARK THEME OVERRIDES (Exact from ItemModal)
      ═════════════════════════════════════════════════════════ */
-  html[data-theme="dark"] .modal-overlay,
-  [data-theme="dark"] .modal-overlay,
-  html[data-theme="dark"] .sub-modal-overlay,
-  [data-theme="dark"] .sub-modal-overlay,
+  html[data-theme="dark"] .igc-modal-overlay,
+  [data-theme="dark"] .igc-modal-overlay,
+  html[data-theme="dark"] .igc-sub-modal-overlay,
+  [data-theme="dark"] .igc-sub-modal-overlay,
   html[data-theme="dark"] .adv-search-overlay,
   [data-theme="dark"] .adv-search-overlay {
     background: rgba(0, 0, 0, 0.75);
   }
 
-  html[data-theme="dark"] .modal-container,
-  [data-theme="dark"] .modal-container {
+  html[data-theme="dark"] .igc-modal-container,
+  [data-theme="dark"] .igc-modal-container {
     background: #0B1118 !important;
     color: #F1F5F9 !important;
   }
@@ -2199,8 +2199,8 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
     <>
       <style>{modalCss}</style>
 
-      <div className="modal-overlay" onClick={onClose}>
-        <div className="modal-container clp-page" onClick={e => e.stopPropagation()}>
+      <div className="igc-modal-overlay" onClick={onClose}>
+        <div className="igc-modal-container clp-page" onClick={e => e.stopPropagation()}>
           {/* HEADER (Matching ItemModal standards) */}
           <div className="clp-header">
             <div className="clp-header-left">
@@ -2640,7 +2640,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
 
       {/* Sub-modals */}
       {showCreateCompanyModal && (
-        <div className="sub-modal-overlay" onClick={() => setShowCreateCompanyModal(false)}>
+        <div className="igc-sub-modal-overlay" onClick={() => setShowCreateCompanyModal(false)}>
           <div onClick={e => e.stopPropagation()} style={{ width: "90vw", maxWidth: 800 }}>
             <CompanyCreateModal
               isOpen={showCreateCompanyModal}
@@ -2663,7 +2663,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
       )}
 
       {showCreateWarehouseModal && (
-        <div className="sub-modal-overlay" onClick={() => setShowCreateWarehouseModal(false)}>
+        <div className="igc-sub-modal-overlay" onClick={() => setShowCreateWarehouseModal(false)}>
           <div onClick={e => e.stopPropagation()} style={{ width: "90vw", maxWidth: 800 }}>
             <WarehouseModal
               isOpen={showCreateWarehouseModal}
@@ -2705,7 +2705,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
       )}
 
       {showCreateTaxTemplateModal && (
-        <div className="sub-modal-overlay" onClick={() => setShowCreateTaxTemplateModal(false)}>
+        <div className="igc-sub-modal-overlay" onClick={() => setShowCreateTaxTemplateModal(false)}>
           <div onClick={e => e.stopPropagation()} style={{ width: "90vw", maxWidth: 800 }}>
             <TaxTemplateModal
               isOpen={showCreateTaxTemplateModal}

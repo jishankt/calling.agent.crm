@@ -20,6 +20,12 @@ import RecordSidebar from "../common/RecordSidebar";
 import ClickToCopy from "../common/ClickToCopy";
 import SalesStageModal from "../salesStage/SalesStageModal";
 import NewSourcePage from "../subModals/NewSourcePage";
+import OpportunityTypeModal from "./OpportunityTypeModal";
+import IndustryModal from "../industry/IndustryModal";
+import NewTerritoryPage from "../territory/NewTerritoryPage";
+import NewMarketSegmentPage from "../marketSegments/NewMarketSegmentPage";
+import StateCreatePage from "../state/StateCreatePage";
+import CreateUserModal from "../user/CreateUserModal";
 import { resolveDocumentLayout } from "../../utils/metaEngine";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
@@ -2089,7 +2095,6 @@ const DEFAULT_CURRENCY_CODES = ["INR", "USD", "EUR", "GBP", "AED", "SAR", "QAR",
 /* ── SUB-COMPONENT: SEARCHABLE CURRENCY SELECTOR (MATCHES COUNTRY CODE DROPDOWN DESIGN) ── */
 function SearchableCurrencyDropdown({ options = [], value, onChange, compact = false }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
   const dropdownRef = useRef(null);
 
   useEffect(() => {
@@ -2103,10 +2108,6 @@ function SearchableCurrencyDropdown({ options = [], value, onChange, compact = f
   }, []);
 
   const allCurrencies = Array.from(new Set([...(options && options.length > 0 ? options : []), ...DEFAULT_CURRENCY_CODES]));
-
-  const filteredOptions = allCurrencies.filter(opt =>
-    opt && opt.toString().toLowerCase().includes((searchTerm || '').toLowerCase())
-  );
 
   return (
     <div ref={dropdownRef} style={{ position: 'relative', width: compact ? '80px' : '100%', height: compact ? '26px' : '38px', flexShrink: 0 }}>
@@ -2125,31 +2126,122 @@ function SearchableCurrencyDropdown({ options = [], value, onChange, compact = f
       </div>
       {isOpen && (
         <div className="currency-dropdown-menu" style={{ width: compact ? '120px' : '100%' }}>
-          <input
-            type="text"
-            placeholder="Search currency..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            onClick={(e) => e.stopPropagation()}
-            className="currency-dropdown-search-input"
-            autoFocus
-          />
-          {filteredOptions.length > 0 ? (
-            filteredOptions.map((curr) => (
+          {allCurrencies.map((curr) => (
+            <div
+              key={curr}
+              className={`currency-dropdown-item ${curr === value ? 'is-selected' : ''}`}
+              onClick={() => {
+                onChange(curr);
+                setIsOpen(false);
+              }}
+            >
+              <span>{curr}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LinkedSelectDropdown({ options = [], value, onChange, placeholder = 'Select...', createLabel, onCreateNew, disabled = false }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const normalized = options.map(opt =>
+    typeof opt === 'string'
+      ? { value: opt, label: opt }
+      : { value: opt.value ?? opt.email ?? opt.name ?? '', label: opt.label ?? opt.name ?? opt.email ?? opt.value ?? '' }
+  );
+  const selectedOpt = normalized.find(o => o.value === value);
+
+  return (
+    <div ref={dropdownRef} style={{ position: 'relative' }}>
+      <div
+        onClick={() => { if (!disabled) setIsOpen(!isOpen); }}
+        className="clp-select"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          cursor: disabled ? 'not-allowed' : 'pointer',
+          opacity: disabled ? 0.65 : 1,
+          border: isOpen ? '1px solid var(--lp-accent-primary)' : '1px solid var(--lp-border)',
+          background: 'var(--lp-bg-input)',
+          color: value ? 'var(--lp-text-primary)' : 'var(--lp-text-muted)'
+        }}
+      >
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {selectedOpt ? selectedOpt.label : (value || placeholder)}
+        </span>
+        <ChevronDown size={14} />
+      </div>
+
+      {isOpen && (
+        <div style={{
+          position: 'absolute',
+          top: '100%',
+          left: 0,
+          right: 0,
+          background: 'var(--lp-bg-card)',
+          border: '1px solid var(--lp-border)',
+          borderRadius: '8px',
+          marginTop: '4px',
+          zIndex: 9999,
+          boxShadow: '0 12px 30px rgba(0, 0, 0, 0.2), var(--lp-card-shadow)',
+          maxHeight: '300px',
+          display: 'flex',
+          flexDirection: 'column'
+        }}>
+          <div style={{ overflowY: 'auto', flex: 1, maxHeight: '240px' }}>
+            {normalized.length > 0 ? normalized.map((opt) => (
               <div
-                key={curr}
-                className={`currency-dropdown-item ${curr === value ? 'is-selected' : ''}`}
+                key={opt.value}
                 onClick={() => {
-                  onChange(curr);
+                  onChange(opt.value);
                   setIsOpen(false);
-                  setSearchTerm('');
                 }}
+                style={{
+                  padding: '8px 12px',
+                  cursor: 'pointer',
+                  fontSize: '13px',
+                  fontWeight: value === opt.value ? '700' : '500',
+                  color: 'var(--lp-text-primary)',
+                  background: value === opt.value ? 'var(--lp-accent-soft)' : 'transparent'
+                }}
+                onMouseEnter={(e) => { if (value !== opt.value) e.currentTarget.style.background = 'var(--lp-bg-card-hover)'; }}
+                onMouseLeave={(e) => { if (value !== opt.value) e.currentTarget.style.background = 'transparent'; }}
               >
-                <span>{curr}</span>
+                {opt.label}
               </div>
-            ))
-          ) : (
-            <div style={{ padding: '8px', fontSize: '11px', color: 'var(--clp-text-muted, #718096)' }}>No match</div>
+            )) : (
+              <div style={{ padding: '10px 12px', fontSize: '12px', color: 'var(--lp-text-muted)' }}>No options available</div>
+            )}
+          </div>
+          {onCreateNew && (
+            <div style={{ background: 'var(--lp-bg-card-secondary)', borderTop: '1px solid var(--lp-border)', padding: '4px' }}>
+              <div
+                onClick={() => {
+                  setIsOpen(false);
+                  onCreateNew();
+                }}
+                style={{ padding: '8px 12px', fontSize: '12px', fontWeight: 600, color: 'var(--lp-accent-primary)', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--lp-bg-card-hover)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+              >
+                <span style={{ fontSize: '14px', fontWeight: 'bold' }}>+</span> {createLabel || 'Create New'}
+              </div>
+            </div>
           )}
         </div>
       )}
@@ -2389,17 +2481,19 @@ export default function DetailOpportunityPage() {
     "Closed Lost"
   ]);
 
-  // Sales Stage & Territory Dropdown / Modal states
+  // Sales Stage & Linked DocType Dropdown / Modal states
   const [isStageDropdownOpen, setIsStageDropdownOpen] = useState(false);
-  const [stageSearchTerm, setStageSearchTerm] = useState("");
   const [showSalesStageModal, setShowSalesStageModal] = useState(false);
-  const [isStageAdvSearchOpen, setIsStageAdvSearchOpen] = useState(false);
-  const [stageAdvSearchTerm, setStageAdvSearchTerm] = useState("");
   const [isTerritoryDropdownOpen, setIsTerritoryDropdownOpen] = useState(false);
-  const [territorySearchTerm, setTerritorySearchTerm] = useState("");
+  const [showTerritoryModal, setShowTerritoryModal] = useState(false);
   const [isSourceDropdownOpen, setIsSourceDropdownOpen] = useState(false);
-  const [sourceSearchTerm, setSourceSearchTerm] = useState("");
   const [showNewSourceModal, setShowNewSourceModal] = useState(false);
+  const [showOppTypeModal, setShowOppTypeModal] = useState(false);
+  const [showIndustryModal, setShowIndustryModal] = useState(false);
+  const [showMarketSegmentModal, setShowMarketSegmentModal] = useState(false);
+  const [showStateModal, setShowStateModal] = useState(false);
+  const [showCreateUserModal, setShowCreateUserModal] = useState(false);
+  const [userModalTarget, setUserModalTarget] = useState('opportunityOwner');
 
   const stageDropdownRef = useRef(null);
   const territoryDropdownRef = useRef(null);
@@ -2586,7 +2680,9 @@ export default function DetailOpportunityPage() {
           let formattedDate = '';
           if (initialData.closing_date || initialData.closingDate) {
             const dateObj = new Date(initialData.closing_date || initialData.closingDate);
-            formattedDate = dateObj.toISOString().split('T')[0];
+            if (!isNaN(dateObj.getTime())) {
+              formattedDate = dateObj.toISOString().split('T')[0];
+            }
           }
 
           let formattedOppDate = new Date().toISOString().split('T')[0];
@@ -2753,6 +2849,75 @@ export default function DetailOpportunityPage() {
       }).catch(() => { });
   };
 
+  const fetchTerritories = () => {
+    const token = localStorage.getItem('access_token');
+    return fetch(`${API_BASE_URL}/territories`, { headers: { 'Authorization': `Bearer ${token}` } })
+      .then(res => res.ok ? res.json() : [])
+      .then(data => {
+        const list = data.territories || data.data || (Array.isArray(data) ? data : []);
+        setTerritoryOptions(list.map(t => t.name || t.territory_name || t));
+      }).catch(() => { });
+  };
+
+  const fetchMarketSegments = () => {
+    const token = localStorage.getItem('access_token');
+    return fetch(`${API_BASE_URL}/market-segments`, { headers: { 'Authorization': `Bearer ${token}` } })
+      .then(res => res.ok ? res.json() : [])
+      .then(data => {
+        const list = data.data || (Array.isArray(data) ? data : []);
+        setMarketSegmentOptions(list.map(s => s.name || s.market_segment || s));
+      }).catch(() => { });
+  };
+
+  const fetchIndustries = () => {
+    const token = localStorage.getItem('access_token');
+    return fetch(`${API_BASE_URL}/industries`, { headers: { 'Authorization': `Bearer ${token}` } })
+      .then(res => res.ok ? res.json() : [])
+      .then(data => {
+        const list = data.data || (Array.isArray(data) ? data : []);
+        setIndustryOptions(list.map(i => i.name || i.industry_name || i));
+      }).catch(() => { });
+  };
+
+  const fetchOppTypes = () => {
+    const token = localStorage.getItem('access_token');
+    return fetch(`${API_BASE_URL}/opportunity-types`, { headers: { 'Authorization': `Bearer ${token}` } })
+      .then(res => res.ok ? res.json() : [])
+      .then(data => {
+        const list = data.data || (Array.isArray(data) ? data : []);
+        setOppTypeOptions(list.map(t => t.name || t));
+      }).catch(() => { });
+  };
+
+  const fetchUsers = () => {
+    const token = localStorage.getItem('access_token');
+    return fetch(`${API_BASE_URL}/users`, { headers: { 'Authorization': `Bearer ${token}` } })
+      .then(res => res.ok ? res.json() : [])
+      .then(data => {
+        const list = data.users || [];
+        setOwnerOptions(list.map(u => ({
+          email: u.email || u.id || "No Email",
+          name: u.full_name || u.first_name || u.username || ""
+        })));
+      }).catch(() => { });
+  };
+
+  const fetchStates = (country) => {
+    if (!country) {
+      setStateProvinceOptions([]);
+      return Promise.resolve();
+    }
+    const token = localStorage.getItem('access_token');
+    return fetch(`${API_BASE_URL}/states?country=${country}`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+      .then(res => res.ok ? res.json() : [])
+      .then(data => {
+        const list = data.states || data.data || (Array.isArray(data) ? data : []);
+        setStateProvinceOptions(list.map(s => s.name || s.state_name || s));
+      }).catch(() => { });
+  };
+
   // Fetch Dropdowns
   useEffect(() => {
     const token = localStorage.getItem('access_token');
@@ -2767,12 +2932,7 @@ export default function DetailOpportunityPage() {
         setCurrencyOptions(list.map(c => c.name || c.currency_name || c));
       }).catch(() => { });
 
-    fetch(`${API_BASE_URL}/territories`, { headers })
-      .then(res => res.ok ? res.json() : [])
-      .then(data => {
-        const list = data.territories || data.data || (Array.isArray(data) ? data : []);
-        setTerritoryOptions(list.map(t => t.name || t.territory_name || t));
-      }).catch(() => { });
+    fetchTerritories();
 
     fetch(`${API_BASE_URL}/countries`, { headers })
       .then(res => res.ok ? res.json() : [])
@@ -2785,37 +2945,10 @@ export default function DetailOpportunityPage() {
         }
       }).catch(() => { });
 
-    fetch(`${API_BASE_URL}/market-segments`, { headers })
-      .then(res => res.ok ? res.json() : [])
-      .then(data => {
-        const list = data.data || (Array.isArray(data) ? data : []);
-        setMarketSegmentOptions(list.map(s => s.name || s.market_segment || s));
-      }).catch(() => { });
-
-    fetch(`${API_BASE_URL}/industries`, { headers })
-      .then(res => res.ok ? res.json() : [])
-      .then(data => {
-        const list = data.data || (Array.isArray(data) ? data : []);
-        setIndustryOptions(list.map(i => i.name || i.industry_name || i));
-      }).catch(() => { });
-
-
-    fetch(`${API_BASE_URL}/opportunity-types`, { headers })
-      .then(res => res.ok ? res.json() : [])
-      .then(data => {
-        const list = data.data || (Array.isArray(data) ? data : []);
-        setOppTypeOptions(list.map(t => t.name || t));
-      }).catch(() => { });
-
-    fetch(`${API_BASE_URL}/users`, { headers })
-      .then(res => res.ok ? res.json() : [])
-      .then(data => {
-        const list = data.users || [];
-        setOwnerOptions(list.map(u => ({
-          email: u.email || u.id || "No Email",
-          name: u.full_name || u.first_name || u.username || ""
-        })));
-      }).catch(() => { });
+    fetchMarketSegments();
+    fetchIndustries();
+    fetchOppTypes();
+    fetchUsers();
 
     fetch(`${API_BASE_URL}/companies`, { headers })
       .then(res => res.ok ? res.json() : [])
@@ -2849,19 +2982,7 @@ export default function DetailOpportunityPage() {
 
   // Fetch States when Country changes
   useEffect(() => {
-    if (!formData.country) {
-      setStateProvinceOptions([]);
-      return;
-    }
-    const token = localStorage.getItem('access_token');
-    fetch(`${API_BASE_URL}/states?country=${formData.country}`, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    })
-      .then(res => res.ok ? res.json() : [])
-      .then(data => {
-        const list = data.states || data.data || (Array.isArray(data) ? data : []);
-        setStateProvinceOptions(list.map(s => s.name || s.state_name || s));
-      }).catch(() => { });
+    fetchStates(formData.country);
   }, [formData.country]);
 
   // Attachments handlers
@@ -3181,7 +3302,14 @@ export default function DetailOpportunityPage() {
             <input
               type={type}
               value={tempValue}
-              onChange={(e) => setTempValue(e.target.value)}
+              onClick={(e) => e.stopPropagation()}
+              onChange={(e) => {
+                const newVal = e.target.value;
+                setTempValue(newVal);
+                if (type === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(newVal) && newVal !== (value || '')) {
+                  setFieldValue(fieldName, newVal);
+                }
+              }}
               onBlur={handleCommit}
               onKeyDown={handleKeyDown}
               autoFocus
@@ -3610,14 +3738,6 @@ export default function DetailOpportunityPage() {
         >
           <label className="clp-label">
             <span>Territory</span>
-            <button
-              type="button"
-              className="clp-label-action"
-              onClick={() => navigate('/territories/new')}
-              style={{ background: 'none', border: 'none', color: 'var(--lp-accent-primary)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
-            >
-              + New Territory
-            </button>
           </label>
           <div
             onClick={() => setIsTerritoryDropdownOpen(!isTerritoryDropdownOpen)}
@@ -3652,28 +3772,14 @@ export default function DetailOpportunityPage() {
               display: "flex",
               flexDirection: "column"
             }}>
-              <div style={{ padding: "8px", borderBottom: "1px solid var(--lp-border)" }}>
-                <div style={{ display: "flex", alignItems: "center", background: "var(--lp-bg-input)", border: "1px solid var(--lp-border)", borderRadius: "6px", padding: "0 8px" }}>
-                  <Search size={14} color="var(--lp-text-muted)" />
-                  <input
-                    type="text"
-                    placeholder="Search..."
-                    value={territorySearchTerm}
-                    onChange={(e) => setTerritorySearchTerm(e.target.value)}
-                    style={{ border: "none", outline: "none", padding: "6px 8px", width: "100%", fontSize: "12px", background: "transparent", color: "var(--lp-text-primary)" }}
-                  />
-                </div>
-              </div>
               <div style={{ overflowY: "auto", flex: 1, maxHeight: "240px" }}>
                 {territoryOptions
-                  .filter(t => t?.toLowerCase().includes(territorySearchTerm.toLowerCase()))
                   .map((t) => (
                     <div
                       key={t}
                       onClick={() => {
                         setFormData(prev => ({ ...prev, territory: t }));
                         setIsTerritoryDropdownOpen(false);
-                        setTerritorySearchTerm("");
                         setIsDirty(true);
                       }}
                       style={{
@@ -3693,7 +3799,7 @@ export default function DetailOpportunityPage() {
                 <div
                   onClick={() => {
                     setIsTerritoryDropdownOpen(false);
-                    navigate('/territories/new');
+                    setShowTerritoryModal(true);
                   }}
                   style={{ padding: "8px 12px", fontSize: "12px", fontWeight: 600, color: "var(--lp-accent-primary)", cursor: "pointer", borderRadius: "6px", display: "flex", alignItems: "center", gap: "6px" }}
                   onMouseEnter={(e) => e.currentTarget.style.background = "var(--lp-bg-card-hover)"}
@@ -3740,14 +3846,6 @@ export default function DetailOpportunityPage() {
         >
           <label className="clp-label">
             <span>Sales Stage</span>
-            <button
-              type="button"
-              className="clp-label-action"
-              onClick={() => setShowSalesStageModal(true)}
-              style={{ background: 'none', border: 'none', color: 'var(--lp-accent-primary)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
-            >
-              + Create a new Sales Stage
-            </button>
           </label>
           <div
             onClick={() => setIsStageDropdownOpen(!isStageDropdownOpen)}
@@ -3782,28 +3880,14 @@ export default function DetailOpportunityPage() {
               display: "flex",
               flexDirection: "column"
             }}>
-              <div style={{ padding: "8px", borderBottom: "1px solid var(--lp-border)" }}>
-                <div style={{ display: "flex", alignItems: "center", background: "var(--lp-bg-input)", border: "1px solid var(--lp-border)", borderRadius: "6px", padding: "0 8px" }}>
-                  <Search size={14} color="var(--lp-text-muted)" />
-                  <input
-                    type="text"
-                    placeholder="Search..."
-                    value={stageSearchTerm}
-                    onChange={(e) => setStageSearchTerm(e.target.value)}
-                    style={{ border: "none", outline: "none", padding: "6px 8px", width: "100%", fontSize: "12px", background: "transparent", color: "var(--lp-text-primary)" }}
-                  />
-                </div>
-              </div>
               <div style={{ overflowY: "auto", flex: 1, maxHeight: "240px" }}>
                 {stageOptions
-                  .filter(s => s?.toLowerCase().includes(stageSearchTerm.toLowerCase()))
                   .map((s) => (
                     <div
                       key={s}
                       onClick={() => {
                         setFormData(prev => ({ ...prev, stage: s }));
                         setIsStageDropdownOpen(false);
-                        setStageSearchTerm("");
                         setIsDirty(true);
                       }}
                       style={{
@@ -3830,17 +3914,6 @@ export default function DetailOpportunityPage() {
                   onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                 >
                   <span style={{ fontSize: "14px", fontWeight: "bold" }}>+</span> Create a new Sales Stage
-                </div>
-                <div
-                  onClick={() => {
-                    setIsStageDropdownOpen(false);
-                    setIsStageAdvSearchOpen(true);
-                  }}
-                  style={{ padding: "8px 12px", fontSize: "12px", fontWeight: 600, color: "var(--lp-text-secondary)", cursor: "pointer", borderRadius: "6px", display: "flex", alignItems: "center", gap: "6px" }}
-                  onMouseEnter={(e) => e.currentTarget.style.background = "var(--lp-bg-card-hover)"}
-                  onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                >
-                  <Sparkles size={13} /> Advanced Search
                 </div>
               </div>
             </div>
@@ -3883,6 +3956,7 @@ export default function DetailOpportunityPage() {
           <input
             type="number"
             className="clp-input"
+            style={{ textAlign: 'right' }}
             name="dealValue"
             value={formData.dealValue}
             onChange={handleChange}
@@ -3896,16 +3970,20 @@ export default function DetailOpportunityPage() {
       label: 'Expected Closing Date',
       required: true,
       order: 6,
-      render: () => (
+      render: () => !getFieldProperty('closing_date', { hidden: false }).hidden && (
         <div key="closing_date" className="clp-form-group">
-          <label className="clp-label"><span>Expected Closing Date<span className="clp-required-star">*</span></span></label>
+          <label className="clp-label">
+            <span>{getFieldProperty('closing_date', { label: 'Expected Closing Date' }).label}{getFieldProperty('closing_date', { required: true }).required && <span className="clp-required-star">*</span>}</span>
+          </label>
           <input
             type="date"
             className="clp-input"
             name="closingDate"
-            value={formData.closingDate}
+            value={formData.closingDate || ''}
             onChange={handleChange}
-            required
+            disabled={false}
+            readOnly={false}
+            required={getFieldProperty('closing_date', { required: true }).required}
           />
         </div>
       )
@@ -3954,28 +4032,14 @@ export default function DetailOpportunityPage() {
               display: "flex",
               flexDirection: "column"
             }}>
-              <div style={{ padding: "8px", borderBottom: "1px solid var(--lp-border)" }}>
-                <div style={{ display: "flex", alignItems: "center", background: "var(--lp-bg-input)", border: "1px solid var(--lp-border)", borderRadius: "6px", padding: "0 8px" }}>
-                  <Search size={14} color="var(--lp-text-muted)" />
-                  <input
-                    type="text"
-                    placeholder="Search..."
-                    value={sourceSearchTerm}
-                    onChange={(e) => setSourceSearchTerm(e.target.value)}
-                    style={{ border: "none", outline: "none", padding: "6px 8px", width: "100%", fontSize: "12px", background: "transparent", color: "var(--lp-text-primary)" }}
-                  />
-                </div>
-              </div>
               <div style={{ overflowY: "auto", flex: 1, maxHeight: "240px" }}>
                 {leadSourceOptions
-                  .filter(s => s?.toLowerCase().includes(sourceSearchTerm.toLowerCase()))
                   .map((s) => (
                     <div
                       key={s}
                       onClick={() => {
                         setFormData(prev => ({ ...prev, leadSource: s }));
                         setIsSourceDropdownOpen(false);
-                        setSourceSearchTerm("");
                         setIsDirty(true);
                       }}
                       style={{
@@ -4017,13 +4081,14 @@ export default function DetailOpportunityPage() {
       render: () => (
         <div key="opportunity_type" className="clp-form-group">
           <label className="clp-label"><span>Opportunity Type</span></label>
-          <select className="clp-select" name="opportunityType" value={formData.opportunityType} onChange={handleChange}>
-            <option value="New Business">New Business</option>
-            <option value="Existing Business">Existing Business</option>
-            <option value="Renewal">Renewal</option>
-            <option value="Upgrade">Upgrade</option>
-            {oppTypeOptions.map(t => <option key={t} value={t}>{t}</option>)}
-          </select>
+          <LinkedSelectDropdown
+            options={Array.from(new Set(['New Business', 'Existing Business', 'Renewal', 'Upgrade', ...oppTypeOptions]))}
+            value={formData.opportunityType}
+            onChange={(val) => { setFormData(prev => ({ ...prev, opportunityType: val })); setIsDirty(true); }}
+            placeholder="Select type..."
+            createLabel="Create a new Opportunity Type"
+            onCreateNew={() => setShowOppTypeModal(true)}
+          />
         </div>
       )
     },
@@ -4051,10 +4116,14 @@ export default function DetailOpportunityPage() {
       render: () => (
         <div key="opportunity_owner" className="clp-form-group">
           <label className="clp-label"><span>Opportunity Owner</span></label>
-          <select className="clp-select" name="opportunityOwner" value={formData.opportunityOwner} onChange={handleChange}>
-            <option value="">Select owner...</option>
-            {ownerOptions.map(u => <option key={u.email} value={u.email}>{u.name || u.email}</option>)}
-          </select>
+          <LinkedSelectDropdown
+            options={ownerOptions.map(u => ({ value: u.email, label: u.name || u.email }))}
+            value={formData.opportunityOwner}
+            onChange={(val) => { setFormData(prev => ({ ...prev, opportunityOwner: val })); setIsDirty(true); }}
+            placeholder="Select owner..."
+            createLabel="Create a new User"
+            onCreateNew={() => { setUserModalTarget('opportunityOwner'); setShowCreateUserModal(true); }}
+          />
         </div>
       )
     },
@@ -4066,10 +4135,14 @@ export default function DetailOpportunityPage() {
       render: () => (
         <div key="assigned_to" className="clp-form-group">
           <label className="clp-label"><span>Assigned To</span></label>
-          <select className="clp-select" name="assignedTo" value={formData.assignedTo} onChange={handleChange}>
-            <option value="">Select user...</option>
-            {ownerOptions.map(u => <option key={u.email} value={u.email}>{u.name || u.email}</option>)}
-          </select>
+          <LinkedSelectDropdown
+            options={ownerOptions.map(u => ({ value: u.email, label: u.name || u.email }))}
+            value={formData.assignedTo}
+            onChange={(val) => { setFormData(prev => ({ ...prev, assignedTo: val })); setIsDirty(true); }}
+            placeholder="Select user..."
+            createLabel="Create a new User"
+            onCreateNew={() => { setUserModalTarget('assignedTo'); setShowCreateUserModal(true); }}
+          />
         </div>
       )
     },
@@ -4081,10 +4154,14 @@ export default function DetailOpportunityPage() {
       render: () => (
         <div key="industry" className="clp-form-group">
           <label className="clp-label"><span>Industry</span></label>
-          <select className="clp-select" name="industry" value={formData.industry} onChange={handleChange}>
-            <option value="">Select industry...</option>
-            {industryOptions.map(i => <option key={i} value={i}>{i}</option>)}
-          </select>
+          <LinkedSelectDropdown
+            options={industryOptions}
+            value={formData.industry}
+            onChange={(val) => { setFormData(prev => ({ ...prev, industry: val })); setIsDirty(true); }}
+            placeholder="Select industry..."
+            createLabel="Create a new Industry"
+            onCreateNew={() => setShowIndustryModal(true)}
+          />
         </div>
       )
     },
@@ -4096,10 +4173,14 @@ export default function DetailOpportunityPage() {
       render: () => (
         <div key="market_segment" className="clp-form-group">
           <label className="clp-label"><span>Market Segment</span></label>
-          <select className="clp-select" name="marketSegment" value={formData.marketSegment} onChange={handleChange}>
-            <option value="">Select segment...</option>
-            {marketSegmentOptions.map(m => <option key={m} value={m}>{m}</option>)}
-          </select>
+          <LinkedSelectDropdown
+            options={marketSegmentOptions}
+            value={formData.marketSegment}
+            onChange={(val) => { setFormData(prev => ({ ...prev, marketSegment: val })); setIsDirty(true); }}
+            placeholder="Select segment..."
+            createLabel="Create a new Market Segment"
+            onCreateNew={() => setShowMarketSegmentModal(true)}
+          />
         </div>
       )
     },
@@ -4133,6 +4214,7 @@ export default function DetailOpportunityPage() {
           <input
             type="number"
             className="clp-input"
+            style={{ textAlign: 'right' }}
             name="annualRevenue"
             value={formData.annualRevenue}
             onChange={handleChange}
@@ -4164,10 +4246,14 @@ export default function DetailOpportunityPage() {
       render: () => (
         <div key="state_province" className="clp-form-group">
           <label className="clp-label"><span>State / Province</span></label>
-          <select className="clp-select" name="stateProvince" value={formData.stateProvince} onChange={handleChange}>
-            <option value="">Select state...</option>
-            {stateProvinceOptions.map(s => <option key={s} value={s}>{s}</option>)}
-          </select>
+          <LinkedSelectDropdown
+            options={stateProvinceOptions}
+            value={formData.stateProvince}
+            onChange={(val) => { setFormData(prev => ({ ...prev, stateProvince: val })); setIsDirty(true); }}
+            placeholder="Select state..."
+            createLabel="Create a new State"
+            onCreateNew={() => setShowStateModal(true)}
+          />
         </div>
       )
     },
@@ -5968,71 +6054,103 @@ export default function DetailOpportunityPage() {
         />
       )}
 
-      {/* Sales Stage Advanced Search Modal */}
-      {isStageAdvSearchOpen && (
-        <div className="modal-overlay" onClick={() => setIsStageAdvSearchOpen(false)}>
-          <div
-            className="clp-section-card"
-            style={{ width: "520px", maxWidth: "92vw", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "20px", background: "var(--lp-bg-card)", zIndex: 1200 }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontSize: "16px", fontWeight: 700, color: "var(--lp-text-primary)", margin: 0 }}>
-                Advanced Search: Sales Stage
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsStageAdvSearchOpen(false)}
-                style={{ background: "none", border: "none", fontSize: "18px", cursor: "pointer", color: "var(--lp-text-muted)" }}
-              >
-                ✕
-              </button>
-            </div>
-            <div style={{ marginBottom: "14px" }}>
-              <input
-                type="text"
-                className="clp-input"
-                placeholder="Search sales stages..."
-                value={stageAdvSearchTerm}
-                onChange={(e) => setStageAdvSearchTerm(e.target.value)}
-                autoFocus
-              />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid var(--lp-border)", borderRadius: "8px", maxHeight: "300px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                <thead>
-                  <tr style={{ background: "var(--lp-bg-card-secondary)", borderBottom: "1px solid var(--lp-border)" }}>
-                    <th style={{ padding: "10px 14px", textAlign: "left", fontSize: "12px", fontWeight: 600, color: "var(--lp-text-secondary)" }}>Stage Name</th>
-                    <th style={{ padding: "10px 14px", textAlign: "right", fontSize: "12px", fontWeight: 600, color: "var(--lp-text-secondary)" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stageOptions
-                    .filter(s => s?.toLowerCase().includes(stageAdvSearchTerm.toLowerCase()))
-                    .map((s, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid var(--lp-border-subtle)" }}>
-                        <td style={{ padding: "10px 14px", fontSize: "13.5px", fontWeight: 500, color: "var(--lp-text-primary)" }}>{s}</td>
-                        <td style={{ padding: "10px 14px", textAlign: "right" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFormData(prev => ({ ...prev, stage: s }));
-                              setIsDirty(true);
-                              setIsStageAdvSearchOpen(false);
-                            }}
-                            style={{
-                              padding: "5px 12px", background: "var(--lp-accent-primary)", color: "#ffffff",
-                              border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: 600, cursor: "pointer"
-                            }}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
+      {showTerritoryModal && (
+        <NewTerritoryPage
+          isOpen={showTerritoryModal}
+          onClose={() => setShowTerritoryModal(false)}
+          onSuccess={async (newTerritory) => {
+            await fetchTerritories();
+            const name = typeof newTerritory === 'string' ? newTerritory : (newTerritory?.territory_name || newTerritory?.name);
+            if (name) {
+              setFormData(prev => ({ ...prev, territory: name }));
+              setIsDirty(true);
+            }
+            setShowTerritoryModal(false);
+          }}
+        />
+      )}
+
+      {showOppTypeModal && (
+        <OpportunityTypeModal
+          isOpen={showOppTypeModal}
+          onClose={() => setShowOppTypeModal(false)}
+          onSuccess={async (newType) => {
+            await fetchOppTypes();
+            const name = typeof newType === 'string' ? newType : (newType?.name || newType?.opportunity_type);
+            if (name) {
+              setFormData(prev => ({ ...prev, opportunityType: name }));
+              setIsDirty(true);
+            }
+            setShowOppTypeModal(false);
+          }}
+        />
+      )}
+
+      {showIndustryModal && (
+        <IndustryModal
+          isOpen={showIndustryModal}
+          onClose={() => setShowIndustryModal(false)}
+          onSuccess={async (newIndustry) => {
+            await fetchIndustries();
+            const name = typeof newIndustry === 'string' ? newIndustry : (newIndustry?.industry_name || newIndustry?.name);
+            if (name) {
+              setFormData(prev => ({ ...prev, industry: name }));
+              setIsDirty(true);
+            }
+            setShowIndustryModal(false);
+          }}
+        />
+      )}
+
+      {showMarketSegmentModal && (
+        <NewMarketSegmentPage
+          isOpen={showMarketSegmentModal}
+          onClose={() => setShowMarketSegmentModal(false)}
+          onSuccess={async (newSeg) => {
+            await fetchMarketSegments();
+            const name = typeof newSeg === 'string' ? newSeg : (newSeg?.market_segment_name || newSeg?.market_segment || newSeg?.name);
+            if (name) {
+              setFormData(prev => ({ ...prev, marketSegment: name }));
+              setIsDirty(true);
+            }
+            setShowMarketSegmentModal(false);
+          }}
+        />
+      )}
+
+      {showStateModal && (
+        <StateCreatePage
+          isOpen={showStateModal}
+          onClose={() => setShowStateModal(false)}
+          defaultCountry={formData.country}
+          onSuccess={async (newState) => {
+            await fetchStates(formData.country);
+            const name = typeof newState === 'string' ? newState : (newState?.state_name || newState?.name);
+            if (name) {
+              setFormData(prev => ({ ...prev, stateProvince: name }));
+              setIsDirty(true);
+            }
+            setShowStateModal(false);
+          }}
+        />
+      )}
+
+      {showCreateUserModal && (
+        <div className="modal-overlay" onClick={() => setShowCreateUserModal(false)}>
+          <div onClick={(e) => e.stopPropagation()}>
+            <CreateUserModal
+              isOpen={showCreateUserModal}
+              onClose={() => setShowCreateUserModal(false)}
+              onSubmit={async (newUser) => {
+                await fetchUsers();
+                const email = newUser?.email || newUser?.user?.email || newUser?.data?.email || '';
+                if (email) {
+                  setFormData(prev => ({ ...prev, [userModalTarget]: email }));
+                  setIsDirty(true);
+                }
+                setShowCreateUserModal(false);
+              }}
+            />
           </div>
         </div>
       )}

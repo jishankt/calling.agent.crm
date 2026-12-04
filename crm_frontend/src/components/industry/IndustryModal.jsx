@@ -439,8 +439,8 @@ export default function IndustryModal({ isOpen, onClose, close, onSuccess }) {
                     <div className="clp-section-body">
                       <div style={{ width: "100%" }}>
                         <div className="clp-form-group">
-                          <label className="clp-label">
-                            Industry Name <span className="clp-required-star">*</span>
+                          <label className="clp-label" style={{ justifyContent: "flex-start", gap: "4px" }}>
+                            <span>Industry Name <span className="clp-required-star">*</span></span>
                           </label>
                           <input
                             type="text"

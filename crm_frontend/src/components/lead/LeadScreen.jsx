@@ -37,6 +37,7 @@ import WhatsAppChatWidget from "../whatsapp/WhatsAppChatWidget";
 import CountryCreateForm from "../country/CountryCreateForm";
 import NewTerritoryPage from "../territory/NewTerritoryPage";
 import IndustryModal from "../industry/IndustryModal";
+import CampaignModal from "../campaign/CampaignModal";
 import NewMarketSegmentPage from "../marketSegments/NewMarketSegmentPage";
 import StateCreatePage from "../state/StateCreatePage";
 import AddToDoModal from "../lead/AddToDoModal";
@@ -5383,21 +5384,6 @@ function AdvancedSearchableDropdown({
             </div>
           )}
 
-          {/* Advanced search option */}
-          {onAdvancedSearch && (
-            <div
-              className="dropdown-item"
-              style={{ padding: "8px 12px", color: "var(--clp-text-secondary, #6b7280)", fontWeight: 500, borderTop: "1px solid var(--clp-border, #e9ecef)", cursor: "pointer", fontSize: "12px", display: "flex", alignItems: "center", gap: "6px" }}
-              onClick={() => {
-                onAdvancedSearch();
-                setIsOpen(false);
-                setSearchTerm("");
-              }}
-            >
-              <Search size={13} />
-              Advanced Search
-            </div>
-          )}
         </div>,
         document.body
       )}
@@ -8804,6 +8790,7 @@ export default function LeadScreen() {
   const [showCreateCountryModal, setShowCreateCountryModal] = useState(false);
   const [showCreateMarketSegmentModal, setShowCreateMarketSegmentModal] = useState(false);
   const [showIndustryModal, setShowIndustryModal] = useState(false);
+  const [showCreateCampaignModal, setShowCreateCampaignModal] = useState(false);
 
   const [showAddToDoModal, setShowAddToDoModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
@@ -11002,6 +10989,7 @@ export default function LeadScreen() {
         requestType: raw.request_type || "",
         source: raw.source || "",
         email: raw.email || "",
+        primaryContact: raw.primary_contact || raw.custom_fields?.primary_contact || "Mobile No",
         phone: raw.phone || "",
         website: raw.website || "",
         whatsappCode: waParsed.code || "",
@@ -11243,7 +11231,7 @@ export default function LeadScreen() {
         company: form.company || null,
         annual_revenue: form.annualRevenue || null,
         territory: form.territory || null,
-        employee_count: form.noOfEmployees,
+        no_of_employees: form.noOfEmployees,
         industry: form.industry || null,
         fax: form.fax || null,
         market_segment: form.marketSegment || null,
@@ -11264,10 +11252,12 @@ export default function LeadScreen() {
           estimated_value: form.estimatedValue ? parseFloat(form.estimatedValue) : null,
           next_follow_up: form.nextFollowUp || null,
           date: form.date || null,
+          primary_contact: form.primaryContact || null,
           primary_contact_number: form.primaryContactNumber
             ? (form.primaryContactCode || "") + " " + form.primaryContactNumber
             : null,
         },
+        primary_contact: form.primaryContact || null,
         primary_contact_number: form.primaryContactNumber
           ? (form.primaryContactCode || "") + " " + form.primaryContactNumber
           : null,
@@ -11739,8 +11729,13 @@ export default function LeadScreen() {
             style={isReadOnly ? { backgroundColor: "#f1f5f9", cursor: "not-allowed" } : {}}
           >
             <option value="">Select...</option>
-            {(cf.options || "").split("\n").filter(Boolean).map(opt => (
-              <option key={opt.trim()}>{opt.trim()}</option>
+            {((cf.options || "").split("\n").filter(Boolean).length > 0
+              ? (cf.options || "").split("\n").filter(Boolean)
+              : ((cf.fieldname === "primary_contact" || cf.fieldname === "primaryContact" || (cf.label || "").trim().toLowerCase() === "primary contact")
+                ? ["Mobile No", "Email", "Phone", "WhatsApp"]
+                : [])
+            ).map(opt => (
+              <option key={opt.trim()} value={opt.trim()}>{opt.trim()}</option>
             ))}
           </select>
         </div>
@@ -12157,7 +12152,7 @@ export default function LeadScreen() {
                 placeholder={placeholder}
                 disabled={finalReadOnly}
                 readOnly={finalReadOnly}
-                style={readOnlyInputStyle}
+                style={{ ...readOnlyInputStyle, textAlign: "right" }}
               />
             </div>
           </div>
@@ -12216,6 +12211,27 @@ export default function LeadScreen() {
               readOnly={finalReadOnly}
               style={readOnlyInputStyle}
             />
+          </div>
+        );
+      case 'primaryContact':
+      case 'primary_contact':
+        return (
+          <div className="clp-form-group clp-field-compact" key="primaryContact">
+            <label className="clp-label">
+              <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+            </label>
+            <select
+              className="clp-select"
+              value={form.primaryContact || "Mobile No"}
+              onChange={e => handleChange('primaryContact', e.target.value)}
+              disabled={finalReadOnly}
+              style={readOnlyInputStyle}
+            >
+              <option value="">Select...</option>
+              {["Mobile No", "Email", "Phone", "WhatsApp"].map(opt => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
           </div>
         );
       case 'phone':
@@ -12349,7 +12365,7 @@ export default function LeadScreen() {
               placeholder="e.g. 5,000,000"
               disabled={finalReadOnly}
               readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
+              style={{ ...readOnlyInputStyle, textAlign: "right" }}
             />
           </div>
         );
@@ -12415,7 +12431,7 @@ export default function LeadScreen() {
               onCreateNew={() => {
                 if (finalReadOnly) return;
                 window.history.pushState({ modal: 'industry' }, '');
-                setShowCreateIndustryModal(true);
+                setShowIndustryModal(true);
               }}
               onAdvancedSearch={() => {
                 if (!finalReadOnly) setActiveAdvSearch("industry");
@@ -13893,11 +13909,6 @@ export default function LeadScreen() {
     const handleCommit = () => {
       setIsEditing(false);
       if (tempValue !== (value || '')) {
-        if (isCustom) {
-          handleCustomChange(fieldName, tempValue);
-        } else {
-          handleChange(fieldName, tempValue);
-        }
       }
     };
 
@@ -18768,6 +18779,19 @@ export default function LeadScreen() {
             fetchGenderOptions();
             handleChange('gender', newGender);
             setShowCreateGenderModal(false);
+          }}
+        />
+      )}
+
+      {showCreateCampaignModal && (
+        <CampaignModal
+          isOpen={showCreateCampaignModal}
+          onClose={() => setShowCreateCampaignModal(false)}
+          onSubmit={async (newCampaign) => {
+            await fetchCampaignOptions();
+            const campaignName = newCampaign?.campaign_name || newCampaign?.name;
+            if (campaignName) handleChange('campaignName', campaignName);
+            setShowCreateCampaignModal(false);
           }}
         />
       )}

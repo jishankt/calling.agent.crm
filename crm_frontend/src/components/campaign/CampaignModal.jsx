@@ -101,8 +101,8 @@ export default function CampaignModal({ isOpen = true, onClose, close, onSubmit,
     if (!fields.length) return null;
     return fields.map(cf => (
       <div key={cf.fieldname} className="clp-form-group" data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
-        <label className={`clp-label ${cf.required ? 'clp-label-required' : ''}`}>
-          {cf.label || cf.fieldname} {cf.required && <span className="clp-required-star">*</span>}
+        <label className={`clp-label ${cf.required ? 'clp-label-required' : ''}`} style={{ justifyContent: "flex-start", gap: "4px" }}>
+          <span>{cf.label || cf.fieldname} {cf.required && <span className="clp-required-star">*</span>}</span>
         </label>
         <DynamicCustomField
           field={cf}
@@ -132,8 +132,8 @@ export default function CampaignModal({ isOpen = true, onClose, close, onSubmit,
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px", width: "100%" }}>
             {customFieldsList.map((cf) => (
               <div key={cf.fieldname} className="clp-form-group" data-fieldname={cf.fieldname} data-fieldtype={cf.fieldtype || "Data"} data-original-label={cf.label || cf.fieldname}>
-                <label className={`clp-label ${cf.required ? 'clp-label-required' : ''}`}>
-                  {cf.label || cf.fieldname} {cf.required && <span className="clp-required-star">*</span>}
+                <label className={`clp-label ${cf.required ? 'clp-label-required' : ''}`} style={{ justifyContent: "flex-start", gap: "4px" }}>
+                  <span>{cf.label || cf.fieldname} {cf.required && <span className="clp-required-star">*</span>}</span>
                 </label>
                 <DynamicCustomField
                   field={cf}
@@ -769,8 +769,8 @@ export default function CampaignModal({ isOpen = true, onClose, close, onSubmit,
                           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px", width: "100%" }}>
                             {!campaignCustom?.isFieldHidden?.("campaign_name") && (
                               <div className="clp-form-group" data-fieldname="campaign_name" data-original-label="Campaign Name">
-                                <label className="clp-label">
-                                  {campaignCustom?.getFieldLabel?.("campaign_name", "Campaign Name")} {campaignCustom?.isFieldRequired?.("campaign_name", true) && <span className="clp-required-star">*</span>}
+                                <label className="clp-label" style={{ justifyContent: "flex-start", gap: "4px" }}>
+                                  <span>{campaignCustom?.getFieldLabel?.("campaign_name", "Campaign Name")} {campaignCustom?.isFieldRequired?.("campaign_name", true) && <span className="clp-required-star">*</span>}</span>
                                 </label>
                                 <input
                                   type="text"
@@ -790,8 +790,8 @@ export default function CampaignModal({ isOpen = true, onClose, close, onSubmit,
 
                             {!campaignCustom?.isFieldHidden?.("status") && (
                               <div className="clp-form-group" data-fieldname="status" data-original-label="Status">
-                                <label className="clp-label">
-                                  {campaignCustom?.getFieldLabel?.("status", "Status")} {campaignCustom?.isFieldRequired?.("status", false) && <span className="clp-required-star">*</span>}
+                                <label className="clp-label" style={{ justifyContent: "flex-start", gap: "4px" }}>
+                                  <span>{campaignCustom?.getFieldLabel?.("status", "Status")} {campaignCustom?.isFieldRequired?.("status", false) && <span className="clp-required-star">*</span>}</span>
                                 </label>
                                 <select
                                   className="clp-input"
@@ -813,7 +813,8 @@ export default function CampaignModal({ isOpen = true, onClose, close, onSubmit,
                           {!campaignCustom?.isFieldHidden?.("description") && (
                             <div className="clp-form-group" data-fieldname="description" data-original-label="Description">
                               <label className="clp-label">
-                                {campaignCustom?.getFieldLabel?.("description", "Description")} {campaignCustom?.isFieldRequired?.("description", false) ? <span className="clp-required-star">*</span> : <span style={{ color: "#64748b", fontWeight: 400, textTransform: "none" }}>(Optional)</span>}
+                                <span>{campaignCustom?.getFieldLabel?.("description", "Description")}{campaignCustom?.isFieldRequired?.("description", false) && <span className="clp-required-star">*</span>}</span>
+                                {!campaignCustom?.isFieldRequired?.("description", false) && <span style={{ color: "#64748b", fontWeight: 400, textTransform: "none" }}>(Optional)</span>}
                               </label>
                               <textarea
                                 className="clp-input"

@@ -932,7 +932,8 @@ const modalCss = `
     overflow: visible;
   }
 
-  .clp-label {
+  .clp-label,
+  .customer-label {
     font-size: 11.5px;
     font-weight: 600;
     color: var(--clp-text-secondary);
@@ -940,6 +941,7 @@ const modalCss = `
     letter-spacing: normal !important;
     display: flex;
     align-items: center;
+    justify-content: flex-start !important;
     gap: 3px;
     font-family: 'Inter', sans-serif;
   }
@@ -1932,6 +1934,8 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     closeSubModal();
     if (typeof onClose === 'function') {
       onClose();
+    } else if (location.state?.returnUrl) {
+      navigate(location.state.returnUrl, { replace: true, state: location.state.returnState || {} });
     } else if (isPage) {
       navigate('/customers', { replace: true });
     } else if (window.history.length > 1) {
