@@ -170,20 +170,6 @@ export default function SchemaFormRenderer({
   const lastVisibleKeyInTab = visibleInActiveTab[visibleInActiveTab.length - 1]?.key;
 
   const handleStepSelect = (targetId) => {
-    if (typeof validateStep === "function") {
-      const targetIdx = resolvedSteps.findIndex((s) => s.id === targetId);
-      if (targetIdx > activeStepIndex) {
-        for (let i = activeStepIndex; i < targetIdx; i++) {
-          const stepObj = resolvedSteps[i];
-          const err = validateStep(stepObj?.id, stepObj?.sectionKeys || []);
-          if (err) {
-            setActiveStep(stepObj?.id);
-            if (typeof onValidationError === "function") onValidationError(err);
-            return;
-          }
-        }
-      }
-    }
     setActiveStep(targetId);
   };
 

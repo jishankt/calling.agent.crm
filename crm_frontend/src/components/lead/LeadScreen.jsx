@@ -9138,11 +9138,6 @@ export default function LeadScreen() {
     ? STEP_CONFIG.findIndex(s => s.id === activeStep)
     : 0;
 
-  useEffect(() => {
-    if (STEP_CONFIG.length > 0 && !STEP_CONFIG.some(s => s.id === activeStep)) {
-      setActiveStep(STEP_CONFIG[0].id);
-    }
-  }, [STEP_CONFIG, activeStep]);
   const isFirstStep = currentStepIndex === 0;
   const isLastStep = currentStepIndex === STEP_CONFIG.length - 1;
 
@@ -14637,6 +14632,11 @@ export default function LeadScreen() {
                     users,
                     usersLoading,
                     onRefreshUsers: fetchUsers,
+                    countryCodes: [
+                      "+91", "+971", "+1", "+44", "+966", "+974", "+968", "+965", "+973",
+                      "+61", "+65", "+60", "+49", "+33", "+39", "+34", "+31", "+64", "+27",
+                      "+94", "+92", "+880", "+977", "+960"
+                    ],
                     fieldRenderers: Object.fromEntries(
                       [
                         "series", "salutation", "first_name", "middle_name", "last_name",
@@ -14646,10 +14646,9 @@ export default function LeadScreen() {
                         "no_of_employees", "industry", "market_segment", "address_line_1",
                         "address_line_2", "landmark", "city", "state_province", "postal_code",
                         "country", "address_type", "qualification_status", "qualified_by",
-                        "qualified_on", "email", "mobile_no", "primary_contact_number",
-                        "phone", "website", "whatsapp", "phone_ext", "primary_contact",
-                        "campaign_name", "print_language", "company", "disabled",
-                        "unsubscribed", "blog_subscriber"
+                        "qualified_on", "email", "phone", "website", "phone_ext",
+                        "primary_contact", "campaign_name", "print_language", "company",
+                        "disabled", "unsubscribed", "blog_subscriber"
                       ].map((fn) => [
                         fn,
                         ({ label, required, readOnly: fieldRO }) =>

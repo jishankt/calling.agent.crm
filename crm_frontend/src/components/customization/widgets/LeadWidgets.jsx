@@ -261,6 +261,8 @@ function createPhoneCodeWidget(codeFieldSnake, codeFieldCamel, placeholderText) 
 export const LeadMobileWidget = createPhoneCodeWidget("country_code", "countryCode", "98765 43210");
 export const LeadWhatsAppWidget = createPhoneCodeWidget("whatsapp_code", "whatsappCode", "WhatsApp number");
 export const LeadPrimaryContactWidget = createPhoneCodeWidget("primary_contact_code", "primaryContactCode", "Alternative phone");
+export const LeadPhoneWidget = createPhoneCodeWidget("country_code", "countryCode", "Phone number");
+export const LeadPhoneExtWidget = createPhoneCodeWidget("country_code", "countryCode", "Phone ext.");
 
 let registered = false;
 export function registerLeadWidgets() {
@@ -286,6 +288,16 @@ export function registerLeadWidgets() {
       component: LeadPrimaryContactWidget,
       ownsFields: ["primary_contact_number"],
       companionFields: ["primary_contact_code"],
+    },
+    "Lead.phone": {
+      component: LeadPhoneWidget,
+      ownsFields: ["phone"],
+      companionFields: ["country_code"],
+    },
+    "Lead.phone_ext": {
+      component: LeadPhoneExtWidget,
+      ownsFields: ["phone_ext"],
+      companionFields: ["country_code"],
     },
   });
 }

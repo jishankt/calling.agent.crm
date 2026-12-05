@@ -1736,7 +1736,12 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         ...pageInitialData,
         series: pageInitialData.series || 'CRM-OPP-.YYYY.-',
         title: pageInitialData.title || pageInitialData.leadName || pageInitialData.lead_name || pageInitialData.party || '',
-        leadName: pageInitialData.leadName || pageInitialData.party || '',
+        leadName: (
+          (pageInitialData.opportunityFrom || pageInitialData.opportunity_from) !== 'Customer' &&
+          (pageInitialData.first_name || pageInitialData.last_name || pageInitialData.firstName || pageInitialData.lastName)
+            ? `${pageInitialData.first_name || pageInitialData.firstName || ''} ${pageInitialData.last_name || pageInitialData.lastName || ''}`.trim()
+            : (pageInitialData.leadName || pageInitialData.lead_name || pageInitialData.party || '')
+        ),
         opportunityOwner: pageInitialData.opportunityOwner || pageInitialData.opportunity_owner || localStorage.getItem('user_email') || '',
         assignedTo: pageInitialData.assignedTo || pageInitialData.assigned_to || '',
         stage: pageInitialData.stage || 'Qualification',
