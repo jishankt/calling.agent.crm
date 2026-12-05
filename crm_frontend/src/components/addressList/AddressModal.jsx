@@ -760,9 +760,6 @@ export default function AddressModal({
       // Fetch data from backend
       fetchTaxCategories();
       fetchCountries();
-
-      setError("");
-      setSuccess("");
     }
   }, [isOpen, initialData, isEditing]);
 
@@ -786,7 +783,7 @@ export default function AddressModal({
 
   const removeLinkRow = (index) => {
     if (formData.links.length === 1) {
-      setError("At least one link row is required");
+      alert("At least one link row is required");
       return;
     }
     const updatedLinks = formData.links.filter((_, i) => i !== index);
@@ -815,23 +812,21 @@ export default function AddressModal({
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setError("");
-    setSuccess("");
 
     if (!formData.address_line1.trim()) {
-      setError("Address Line 1 is required");
+      alert("Address Line 1 is required");
       setLoading(false);
       return;
     }
     if (!formData.city.trim()) {
-      setError("City is required");
+      alert("City is required");
       setLoading(false);
       return;
     }
 
     const customErrors = addressCustom?.validateRequiredFields?.(formData);
     if (customErrors && Object.keys(customErrors).length > 0) {
-      setError(Object.values(customErrors)[0]);
+      alert(Object.values(customErrors)[0]);
       setLoading(false);
       return;
     }
@@ -890,24 +885,22 @@ export default function AddressModal({
           sessionStorage.setItem("newlyCreatedAddress", JSON.stringify(result));
         }
 
-        setSuccess(
+        alert(
           isEditing
             ? "Address updated successfully!"
             : "Address created successfully!",
         );
 
-        setTimeout(() => {
-          // 2. Pass the parsed data back to CustomerModal
-          if (onSubmit) onSubmit(result);
-          if (onClose) onClose();
-        }, 1500);
+        // Pass the parsed data back
+        if (onSubmit) onSubmit(result);
+        if (onClose) onClose();
       } else {
-        const errorData = await response.json();
-        setError(errorData.detail || "Failed to save address");
+        const errorData = await response.json().catch(() => ({}));
+        alert(errorData.detail || "Failed to save address");
       }
     } catch (err) {
       console.error(err);
-      setError("Error connecting to server");
+      alert("Error connecting to server");
     } finally {
       setLoading(false);
     }
@@ -920,20 +913,20 @@ export default function AddressModal({
       <style>{`
         .addr-modal-overlay {
           position: fixed;
-          top: 72px;
+          top: 0;
           left: 0;
           right: 0;
           bottom: 0;
           background: rgba(15, 23, 42, 0.5);
           backdrop-filter: blur(4px);
-          z-index: 1100;
+          z-index: 1050;
           display: flex;
           flex-direction: column;
           overflow: hidden;
         }
 
         .addr-modal-overlay .clp-page {
-          height: 100% !important;
+          height: 100vh;
           width: 100%;
           display: flex;
           flex-direction: column;
@@ -1392,30 +1385,6 @@ export default function AddressModal({
             <div className="clp-container">
               <div className="clp-main-content-layout">
                 <div className="clp-form-column">
-                  {error && (
-                    <div className="addr-alert-error">
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      >
-                        <circle cx="12" cy="12" r="10" />
-                        <line x1="12" y1="8" x2="12" y2="12" />
-                        <line x1="12" y1="16" x2="12.01" y2="16" />
-                      </svg>
-                      <span>{error}</span>
-                    </div>
-                  )}
-                  {success && (
-                    <div className="addr-alert-success">
-                      <CheckCircle2 size={16} />
-                      <span>{success}</span>
-                    </div>
-                  )}
-
                   {/* Section 01: Basic Information */}
                   {!addressCustom?.isSectionHidden("basic_information") && (
                     <div className="clp-section-card" data-section="basic_information">

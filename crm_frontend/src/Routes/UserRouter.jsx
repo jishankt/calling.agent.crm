@@ -146,6 +146,7 @@ import CreatePurchaseInvoice from '../components/PurchaseInvoice/CreatePurchaseI
 import PurchaseInvoiceList from '../components/PurchaseInvoice/PurchaseInvoiceList'
 import PurchaseInvoiceDetail from '../components/PurchaseInvoice/PurchaseInvoiceDetail'
 import TaxCategoryModal from '../components/tax/TaxCategoryModal'
+import TaxTemplateModal from '../components/tax/TaxTemplateModal'
 import CreateProject from '../components/Project/CreateProject'
 import ListProject from '../components/Project/ListProject'
 import DetailProject from '../components/Project/DetailsProject'
@@ -766,13 +767,10 @@ function CustomerRouteWrapper() {
       sessionStorage.setItem('newlyCreatedCustomer', name);
     }
     const returnTo = resolveReturnDestination(location);
-    const isLookupReturn = returnTo && /\/(new|edit)(\/|$|\?)/i.test(returnTo);
-    if (isLookupReturn) {
+    if (returnTo && returnTo !== '/customers') {
       navigate(returnTo, { state: { ...location.state, newCustomer: name, newCustomerId: data?.id }, replace: true });
     } else if (data?.id) {
       navigate(`/customers/${data.id}`, { replace: true });
-    } else if (returnTo) {
-      navigate(returnTo, { state: { ...location.state, newCustomer: name, newCustomerId: data?.id }, replace: true });
     } else {
       navigate('/customers', { replace: true });
     }
@@ -1089,6 +1087,7 @@ function UserRouter() {
         <Route path="/sales-taxes-templates" element={<ListSalesTaxesTemplate />} />
         <Route path="/sales-taxes-templates/new" element={<CreateSalesTaxesTemplate />} />
         <Route path="/sales-taxes-templates/:id" element={<DetailSalesTaxesTemplate />} />
+        <Route path="/tax-templates/new" element={<TaxTemplateModal isOpen={true} isPage={true} />} />
 
 
         <Route path="/print/:doctype/:id" element={<UniversalPrintView />} />

@@ -7,7 +7,7 @@ from app.schemas import TaxTemplateCreate, TaxTemplateUpdate, TaxTemplateRespons
 from app.auth import get_current_user
 from app.permissions import check_doc_permission, filter_query_by_owner
 
-router = APIRouter(prefix="/api/sales-taxes-templates", tags=["Sales Taxes Templates"])
+router = APIRouter(prefix="/api/tax-templates", tags=["Tax Templates"])
 
 
 def get_sales_tax_template_or_404(tax_template_id: str, db: Session) -> TaxTemplate:
@@ -17,6 +17,7 @@ def get_sales_tax_template_or_404(tax_template_id: str, db: Session) -> TaxTempl
     return template
 
 
+@router.post("", response_model=TaxTemplateResponse, status_code=201, include_in_schema=False)
 @router.post("/", response_model=TaxTemplateResponse, status_code=201)
 def create_sales_tax_template(
     payload: TaxTemplateCreate,
@@ -35,6 +36,7 @@ def create_sales_tax_template(
     return template
 
 
+@router.get("", response_model=List[TaxTemplateResponse], include_in_schema=False)
 @router.get("/", response_model=List[TaxTemplateResponse])
 def list_sales_tax_templates(
     search: Optional[str] = Query(None),
@@ -50,7 +52,7 @@ def list_sales_tax_templates(
         q = q.filter(TaxTemplate.is_active == is_active)
     if search:
         q = q.filter(TaxTemplate.name.ilike(f"%{search}%"))
-    q = filter_query_by_owner(db, current_user, "SalesTaxesTemplate", q, TaxTemplate)
+    q = filter_query_by_owner(q, TaxTemplate, db, current_user, "SalesTaxesTemplate", "read")
     return q.order_by(TaxTemplate.name).offset(skip).limit(limit).all()
 
 

@@ -151,13 +151,11 @@ function SearchableSelect({
   });
 
   return (
-    <div className="customer-group">
+    <div className="clp-form-group">
 
       {label && (
-        <label
-          className={`customer-label ${required ? "customer-label-required" : ""}`}
-        >
-          {label}
+        <label className="clp-label">
+          {label} {required && <span className="clp-required-star">*</span>}
         </label>
       )}
       <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
@@ -165,7 +163,7 @@ function SearchableSelect({
           <input
             ref={inputRef}
             type="text"
-            className="customer-input"
+            className="clp-input"
             value={displayValue}
             onClick={() => !loading && !disabled && setIsOpen(true)}
             onChange={(e) => {
@@ -562,22 +560,26 @@ export default function AddressFormFields({
     fetchCountries();
   }, []);
   return (
-    <div className="address-form-fields-container">
-      {/* Section 1: Basic Information */}
-      <div className="am-section">
-        <div className="am-section-header">
-          <div className="am-section-number">1</div>
-          <div className="am-section-title">Basic Information</div>
+    <div className="clp-section-stack" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+      {/* Section 01: Basic Information */}
+      <div className="clp-section-card">
+        <div className="clp-section-header">
+          <div className="clp-section-header-left">
+            <div className="clp-section-number-badge">01</div>
+            <div className="clp-section-title-wrap">
+              <h3 className="clp-section-title">Basic Information</h3>
+            </div>
+          </div>
         </div>
-        <div className="am-section-body">
-          <div className="am-grid-2col">
+        <div className="clp-section-body">
+          <div className="clp-grid-2">
             {/* Left Column */}
-            <div>
-              <div className="customer-group">
-                <label className="customer-label">Address Title</label>
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              <div className="clp-form-group">
+                <label className="clp-label">Address Title</label>
                 <input disabled={isReadOnly}
                   type="text"
-                  className="customer-input"
+                  className="clp-input"
                   value={formData.address_title}
                   onChange={(e) =>
                     handleChange("address_title", e.target.value)
@@ -585,15 +587,12 @@ export default function AddressFormFields({
                   placeholder="e.g., Head Office"
                 />
               </div>
-              <div
-                className="customer-group"
-                style={{ marginTop: "16px" }}
-              >
-                <label className="customer-label customer-label-required">
-                  Address Type
+              <div className="clp-form-group">
+                <label className="clp-label">
+                  Address Type <span className="clp-required-star">*</span>
                 </label>
                 <select disabled={isReadOnly}
-                  className="customer-input"
+                  className="clp-select"
                   value={formData.address_type}
                   onChange={(e) =>
                     handleChange("address_type", e.target.value)
@@ -604,16 +603,13 @@ export default function AddressFormFields({
                   ))}
                 </select>
               </div>
-              <div
-                className="customer-group"
-                style={{ marginTop: "16px" }}
-              >
-                <label className="customer-label customer-label-required">
-                  Address Line 1
+              <div className="clp-form-group">
+                <label className="clp-label">
+                  Address Line 1 <span className="clp-required-star">*</span>
                 </label>
                 <input disabled={isReadOnly}
                   type="text"
-                  className="customer-input"
+                  className="clp-input"
                   value={formData.address_line1}
                   onChange={(e) =>
                     handleChange("address_line1", e.target.value)
@@ -623,14 +619,11 @@ export default function AddressFormFields({
                 />
               </div>
               {(!isReadOnly || formData.address_line2) && (
-                <div
-                  className="customer-group"
-                  style={{ marginTop: "16px" }}
-                >
-                  <label className="customer-label">Address Line 2</label>
+                <div className="clp-form-group">
+                  <label className="clp-label">Address Line 2</label>
                   <input disabled={isReadOnly}
                     type="text"
-                    className="customer-input"
+                    className="clp-input"
                     value={formData.address_line2}
                     onChange={(e) =>
                       handleChange("address_line2", e.target.value)
@@ -640,16 +633,13 @@ export default function AddressFormFields({
                 </div>
               )}
               {(!isReadOnly || formData.city) && (
-                <div
-                  className="customer-group"
-                  style={{ marginTop: "16px" }}
-                >
-                  <label className="customer-label customer-label-required">
-                    City/Town
+                <div className="clp-form-group">
+                  <label className="clp-label">
+                    City/Town <span className="clp-required-star">*</span>
                   </label>
                   <input disabled={isReadOnly}
                     type="text"
-                    className="customer-input"
+                    className="clp-input"
                     value={formData.city}
                     onChange={(e) => handleChange("city", e.target.value)}
                     placeholder="City/Town"
@@ -657,28 +647,22 @@ export default function AddressFormFields({
                 </div>
               )}
               {(!isReadOnly || formData.county) && (
-                <div
-                  className="customer-group"
-                  style={{ marginTop: "16px" }}
-                >
-                  <label className="customer-label">County</label>
+                <div className="clp-form-group">
+                  <label className="clp-label">County</label>
                   <input disabled={isReadOnly}
                     type="text"
-                    className="customer-input"
+                    className="clp-input"
                     value={formData.county}
                     onChange={(e) => handleChange("county", e.target.value)}
                   />
                 </div>
               )}
               {(!isReadOnly || formData.state) && (
-                <div
-                  className="customer-group"
-                  style={{ marginTop: "16px" }}
-                >
-                  <label className="customer-label">State/Province</label>
+                <div className="clp-form-group">
+                  <label className="clp-label">State/Province</label>
                   <input disabled={isReadOnly}
                     type="text"
-                    className="customer-input"
+                    className="clp-input"
                     value={formData.state}
                     onChange={(e) => handleChange("state", e.target.value)}
                   />
@@ -687,13 +671,13 @@ export default function AddressFormFields({
             </div>
 
             {/* Right Column */}
-            <div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               {(!isReadOnly || formData.email_id) && (
-                <div className="customer-group">
-                  <label className="customer-label">Email Address</label>
+                <div className="clp-form-group">
+                  <label className="clp-label">Email Address</label>
                   <input disabled={isReadOnly}
                     type="email"
-                    className="customer-input"
+                    className="clp-input"
                     value={formData.email_id}
                     onChange={(e) =>
                       handleChange("email_id", e.target.value)
@@ -703,14 +687,11 @@ export default function AddressFormFields({
                 </div>
               )}
               {(!isReadOnly || formData.phone) && (
-                <div
-                  className="customer-group"
-                  style={{ marginTop: "16px" }}
-                >
-                  <label className="customer-label">Phone</label>
+                <div className="clp-form-group">
+                  <label className="clp-label">Phone</label>
                   <input disabled={isReadOnly}
                     type="text"
-                    className="customer-input"
+                    className="clp-input"
                     value={formData.phone}
                     onChange={(e) => handleChange("phone", e.target.value)}
                     placeholder="Phone number"
@@ -718,14 +699,11 @@ export default function AddressFormFields({
                 </div>
               )}
               {(!isReadOnly || formData.fax) && (
-                <div
-                  className="customer-group"
-                  style={{ marginTop: "16px" }}
-                >
-                  <label className="customer-label">Fax</label>
+                <div className="clp-form-group">
+                  <label className="clp-label">Fax</label>
                   <input disabled={isReadOnly}
                     type="text"
-                    className="customer-input"
+                    className="clp-input"
                     value={formData.fax}
                     onChange={(e) => handleChange("fax", e.target.value)}
                     placeholder="Fax number"
@@ -733,10 +711,7 @@ export default function AddressFormFields({
                 </div>
               )}
               {(!isReadOnly || formData.tax_category) && (
-                <div
-                  className="customer-group"
-                  style={{ marginTop: "16px" }}
-                >
+                <div className="clp-form-group">
                   <SearchableSelect disabled={isReadOnly}
                     options={taxCategories}
                     value={formData.tax_category}
@@ -773,13 +748,10 @@ export default function AddressFormFields({
                 </div>
               )}
               {(!isReadOnly || formData.emirate) && (
-                <div
-                  className="customer-group"
-                  style={{ marginTop: "16px" }}
-                >
-                  <label className="customer-label">Emirate</label>
+                <div className="clp-form-group">
+                  <label className="clp-label">Emirate</label>
                   <select disabled={isReadOnly}
-                    className="customer-input"
+                    className="clp-select"
                     value={formData.emirate}
                     onChange={(e) =>
                       handleChange("emirate", e.target.value)
@@ -794,10 +766,7 @@ export default function AddressFormFields({
                   </select>
                 </div>
               )}
-              <div
-                className="customer-group"
-                style={{ marginTop: "16px" }}
-              >
+              <div className="clp-form-group">
                 <SearchableSelect disabled={isReadOnly}
                   options={countries}
                   value={formData.country}
@@ -823,14 +792,11 @@ export default function AddressFormFields({
                 />
               </div>
               {(!isReadOnly || formData.postal_code) && (
-                <div
-                  className="customer-group"
-                  style={{ marginTop: "16px" }}
-                >
-                  <label className="customer-label">Postal Code</label>
+                <div className="clp-form-group">
+                  <label className="clp-label">Postal Code</label>
                   <input disabled={isReadOnly}
                     type="text"
-                    className="customer-input"
+                    className="clp-input"
                     value={formData.postal_code}
                     onChange={(e) =>
                       handleChange("postal_code", e.target.value)
@@ -843,18 +809,22 @@ export default function AddressFormFields({
         </div>
       </div>
 
-      {/* Section 2: Flags & Status */}
-      <div className="am-section">
-        <div className="am-section-header">
-          <div className="am-section-number">2</div>
-          <div className="am-section-title">Flags & Status</div>
+      {/* Section 02: Flags & Status */}
+      <div className="clp-section-card">
+        <div className="clp-section-header">
+          <div className="clp-section-header-left">
+            <div className="clp-section-number-badge">02</div>
+            <div className="clp-section-title-wrap">
+              <h3 className="clp-section-title">Flags & Status</h3>
+            </div>
+          </div>
         </div>
-        <div className="am-section-body">
+        <div className="clp-section-body">
           <div
             style={{
               display: "grid",
               gridTemplateColumns: "1fr 1fr",
-              gap: "8px 32px",
+              gap: "12px 28px",
             }}
           >
             <ToggleSwitch

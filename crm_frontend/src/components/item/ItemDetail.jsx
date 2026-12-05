@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
+import { getBOMs } from "../../services/bomService";
 import {
     ChevronLeft, Save, Package, User, Tag, Share2,
     Heart, MessageCircle, Paperclip, Plus, MoreVertical,
@@ -1817,7 +1818,7 @@ function DataTable({ columns, rows, onAdd, onDelete, onRowChange, emptyMessage =
                                                     }}
                                                     placeholder={col.placeholder || "Select..."}
                                                     entityName={col.entityName || ""}
-                                                    onCreateNew={col.onCreateNew}
+                                                    onCreateNew={col.onCreateNew ? () => col.onCreateNew(index) : undefined}
                                                     onAdvancedSearch={col.onAdvancedSearch}
                                                     canNavigate={col.canNavigate}
                                                     onNavigateToDetail={col.onNavigateToDetail ? () => col.onNavigateToDetail(row) : undefined}
@@ -1825,7 +1826,7 @@ function DataTable({ columns, rows, onAdd, onDelete, onRowChange, emptyMessage =
                                             ) : col.type === 'checkbox' ? (
                                                 <input type="checkbox" checked={row[col.field] || false} onChange={(e) => onRowChange(index, col.field, e.target.checked)} style={{ width: '15px', height: '15px' }} />
                                             ) : col.type === 'number' ? (
-                                                <input type="number" className="searchable-input" value={row[col.field] || ""} onChange={(e) => onRowChange(index, col.field, e.target.value)} placeholder={col.placeholder || ""} step={col.step || "any"} />
+                                                <input type="number" className="searchable-input" value={row[col.field] || ""} onChange={(e) => onRowChange(index, col.field, e.target.value)} placeholder={col.placeholder || ""} step={col.step || "any"} style={col.inputAlign ? { textAlign: col.inputAlign } : undefined} />
                                             ) : col.type === 'date' ? (
                                                 <DateInput value={row[col.field] || ""} onChange={(val) => onRowChange(index, col.field, val)} placeholder={col.placeholder || ""} />
                                             ) : (
@@ -2169,6 +2170,7 @@ export default function ItemDetail() {
     const [priceListsData, setPriceListsData] = useState([]);
     const [taxCategories, setTaxCategories] = useState([]);
     const [taxCategoriesData, setTaxCategoriesData] = useState([]);
+    const [boms, setBoms] = useState([]);
     const [itemAttributes, setItemAttributes] = useState([]);
     const [itemAttributesData, setItemAttributesData] = useState([]);
     const [customerItemGroups, setCustomerItemGroups] = useState([]);
@@ -2362,6 +2364,7 @@ export default function ItemDetail() {
                 },
                 { url: `${API_BASE_URL}/users`, setter: (data) => { if (data.users) setUsers(data.users); } },
                 { url: `${API_BASE_URL}/items/barcode-types`, setter: (data) => { if (Array.isArray(data) && data.length > 0) setBarcodeTypes(data); } },
+                { url: `${API_BASE_URL}/bom/?limit=500`, setter: (data) => { const arr = Array.isArray(data) ? data : (data.data || []); setBoms(arr.map(b => b.id).filter(Boolean)); } },
             ];
 
             await Promise.all(endpoints.map(async ({ url, setter }) => {
@@ -2632,9 +2635,26 @@ export default function ItemDetail() {
         setIsDirty(true);
     };
 
+    const refreshBOMs = async () => {
+        try {
+            const data = await getBOMs({ limit: 500 });
+            const arr = Array.isArray(data) ? data : (data?.data || []);
+            setBoms(arr.map(b => b.id).filter(Boolean));
+        } catch (e) { console.error("Refresh BOMs error:", e); }
+    };
+
     const handleNumberBlur = (field) => {
         if (form[field] === "" || form[field] === null || form[field] === undefined) {
             setForm(prev => ({ ...prev, [field]: 0 }));
+        }
+    };
+
+    const handleDecimalBlur = (field) => {
+        const val = form[field];
+        if (val === "" || val === null || val === undefined || isNaN(parseFloat(val))) {
+            setForm(prev => ({ ...prev, [field]: 0 }));
+        } else {
+            setForm(prev => ({ ...prev, [field]: parseFloat(val).toFixed(2) }));
         }
     };
 
@@ -3502,7 +3522,7 @@ export default function ItemDetail() {
                             </div>
                         )}
 
-                        
+
 
 
                         {/* 3D PRIMARY SAVE BUTTON */}
@@ -3552,8 +3572,8 @@ export default function ItemDetail() {
                         <div className={`pl-main-column${itemCustom?.hasSavedLayout ? ' has-saved-layout' : ''}`}>
                             <fieldset disabled={!canWrite} style={{ border: 'none', padding: 0, margin: 0, minWidth: 0 }}>
                                 <div id="item-detail-form" className="pl-form-container">
-                                {/* BASIC INFO TAB */}
-                                <div data-section="basic" data-section-label="Basic Info" data-section-columns="2" style={{ display: activeTab === "basic" && (!itemCustom || !itemCustom.isSectionHidden("basic")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("basic", 1) : 1 }}>
+                                    {/* BASIC INFO TAB */}
+                                    <div data-section="basic" data-section-label="Basic Info" data-section-columns="2" style={{ display: activeTab === "basic" && (!itemCustom || !itemCustom.isSectionHidden("basic")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("basic", 1) : 1 }}>
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
                                                 <div className="section-number">01</div>
@@ -3562,22 +3582,22 @@ export default function ItemDetail() {
                                             <div className="two-col-grid">
                                                 <div id="slot-section-basic" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <CustomFormField fieldname="item_code" section="basic" customization={itemCustom} label="Item Code" required={true} showLabel={false} defaultOrder={1}>
-                                                <div className="form-group" data-fieldname="item_code" data-original-label="Item Code" data-original-required="true">
-                                                    <label>{getFieldProperty("item_code").label || "Item Code"}{(isFieldRequired("item_code") !== false) && <span className="required-star">*</span>}</label>
-                                                    <input type="text" value={form.item_code || ''} onChange={e => handleChange("item_code", e.target.value)} placeholder={getFieldProperty("item_code").placeholder || "e.g., ITEM-001"} disabled={true} />
-                                                </div>
+                                                    <div className="form-group" data-fieldname="item_code" data-original-label="Item Code" data-original-required="true">
+                                                        <label>{getFieldProperty("item_code").label || "Item Code"}{(isFieldRequired("item_code") !== false) && <span className="required-star">*</span>}</label>
+                                                        <input type="text" value={form.item_code || ''} onChange={e => handleChange("item_code", e.target.value)} placeholder={getFieldProperty("item_code").placeholder || "e.g., ITEM-001"} disabled={true} />
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="item_name" section="basic" customization={itemCustom} label="Item Name" required={true} showLabel={false} defaultOrder={2}>
-                                                <div className="form-group" data-fieldname="item_name" data-original-label="Item Name" data-original-required="true">
-                                                    <label>{getFieldProperty("item_name").label || "Item Name"}{(isFieldRequired("item_name") !== false) && <span className="required-star">*</span>}</label>
-                                                    <input type="text" value={form.item_name || ''} onChange={e => handleChange("item_name", e.target.value)} placeholder={getFieldProperty("item_name").placeholder || "Product name"} disabled={isFieldReadOnly("item_name")} />
-                                                </div>
+                                                    <div className="form-group" data-fieldname="item_name" data-original-label="Item Name" data-original-required="true">
+                                                        <label>{getFieldProperty("item_name").label || "Item Name"}{(isFieldRequired("item_name") !== false) && <span className="required-star">*</span>}</label>
+                                                        <input type="text" value={form.item_name || ''} onChange={e => handleChange("item_name", e.target.value)} placeholder={getFieldProperty("item_name").placeholder || "Product name"} disabled={isFieldReadOnly("item_name")} />
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="alternate_name" section="basic" customization={itemCustom} label="Alternate Name" showLabel={false} defaultOrder={3}>
-                                                <div className="form-group" data-fieldname="alternate_name" data-original-label="Alternate Name">
-                                                    <label>{getFieldProperty("alternate_name").label || "Alternate Name"}</label>
-                                                    <input type="text" value={form.alternate_name || ''} onChange={e => handleChange("alternate_name", e.target.value)} placeholder={getFieldProperty("alternate_name").placeholder || "Alternative name or alias"} disabled={isFieldReadOnly("alternate_name")} />
-                                                </div>
+                                                    <div className="form-group" data-fieldname="alternate_name" data-original-label="Alternate Name">
+                                                        <label>{getFieldProperty("alternate_name").label || "Alternate Name"}</label>
+                                                        <input type="text" value={form.alternate_name || ''} onChange={e => handleChange("alternate_name", e.target.value)} placeholder={getFieldProperty("alternate_name").placeholder || "Alternative name or alias"} disabled={isFieldReadOnly("alternate_name")} />
+                                                    </div>
                                                 </CustomFormField>
                                                 {form.variant_of && (
                                                     <div className="form-group" style={itemCustom?.hasSavedLayout ? { order: 4 } : undefined}>
@@ -3586,147 +3606,147 @@ export default function ItemDetail() {
                                                     </div>
                                                 )}
                                                 <CustomFormField fieldname="item_group_id" section="basic" customization={itemCustom} label="Item Group" required={true} showLabel={false} defaultOrder={4}>
-                                                <div className="form-group" data-fieldname="item_group_id" data-original-label="Item Group" data-original-required="true">
-                                                    <label>{getFieldProperty("item_group_id").label || getFieldProperty("item_group").label || "Item Group"} <span className="required-star">*</span></label>
-                                                    <SearchableSelect
-                                                        options={itemGroups}
-                                                        value={getGroupName(form.item_group_id)}
-                                                        onChange={(val) => handleChange("item_group_id", getGroupId(val))}
-                                                        placeholder={getFieldProperty("item_group_id").placeholder || getFieldProperty("item_group").placeholder || "Select item group..."}
-                                                        entityName="Item Group"
-                                                        onCreateNew={() => openSubModal('new-item-group')}
-                                                        canNavigate={true}
-                                                        onNavigateToDetail={() => { if (form.item_group_id) { saveModalState(); navigate(`/items/groups/${form.item_group_id}`); } }}
-                                                        required={true}
-                                                        disabled={isFieldReadOnly("item_group_id") || isFieldReadOnly("item_group")}
-                                                    />
-                                                </div>
+                                                    <div className="form-group" data-fieldname="item_group_id" data-original-label="Item Group" data-original-required="true">
+                                                        <label>{getFieldProperty("item_group_id").label || getFieldProperty("item_group").label || "Item Group"} <span className="required-star">*</span></label>
+                                                        <SearchableSelect
+                                                            options={itemGroups}
+                                                            value={getGroupName(form.item_group_id)}
+                                                            onChange={(val) => handleChange("item_group_id", getGroupId(val))}
+                                                            placeholder={getFieldProperty("item_group_id").placeholder || getFieldProperty("item_group").placeholder || "Select item group..."}
+                                                            entityName="Item Group"
+                                                            onCreateNew={() => openSubModal('new-item-group')}
+                                                            canNavigate={true}
+                                                            onNavigateToDetail={() => { if (form.item_group_id) { saveModalState(); navigate(`/items/groups/${form.item_group_id}`); } }}
+                                                            required={true}
+                                                            disabled={isFieldReadOnly("item_group_id") || isFieldReadOnly("item_group")}
+                                                        />
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="brand" section="basic" customization={itemCustom} label="Brand" showLabel={false} defaultOrder={5}>
-                                                <div className="form-group" data-fieldname="brand" data-original-label="Brand">
-                                                    <label>{getFieldProperty("brand").label || "Brand"}</label>
-                                                    <input type="text" value={form.brand || ''} onChange={e => handleChange("brand", e.target.value)} placeholder="Brand name" disabled={isFieldReadOnly("brand")} />
-                                                </div>
+                                                    <div className="form-group" data-fieldname="brand" data-original-label="Brand">
+                                                        <label>{getFieldProperty("brand").label || "Brand"}</label>
+                                                        <input type="text" value={form.brand || ''} onChange={e => handleChange("brand", e.target.value)} placeholder="Brand name" disabled={isFieldReadOnly("brand")} />
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="model_number" section="basic" customization={itemCustom} label="Model Number" showLabel={false} defaultOrder={6}>
-                                                <div className="form-group" data-fieldname="model_number" data-original-label="Model Number">
-                                                    <label>Model Number</label>
-                                                    <input type="text" value={form.model_number || ''} onChange={e => handleChange("model_number", e.target.value)} placeholder="Model number" />
-                                                </div>
+                                                    <div className="form-group" data-fieldname="model_number" data-original-label="Model Number">
+                                                        <label>Model Number</label>
+                                                        <input type="text" value={form.model_number || ''} onChange={e => handleChange("model_number", e.target.value)} placeholder="Model number" />
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="hsn_sac_code" section="basic" customization={itemCustom} label="HSN/SAC Code" showLabel={false} defaultOrder={7}>
-                                                <div className="form-group" data-fieldname="hsn_sac_code" data-original-label="HSN/SAC Code">
-                                                    <label>HSN/SAC Code</label>
-                                                    <input type="text" value={form.hsn_sac_code || ''} onChange={e => handleChange("hsn_sac_code", e.target.value)} placeholder="e.g., 84713000" />
-                                                </div>
+                                                    <div className="form-group" data-fieldname="hsn_sac_code" data-original-label="HSN/SAC Code">
+                                                        <label>HSN/SAC Code</label>
+                                                        <input type="text" value={form.hsn_sac_code || ''} onChange={e => handleChange("hsn_sac_code", e.target.value)} placeholder="e.g., 84713000" />
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="barcode_type" section="basic" customization={itemCustom} label="Primary Barcode Type" showLabel={false} defaultOrder={8}>
-                                                <div className="form-group" data-fieldname="barcode_type" data-original-label="Primary Barcode Type">
-                                                    <label>Primary Barcode Type</label>
-                                                    <select
-                                                        className="searchable-input"
-                                                        value={form.barcode_type || "CODE128"}
-                                                        onChange={e => handleChange("barcode_type", e.target.value)}
-                                                    >
-                                                        {barcodeTypes.map(t => (
-                                                            <option key={t.type} value={t.type}>
-                                                                {t.name} {t.can_generate ? "(Auto-Generatable)" : "(Manual Entry)"}
-                                                            </option>
-                                                        ))}
-                                                    </select>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="barcode_type" data-original-label="Primary Barcode Type">
+                                                        <label>Primary Barcode Type</label>
+                                                        <select
+                                                            className="searchable-input"
+                                                            value={form.barcode_type || "CODE128"}
+                                                            onChange={e => handleChange("barcode_type", e.target.value)}
+                                                        >
+                                                            {barcodeTypes.map(t => (
+                                                                <option key={t.type} value={t.type}>
+                                                                    {t.name} {t.can_generate ? "(Auto-Generatable)" : "(Manual Entry)"}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="barcode" section="basic" customization={itemCustom} label="Primary Barcode" showLabel={false} defaultOrder={9}>
-                                                <div className="form-group" data-fieldname="barcode" data-original-label="Primary Barcode">
-                                                    <label>Primary Barcode</label>
-                                                    <div style={{ display: "flex", gap: "8px", alignItems: "stretch", width: "100%" }}>
-                                                        <input
-                                                            type="text"
-                                                            value={form.barcode || ''}
-                                                            onChange={e => handleChange("barcode", e.target.value)}
-                                                            onKeyDown={e => {
-                                                                if (e.key === 'Enter') {
-                                                                    e.preventDefault();
-                                                                    e.target.blur();
+                                                    <div className="form-group" data-fieldname="barcode" data-original-label="Primary Barcode">
+                                                        <label>Primary Barcode</label>
+                                                        <div style={{ display: "flex", gap: "8px", alignItems: "stretch", width: "100%" }}>
+                                                            <input
+                                                                type="text"
+                                                                value={form.barcode || ''}
+                                                                onChange={e => handleChange("barcode", e.target.value)}
+                                                                onKeyDown={e => {
+                                                                    if (e.key === 'Enter') {
+                                                                        e.preventDefault();
+                                                                        e.target.blur();
+                                                                    }
+                                                                }}
+                                                                placeholder="Primary barcode (scan, enter, or generate)"
+                                                                style={{ flex: 1, minWidth: 0, margin: 0 }}
+                                                            />
+                                                            <button
+                                                                type="button"
+                                                                onClick={handleGenerateBarcode}
+                                                                disabled={isGeneratingBarcode || !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate)}
+                                                                title={
+                                                                    !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate)
+                                                                        ? "Generation is only supported for Code 128 symbology"
+                                                                        : "Generate next sequential Code 128 barcode"
                                                                 }
-                                                            }}
-                                                            placeholder="Primary barcode (scan, enter, or generate)"
-                                                            style={{ flex: 1, minWidth: 0, margin: 0 }}
+                                                                style={{
+                                                                    display: "inline-flex",
+                                                                    alignItems: "center",
+                                                                    justifyContent: "center",
+                                                                    gap: "6px",
+                                                                    padding: "0 14px",
+                                                                    fontSize: "13px",
+                                                                    fontWeight: 600,
+                                                                    borderRadius: "6px",
+                                                                    border: "1px solid #10b981",
+                                                                    backgroundColor: isGeneratingBarcode ? "#f3f4f6" : "#ecfdf5",
+                                                                    color: isGeneratingBarcode ? "#9ca3af" : "#059669",
+                                                                    cursor: (isGeneratingBarcode || !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate)) ? "not-allowed" : "pointer",
+                                                                    opacity: !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate) ? 0.6 : 1,
+                                                                    whiteSpace: "nowrap",
+                                                                    flexShrink: 0,
+                                                                    transition: "all 0.15s ease",
+                                                                }}
+                                                            >
+                                                                <Barcode size={15} />
+                                                                <span>{isGeneratingBarcode ? "Generating..." : "Generate Barcode"}</span>
+                                                            </button>
+                                                        </div>
+                                                        <BarcodePreview
+                                                            barcode={form.barcode}
+                                                            barcodeType={form.barcode_type || "CODE128"}
+                                                            itemName={form.item_name}
+                                                            itemCode={form.item_code}
                                                         />
-                                                        <button
-                                                            type="button"
-                                                            onClick={handleGenerateBarcode}
-                                                            disabled={isGeneratingBarcode || !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate)}
-                                                            title={
-                                                                !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate)
-                                                                    ? "Generation is only supported for Code 128 symbology"
-                                                                    : "Generate next sequential Code 128 barcode"
-                                                            }
-                                                            style={{
-                                                                display: "inline-flex",
-                                                                alignItems: "center",
-                                                                justifyContent: "center",
-                                                                gap: "6px",
-                                                                padding: "0 14px",
-                                                                fontSize: "13px",
-                                                                fontWeight: 600,
-                                                                borderRadius: "6px",
-                                                                border: "1px solid #10b981",
-                                                                backgroundColor: isGeneratingBarcode ? "#f3f4f6" : "#ecfdf5",
-                                                                color: isGeneratingBarcode ? "#9ca3af" : "#059669",
-                                                                cursor: (isGeneratingBarcode || !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate)) ? "not-allowed" : "pointer",
-                                                                opacity: !(barcodeTypes.find(t => t.type === (form.barcode_type || "CODE128"))?.can_generate) ? 0.6 : 1,
-                                                                whiteSpace: "nowrap",
-                                                                flexShrink: 0,
-                                                                transition: "all 0.15s ease",
-                                                            }}
-                                                        >
-                                                            <Barcode size={15} />
-                                                            <span>{isGeneratingBarcode ? "Generating..." : "Generate Barcode"}</span>
-                                                        </button>
                                                     </div>
-                                                    <BarcodePreview
-                                                        barcode={form.barcode}
-                                                        barcodeType={form.barcode_type || "CODE128"}
-                                                        itemName={form.item_name}
-                                                        itemCode={form.item_code}
-                                                    />
-                                                </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="qr_code" section="basic" customization={itemCustom} label="QR Code" showLabel={false} defaultOrder={10}>
-                                                <div className="form-group" data-fieldname="qr_code" data-original-label="QR Code">
-                                                    <label>QR Code</label>
-                                                    <input type="text" value={form.qr_code || ''} onChange={e => handleChange("qr_code", e.target.value)} placeholder="QR Code value" />
-                                                </div>
+                                                    <div className="form-group" data-fieldname="qr_code" data-original-label="QR Code">
+                                                        <label>QR Code</label>
+                                                        <input type="text" value={form.qr_code || ''} onChange={e => handleChange("qr_code", e.target.value)} placeholder="QR Code value" />
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="sku" section="basic" customization={itemCustom} label="SKU" showLabel={false} defaultOrder={11}>
-                                                <div className="form-group" data-fieldname="sku" data-original-label="SKU">
-                                                    <label>SKU</label>
-                                                    <input type="text" value={form.sku || ''} onChange={e => handleChange("sku", e.target.value)} placeholder="Stock Keeping Unit" />
-                                                </div>
+                                                    <div className="form-group" data-fieldname="sku" data-original-label="SKU">
+                                                        <label>SKU</label>
+                                                        <input type="text" value={form.sku || ''} onChange={e => handleChange("sku", e.target.value)} placeholder="Stock Keeping Unit" />
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="tags" section="basic" customization={itemCustom} label="Tags / Keywords" showLabel={false} defaultOrder={12}>
-                                                <div className="form-group" data-fieldname="tags" data-original-label="Tags / Keywords">
-                                                    <label>Tags / Keywords</label>
-                                                    <input type="text" value={form.tags || ''} onChange={e => handleChange("tags", e.target.value)} placeholder="Comma separated tags" />
-                                                </div>
+                                                    <div className="form-group" data-fieldname="tags" data-original-label="Tags / Keywords">
+                                                        <label>Tags / Keywords</label>
+                                                        <input type="text" value={form.tags || ''} onChange={e => handleChange("tags", e.target.value)} placeholder="Comma separated tags" />
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="status" section="basic" customization={itemCustom} label="Status" showLabel={false} defaultOrder={13}>
-                                                <div className="form-group" data-fieldname="status" data-original-label="Status">
-                                                    <label>Status</label>
-                                                    <select className="searchable-input" value={form.status || "Active"} onChange={e => handleChange("status", e.target.value)}>
-                                                        <option value="Active">Active</option>
-                                                        <option value="Inactive">Inactive</option>
-                                                        <option value="Discontinued">Discontinued</option>
-                                                        <option value="Under Review">Under Review</option>
-                                                    </select>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="status" data-original-label="Status">
+                                                        <label>Status</label>
+                                                        <select className="searchable-input" value={form.status || "Active"} onChange={e => handleChange("status", e.target.value)}>
+                                                            <option value="Active">Active</option>
+                                                            <option value="Inactive">Inactive</option>
+                                                            <option value="Discontinued">Discontinued</option>
+                                                            <option value="Under Review">Under Review</option>
+                                                        </select>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="end_of_life" section="basic" customization={itemCustom} label="End of Life" showLabel={false} defaultOrder={14}>
-                                                <div className="form-group" data-fieldname="end_of_life" data-original-label="End of Life">
-                                                    <label>End of Life</label>
-                                                    <DateInput value={form.end_of_life || ''} onChange={(val) => handleChange("end_of_life", val)} placeholder="Select end of life date" />
-                                                </div>
+                                                    <div className="form-group" data-fieldname="end_of_life" data-original-label="End of Life">
+                                                        <label>End of Life</label>
+                                                        <DateInput value={form.end_of_life || ''} onChange={(val) => handleChange("end_of_life", val)} placeholder="Select end of life date" />
+                                                    </div>
                                                 </CustomFormField>
                                             </div>
                                         </div>
@@ -3833,22 +3853,22 @@ export default function ItemDetail() {
                                             </div>
                                             <div className="two-col-grid">
                                                 <CustomFormField fieldname="opening_stock" section="basic" customization={itemCustom} label="Opening Stock" showLabel={false} defaultOrder={15}>
-                                                <div className="form-group" data-fieldname="opening_stock" data-original-label="Opening Stock">
-                                                    <label>Opening Stock</label>
-                                                    <input type="number" className="searchable-input" value={form.opening_stock === 0 ? "" : form.opening_stock} onChange={(e) => handleChange("opening_stock", e.target.value)} onBlur={() => handleNumberBlur("opening_stock")} placeholder="0" step="any" />
-                                                </div>
+                                                    <div className="form-group" data-fieldname="opening_stock" data-original-label="Opening Stock">
+                                                        <label>Opening Stock</label>
+                                                        <input type="number" className="searchable-input" value={form.opening_stock === 0 ? "" : form.opening_stock} onChange={(e) => handleChange("opening_stock", e.target.value)} onBlur={() => handleNumberBlur("opening_stock")} placeholder="0" step="any" />
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="valuation_rate" section="basic" customization={itemCustom} label="Valuation Rate" showLabel={false} defaultOrder={16}>
-                                                <div className="form-group" data-fieldname="valuation_rate" data-original-label="Valuation Rate">
-                                                    <label>Valuation Rate</label>
-                                                    <input type="number" className="searchable-input" value={form.valuation_rate === 0 ? "" : form.valuation_rate} onChange={(e) => handleChange("valuation_rate", e.target.value)} onBlur={() => handleNumberBlur("valuation_rate")} placeholder="0.00" step="any" />
-                                                </div>
+                                                    <div className="form-group" data-fieldname="valuation_rate" data-original-label="Valuation Rate">
+                                                        <label>Valuation Rate</label>
+                                                        <input type="number" className="searchable-input" value={form.valuation_rate === 0 ? "" : form.valuation_rate} onChange={(e) => handleChange("valuation_rate", e.target.value)} onBlur={() => handleNumberBlur("valuation_rate")} placeholder="0.00" step="any" />
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="standard_selling_rate" section="basic" customization={itemCustom} label="Standard Selling Rate" showLabel={false} style={{ gridColumn: 'span 2' }} defaultOrder={17}>
-                                                <div className="form-group" data-fieldname="standard_selling_rate" data-original-label="Standard Selling Rate" style={{ gridColumn: 'span 2' }}>
-                                                    <label>Standard Selling Rate</label>
-                                                    <input type="number" className="searchable-input" value={form.standard_selling_rate === 0 ? "" : form.standard_selling_rate} onChange={(e) => handleChange("standard_selling_rate", e.target.value)} onBlur={() => handleNumberBlur("standard_selling_rate")} placeholder="0.00" step="any" />
-                                                </div>
+                                                    <div className="form-group" data-fieldname="standard_selling_rate" data-original-label="Standard Selling Rate" style={{ gridColumn: 'span 2' }}>
+                                                        <label>Standard Selling Rate</label>
+                                                        <input type="number" className="searchable-input" value={form.standard_selling_rate === 0 ? "" : form.standard_selling_rate} onChange={(e) => handleChange("standard_selling_rate", e.target.value)} onBlur={() => handleNumberBlur("standard_selling_rate")} placeholder="0.00" step="any" />
+                                                    </div>
                                                 </CustomFormField>
                                             </div>
                                         </div>
@@ -3882,11 +3902,11 @@ export default function ItemDetail() {
                                                 <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageUpload} />
                                             </div>
                                         </div>
-                                    {renderCustomFieldsForSection("basic")}
-                                </div>
+                                        {renderCustomFieldsForSection("basic")}
+                                    </div>
 
-                                {/* INVENTORY TAB */}
-                                <div data-section="inventory" data-section-label="Inventory" data-section-columns="2" style={{ display: activeTab === "inventory" && (!itemCustom || !itemCustom.isSectionHidden("inventory")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("inventory", 2) : 2 }}>
+                                    {/* INVENTORY TAB */}
+                                    <div data-section="inventory" data-section-label="Inventory" data-section-columns="2" style={{ display: activeTab === "inventory" && (!itemCustom || !itemCustom.isSectionHidden("inventory")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("inventory", 2) : 2 }}>
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
                                                 <div className="section-number">01</div>
@@ -3895,56 +3915,56 @@ export default function ItemDetail() {
                                             <div className="two-col-grid">
                                                 <div id="slot-section-inventory" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <CustomFormField fieldname="stock_uom_id" section="inventory" customization={itemCustom} label="Default Unit of Measure (UOM)" required={true} showLabel={false} defaultOrder={1}>
-                                                <div className="form-group" data-fieldname="stock_uom_id" data-original-label="Default Unit of Measure (UOM)" data-original-required="true">
-                                                    <label>{getFieldProperty("stock_uom_id").label || "Stock UOM"}{(isFieldRequired("stock_uom_id") !== false) && <span className="required-star">*</span>}</label>
-                                                    <SearchableSelect
-                                                        options={uoms}
-                                                        value={getUomName(form.stock_uom_id)}
-                                                        onChange={(val) => handleChange("stock_uom_id", getUomId(val))}
-                                                        placeholder={getFieldProperty("stock_uom_id").placeholder || "Select stock UOM..."}
-                                                        entityName="UOM"
-                                                        onCreateNew={() => { setPendingUomField('stock_uom'); openSubModal('new-uom'); }}
-                                                        canNavigate={true}
-                                                        onNavigateToDetail={() => { if (form.stock_uom_id) { saveModalState(); navigate(`/uom/${form.stock_uom_id}`); } }}
-                                                        required={true}
-                                                        disabled={isFieldReadOnly("stock_uom_id")}
-                                                    />
-                                                    <div className="helper-text">Base unit for inventory valuation and stock management</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="stock_uom_id" data-original-label="Default Unit of Measure (UOM)" data-original-required="true">
+                                                        <label>{getFieldProperty("stock_uom_id").label || "Stock UOM"}{(isFieldRequired("stock_uom_id") !== false) && <span className="required-star">*</span>}</label>
+                                                        <SearchableSelect
+                                                            options={uoms}
+                                                            value={getUomName(form.stock_uom_id)}
+                                                            onChange={(val) => handleChange("stock_uom_id", getUomId(val))}
+                                                            placeholder={getFieldProperty("stock_uom_id").placeholder || "Select stock UOM..."}
+                                                            entityName="UOM"
+                                                            onCreateNew={() => { setPendingUomField('stock_uom'); openSubModal('new-uom'); }}
+                                                            canNavigate={true}
+                                                            onNavigateToDetail={() => { if (form.stock_uom_id) { saveModalState(); navigate(`/uom/${form.stock_uom_id}`); } }}
+                                                            required={true}
+                                                            disabled={isFieldReadOnly("stock_uom_id")}
+                                                        />
+                                                        <div className="helper-text">Base unit for inventory valuation and stock management</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="valuation_method" section="inventory" customization={itemCustom} label="Valuation Method" showLabel={false} defaultOrder={2}>
-                                                <div className="form-group" data-fieldname="valuation_method" data-original-label="Valuation Method">
-                                                    <label>Valuation Method</label>
-                                                    <select className="searchable-input" value={form.valuation_method || "FIFO"} onChange={e => handleChange("valuation_method", e.target.value)}>
-                                                        <option value="FIFO">FIFO (First In, First Out)</option>
-                                                        <option value="Moving Average">Moving Average</option>
-                                                        <option value="LIFO">LIFO (Last In, First Out)</option>
-                                                    </select>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="valuation_method" data-original-label="Valuation Method">
+                                                        <label>Valuation Method</label>
+                                                        <select className="searchable-input" value={form.valuation_method || "FIFO"} onChange={e => handleChange("valuation_method", e.target.value)}>
+                                                            <option value="FIFO">FIFO (First In, First Out)</option>
+                                                            <option value="Moving Average">Moving Average</option>
+                                                            <option value="LIFO">LIFO (Last In, First Out)</option>
+                                                        </select>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="allow_negative_stock" section="inventory" customization={itemCustom} label="Allow Negative Stock" showLabel={false} defaultOrder={3}>
-                                                <div className="form-group" data-fieldname="allow_negative_stock" data-original-label="Allow Negative Stock">
-                                                    <label className="checkbox-wrapper">
-                                                        <input type="checkbox" checked={form.allow_negative_stock || false} onChange={e => handleChange("allow_negative_stock", e.target.checked)} />
-                                                        <span>Allow Negative Stock</span>
-                                                    </label>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="allow_negative_stock" data-original-label="Allow Negative Stock">
+                                                        <label className="checkbox-wrapper">
+                                                            <input type="checkbox" checked={form.allow_negative_stock || false} onChange={e => handleChange("allow_negative_stock", e.target.checked)} />
+                                                            <span>Allow Negative Stock</span>
+                                                        </label>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="allow_fractional_qty" section="inventory" customization={itemCustom} label="Allow Fractional Quantity" showLabel={false} defaultOrder={4}>
-                                                <div className="form-group" data-fieldname="allow_fractional_qty" data-original-label="Allow Fractional Quantity">
-                                                    <label className="checkbox-wrapper">
-                                                        <input type="checkbox" checked={form.allow_fractional_qty} onChange={e => handleChange("allow_fractional_qty", e.target.checked)} />
-                                                        <span>Allow Fractional Quantity</span>
-                                                    </label>
-                                                    <div className="helper-text">Enable decimal quantities for this item</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="allow_fractional_qty" data-original-label="Allow Fractional Quantity">
+                                                        <label className="checkbox-wrapper">
+                                                            <input type="checkbox" checked={form.allow_fractional_qty} onChange={e => handleChange("allow_fractional_qty", e.target.checked)} />
+                                                            <span>Allow Fractional Quantity</span>
+                                                        </label>
+                                                        <div className="helper-text">Enable decimal quantities for this item</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="decimal_precision" section="inventory" customization={itemCustom} label="Decimal Precision" showLabel={false} defaultOrder={5}>
-                                                <div className="form-group" data-fieldname="decimal_precision" data-original-label="Decimal Precision">
-                                                    <label>Decimal Precision</label>
-                                                    <input type="number" className="searchable-input" value={form.decimal_precision || 2} onChange={(e) => handleChange("decimal_precision", parseInt(e.target.value) || 2)} min="0" max="6" />
-                                                    <div className="helper-text">Number of decimal places for quantity</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="decimal_precision" data-original-label="Decimal Precision">
+                                                        <label>Decimal Precision</label>
+                                                        <input type="number" className="searchable-input" value={form.decimal_precision || 2} onChange={(e) => handleChange("decimal_precision", parseInt(e.target.value) || 2)} min="0" max="6" />
+                                                        <div className="helper-text">Number of decimal places for quantity</div>
+                                                    </div>
                                                 </CustomFormField>
                                             </div>
                                         </div>
@@ -3956,46 +3976,46 @@ export default function ItemDetail() {
                                             </div>
                                             <div className="two-col-grid">
                                                 <CustomFormField fieldname="reorder_level" section="inventory" customization={itemCustom} label="Reorder Level" showLabel={false} defaultOrder={6}>
-                                                <div className="form-group" data-fieldname="reorder_level" data-original-label="Reorder Level">
-                                                    <label>Reorder Level</label>
-                                                    <input type="number" className="searchable-input" value={form.reorder_level === 0 ? "" : form.reorder_level} onChange={e => handleChange("reorder_level", e.target.value)} onBlur={() => handleNumberBlur("reorder_level")} placeholder="0" step="any" />
-                                                    <div className="helper-text">Trigger reorder when stock falls below this level</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="reorder_level" data-original-label="Reorder Level">
+                                                        <label>Reorder Level</label>
+                                                        <input type="number" className="searchable-input" value={form.reorder_level === 0 ? "" : form.reorder_level} onChange={e => handleChange("reorder_level", e.target.value)} onBlur={() => handleNumberBlur("reorder_level")} placeholder="0" step="any" />
+                                                        <div className="helper-text">Trigger reorder when stock falls below this level</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="reorder_qty" section="inventory" customization={itemCustom} label="Reorder Quantity" showLabel={false} defaultOrder={7}>
-                                                <div className="form-group" data-fieldname="reorder_qty" data-original-label="Reorder Quantity">
-                                                    <label>Reorder Quantity</label>
-                                                    <input type="number" className="searchable-input" value={form.reorder_qty === 0 ? "" : form.reorder_qty} onChange={e => handleChange("reorder_qty", e.target.value)} onBlur={() => handleNumberBlur("reorder_qty")} placeholder="0" step="any" />
-                                                    <div className="helper-text">Quantity to reorder when triggered</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="reorder_qty" data-original-label="Reorder Quantity">
+                                                        <label>Reorder Quantity</label>
+                                                        <input type="number" className="searchable-input" value={form.reorder_qty === 0 ? "" : form.reorder_qty} onChange={e => handleChange("reorder_qty", e.target.value)} onBlur={() => handleNumberBlur("reorder_qty")} placeholder="0" step="any" />
+                                                        <div className="helper-text">Quantity to reorder when triggered</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="safety_stock" section="inventory" customization={itemCustom} label="Safety Stock" showLabel={false} defaultOrder={8}>
-                                                <div className="form-group" data-fieldname="safety_stock" data-original-label="Safety Stock">
-                                                    <label>Safety Stock</label>
-                                                    <input type="number" className="searchable-input" value={form.safety_stock === 0 ? "" : form.safety_stock} onChange={e => handleChange("safety_stock", e.target.value)} onBlur={() => handleNumberBlur("safety_stock")} placeholder="0" step="any" />
-                                                    <div className="helper-text">Minimum buffer stock to maintain</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="safety_stock" data-original-label="Safety Stock">
+                                                        <label>Safety Stock</label>
+                                                        <input type="number" className="searchable-input" value={form.safety_stock === 0 ? "" : form.safety_stock} onChange={e => handleChange("safety_stock", e.target.value)} onBlur={() => handleNumberBlur("safety_stock")} placeholder="0" step="any" />
+                                                        <div className="helper-text">Minimum buffer stock to maintain</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="lead_time_days" section="inventory" customization={itemCustom} label="Lead Time (Days)" showLabel={false} defaultOrder={9}>
-                                                <div className="form-group" data-fieldname="lead_time_days" data-original-label="Lead Time (Days)">
-                                                    <label>Lead Time (Days)</label>
-                                                    <input type="number" className="searchable-input" value={form.lead_time_days === 0 ? "" : form.lead_time_days} onChange={e => handleChange("lead_time_days", e.target.value)} onBlur={() => handleNumberBlur("lead_time_days")} placeholder="0" />
-                                                    <div className="helper-text">Average time to replenish stock</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="lead_time_days" data-original-label="Lead Time (Days)">
+                                                        <label>Lead Time (Days)</label>
+                                                        <input type="number" className="searchable-input" value={form.lead_time_days === 0 ? "" : form.lead_time_days} onChange={e => handleChange("lead_time_days", e.target.value)} onBlur={() => handleNumberBlur("lead_time_days")} placeholder="0" />
+                                                        <div className="helper-text">Average time to replenish stock</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="shelf_life_in_days" section="inventory" customization={itemCustom} label="Shelf Life (Days)" showLabel={false} defaultOrder={10}>
-                                                <div className="form-group" data-fieldname="shelf_life_in_days" data-original-label="Shelf Life (Days)">
-                                                    <label>Shelf Life (Days)</label>
-                                                    <input type="number" className="searchable-input" value={form.shelf_life || ''} onChange={e => handleChange("shelf_life", e.target.value)} placeholder="Days" />
-                                                    <div className="helper-text">Number of days item remains usable</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="shelf_life_in_days" data-original-label="Shelf Life (Days)">
+                                                        <label>Shelf Life (Days)</label>
+                                                        <input type="number" className="searchable-input" value={form.shelf_life || ''} onChange={e => handleChange("shelf_life", e.target.value)} placeholder="Days" />
+                                                        <div className="helper-text">Number of days item remains usable</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="warranty_days" section="inventory" customization={itemCustom} label="Warranty Days" showLabel={false} defaultOrder={11}>
-                                                <div className="form-group" data-fieldname="warranty_days" data-original-label="Warranty Days">
-                                                    <label>Warranty Days</label>
-                                                    <input type="number" className="searchable-input" value={form.warranty_days || ''} onChange={e => handleChange("warranty_days", e.target.value)} placeholder="Days" />
-                                                    <div className="helper-text">Default warranty period in days</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="warranty_days" data-original-label="Warranty Days">
+                                                        <label>Warranty Days</label>
+                                                        <input type="number" className="searchable-input" value={form.warranty_days || ''} onChange={e => handleChange("warranty_days", e.target.value)} placeholder="Days" />
+                                                        <div className="helper-text">Default warranty period in days</div>
+                                                    </div>
                                                 </CustomFormField>
                                             </div>
                                         </div>
@@ -4035,26 +4055,28 @@ export default function ItemDetail() {
                                             <div className="helper-text" style={{ marginTop: '12px' }}>Example: If Stock UOM = PCS, then 1 BOX = 12 PCS, 1 CARTON = 144 PCS</div>
                                         </div>
 
-                                        <div className="form-section-card">
-                                            <div className="section-title-wrapper">
-                                                <div className="section-number">04</div>
-                                                <h3>Warehouse Defaults</h3>
+                                        {!form.is_service_item && (
+                                            <div className="form-section-card">
+                                                <div className="section-title-wrapper">
+                                                    <div className="section-number">04</div>
+                                                    <h3>Warehouse Defaults</h3>
+                                                </div>
+                                                <div className="two-col-grid">
+                                                    <CustomFormField fieldname="default_warehouse" section="inventory" customization={itemCustom} label="Default Warehouse" showLabel={false} defaultOrder={12}>
+                                                        <SearchableSelect options={warehouses} value={getWarehouseName(form.default_warehouse)} onChange={(val) => handleChange("default_warehouse", getWarehouseId(val))} placeholder="Select default warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('default_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_warehouse}`); } }} label="Default Warehouse" />
+                                                    </CustomFormField>
+                                                    <CustomFormField fieldname="default_purchase_warehouse" section="inventory" customization={itemCustom} label="Default Purchase Warehouse" showLabel={false} defaultOrder={13}>
+                                                        <SearchableSelect options={warehouses} value={getWarehouseName(form.default_purchase_warehouse)} onChange={(val) => handleChange("default_purchase_warehouse", getWarehouseId(val))} placeholder="Select purchase warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('purchase_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_purchase_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_purchase_warehouse}`); } }} label="Default Purchase Warehouse" />
+                                                    </CustomFormField>
+                                                    <CustomFormField fieldname="default_sales_warehouse" section="inventory" customization={itemCustom} label="Default Sales Warehouse" showLabel={false} defaultOrder={14}>
+                                                        <SearchableSelect options={warehouses} value={getWarehouseName(form.default_sales_warehouse)} onChange={(val) => handleChange("default_sales_warehouse", getWarehouseId(val))} placeholder="Select sales warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('sales_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_sales_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_sales_warehouse}`); } }} label="Default Sales Warehouse" />
+                                                    </CustomFormField>
+                                                    <CustomFormField fieldname="transit_warehouse" section="inventory" customization={itemCustom} label="Transit Warehouse" showLabel={false} defaultOrder={15}>
+                                                        <SearchableSelect options={warehouses} value={getWarehouseName(form.transit_warehouse)} onChange={(val) => handleChange("transit_warehouse", getWarehouseId(val))} placeholder="Select transit warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('transit_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.transit_warehouse) { saveModalState(); navigate(`/warehouses/${form.transit_warehouse}`); } }} label="Transit Warehouse" />
+                                                    </CustomFormField>
+                                                </div>
                                             </div>
-                                            <div className="two-col-grid">
-                                                <CustomFormField fieldname="default_warehouse" section="inventory" customization={itemCustom} label="Default Warehouse" showLabel={false} defaultOrder={12}>
-                                                    <SearchableSelect options={warehouses} value={getWarehouseName(form.default_warehouse)} onChange={(val) => handleChange("default_warehouse", getWarehouseId(val))} placeholder="Select default warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('default_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_warehouse}`); } }} label="Default Warehouse" />
-                                                </CustomFormField>
-                                                <CustomFormField fieldname="default_purchase_warehouse" section="inventory" customization={itemCustom} label="Default Purchase Warehouse" showLabel={false} defaultOrder={13}>
-                                                    <SearchableSelect options={warehouses} value={getWarehouseName(form.default_purchase_warehouse)} onChange={(val) => handleChange("default_purchase_warehouse", getWarehouseId(val))} placeholder="Select purchase warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('purchase_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_purchase_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_purchase_warehouse}`); } }} label="Default Purchase Warehouse" />
-                                                </CustomFormField>
-                                                <CustomFormField fieldname="default_sales_warehouse" section="inventory" customization={itemCustom} label="Default Sales Warehouse" showLabel={false} defaultOrder={14}>
-                                                    <SearchableSelect options={warehouses} value={getWarehouseName(form.default_sales_warehouse)} onChange={(val) => handleChange("default_sales_warehouse", getWarehouseId(val))} placeholder="Select sales warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('sales_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_sales_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_sales_warehouse}`); } }} label="Default Sales Warehouse" />
-                                                </CustomFormField>
-                                                <CustomFormField fieldname="transit_warehouse" section="inventory" customization={itemCustom} label="Transit Warehouse" showLabel={false} defaultOrder={15}>
-                                                    <SearchableSelect options={warehouses} value={getWarehouseName(form.transit_warehouse)} onChange={(val) => handleChange("transit_warehouse", getWarehouseId(val))} placeholder="Select transit warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('transit_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.transit_warehouse) { saveModalState(); navigate(`/warehouses/${form.transit_warehouse}`); } }} label="Transit Warehouse" />
-                                                </CustomFormField>
-                                            </div>
-                                        </div>
+                                        )}
 
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
@@ -4068,24 +4090,26 @@ export default function ItemDetail() {
                                             ]} rows={form.barcodes} onAdd={addBarcodeRow} onDelete={removeBarcodeRow} onRowChange={handleBarcodeChange} emptyMessage="No barcodes added yet." />
                                         </div>
 
-                                        <div className="form-section-card">
-                                            <div className="section-title-wrapper">
-                                                <div className="section-number">06</div>
-                                                <h3>Auto Reorder</h3>
+                                        {!form.is_service_item && (
+                                            <div className="form-section-card">
+                                                <div className="section-title-wrapper">
+                                                    <div className="section-number">06</div>
+                                                    <h3>Auto Reorder</h3>
+                                                </div>
+                                                <DataTable columns={[
+                                                    { label: "Warehouse", field: "warehouse", type: "select", width: "20%", required: true, options: warehouses, entityName: "Warehouse", onCreateNew: () => { setPendingWarehouseField('auto_reorder'); openSubModal('new-warehouse'); }, canNavigate: true, onNavigateToDetail: (row) => { if (row.warehouse) { saveModalState(); navigate(`/warehouses/${row.warehouse}`); } } },
+                                                    { label: "Request For", field: "request_for", type: "select", width: "20%", options: warehouses, entityName: "Warehouse", onCreateNew: () => { setPendingWarehouseField('auto_reorder'); openSubModal('new-warehouse'); }, canNavigate: true, onNavigateToDetail: (row) => { if (row.request_for) { saveModalState(); navigate(`/warehouses/${row.request_for}`); } } },
+                                                    { label: "Reorder Level", field: "reorder_level", type: "number", width: "15%", placeholder: "0" },
+                                                    { label: "Reorder Qty", field: "reorder_qty", type: "number", width: "15%", placeholder: "0" },
+                                                    { label: "Material Request Type", field: "material_request_type", type: "select", width: "20%", options: ["Purchase", "Transfer", "Manufacture"], placeholder: "Select type..." },
+                                                ]} rows={form.auto_reorder} onAdd={addAutoReorderRow} onDelete={removeAutoReorderRow} onRowChange={handleAutoReorderChange} emptyMessage="No auto reorder rules added yet." />
                                             </div>
-                                            <DataTable columns={[
-                                                { label: "Warehouse", field: "warehouse", type: "select", width: "20%", required: true, options: warehouses, entityName: "Warehouse", onCreateNew: () => { setPendingWarehouseField('auto_reorder'); openSubModal('new-warehouse'); }, canNavigate: true, onNavigateToDetail: (row) => { if (row.warehouse) { saveModalState(); navigate(`/warehouses/${row.warehouse}`); } } },
-                                                { label: "Request For", field: "request_for", type: "select", width: "20%", options: warehouses, entityName: "Warehouse", onCreateNew: () => { setPendingWarehouseField('auto_reorder'); openSubModal('new-warehouse'); }, canNavigate: true, onNavigateToDetail: (row) => { if (row.request_for) { saveModalState(); navigate(`/warehouses/${row.request_for}`); } } },
-                                                { label: "Reorder Level", field: "reorder_level", type: "number", width: "15%", placeholder: "0" },
-                                                { label: "Reorder Qty", field: "reorder_qty", type: "number", width: "15%", placeholder: "0" },
-                                                { label: "Material Request Type", field: "material_request_type", type: "select", width: "20%", options: ["Purchase", "Transfer", "Manufacture"], placeholder: "Select type..." },
-                                            ]} rows={form.auto_reorder} onAdd={addAutoReorderRow} onDelete={removeAutoReorderRow} onRowChange={handleAutoReorderChange} emptyMessage="No auto reorder rules added yet." />
-                                        </div>
-                                    {renderCustomFieldsForSection("inventory")}
-                                </div>
+                                        )}
+                                        {renderCustomFieldsForSection("inventory")}
+                                    </div>
 
-                                {/* VARIANTS TAB */}
-                                <div data-section="variants" data-section-label="Variants" data-section-columns="2" style={{ display: activeTab === "variants" && (!itemCustom || !itemCustom.isSectionHidden("variants")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("variants", 3) : 3 }}>
+                                    {/* VARIANTS TAB */}
+                                    <div data-section="variants" data-section-label="Variants" data-section-columns="2" style={{ display: activeTab === "variants" && (!itemCustom || !itemCustom.isSectionHidden("variants")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("variants", 3) : 3 }}>
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
                                                 <div className="section-number">01</div>
@@ -4094,21 +4118,21 @@ export default function ItemDetail() {
                                             <div className="two-col-grid">
                                                 <div id="slot-section-variants" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <CustomFormField fieldname="variant_based_on" section="variants" customization={itemCustom} label="Variant Based On" showLabel={false} defaultOrder={1}>
-                                                <div className="form-group" data-fieldname="variant_based_on" data-original-label="Variant Based On">
-                                                    <label>Variant Based On</label>
-                                                    <select className="searchable-input" value={form.variant_based_on || getDoctypeAlias('Item Attribute')} onChange={e => handleChange("variant_based_on", e.target.value)}>
-                                                        <option value="Item Attribute">Item Attribute</option>
-                                                        <option value="Manufacturer">Manufacturer</option>
-                                                    </select>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="variant_based_on" data-original-label="Variant Based On">
+                                                        <label>Variant Based On</label>
+                                                        <select className="searchable-input" value={form.variant_based_on || getDoctypeAlias('Item Attribute')} onChange={e => handleChange("variant_based_on", e.target.value)}>
+                                                            <option value="Item Attribute">Item Attribute</option>
+                                                            <option value="Manufacturer">Manufacturer</option>
+                                                        </select>
+                                                    </div>
                                                 </CustomFormField>
                                                 {form.variant_based_on === "Manufacturer" && (
                                                     <CustomFormField fieldname="manufacturer" section="variants" customization={itemCustom} label="Manufacturer" showLabel={false} defaultOrder={2}>
-                                                    <div className="form-group" data-fieldname="manufacturer" data-original-label="Manufacturer">
-                                                        <label>Manufacturer</label>
-                                                        <input type="text" className="searchable-input" value={form.manufacturer || ''} onChange={e => handleChange("manufacturer", e.target.value)} placeholder="Enter manufacturer name" />
-                                                        <div className="helper-text">Variants will be generated based on this manufacturer.</div>
-                                                    </div>
+                                                        <div className="form-group" data-fieldname="manufacturer" data-original-label="Manufacturer">
+                                                            <label>Manufacturer</label>
+                                                            <input type="text" className="searchable-input" value={form.manufacturer || ''} onChange={e => handleChange("manufacturer", e.target.value)} placeholder="Enter manufacturer name" />
+                                                            <div className="helper-text">Variants will be generated based on this manufacturer.</div>
+                                                        </div>
                                                     </CustomFormField>
                                                 )}
                                             </div>
@@ -4121,17 +4145,17 @@ export default function ItemDetail() {
                                                 </div>
                                                 <DataTable columns={[
                                                     { label: "No.", field: "no", width: "8%", type: "text", placeholder: "1" },
-                                                    { label: "Attribute", field: "attribute", type: "select", width: "40%", required: true, options: itemAttributes, entityName: "Item Attribute", onCreateNew: () => openSubModal('new-item-attribute') },
+                                                    { label: "Attribute", field: "attribute", type: "select", width: "40%", required: true, options: itemAttributes, entityName: "Item Attribute", onCreateNew: (index) => { setEditingVariantAttributeIndex(index); openSubModal('new-item-attribute'); } },
                                                     { label: "Attribute Value", field: "value", width: "40%", placeholder: "Value" },
                                                 ]} rows={form.variant_attributes} onAdd={addVariantAttributeRow} onDelete={removeVariantAttributeRow} onRowChange={handleVariantAttributeChange} emptyMessage="No variant attributes added yet. Add attributes to generate variants." />
                                                 <div className="helper-text" style={{ marginTop: '12px' }}>Select an attribute (e.g. Color, Size) to automatically generate variants.</div>
                                             </div>
                                         )}
-                                    {renderCustomFieldsForSection("variants")}
-                                </div>
+                                        {renderCustomFieldsForSection("variants")}
+                                    </div>
 
-                                {/* PURCHASING TAB */}
-                                <div data-section="purchasing" data-section-label="Purchasing" data-section-columns="2" style={{ display: activeTab === "purchasing" && (!itemCustom || !itemCustom.isSectionHidden("purchasing")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("purchasing", 4) : 4 }}>
+                                    {/* PURCHASING TAB */}
+                                    <div data-section="purchasing" data-section-label="Purchasing" data-section-columns="2" style={{ display: activeTab === "purchasing" && (!itemCustom || !itemCustom.isSectionHidden("purchasing")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("purchasing", 4) : 4 }}>
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
                                                 <div className="section-number">01</div>
@@ -4140,45 +4164,45 @@ export default function ItemDetail() {
                                             <div className="two-col-grid">
                                                 <div id="slot-section-purchasing" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <CustomFormField fieldname="purchase_uom_id" section="purchasing" customization={itemCustom} label="Purchase UOM" showLabel={false} defaultOrder={1}>
-                                                <div className="form-group" data-fieldname="purchase_uom_id" data-original-label="Purchase UOM">
-                                                    <label>Purchase UOM</label>
-                                                    <SearchableSelect options={uoms} value={getUomName(form.purchase_uom_id)} onChange={(val) => handleChange("purchase_uom_id", getUomId(val))} placeholder="Select purchase UOM..." entityName="UOM" onCreateNew={() => { setPendingUomField('purchase_uom'); openSubModal('new-uom'); }} canNavigate={true} onNavigateToDetail={() => { if (form.purchase_uom_id) { saveModalState(); navigate(`/uom/${form.purchase_uom_id}`); } }} />
-                                                    <div className="helper-text">Default UOM for purchasing this item</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="purchase_uom_id" data-original-label="Purchase UOM">
+                                                        <label>Purchase UOM</label>
+                                                        <SearchableSelect options={uoms} value={getUomName(form.purchase_uom_id)} onChange={(val) => handleChange("purchase_uom_id", getUomId(val))} placeholder="Select purchase UOM..." entityName="UOM" onCreateNew={() => { setPendingUomField('purchase_uom'); openSubModal('new-uom'); }} canNavigate={true} onNavigateToDetail={() => { if (form.purchase_uom_id) { saveModalState(); navigate(`/uom/${form.purchase_uom_id}`); } }} />
+                                                        <div className="helper-text">Default UOM for purchasing this item</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="preferred_supplier" section="purchasing" customization={itemCustom} label="Preferred Supplier" showLabel={false} defaultOrder={2}>
-                                                <div className="form-group" data-fieldname="preferred_supplier" data-original-label="Preferred Supplier">
-                                                    <label>Preferred Supplier</label>
-                                                    <SearchableSelect options={suppliers} value={form.preferred_supplier || ""} onChange={(val) => handleChange("preferred_supplier", val)} placeholder="Select preferred supplier..." entityName="Supplier" onCreateNew={handleNavigateToCreateSupplier} canNavigate={true} onNavigateToDetail={() => { const found = suppliersData.find(s => s.supplier_name === form.preferred_supplier); if (found?.id) navigateAway(`/suppliers/${found.id}`); }} />
-                                                </div>
+                                                    <div className="form-group" data-fieldname="preferred_supplier" data-original-label="Preferred Supplier">
+                                                        <label>Preferred Supplier</label>
+                                                        <SearchableSelect options={suppliers} value={form.preferred_supplier || ""} onChange={(val) => handleChange("preferred_supplier", val)} placeholder="Select preferred supplier..." entityName="Supplier" onCreateNew={handleNavigateToCreateSupplier} canNavigate={true} onNavigateToDetail={() => { const found = suppliersData.find(s => s.supplier_name === form.preferred_supplier); if (found?.id) navigateAway(`/suppliers/${found.id}`); }} />
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="min_order_qty" section="purchasing" customization={itemCustom} label="Minimum Order Qty" showLabel={false} defaultOrder={3}>
-                                                <div className="form-group" data-fieldname="min_order_qty" data-original-label="Minimum Order Qty">
-                                                    <label>Minimum Order Qty</label>
-                                                    <input type="number" className="searchable-input" value={form.min_order_qty === 0 ? "" : form.min_order_qty} onChange={e => handleChange("min_order_qty", e.target.value)} onBlur={() => handleNumberBlur("min_order_qty")} placeholder="0" step="any" />
-                                                    <div className="helper-text">Minimum quantity that can be ordered</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="min_order_qty" data-original-label="Minimum Order Qty">
+                                                        <label>Minimum Order Qty</label>
+                                                        <input type="number" className="searchable-input" value={form.min_order_qty === 0 ? "" : form.min_order_qty} onChange={e => handleChange("min_order_qty", e.target.value)} onBlur={() => handleNumberBlur("min_order_qty")} placeholder="0" step="any" />
+                                                        <div className="helper-text">Minimum quantity that can be ordered</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="max_order_qty" section="purchasing" customization={itemCustom} label="Maximum Order Qty" showLabel={false} defaultOrder={4}>
-                                                <div className="form-group" data-fieldname="max_order_qty" data-original-label="Maximum Order Qty">
-                                                    <label>Maximum Order Qty</label>
-                                                    <input type="number" className="searchable-input" value={form.max_order_qty === 0 ? "" : form.max_order_qty} onChange={e => handleChange("max_order_qty", e.target.value)} onBlur={() => handleNumberBlur("max_order_qty")} placeholder="0" step="any" />
-                                                    <div className="helper-text">Maximum quantity that can be ordered</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="max_order_qty" data-original-label="Maximum Order Qty">
+                                                        <label>Maximum Order Qty</label>
+                                                        <input type="number" className="searchable-input" value={form.max_order_qty === 0 ? "" : form.max_order_qty} onChange={e => handleChange("max_order_qty", e.target.value)} onBlur={() => handleNumberBlur("max_order_qty")} placeholder="0" step="any" />
+                                                        <div className="helper-text">Maximum quantity that can be ordered</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="purchase_lead_time" section="purchasing" customization={itemCustom} label="Purchase Lead Time (Days)" showLabel={false} defaultOrder={5}>
-                                                <div className="form-group" data-fieldname="purchase_lead_time" data-original-label="Purchase Lead Time (Days)">
-                                                    <label>Purchase Lead Time (Days)</label>
-                                                    <input type="number" className="searchable-input" value={form.purchase_lead_time === 0 ? "" : form.purchase_lead_time} onChange={e => handleChange("purchase_lead_time", e.target.value)} onBlur={() => handleNumberBlur("purchase_lead_time")} placeholder="0" />
-                                                    <div className="helper-text">Average time to receive purchase orders</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="purchase_lead_time" data-original-label="Purchase Lead Time (Days)">
+                                                        <label>Purchase Lead Time (Days)</label>
+                                                        <input type="number" className="searchable-input" value={form.purchase_lead_time === 0 ? "" : form.purchase_lead_time} onChange={e => handleChange("purchase_lead_time", e.target.value)} onBlur={() => handleNumberBlur("purchase_lead_time")} placeholder="0" />
+                                                        <div className="helper-text">Average time to receive purchase orders</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="last_purchase_rate" section="purchasing" customization={itemCustom} label="Last Purchase Rate" showLabel={false} defaultOrder={6}>
-                                                <div className="form-group" data-fieldname="last_purchase_rate" data-original-label="Last Purchase Rate">
-                                                    <label>Last Purchase Rate</label>
-                                                    <input type="number" className="searchable-input" value={form.last_purchase_rate === 0 ? "" : form.last_purchase_rate} onChange={e => handleChange("last_purchase_rate", e.target.value)} onBlur={() => handleNumberBlur("last_purchase_rate")} placeholder="0.00" step="any" />
-                                                    <div className="helper-text">Most recent purchase price</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="last_purchase_rate" data-original-label="Last Purchase Rate">
+                                                        <label>Last Purchase Rate</label>
+                                                        <input type="text" inputMode="decimal" className="searchable-input" value={form.last_purchase_rate === 0 ? "" : form.last_purchase_rate} onChange={e => { const val = e.target.value; if (val === "" || /^\d*\.?\d*$/.test(val)) { handleChange("last_purchase_rate", val); } }} onBlur={() => handleDecimalBlur("last_purchase_rate")} placeholder="0.00" style={{ textAlign: 'right' }} />
+                                                        <div className="helper-text">Most recent purchase price</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <div className="form-group" style={{ gridColumn: 'span 2', ...(itemCustom?.hasSavedLayout ? { order: 99 } : {}) }}>
                                                     <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
@@ -4200,7 +4224,7 @@ export default function ItemDetail() {
                                                 { label: "Supplier Item Code", field: "supplier_item_code", width: "20%", placeholder: "Part #" },
                                                 { label: "Lead Time", field: "lead_time", type: "number", width: "15%", placeholder: "Days" },
                                                 { label: "Purchase UOM", field: "purchase_uom", type: "select", width: "20%", options: uoms, entityName: "UOM" },
-                                                { label: "Rate", field: "rate", type: "number", width: "20%", placeholder: "0.00", step: "any" },
+                                                { label: "Rate", field: "rate", type: "number", width: "20%", placeholder: "0.00", step: "any", inputAlign: "right" },
                                             ]} rows={form.supplier_items} onAdd={addSupplierItemRow} onDelete={removeSupplierItemRow} onRowChange={handleSupplierItemChange} emptyMessage="No supplier details added yet." />
                                         </div>
 
@@ -4211,19 +4235,19 @@ export default function ItemDetail() {
                                             </div>
                                             <div className="two-col-grid">
                                                 <CustomFormField fieldname="country_of_origin" section="purchasing" customization={itemCustom} label="Country of Origin" showLabel={false} defaultOrder={7}>
-                                                <div className="form-group" data-fieldname="country_of_origin" data-original-label="Country of Origin">
-                                                    <label>Country of Origin</label>
-                                                    <SearchableSelect options={countries} value={form.country_of_origin || ''} onChange={(val) => handleChange("country_of_origin", val)} placeholder="Search country..." entityName="Country" />
-                                                    <div className="helper-text">Country where the item is manufactured</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="country_of_origin" data-original-label="Country of Origin">
+                                                        <label>Country of Origin</label>
+                                                        <SearchableSelect options={countries} value={form.country_of_origin || ''} onChange={(val) => handleChange("country_of_origin", val)} placeholder="Search country..." entityName="Country" />
+                                                        <div className="helper-text">Country where the item is manufactured</div>
+                                                    </div>
                                                 </CustomFormField>
                                             </div>
                                         </div>
-                                    {renderCustomFieldsForSection("purchasing")}
-                                </div>
+                                        {renderCustomFieldsForSection("purchasing")}
+                                    </div>
 
-                                {/* SALES TAB */}
-                                <div data-section="sales" data-section-label="Sales" data-section-columns="2" style={{ display: activeTab === "sales" && (!itemCustom || !itemCustom.isSectionHidden("sales")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("sales", 5) : 5 }}>
+                                    {/* SALES TAB */}
+                                    <div data-section="sales" data-section-label="Sales" data-section-columns="2" style={{ display: activeTab === "sales" && (!itemCustom || !itemCustom.isSectionHidden("sales")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("sales", 5) : 5 }}>
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
                                                 <div className="section-number">01</div>
@@ -4232,32 +4256,32 @@ export default function ItemDetail() {
                                             <div className="two-col-grid">
                                                 <div id="slot-section-sales" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <CustomFormField fieldname="sales_uom_id" section="sales" customization={itemCustom} label="Sales UOM" showLabel={false} defaultOrder={1}>
-                                                <div className="form-group" data-fieldname="sales_uom_id" data-original-label="Sales UOM">
-                                                    <label>Sales UOM</label>
-                                                    <SearchableSelect options={uoms} value={getUomName(form.sales_uom_id)} onChange={(val) => handleChange("sales_uom_id", getUomId(val))} placeholder="Select sales UOM..." entityName="UOM" onCreateNew={() => { setPendingUomField('sales_uom'); openSubModal('new-uom'); }} canNavigate={true} onNavigateToDetail={() => { if (form.sales_uom_id) { saveModalState(); navigate(`/uom/${form.sales_uom_id}`); } }} />
-                                                    <div className="helper-text">Default UOM for selling this item</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="sales_uom_id" data-original-label="Sales UOM">
+                                                        <label>Sales UOM</label>
+                                                        <SearchableSelect options={uoms} value={getUomName(form.sales_uom_id)} onChange={(val) => handleChange("sales_uom_id", getUomId(val))} placeholder="Select sales UOM..." entityName="UOM" onCreateNew={() => { setPendingUomField('sales_uom'); openSubModal('new-uom'); }} canNavigate={true} onNavigateToDetail={() => { if (form.sales_uom_id) { saveModalState(); navigate(`/uom/${form.sales_uom_id}`); } }} />
+                                                        <div className="helper-text">Default UOM for selling this item</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="selling_price" section="sales" customization={itemCustom} label="Selling Price" showLabel={false} defaultOrder={2}>
-                                                <div className="form-group" data-fieldname="selling_price" data-original-label="Selling Price">
-                                                    <label>Selling Price</label>
-                                                    <input type="number" className="searchable-input" value={form.selling_price === 0 ? "" : form.selling_price} onChange={e => handleChange("selling_price", e.target.value)} onBlur={() => handleNumberBlur("selling_price")} placeholder="0.00" step="any" />
-                                                    <div className="helper-text">Default selling price</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="selling_price" data-original-label="Selling Price">
+                                                        <label>Selling Price</label>
+                                                        <input type="text" inputMode="decimal" className="searchable-input" value={form.selling_price === 0 ? "" : form.selling_price} onChange={e => { const val = e.target.value; if (val === "" || /^\d*\.?\d*$/.test(val)) { handleChange("selling_price", val); } }} onBlur={() => handleDecimalBlur("selling_price")} placeholder="0.00" style={{ textAlign: 'right' }} />
+                                                        <div className="helper-text">Default selling price</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="min_selling_price" section="sales" customization={itemCustom} label="Minimum Selling Price" showLabel={false} defaultOrder={3}>
-                                                <div className="form-group" data-fieldname="min_selling_price" data-original-label="Minimum Selling Price">
-                                                    <label>Minimum Selling Price</label>
-                                                    <input type="number" className="searchable-input" value={form.min_selling_price === 0 ? "" : form.min_selling_price} onChange={e => handleChange("min_selling_price", e.target.value)} onBlur={() => handleNumberBlur("min_selling_price")} placeholder="0.00" step="any" />
-                                                    <div className="helper-text">Minimum allowed selling price</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="min_selling_price" data-original-label="Minimum Selling Price">
+                                                        <label>Minimum Selling Price</label>
+                                                        <input type="text" inputMode="decimal" className="searchable-input" value={form.min_selling_price === 0 ? "" : form.min_selling_price} onChange={e => { const val = e.target.value; if (val === "" || /^\d*\.?\d*$/.test(val)) { handleChange("min_selling_price", val); } }} onBlur={() => handleDecimalBlur("min_selling_price")} placeholder="0.00" style={{ textAlign: 'right' }} />
+                                                        <div className="helper-text">Minimum allowed selling price</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="max_discount" section="sales" customization={itemCustom} label="Maximum Discount (%)" showLabel={false} defaultOrder={4}>
-                                                <div className="form-group" data-fieldname="max_discount" data-original-label="Maximum Discount (%)">
-                                                    <label>Maximum Discount (%)</label>
-                                                    <input type="number" className="searchable-input" value={form.max_discount === 0 ? "" : form.max_discount} onChange={e => handleChange("max_discount", e.target.value)} onBlur={() => handleNumberBlur("max_discount")} placeholder="0" step="any" />
-                                                    <div className="helper-text">Maximum discount percentage allowed</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="max_discount" data-original-label="Maximum Discount (%)">
+                                                        <label>Maximum Discount (%)</label>
+                                                        <input type="number" className="searchable-input" value={form.max_discount === 0 ? "" : form.max_discount} onChange={e => handleChange("max_discount", e.target.value)} onBlur={() => handleNumberBlur("max_discount")} placeholder="0" step="any" />
+                                                        <div className="helper-text">Maximum discount percentage allowed</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <div className="form-group" style={{ gridColumn: 'span 2', ...(itemCustom?.hasSavedLayout ? { order: 99 } : {}) }}>
                                                     <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
@@ -4279,11 +4303,11 @@ export default function ItemDetail() {
                                                 { label: "Reference Code", field: "ref_code", width: "25%", required: true, placeholder: "Ref code" },
                                             ]} rows={form.customer_items} onAdd={addCustomerItemRow} onDelete={removeCustomerItemRow} onRowChange={handleCustomerItemChange} emptyMessage="No customer items added yet." />
                                         </div>
-                                    {renderCustomFieldsForSection("sales")}
-                                </div>
+                                        {renderCustomFieldsForSection("sales")}
+                                    </div>
 
-                                {/* PRICING TAB */}
-                                <div data-section="pricing" data-section-label="Pricing" data-section-columns="2" style={{ display: activeTab === "pricing" && (!itemCustom || !itemCustom.isSectionHidden("pricing")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("pricing", 6) : 6 }}>
+                                    {/* PRICING TAB */}
+                                    <div data-section="pricing" data-section-label="Pricing" data-section-columns="2" style={{ display: activeTab === "pricing" && (!itemCustom || !itemCustom.isSectionHidden("pricing")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("pricing", 6) : 6 }}>
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
                                                 <div className="section-number">01</div>
@@ -4292,39 +4316,39 @@ export default function ItemDetail() {
                                             <div className="two-col-grid">
                                                 <div id="slot-section-pricing" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <CustomFormField fieldname="purchase_price" section="pricing" customization={itemCustom} label="Purchase Price" showLabel={false} defaultOrder={1}>
-                                                <div className="form-group" data-fieldname="purchase_price" data-original-label="Purchase Price">
-                                                    <label>Purchase Price</label>
-                                                    <input type="number" className="searchable-input" value={form.purchase_price === 0 ? "" : form.purchase_price} onChange={e => handleChange("purchase_price", e.target.value)} onBlur={() => handleNumberBlur("purchase_price")} placeholder="0.00" step="any" />
-                                                    <div className="helper-text">Cost price for purchases</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="purchase_price" data-original-label="Purchase Price">
+                                                        <label>Purchase Price</label>
+                                                        <input type="text" inputMode="decimal" className="searchable-input" value={form.purchase_price === 0 ? "" : form.purchase_price} onChange={e => { const val = e.target.value; if (val === "" || /^\d*\.?\d*$/.test(val)) { handleChange("purchase_price", val); } }} onBlur={() => handleDecimalBlur("purchase_price")} placeholder="0.00" style={{ textAlign: 'right' }} />
+                                                        <div className="helper-text">Cost price for purchases</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="wholesale_price" section="pricing" customization={itemCustom} label="Wholesale Price" showLabel={false} defaultOrder={2}>
-                                                <div className="form-group" data-fieldname="wholesale_price" data-original-label="Wholesale Price">
-                                                    <label>Wholesale Price</label>
-                                                    <input type="number" className="searchable-input" value={form.wholesale_price === 0 ? "" : form.wholesale_price} onChange={e => handleChange("wholesale_price", e.target.value)} onBlur={() => handleNumberBlur("wholesale_price")} placeholder="0.00" step="any" />
-                                                    <div className="helper-text">Price for wholesale customers</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="wholesale_price" data-original-label="Wholesale Price">
+                                                        <label>Wholesale Price</label>
+                                                        <input type="text" inputMode="decimal" className="searchable-input" value={form.wholesale_price === 0 ? "" : form.wholesale_price} onChange={e => { const val = e.target.value; if (val === "" || /^\d*\.?\d*$/.test(val)) { handleChange("wholesale_price", val); } }} onBlur={() => handleDecimalBlur("wholesale_price")} placeholder="0.00" style={{ textAlign: 'right' }} />
+                                                        <div className="helper-text">Price for wholesale customers</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="retail_price" section="pricing" customization={itemCustom} label="Retail Price" showLabel={false} defaultOrder={3}>
-                                                <div className="form-group" data-fieldname="retail_price" data-original-label="Retail Price">
-                                                    <label>Retail Price</label>
-                                                    <input type="number" className="searchable-input" value={form.retail_price === 0 ? "" : form.retail_price} onChange={e => handleChange("retail_price", e.target.value)} onBlur={() => handleNumberBlur("retail_price")} placeholder="0.00" step="any" />
-                                                    <div className="helper-text">Recommended retail price</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="retail_price" data-original-label="Retail Price">
+                                                        <label>Retail Price</label>
+                                                        <input type="text" inputMode="decimal" className="searchable-input" value={form.retail_price === 0 ? "" : form.retail_price} onChange={e => { const val = e.target.value; if (val === "" || /^\d*\.?\d*$/.test(val)) { handleChange("retail_price", val); } }} onBlur={() => handleDecimalBlur("retail_price")} placeholder="0.00" style={{ textAlign: 'right' }} />
+                                                        <div className="helper-text">Recommended retail price</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="distributor_price" section="pricing" customization={itemCustom} label="Distributor Price" showLabel={false} defaultOrder={4}>
-                                                <div className="form-group" data-fieldname="distributor_price" data-original-label="Distributor Price">
-                                                    <label>Distributor Price</label>
-                                                    <input type="number" className="searchable-input" value={form.distributor_price === 0 ? "" : form.distributor_price} onChange={e => handleChange("distributor_price", e.target.value)} onBlur={() => handleNumberBlur("distributor_price")} placeholder="0.00" step="any" />
-                                                    <div className="helper-text">Price for distributors</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="distributor_price" data-original-label="Distributor Price">
+                                                        <label>Distributor Price</label>
+                                                        <input type="text" inputMode="decimal" className="searchable-input" value={form.distributor_price === 0 ? "" : form.distributor_price} onChange={e => { const val = e.target.value; if (val === "" || /^\d*\.?\d*$/.test(val)) { handleChange("distributor_price", val); } }} onBlur={() => handleDecimalBlur("distributor_price")} placeholder="0.00" style={{ textAlign: 'right' }} />
+                                                        <div className="helper-text">Price for distributors</div>
+                                                    </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="currency" section="pricing" customization={itemCustom} label="Currency" showLabel={false} defaultOrder={5}>
-                                                <div className="form-group" data-fieldname="currency" data-original-label="Currency">
-                                                    <label>Currency</label>
-                                                    <SearchableSelect options={masterCurrencies} value={form.currency || companyCurrency || "INR"} onChange={(val) => handleChange("currency", val)} placeholder="Search currencies..." entityName="Currency" required={false} />
-                                                    <div className="helper-text">Default currency for pricing</div>
-                                                </div>
+                                                    <div className="form-group" data-fieldname="currency" data-original-label="Currency">
+                                                        <label>Currency</label>
+                                                        <SearchableSelect options={masterCurrencies} value={form.currency || companyCurrency || "INR"} onChange={(val) => handleChange("currency", val)} placeholder="Search currencies..." entityName="Currency" required={false} />
+                                                        <div className="helper-text">Default currency for pricing</div>
+                                                    </div>
                                                 </CustomFormField>
                                             </div>
                                         </div>
@@ -4337,16 +4361,16 @@ export default function ItemDetail() {
                                             <DataTable columns={[
                                                 { label: "Price List", field: "price_list", type: "select", width: "25%", required: true, options: priceLists, entityName: "Price List", onCreateNew: () => setShowPriceListModal(true) },
                                                 { label: "Currency", field: "currency", type: "select", width: "15%", options: masterCurrencies, entityName: "Currency" },
-                                                { label: "Rate", field: "rate", type: "number", width: "20%", placeholder: "0.00", step: "any" },
+                                                { label: "Rate", field: "rate", type: "number", width: "20%", placeholder: "0.00", step: "any", inputAlign: "right" },
                                                 { label: "Valid From", field: "valid_from", type: "date", width: "15%", placeholder: "From" },
                                                 { label: "Valid To", field: "valid_to", type: "date", width: "15%", placeholder: "To" },
                                             ]} rows={form.price_list_items} onAdd={addPriceListItemRow} onDelete={removePriceListItemRow} onRowChange={handlePriceListItemChange} emptyMessage="No price lists added yet." />
                                         </div>
-                                    {renderCustomFieldsForSection("pricing")}
-                                </div>
+                                        {renderCustomFieldsForSection("pricing")}
+                                    </div>
 
-                                {/* TAX TAB */}
-                                <div data-section="tax" data-section-label="Tax" data-section-columns="2" style={{ display: activeTab === "tax" && (!itemCustom || !itemCustom.isSectionHidden("tax")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("tax", 7) : 7 }}>
+                                    {/* TAX TAB */}
+                                    <div data-section="tax" data-section-label="Tax" data-section-columns="2" style={{ display: activeTab === "tax" && (!itemCustom || !itemCustom.isSectionHidden("tax")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("tax", 7) : 7 }}>
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
                                                 <div className="section-number">01</div>
@@ -4373,59 +4397,59 @@ export default function ItemDetail() {
                                                 { label: "Tax Category", field: "tax_category", type: "select", width: "18%", options: taxCategories, entityName: "Tax Category", onCreateNew: () => openSubModal('new-tax-category'), canNavigate: true, onNavigateToDetail: (row) => { if (row.tax_category) { saveModalState(); navigate(`/tax-categories/${row.tax_category}`); } } },
                                                 { label: "Valid From", field: "valid_from", type: "date", width: "15%", placeholder: "From" },
                                                 { label: "Valid To", field: "valid_to", type: "date", width: "15%", placeholder: "To" },
-                                                { label: "Min Net Rate", field: "min_net_rate", type: "number", width: "12%", placeholder: "0", step: "any" },
-                                                { label: "Max Net Rate", field: "max_net_rate", type: "number", width: "12%", placeholder: "0", step: "any" },
+                                                { label: "Min Net Rate", field: "min_net_rate", type: "number", width: "12%", placeholder: "0", step: "any", inputAlign: "right" },
+                                                { label: "Max Net Rate", field: "max_net_rate", type: "number", width: "12%", placeholder: "0", step: "any", inputAlign: "right" },
                                             ]} rows={form.tax_mappings} onAdd={addTaxMappingRow} onDelete={removeTaxMappingRow} onRowChange={handleTaxMappingChange} emptyMessage="No tax mappings added yet." />
                                         </div>
-                                    {renderCustomFieldsForSection("tax")}
-                                </div>
+                                        {renderCustomFieldsForSection("tax")}
+                                    </div>
 
-                                {/* MANUFACTURING TAB */}
-                                <div data-section="manufacturing" data-section-label="Manufacturing" data-section-columns="2" style={{ display: activeTab === "manufacturing" && (!itemCustom || !itemCustom.isSectionHidden("manufacturing")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("manufacturing", 8) : 8 }}>
-                                    <div className="form-section-card">
-                                        <div className="section-title-wrapper">
-                                            <div className="section-number">01</div>
-                                            <h3>Manufacturing Settings</h3>
-                                        </div>
-                                        <div className="two-col-grid">
-                                            <div id="slot-section-manufacturing" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                            <CustomFormField fieldname="default_bom" section="manufacturing" customization={itemCustom} label="Default BOM" showLabel={false} defaultOrder={1}><div className="form-group" data-fieldname="default_bom" data-original-label="Default BOM"><label>Default BOM</label><input type="text" className="searchable-input" value={form.default_bom || ''} onChange={e => handleChange("default_bom", e.target.value)} placeholder="Select Bill of Materials" /><div className="helper-text">Default Bill of Materials for manufacturing</div></div></CustomFormField>
-                                            <CustomFormField fieldname="routing" section="manufacturing" customization={itemCustom} label="Routing" showLabel={false} defaultOrder={2}><div className="form-group" data-fieldname="routing" data-original-label="Routing"><label>Routing</label><input type="text" className="searchable-input" value={form.routing || ''} onChange={e => handleChange("routing", e.target.value)} placeholder="Production Routing" /><div className="helper-text">Production routing/process flow</div></div></CustomFormField>
-                                            <CustomFormField fieldname="production_uom_id" section="manufacturing" customization={itemCustom} label="Production UOM" showLabel={false} defaultOrder={3}><div className="form-group" data-fieldname="production_uom_id" data-original-label="Production UOM"><label>Production UOM</label><SearchableSelect options={uoms} value={getUomName(form.production_uom_id)} onChange={(val) => handleChange("production_uom_id", getUomId(val))} placeholder="Select production UOM..." entityName="UOM" onCreateNew={() => { setPendingUomField('production_uom'); openSubModal('new-uom'); }} canNavigate={true} onNavigateToDetail={() => { if (form.production_uom_id) { saveModalState(); navigate(`/uom/${form.production_uom_id}`); } }} /><div className="helper-text">UOM used in manufacturing processes</div></div></CustomFormField>
-                                            <CustomFormField fieldname="scrap_percentage" section="manufacturing" customization={itemCustom} label="Scrap Percentage (%)" showLabel={false} defaultOrder={4}><div className="form-group" data-fieldname="scrap_percentage" data-original-label="Scrap Percentage (%)"><label>Scrap Percentage (%)</label><input type="number" className="searchable-input" value={form.scrap_percentage === 0 ? "" : form.scrap_percentage} onChange={e => handleChange("scrap_percentage", e.target.value)} onBlur={() => handleNumberBlur("scrap_percentage")} placeholder="0" step="any" /><div className="helper-text">Expected scrap/waste during manufacturing</div></div></CustomFormField>
-                                            <CustomFormField fieldname="yield_percentage" section="manufacturing" customization={itemCustom} label="Yield Percentage (%)" showLabel={false} defaultOrder={5}><div className="form-group" data-fieldname="yield_percentage" data-original-label="Yield Percentage (%)"><label>Yield Percentage (%)</label><input type="number" className="searchable-input" value={form.yield_percentage === 0 ? "" : form.yield_percentage} onChange={e => handleChange("yield_percentage", e.target.value)} onBlur={() => handleNumberBlur("yield_percentage")} placeholder="0" step="any" /><div className="helper-text">Expected yield from manufacturing process</div></div></CustomFormField>
-                                            <div className="form-group" style={{ gridColumn: 'span 2', ...(itemCustom?.hasSavedLayout ? { order: 99 } : {}) }}>
-                                                <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
-                                                    <label className="checkbox-wrapper"><input type="checkbox" checked={form.make_to_stock} onChange={e => handleChange("make_to_stock", e.target.checked)} /><span>Make to Stock</span></label>
-                                                    <label className="checkbox-wrapper"><input type="checkbox" checked={form.make_to_order} onChange={e => handleChange("make_to_order", e.target.checked)} /><span>Make to Order</span></label>
-                                                    <label className="checkbox-wrapper"><input type="checkbox" checked={form.include_item_in_manufacturing !== false} onChange={e => handleChange("include_item_in_manufacturing", e.target.checked)} /><span>Include Item In Manufacturing</span></label>
-                                                    <label className="checkbox-wrapper"><input type="checkbox" checked={form.supply_raw_materials_for_purchase || false} onChange={e => handleChange("supply_raw_materials_for_purchase", e.target.checked)} /><span>Supply Raw Materials for Purchase</span></label>
+                                    {/* MANUFACTURING TAB */}
+                                    <div data-section="manufacturing" data-section-label="Manufacturing" data-section-columns="2" style={{ display: activeTab === "manufacturing" && (!itemCustom || !itemCustom.isSectionHidden("manufacturing")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("manufacturing", 8) : 8 }}>
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">01</div>
+                                                <h3>Manufacturing Settings</h3>
+                                            </div>
+                                            <div className="two-col-grid">
+                                                <div id="slot-section-manufacturing" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                <CustomFormField fieldname="default_bom" section="manufacturing" customization={itemCustom} label="Default BOM" showLabel={false} defaultOrder={1}><div className="form-group" data-fieldname="default_bom" data-original-label="Default BOM"><label>Default BOM</label><SearchableSelect options={boms} value={form.default_bom || ''} onChange={(val) => handleChange("default_bom", val)} placeholder="Select Bill of Materials" entityName="BOM" onDropdownOpen={refreshBOMs} onCreateNew={() => { saveModalState(); navigate('/bom/new', { state: { returnUrl: window.location.pathname + window.location.search, returnTo: window.location.pathname + window.location.search } }); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_bom) { saveModalState(); navigate(`/bom/${encodeURIComponent(form.default_bom)}`); } }} /><div className="helper-text">Default Bill of Materials for manufacturing</div></div></CustomFormField>
+                                                <CustomFormField fieldname="routing" section="manufacturing" customization={itemCustom} label="Routing" showLabel={false} defaultOrder={2}><div className="form-group" data-fieldname="routing" data-original-label="Routing"><label>Routing</label><input type="text" className="searchable-input" value={form.routing || ''} onChange={e => handleChange("routing", e.target.value)} placeholder="Production Routing" /><div className="helper-text">Production routing/process flow</div></div></CustomFormField>
+                                                <CustomFormField fieldname="production_uom_id" section="manufacturing" customization={itemCustom} label="Production UOM" showLabel={false} defaultOrder={3}><div className="form-group" data-fieldname="production_uom_id" data-original-label="Production UOM"><label>Production UOM</label><SearchableSelect options={uoms} value={getUomName(form.production_uom_id)} onChange={(val) => handleChange("production_uom_id", getUomId(val))} placeholder="Select production UOM..." entityName="UOM" onCreateNew={() => { setPendingUomField('production_uom'); openSubModal('new-uom'); }} canNavigate={true} onNavigateToDetail={() => { if (form.production_uom_id) { saveModalState(); navigate(`/uom/${form.production_uom_id}`); } }} /><div className="helper-text">UOM used in manufacturing processes</div></div></CustomFormField>
+                                                <CustomFormField fieldname="scrap_percentage" section="manufacturing" customization={itemCustom} label="Scrap Percentage (%)" showLabel={false} defaultOrder={4}><div className="form-group" data-fieldname="scrap_percentage" data-original-label="Scrap Percentage (%)"><label>Scrap Percentage (%)</label><input type="number" className="searchable-input" value={form.scrap_percentage === 0 ? "" : form.scrap_percentage} onChange={e => handleChange("scrap_percentage", e.target.value)} onBlur={() => handleNumberBlur("scrap_percentage")} placeholder="0" step="any" /><div className="helper-text">Expected scrap/waste during manufacturing</div></div></CustomFormField>
+                                                <CustomFormField fieldname="yield_percentage" section="manufacturing" customization={itemCustom} label="Yield Percentage (%)" showLabel={false} defaultOrder={5}><div className="form-group" data-fieldname="yield_percentage" data-original-label="Yield Percentage (%)"><label>Yield Percentage (%)</label><input type="number" className="searchable-input" value={form.yield_percentage === 0 ? "" : form.yield_percentage} onChange={e => handleChange("yield_percentage", e.target.value)} onBlur={() => handleNumberBlur("yield_percentage")} placeholder="0" step="any" /><div className="helper-text">Expected yield from manufacturing process</div></div></CustomFormField>
+                                                <div className="form-group" style={{ gridColumn: 'span 2', ...(itemCustom?.hasSavedLayout ? { order: 99 } : {}) }}>
+                                                    <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
+                                                        <label className="checkbox-wrapper"><input type="checkbox" checked={form.make_to_stock} onChange={e => handleChange("make_to_stock", e.target.checked)} /><span>Make to Stock</span></label>
+                                                        <label className="checkbox-wrapper"><input type="checkbox" checked={form.make_to_order} onChange={e => handleChange("make_to_order", e.target.checked)} /><span>Make to Order</span></label>
+                                                        <label className="checkbox-wrapper"><input type="checkbox" checked={form.include_item_in_manufacturing !== false} onChange={e => handleChange("include_item_in_manufacturing", e.target.checked)} /><span>Include Item In Manufacturing</span></label>
+                                                        <label className="checkbox-wrapper"><input type="checkbox" checked={form.supply_raw_materials_for_purchase || false} onChange={e => handleChange("supply_raw_materials_for_purchase", e.target.checked)} /><span>Supply Raw Materials for Purchase</span></label>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
+                                        {renderCustomFieldsForSection("manufacturing")}
                                     </div>
-                                    {renderCustomFieldsForSection("manufacturing")}
-                                </div>
 
-                                {/* QUALITY TAB */}
-                                <div data-section="quality" data-section-label="Quality" data-section-columns="2" style={{ display: activeTab === "quality" && (!itemCustom || !itemCustom.isSectionHidden("quality")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("quality", 9) : 9 }}>
-                                    <div className="form-section-card">
-                                        <div className="section-title-wrapper">
-                                            <div className="section-number">01</div>
-                                            <h3>Quality Settings</h3>
+                                    {/* QUALITY TAB */}
+                                    <div data-section="quality" data-section-label="Quality" data-section-columns="2" style={{ display: activeTab === "quality" && (!itemCustom || !itemCustom.isSectionHidden("quality")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("quality", 9) : 9 }}>
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">01</div>
+                                                <h3>Quality Settings</h3>
+                                            </div>
+                                            <div className="two-col-grid">
+                                                <div id="slot-section-quality" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                <CustomFormField fieldname="quality_inspection_required" section="quality" customization={itemCustom} label="Quality Inspection Required" showLabel={false} defaultOrder={1}><div className="form-group" data-fieldname="quality_inspection_required" data-original-label="Quality Inspection Required"><label className="checkbox-wrapper"><input type="checkbox" checked={form.quality_inspection_required || false} onChange={e => handleChange("quality_inspection_required", e.target.checked)} /><span>Quality Inspection Required</span></label><div className="helper-text">Enable quality inspection for this item</div></div></CustomFormField>
+                                                <CustomFormField fieldname="incoming_inspection" section="quality" customization={itemCustom} label="Incoming Inspection" showLabel={false} defaultOrder={2}><div className="form-group" data-fieldname="incoming_inspection" data-original-label="Incoming Inspection"><label className="checkbox-wrapper"><input type="checkbox" checked={form.incoming_inspection || false} onChange={e => handleChange("incoming_inspection", e.target.checked)} /><span>Incoming Inspection</span></label><div className="helper-text">Inspect items when received</div></div></CustomFormField>
+                                                <CustomFormField fieldname="outgoing_inspection" section="quality" customization={itemCustom} label="Outgoing Inspection" showLabel={false} defaultOrder={3}><div className="form-group" data-fieldname="outgoing_inspection" data-original-label="Outgoing Inspection"><label className="checkbox-wrapper"><input type="checkbox" checked={form.outgoing_inspection || false} onChange={e => handleChange("outgoing_inspection", e.target.checked)} /><span>Outgoing Inspection</span></label><div className="helper-text">Inspect items before dispatch</div></div></CustomFormField>
+                                            </div>
                                         </div>
-                                        <div className="two-col-grid">
-                                            <div id="slot-section-quality" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                            <CustomFormField fieldname="quality_inspection_required" section="quality" customization={itemCustom} label="Quality Inspection Required" showLabel={false} defaultOrder={1}><div className="form-group" data-fieldname="quality_inspection_required" data-original-label="Quality Inspection Required"><label className="checkbox-wrapper"><input type="checkbox" checked={form.quality_inspection_required || false} onChange={e => handleChange("quality_inspection_required", e.target.checked)} /><span>Quality Inspection Required</span></label><div className="helper-text">Enable quality inspection for this item</div></div></CustomFormField>
-                                            <CustomFormField fieldname="incoming_inspection" section="quality" customization={itemCustom} label="Incoming Inspection" showLabel={false} defaultOrder={2}><div className="form-group" data-fieldname="incoming_inspection" data-original-label="Incoming Inspection"><label className="checkbox-wrapper"><input type="checkbox" checked={form.incoming_inspection || false} onChange={e => handleChange("incoming_inspection", e.target.checked)} /><span>Incoming Inspection</span></label><div className="helper-text">Inspect items when received</div></div></CustomFormField>
-                                            <CustomFormField fieldname="outgoing_inspection" section="quality" customization={itemCustom} label="Outgoing Inspection" showLabel={false} defaultOrder={3}><div className="form-group" data-fieldname="outgoing_inspection" data-original-label="Outgoing Inspection"><label className="checkbox-wrapper"><input type="checkbox" checked={form.outgoing_inspection || false} onChange={e => handleChange("outgoing_inspection", e.target.checked)} /><span>Outgoing Inspection</span></label><div className="helper-text">Inspect items before dispatch</div></div></CustomFormField>
-                                        </div>
+                                        {renderCustomFieldsForSection("quality")}
                                     </div>
-                                    {renderCustomFieldsForSection("quality")}
-                                </div>
 
-                                {/* ACCOUNTING TAB */}
-                                <div data-section="accounting" data-section-label="Accounting" data-section-columns="2" style={{ display: activeTab === "accounting" && (!itemCustom || !itemCustom.isSectionHidden("accounting")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("accounting", 10) : 10 }}>
+                                    {/* ACCOUNTING TAB */}
+                                    <div data-section="accounting" data-section-label="Accounting" data-section-columns="2" style={{ display: activeTab === "accounting" && (!itemCustom || !itemCustom.isSectionHidden("accounting")) ? "block" : "none", order: itemCustom && typeof itemCustom.getSectionOrder === "function" ? itemCustom.getSectionOrder("accounting", 10) : 10 }}>
                                         <div className="form-section-card">
                                             <div className="section-title-wrapper">
                                                 <div className="section-number">01</div>
@@ -4475,85 +4499,85 @@ export default function ItemDetail() {
                                                 { label: "Expense Account", field: "expense_account", type: "select", width: "18%", options: accounts, entityName: "Account", onCreateNew: () => openSubModal('new-account') },
                                             ]} rows={form.company_defaults} onAdd={addCompanyDefaultRow} onDelete={removeCompanyDefaultRow} onRowChange={handleCompanyDefaultChange} emptyMessage="No company defaults added yet." />
                                         </div>
-                                    {renderCustomFieldsForSection("accounting")}
-                                </div>
+                                        {renderCustomFieldsForSection("accounting")}
+                                    </div>
 
-                                {/* ACTIVITY TAB */}
-                                <div style={{ display: activeTab === "activity" ? "block" : "none" }}>
-                                    <div className="form-section-card">
-                                        <div className="section-title-wrapper">
-                                            <div className="section-number">01</div>
-                                            <h3>Activity</h3>
-                                        </div>
-                                        <div className="section-body" style={{ padding: '0' }}>
-                                            <ActivityHeatmap activities={activities || []} />
-                                            <div style={{ marginTop: '24px' }}>
-                                                <ActivityFeed activities={activities || []} currentUserEmail={currentUserEmail} />
+                                    {/* ACTIVITY TAB */}
+                                    <div style={{ display: activeTab === "activity" ? "block" : "none" }}>
+                                        <div className="form-section-card">
+                                            <div className="section-title-wrapper">
+                                                <div className="section-number">01</div>
+                                                <h3>Activity</h3>
+                                            </div>
+                                            <div className="section-body" style={{ padding: '0' }}>
+                                                <ActivityHeatmap activities={activities || []} />
+                                                <div style={{ marginTop: '24px' }}>
+                                                    <ActivityFeed activities={activities || []} currentUserEmail={currentUserEmail} />
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
-                                </div>
-                                {/* USER-DEFINED CUSTOM SECTIONS */}
-                                {(itemCustom?.getCustomSections ? itemCustom.getCustomSections() : [])
-                                    .filter(sec => !tabs.some(t => t.id === sec.key || t.label === sec.label) && sec.key !== 'variants')
-                                    .map((sec, sIdx) => {
-                                    const activeTabObj = visibleTabs.find(t => t.id === activeTab || t.key === activeTab || t.label === activeTab);
-                                    const isActive =
-                                        activeTab === sec.key ||
-                                        activeTab === `custom-sec-${sec.key}` ||
-                                        activeTab === sec.id ||
-                                        Boolean(itemCustom?.doesSectionBelongToTab?.(sec, activeTabObj || activeTab));
-                                    const isHidden = itemCustom.isSectionHidden(sec.key) || itemCustom.isSectionHidden(sec.label) || sec.hidden;
-                                    const secCustomFields = Array.from(new Set([
-                                        ...(itemCustom.getSectionCustomFields(sec.key) || []),
-                                        ...(sec.label ? (itemCustom.getSectionCustomFields(sec.label) || []) : [])
-                                    ].map(f => f.fieldname))).map(fn => {
-                                        return (itemCustom.getSectionCustomFields(sec.key).find(f => f.fieldname === fn) ||
-                                                itemCustom.getSectionCustomFields(sec.label).find(f => f.fieldname === fn));
-                                    }).filter(Boolean);
+                                    {/* USER-DEFINED CUSTOM SECTIONS */}
+                                    {(itemCustom?.getCustomSections ? itemCustom.getCustomSections() : [])
+                                        .filter(sec => !tabs.some(t => t.id === sec.key || t.label === sec.label) && sec.key !== 'variants')
+                                        .map((sec, sIdx) => {
+                                            const activeTabObj = visibleTabs.find(t => t.id === activeTab || t.key === activeTab || t.label === activeTab);
+                                            const isActive =
+                                                activeTab === sec.key ||
+                                                activeTab === `custom-sec-${sec.key}` ||
+                                                activeTab === sec.id ||
+                                                Boolean(itemCustom?.doesSectionBelongToTab?.(sec, activeTabObj || activeTab));
+                                            const isHidden = itemCustom.isSectionHidden(sec.key) || itemCustom.isSectionHidden(sec.label) || sec.hidden;
+                                            const secCustomFields = Array.from(new Set([
+                                                ...(itemCustom.getSectionCustomFields(sec.key) || []),
+                                                ...(sec.label ? (itemCustom.getSectionCustomFields(sec.label) || []) : [])
+                                            ].map(f => f.fieldname))).map(fn => {
+                                                return (itemCustom.getSectionCustomFields(sec.key).find(f => f.fieldname === fn) ||
+                                                    itemCustom.getSectionCustomFields(sec.label).find(f => f.fieldname === fn));
+                                            }).filter(Boolean);
 
-                                    return (
-                                        <div
-                                            key={sec.key || `custom-sec-${sIdx}`}
-                                            data-section={sec.key}
-                                            data-section-label={sec.label || sec.title || `Custom Section ${sIdx + 1}`}
-                                            data-section-columns={sec.columns || 2}
-                                            style={{
-                                                display: isActive && !isHidden ? 'block' : 'none',
-                                                order: itemCustom && typeof itemCustom.getSectionOrder === 'function' ? itemCustom.getSectionOrder(sec.key, 11 + sIdx) : (11 + sIdx)
-                                            }}
-                                        >
-                                            <div className="form-section-card">
-                                                <div className="section-title-wrapper">
-                                                    <div className="section-number">{(11 + sIdx).toString().padStart(2, '0')}</div>
-                                                    <h3>{sec.label || `Custom Section ${sIdx + 1}`}</h3>
-                                                </div>
-                                                <div className="two-col-grid">
-                                                    <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                                    <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                                    {sec.label && <div id={`slot-section-${toSnake(sec.label)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>}
-                                                    <div id={`slot-section-custom-sec-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                                    {secCustomFields.map((cf, cfIdx) => (
-                                                        <div
-                                                            key={cf.fieldname}
-                                                            className="form-group"
-                                                            data-fieldname={cf.fieldname}
-                                                            data-custom-column={cf.custom_column || undefined}
-                                                            style={itemCustom?.hasSavedLayout ? { order: itemCustom.getFieldOrder(cf.fieldname, 100 + cfIdx) } : undefined}
-                                                        >
-                                                            <DynamicCustomField
-                                                                field={cf}
-                                                                value={getFieldValue(cf.fieldname)}
-                                                                onChange={(val) => setFieldValue(cf.fieldname, val)}
-                                                                disabled={isFieldReadOnly(cf.fieldname)}
-                                                            />
+                                            return (
+                                                <div
+                                                    key={sec.key || `custom-sec-${sIdx}`}
+                                                    data-section={sec.key}
+                                                    data-section-label={sec.label || sec.title || `Custom Section ${sIdx + 1}`}
+                                                    data-section-columns={sec.columns || 2}
+                                                    style={{
+                                                        display: isActive && !isHidden ? 'block' : 'none',
+                                                        order: itemCustom && typeof itemCustom.getSectionOrder === 'function' ? itemCustom.getSectionOrder(sec.key, 11 + sIdx) : (11 + sIdx)
+                                                    }}
+                                                >
+                                                    <div className="form-section-card">
+                                                        <div className="section-title-wrapper">
+                                                            <div className="section-number">{(11 + sIdx).toString().padStart(2, '0')}</div>
+                                                            <h3>{sec.label || `Custom Section ${sIdx + 1}`}</h3>
                                                         </div>
-                                                    ))}
+                                                        <div className="two-col-grid">
+                                                            <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                            <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                            {sec.label && <div id={`slot-section-${toSnake(sec.label)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>}
+                                                            <div id={`slot-section-custom-sec-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                                            {secCustomFields.map((cf, cfIdx) => (
+                                                                <div
+                                                                    key={cf.fieldname}
+                                                                    className="form-group"
+                                                                    data-fieldname={cf.fieldname}
+                                                                    data-custom-column={cf.custom_column || undefined}
+                                                                    style={itemCustom?.hasSavedLayout ? { order: itemCustom.getFieldOrder(cf.fieldname, 100 + cfIdx) } : undefined}
+                                                                >
+                                                                    <DynamicCustomField
+                                                                        field={cf}
+                                                                        value={getFieldValue(cf.fieldname)}
+                                                                        onChange={(val) => setFieldValue(cf.fieldname, val)}
+                                                                        disabled={isFieldReadOnly(cf.fieldname)}
+                                                                    />
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
+                                            );
+                                        })}
                                 </div>
                             </fieldset>
                         </div>
@@ -5066,10 +5090,9 @@ export default function ItemDetail() {
                     document.body
                 )}
             </div>
-</>
+        </>
     );
 }
-
 
 
 

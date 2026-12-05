@@ -1,10 +1,13 @@
 import { useState, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { X, Tag, AlertCircle, CheckCircle2 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import "../../styles/clp-theme.css";
 import ToggleSwitch from "../common/ToggleSwitch";
 
-export default function TaxTemplateModal({ isOpen, onClose, onSuccess, initialData, isEditing }) {
+export default function TaxTemplateModal({ isOpen, onClose, onSuccess, initialData, isEditing, isPage = false }) {
+    const navigate = useNavigate();
+    const location = useLocation();
     const [formData, setFormData] = useState({
         name: "",
         description: "",
@@ -72,11 +75,24 @@ export default function TaxTemplateModal({ isOpen, onClose, onSuccess, initialDa
 
             if (res.ok) {
                 const data = await res.json();
+                const createdName = data?.name || formData.name.trim();
+                sessionStorage.setItem("newlyCreatedItemTaxTemplate", createdName);
+                if (location.state?.rowIndex !== undefined && location.state?.rowIndex !== null) {
+                    sessionStorage.setItem("newlyCreatedItemTaxTemplateRowIndex", String(location.state.rowIndex));
+                }
                 setSuccess(isEditing ? "Tax Template updated successfully!" : "Tax Template created successfully!");
                 setTimeout(() => {
                     onSuccess?.(data);
-                    onClose();
-                }, 1500);
+                    if (isPage) {
+                        if (location.state?.returnUrl) {
+                            navigate(location.state.returnUrl);
+                        } else {
+                            navigate(-1);
+                        }
+                    } else {
+                        onClose?.();
+                    }
+                }, isPage ? 400 : 1500);
             } else {
                 const errData = await res.json();
                 setError(errData.detail || "Failed to save tax template");
@@ -89,7 +105,202 @@ export default function TaxTemplateModal({ isOpen, onClose, onSuccess, initialDa
         }
     };
 
-    if (!isOpen) return null;
+    if (!isOpen && !isPage) return null;
+
+    if (isPage) {
+        const handleBack = () => {
+            if (location.state?.returnUrl) {
+                navigate(location.state.returnUrl);
+            } else {
+                navigate(-1);
+            }
+        };
+
+        return (
+            <div className="clp-page">
+                <header className="clp-header">
+                    <div className="clp-header-left">
+                        <div className="clp-title-row">
+                            <button
+                                type="button"
+                                className="uiverse-back-btn"
+                                onClick={handleBack}
+                                title="Go Back"
+                            >
+                                <div className="green-box">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                                        <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                                        <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                                    </svg>
+                                </div>
+                                <span className="btn-label">Go Back</span>
+                            </button>
+
+                            <h1 className="clp-title">{isEditing ? "Edit Tax Template" : "New Tax Template"}</h1>
+                            <div className="clp-status-pill">
+                                <div className={`clp-status-dot ${!isEditing ? "not-saved" : ""}`} />
+                                {isEditing ? "Saved" : "Not Saved"}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="clp-header-actions">
+                        <button
+                            type="button"
+                            className="primary-btn-3d clp-save-btn-compact"
+                            onClick={handleSubmit}
+                            disabled={saving}
+                        >
+                            <div className="button-outer">
+                                <div className="button-inner">
+                                    <span>
+                                        <svg
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="2.5"
+                                            style={{ width: 11, height: 11 }}
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                        >
+                                            <polyline points="20 6 9 17 4 12" />
+                                        </svg>
+                                        {saving ? "Saving..." : isEditing ? "Update" : "Save"}
+                                    </span>
+                                </div>
+                            </div>
+                        </button>
+                    </div>
+                </header>
+
+                <main className="clp-workspace">
+                    <div className="clp-container">
+                        <div className="clp-section-stack">
+                            {error && (
+                                <div
+                                    style={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        gap: "8px",
+                                        padding: "12px 16px",
+                                        borderRadius: "10px",
+                                        background: "rgba(239, 68, 68, 0.1)",
+                                        border: "1px solid rgba(239, 68, 68, 0.25)",
+                                        color: "#dc2626",
+                                        fontSize: "13px",
+                                        fontWeight: 500,
+                                    }}
+                                >
+                                    <AlertCircle size={16} />
+                                    <span>{error}</span>
+                                </div>
+                            )}
+                            {success && (
+                                <div
+                                    style={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        gap: "8px",
+                                        padding: "12px 16px",
+                                        borderRadius: "10px",
+                                        background: "rgba(16, 185, 129, 0.1)",
+                                        border: "1px solid rgba(16, 185, 129, 0.25)",
+                                        color: "#059669",
+                                        fontSize: "13px",
+                                        fontWeight: 500,
+                                    }}
+                                >
+                                    <CheckCircle2 size={16} />
+                                    <span>{success}</span>
+                                </div>
+                            )}
+
+                            <form
+                                onSubmit={handleSubmit}
+                                className="clp-section-stack"
+                                style={{ display: "flex", flexDirection: "column", gap: "16px" }}
+                            >
+                                <div className="clp-section-card">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">01</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">Tax Template Information</h3>
+                                                <p className="clp-section-desc">
+                                                    Define the item tax template name and active status
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="clp-section-body">
+                                        <div className="clp-grid-2">
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    Tax Template Name <span className="clp-required-star">*</span>
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="clp-input"
+                                                    placeholder="e.g., GST 18% Template"
+                                                    value={formData.name}
+                                                    onChange={(e) => handleChange("name", e.target.value)}
+                                                    autoFocus
+                                                    disabled={saving}
+                                                />
+                                            </div>
+
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">Status</label>
+                                                <div style={{ display: "flex", alignItems: "center", minHeight: "34px", paddingTop: "2px" }}>
+                                                    <ToggleSwitch
+                                                        id="tax-template-page-active"
+                                                        name="is_active"
+                                                        checked={formData.is_active}
+                                                        onChange={(e) => handleChange("is_active", e.target.checked)}
+                                                        disabled={saving}
+                                                        label="Active"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="clp-section-card">
+                                    <div className="clp-section-header">
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">02</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">Description &amp; Notes</h3>
+                                                <p className="clp-section-desc">
+                                                    Optional description for this item tax template
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="clp-section-body">
+                                        <div className="clp-form-group">
+                                            <label className="clp-label">Description</label>
+                                            <textarea
+                                                className="clp-textarea"
+                                                rows={4}
+                                                placeholder="Enter template description..."
+                                                value={formData.description}
+                                                onChange={(e) => handleChange("description", e.target.value)}
+                                                disabled={saving}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        );
+    }
 
     return (
         <>
@@ -438,6 +649,5 @@ export default function TaxTemplateModal({ isOpen, onClose, onSuccess, initialDa
         </>
     );
 }
-
 
 

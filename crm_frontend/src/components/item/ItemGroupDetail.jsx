@@ -1144,19 +1144,19 @@ export default function ItemGroupDetail() {
                           />
                         </div>
 
-                    <div className="form-group">
-                      <label className="checkbox-wrapper">
-                        <input
-                          type="checkbox"
-                          checked={formData.is_group}
-                          onChange={e => handleChange("is_group", e.target.checked)}
-                        />
-                        <span>Is Group (Folder)</span>
-                      </label>
-                      <div className="helper-text" style={{ marginLeft: "39px" }}>
-                        Only leaf nodes (non-group) can be assigned to items.
-                      </div>
-                    </div>
+                        <div className="form-group">
+                          <label className="checkbox-wrapper">
+                            <input
+                              type="checkbox"
+                              checked={formData.is_group}
+                              onChange={e => handleChange("is_group", e.target.checked)}
+                            />
+                            <span>Is Group (Folder)</span>
+                          </label>
+                          <div className="helper-text" style={{ marginLeft: "39px" }}>
+                            Only leaf nodes (non-group) can be assigned to items.
+                          </div>
+                        </div>
 
                         <div className="form-group">
                           <label className="checkbox-wrapper">
@@ -1379,6 +1379,7 @@ export default function ItemGroupDetail() {
                                       onChange={e => handleTaxChange(index, 'min_net_rate', e.target.value)}
                                       placeholder="0.00"
                                       step="0.01"
+                                      style={{ textAlign: 'right' }}
                                     />
                                   </td>
                                   <td>
@@ -1388,6 +1389,7 @@ export default function ItemGroupDetail() {
                                       onChange={e => handleTaxChange(index, 'max_net_rate', e.target.value)}
                                       placeholder="0.00"
                                       step="0.01"
+                                      style={{ textAlign: 'right' }}
                                     />
                                   </td>
                                   <td style={{ textAlign: 'center' }}>

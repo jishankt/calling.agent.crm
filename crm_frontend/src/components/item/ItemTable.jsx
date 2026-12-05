@@ -247,6 +247,10 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
       const el = inputRefs.current[activeDropdownIndex];
       if (el) {
         const r = el.getBoundingClientRect();
+        if (r.bottom < 70 || r.top > window.innerHeight) {
+          setActiveDropdownIndex(null);
+          return;
+        }
         setDropdownPos({ top: r.bottom + 2, left: r.left, width: Math.max(r.width, 300) });
       }
     };
@@ -708,5 +712,4 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
 };
 
 export default ItemTable;
-
 

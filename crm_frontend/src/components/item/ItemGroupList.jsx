@@ -881,7 +881,10 @@ export default function ItemGroupList() {
   const [typeFilter, setTypeFilter] = useState("all");
   const [selectedGroups, setSelectedGroups] = useState([]);
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(() => {
+    return sessionStorage.getItem('itemGroupModalIsOpen') === 'true' &&
+      sessionStorage.getItem('navigatingFromItemGroupModal') === 'true';
+  });
   const [editingGroup, setEditingGroup] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
 
@@ -976,6 +979,9 @@ export default function ItemGroupList() {
   };
 
   const handleCloseModal = () => {
+    sessionStorage.removeItem('itemGroupModalIsOpen');
+    sessionStorage.removeItem('navigatingFromItemGroupModal');
+    sessionStorage.removeItem('itemGroupModalFormData');
     setIsModalOpen(false);
     setEditingGroup(null);
     setIsEditing(false);
@@ -1167,13 +1173,13 @@ export default function ItemGroupList() {
                       ))}
                     </tbody>
                   </table>
-      <PaginationBar
-        totalItems={(filteredGroups || []).length}
-        currentPage={__pgPage}
-        pageSize={__pgSize}
-        onPageChange={__setPgPage}
-        onPageSizeChange={__setPgSize}
-      />
+                  <PaginationBar
+                    totalItems={(filteredGroups || []).length}
+                    currentPage={__pgPage}
+                    pageSize={__pgSize}
+                    onPageChange={__setPgPage}
+                    onPageSizeChange={__setPgSize}
+                  />
 
                   {filteredGroups.length === 0 && (
                     <div className="empty-state">

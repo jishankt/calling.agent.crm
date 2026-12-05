@@ -1922,6 +1922,7 @@ export const PAGES = [
   { title: "Customer Groups", path: "/customer-groups", icon: "CG", keywords: ["customer group", "customer groups", "group", "segment", "category", "classification", "hierarchy", "folder", "leaf"] },
   { title: "Price Lists", path: "/price-lists", icon: "P", keywords: ["price", "pricing", "list", "price list"] },
   { title: "Tax Categories", path: "/tax-categories", icon: "TC", keywords: ["tax", "category", "tax category", "gst", "vat"] },
+  { title: "Create Tax Template", path: "/tax-templates/new", icon: "TT", keywords: ["tax template", "item tax template", "create tax template", "tax", "gst"] },
   { title: "Mode of Payment", path: "/mode-of-payment", icon: "MP", keywords: ["mode of payment", "payment method", "payment term"] },
   { title: "Payment Terms", path: "/payment-terms", icon: "PT", keywords: ["payment term", "payment terms", "due date", "credit period"] },
   { title: "Payment Terms Templates", path: "/payment-terms-templates", icon: "PTT", keywords: ["payment terms template", "payment terms templates", "template", "templates"] },
@@ -2030,6 +2031,7 @@ const getPages = () => [
   { title: getDoctypeAlias('Customer') + " Groups", path: "/customer-groups", icon: "CG", keywords: ["customer group"] },
   { title: "Price Lists", path: "/price-lists", icon: "P", keywords: ["price", "pricing"] },
   { title: "Tax Categories", path: "/tax-categories", icon: "TC", keywords: ["tax", "category"] },
+  { title: "Create Tax Template", path: "/tax-templates/new", icon: "TT", keywords: ["tax template", "item tax template", "create tax template", "tax"] },
   { title: "Mode of Payment", path: "/mode-of-payment", icon: "MP", keywords: ["payment method"] },
   { title: "Payment Terms", path: "/payment-terms", icon: "PT", keywords: ["payment term"] },
   { title: "Payment Terms Templates", path: "/payment-terms-templates", icon: "PTT", keywords: ["payment terms template"] },
@@ -2212,6 +2214,7 @@ const getPageTitle = (pathname) => {
   if (pathname === "/payment-entries") return pluralize(getDoctypeAlias('Payment Entry'));
   if (pathname === "/payment-entries/new") return "Create " + getDoctypeAlias('Payment Entry');
   if (pathname === "/sales-taxes-templates") return "Sales Taxes and Charges Template";
+  if (pathname === "/tax-templates/new") return "Create Tax Template";
   if (pathname === "/purchase-taxes-templates") return "Purchase Taxes and Charges Template";
   if (pathname === "/print-format-list") return "Print Format";
   if (pathname === "/print-format") return "Print Format Gallery";
@@ -3236,5 +3239,4 @@ export default function Navbar() {
     </>
   );
 }
-
 

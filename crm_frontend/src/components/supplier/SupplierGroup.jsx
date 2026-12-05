@@ -1323,6 +1323,11 @@ export default function SupplierGroup() {
       });
 
       if (response.ok) {
+        const data = await response.json().catch(() => ({}));
+        const createdGroupName = data?.supplier_group_name || formData.supplier_group_name.trim();
+        if (createdGroupName) {
+          sessionStorage.setItem('newlyCreatedSupplierGroup', createdGroupName);
+        }
         alert("Success: Supplier Group configuration row registered safely.");
         navigate(-1);
       } else {
@@ -1447,112 +1452,112 @@ export default function SupplierGroup() {
               </div>
               <div className="clp-section-body">
 
-            <div className="pl-grid-2">
-              {/* Left Column */}
-              <div className="pl-col">
-                {!supplierGroupCustom?.isFieldHidden?.("supplier_group_name") && (
-                  <div
-                    className="pl-field-group"
-                    data-fieldname="supplier_group_name"
-                    data-fieldtype="Data"
-                    data-original-label="Supplier Group Name"
-                  >
-                    <label className="pl-field-label">
-                      {supplierGroupCustom?.getFieldLabel?.("supplier_group_name", "Supplier Group Name") || "Supplier Group Name"}{" "}
-                      {(supplierGroupCustom?.isFieldRequired?.("supplier_group_name") !== false) && <span className="req">*</span>}
-                    </label>
-                    <input
-                      type="text"
-                      className="pl-input"
-                      name="supplier_group_name"
-                      required={supplierGroupCustom?.isFieldRequired?.("supplier_group_name") !== false}
-                      value={formData.supplier_group_name}
-                      onChange={handleInputChange}
-                      placeholder="e.g., Local Raw Materials, Service Providers"
-                      disabled={supplierGroupCustom?.isFieldReadOnly?.("supplier_group_name")}
-                    />
-                  </div>
-                )}
-
-                {!supplierGroupCustom?.isFieldHidden?.("parent_supplier_group") && (
-                  <div
-                    data-fieldname="parent_supplier_group"
-                    data-fieldtype="Link"
-                    data-original-label="Parent Supplier Group"
-                  >
-                    <StatusStyleDropdown
-                      label={supplierGroupCustom?.getFieldLabel?.("parent_supplier_group", "Parent Supplier Group") || "Parent Supplier Group"}
-                      required={Boolean(supplierGroupCustom?.isFieldRequired?.("parent_supplier_group"))}
-                      value={formData.parent_supplier_group}
-                      placeholder="Select Parent Supplier Group (Optional)..."
-                      options={groupOptionsPool.map((g) => ({
-                        value: g.supplier_group_name,
-                        label: g.supplier_group_name,
-                        sublabel: g.id ? `Database ID: ${g.id}` : null,
-                      }))}
-                      onChange={(val) => setFormData((prev) => ({ ...prev, parent_supplier_group: val || "" }))}
-                      disabled={supplierGroupCustom?.isFieldReadOnly?.("parent_supplier_group")}
-                    />
-                  </div>
-                )}
-              </div>
-
-              {/* Right Column */}
-              <div className="pl-col">
-                {!supplierGroupCustom?.isFieldHidden?.("default_payment_terms") && (
-                  <div
-                    className="pl-field-group"
-                    data-fieldname="default_payment_terms"
-                    data-fieldtype="Data"
-                    data-original-label="Default Payment Terms Template"
-                  >
-                    <label className="pl-field-label">
-                      {supplierGroupCustom?.getFieldLabel?.("default_payment_terms", "Default Payment Terms Template") || "Default Payment Terms Template"}
-                      {supplierGroupCustom?.isFieldRequired?.("default_payment_terms") && <span className="req">*</span>}
-                    </label>
-                    <input
-                      type="text"
-                      className="pl-input"
-                      name="default_payment_terms"
-                      value={formData.default_payment_terms}
-                      onChange={handleInputChange}
-                      placeholder="e.g., NET-30, 50% Advance"
-                      disabled={supplierGroupCustom?.isFieldReadOnly?.("default_payment_terms")}
-                    />
-                  </div>
-                )}
-
-                {!supplierGroupCustom?.isFieldHidden?.("is_group") && (
-                  <div
-                    className="pl-field-group"
-                    data-fieldname="is_group"
-                    data-fieldtype="Check"
-                    data-original-label="Is Group Node Checkbox"
-                  >
-                    <div className="pl-checkbox-group" style={{ marginTop: "14px" }}>
-                      <label className="pl-checkbox-label">
+                <div className="pl-grid-2">
+                  {/* Left Column */}
+                  <div className="pl-col">
+                    {!supplierGroupCustom?.isFieldHidden?.("supplier_group_name") && (
+                      <div
+                        className="pl-field-group"
+                        data-fieldname="supplier_group_name"
+                        data-fieldtype="Data"
+                        data-original-label="Supplier Group Name"
+                      >
+                        <label className="pl-field-label">
+                          {supplierGroupCustom?.getFieldLabel?.("supplier_group_name", "Supplier Group Name") || "Supplier Group Name"}{" "}
+                          {(supplierGroupCustom?.isFieldRequired?.("supplier_group_name") !== false) && <span className="req">*</span>}
+                        </label>
                         <input
-                          type="checkbox"
-                          className="pl-checkbox"
-                          name="is_group"
-                          id="is_group"
-                          checked={formData.is_group}
+                          type="text"
+                          className="pl-input"
+                          name="supplier_group_name"
+                          required={supplierGroupCustom?.isFieldRequired?.("supplier_group_name") !== false}
+                          value={formData.supplier_group_name}
                           onChange={handleInputChange}
-                          disabled={supplierGroupCustom?.isFieldReadOnly?.("is_group")}
+                          placeholder="e.g., Local Raw Materials, Service Providers"
+                          disabled={supplierGroupCustom?.isFieldReadOnly?.("supplier_group_name")}
                         />
-                        <span>{supplierGroupCustom?.getFieldLabel?.("is_group", "Is Group") || "Is Group"}</span>
-                      </label>
-                      <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: "22px" }}>
-                        Flag if this group acts as a structural parent node housing nested sub-groups.
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
+                      </div>
+                    )}
 
-            {/* Custom fields in details section */}
-            {renderCustomFieldsForSection("details")}
+                    {!supplierGroupCustom?.isFieldHidden?.("parent_supplier_group") && (
+                      <div
+                        data-fieldname="parent_supplier_group"
+                        data-fieldtype="Link"
+                        data-original-label="Parent Supplier Group"
+                      >
+                        <StatusStyleDropdown
+                          label={supplierGroupCustom?.getFieldLabel?.("parent_supplier_group", "Parent Supplier Group") || "Parent Supplier Group"}
+                          required={Boolean(supplierGroupCustom?.isFieldRequired?.("parent_supplier_group"))}
+                          value={formData.parent_supplier_group}
+                          placeholder="Select Parent Supplier Group (Optional)..."
+                          options={groupOptionsPool.map((g) => ({
+                            value: g.supplier_group_name,
+                            label: g.supplier_group_name,
+                            sublabel: g.id ? `Database ID: ${g.id}` : null,
+                          }))}
+                          onChange={(val) => setFormData((prev) => ({ ...prev, parent_supplier_group: val || "" }))}
+                          disabled={supplierGroupCustom?.isFieldReadOnly?.("parent_supplier_group")}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Right Column */}
+                  <div className="pl-col">
+                    {!supplierGroupCustom?.isFieldHidden?.("default_payment_terms") && (
+                      <div
+                        className="pl-field-group"
+                        data-fieldname="default_payment_terms"
+                        data-fieldtype="Data"
+                        data-original-label="Default Payment Terms Template"
+                      >
+                        <label className="pl-field-label">
+                          {supplierGroupCustom?.getFieldLabel?.("default_payment_terms", "Default Payment Terms Template") || "Default Payment Terms Template"}
+                          {supplierGroupCustom?.isFieldRequired?.("default_payment_terms") && <span className="req">*</span>}
+                        </label>
+                        <input
+                          type="text"
+                          className="pl-input"
+                          name="default_payment_terms"
+                          value={formData.default_payment_terms}
+                          onChange={handleInputChange}
+                          placeholder="e.g., NET-30, 50% Advance"
+                          disabled={supplierGroupCustom?.isFieldReadOnly?.("default_payment_terms")}
+                        />
+                      </div>
+                    )}
+
+                    {!supplierGroupCustom?.isFieldHidden?.("is_group") && (
+                      <div
+                        className="pl-field-group"
+                        data-fieldname="is_group"
+                        data-fieldtype="Check"
+                        data-original-label="Is Group Node Checkbox"
+                      >
+                        <div className="pl-checkbox-group" style={{ marginTop: "14px" }}>
+                          <label className="pl-checkbox-label">
+                            <input
+                              type="checkbox"
+                              className="pl-checkbox"
+                              name="is_group"
+                              id="is_group"
+                              checked={formData.is_group}
+                              onChange={handleInputChange}
+                              disabled={supplierGroupCustom?.isFieldReadOnly?.("is_group")}
+                            />
+                            <span>{supplierGroupCustom?.getFieldLabel?.("is_group", "Is Group") || "Is Group"}</span>
+                          </label>
+                          <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: "22px" }}>
+                            Flag if this group acts as a structural parent node housing nested sub-groups.
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Custom fields in details section */}
+                {renderCustomFieldsForSection("details")}
               </div>
             </div>
 
@@ -1566,27 +1571,27 @@ export default function SupplierGroup() {
                   </div>
                 </div>
                 <div className="clp-section-body">
-                <div className="pl-grid-2">
-                  {sec.fields?.map((cf) => (
-                    <div
-                      key={cf.fieldname}
-                      className="pl-field-group"
-                      data-fieldname={cf.fieldname}
-                      data-fieldtype={cf.fieldtype || "Data"}
-                      data-original-label={cf.label || cf.fieldname}
-                    >
-                      <DynamicCustomField
-                        field={cf}
-                        value={formData.custom_fields?.[cf.fieldname]}
-                        onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                        disabled={Boolean(cf.read_only)}
+                  <div className="pl-grid-2">
+                    {sec.fields?.map((cf) => (
+                      <div
+                        key={cf.fieldname}
                         className="pl-field-group"
-                        labelClassName="pl-field-label"
-                        inputClassName="pl-input"
-                      />
-                    </div>
-                  ))}
-                </div>
+                        data-fieldname={cf.fieldname}
+                        data-fieldtype={cf.fieldtype || "Data"}
+                        data-original-label={cf.label || cf.fieldname}
+                      >
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={Boolean(cf.read_only)}
+                          className="pl-field-group"
+                          labelClassName="pl-field-label"
+                          inputClassName="pl-input"
+                        />
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             ))}

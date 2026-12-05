@@ -350,6 +350,14 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
       if (location.state?.returnUrl) {
         sessionStorage.setItem("newlyCreatedTerritory", createdName);
       }
+      if (location.state?.returnUrl || location.state?.returnTo) {
+        if (saved?.id) {
+          sessionStorage.setItem("newlyCreatedTerritoryId", String(saved.id));
+        }
+        if (createdName) {
+          sessionStorage.setItem("newlyCreatedTerritoryName", createdName);
+        }
+      }
       setSuccess("Territory established successfully.");
       if (onSuccess) {
         onSuccess(createdName);

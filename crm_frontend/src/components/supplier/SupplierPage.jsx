@@ -1,7 +1,10 @@
+import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import ClickToCopy from '../common/ClickToCopy';
 import { API_BASE_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
+import SearchableSelect from "../common/SearchableSelect";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { Settings, Plus } from "lucide-react";
@@ -200,6 +203,7 @@ export default function SupplierPage() {
   const [addresses, setAddresses] = useState([]);
   const [documents, setDocuments] = useState([]);
   const [accounts, setAccounts] = useState([]);
+  const [companiesList, setCompaniesList] = useState([]);
   const [paymentTermsTemplates, setPaymentTermsTemplates] = useState([]);
   const [paymentTermsSearchQuery, setPaymentTermsSearchQuery] = useState('');
   const [showPaymentTermsDropdown, setShowPaymentTermsDropdown] = useState(false);
@@ -210,6 +214,7 @@ export default function SupplierPage() {
     sessionStorage.setItem('supplierModalAddresses', JSON.stringify(addresses));
     sessionStorage.setItem('supplierModalDocuments', JSON.stringify(documents));
     sessionStorage.setItem('supplierModalAccounts', JSON.stringify(accounts));
+    sessionStorage.setItem('supplierModalActiveTab', activeTab);
     sessionStorage.setItem('navigatingFromSupplierWizard', 'true');
   };
 
@@ -339,6 +344,7 @@ export default function SupplierPage() {
     const cachedAddr = sessionStorage.getItem('supplierModalAddresses');
     const cachedDocs = sessionStorage.getItem('supplierModalDocuments');
     const cachedAccounts = sessionStorage.getItem('supplierModalAccounts');
+    const cachedTab = sessionStorage.getItem('supplierModalActiveTab');
 
     if (returningFromSubModal && cachedForm) {
       try {
@@ -347,6 +353,23 @@ export default function SupplierPage() {
         if (cachedAddr) setAddresses(JSON.parse(cachedAddr));
         if (cachedDocs) setDocuments(JSON.parse(cachedDocs));
         if (cachedAccounts) setAccounts(JSON.parse(cachedAccounts));
+        if (cachedTab) setActiveTab(cachedTab);
+        const newCompany = sessionStorage.getItem('newlyCreatedCompany');
+        const newCompanyRowIdxStr = sessionStorage.getItem('newlyCreatedSupplierCompanyRowIndex');
+        if (newCompany) {
+          const rowIdx = newCompanyRowIdxStr !== null ? parseInt(newCompanyRowIdxStr, 10) : 0;
+          setAccounts(prev => {
+            const base = Array.isArray(prev) && prev.length > 0
+              ? [...prev]
+              : [{ company: '', default_account: '', advance_account: '' }];
+            if (!isNaN(rowIdx) && base[rowIdx]) {
+              base[rowIdx] = { ...base[rowIdx], company: newCompany };
+            }
+            return base;
+          });
+          sessionStorage.removeItem('newlyCreatedCompany');
+          sessionStorage.removeItem('newlyCreatedSupplierCompanyRowIndex');
+        }
       } catch (err) {
         console.error("Error restoring supplier tracking state context parameters:", err);
       } finally {
@@ -355,6 +378,7 @@ export default function SupplierPage() {
         sessionStorage.removeItem('supplierModalAddresses');
         sessionStorage.removeItem('supplierModalDocuments');
         sessionStorage.removeItem('supplierModalAccounts');
+        sessionStorage.removeItem('supplierModalActiveTab');
       }
     }
 
@@ -365,6 +389,13 @@ export default function SupplierPage() {
       setTerritorySearchQuery(newTerritoryName);
       sessionStorage.removeItem('newlyCreatedTerritoryId');
       sessionStorage.removeItem('newlyCreatedTerritoryName');
+    }
+
+    const newSupplierGroup = sessionStorage.getItem('newlyCreatedSupplierGroup');
+    if (newSupplierGroup) {
+      setFormData(prev => ({ ...prev, supplier_group: newSupplierGroup }));
+      setSupplierGroupSearchQuery(newSupplierGroup);
+      sessionStorage.removeItem('newlyCreatedSupplierGroup');
     }
 
     const newlyCreatedAddress = sessionStorage.getItem('newlyCreatedAddress');
@@ -383,7 +414,7 @@ export default function SupplierPage() {
             }
           ];
         });
-      } catch(e) {
+      } catch (e) {
         console.error("Failed to parse newlyCreatedAddress", e);
       }
       sessionStorage.removeItem('newlyCreatedAddress');
@@ -400,7 +431,15 @@ export default function SupplierPage() {
           const dataArray = result.data || result || [];
           setPaymentTermsTemplates(dataArray);
 
-          if (formData.payment_terms_template_id) {
+          const newlyCreatedPt = sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
+          if (newlyCreatedPt) {
+            const createdMatch = dataArray.find(t => t.template_name === newlyCreatedPt || t.name === newlyCreatedPt);
+            if (createdMatch) {
+              setFormData(prev => ({ ...prev, payment_terms_template_id: createdMatch.id }));
+              setPaymentTermsSearchQuery(createdMatch.template_name);
+            }
+            sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
+          } else if (formData.payment_terms_template_id) {
             const matched = dataArray.find(t => String(t.id) === String(formData.payment_terms_template_id));
             if (matched) setPaymentTermsSearchQuery(matched.template_name);
           }
@@ -410,12 +449,28 @@ export default function SupplierPage() {
       }
     };
 
+    const fetchCompaniesPool = async () => {
+      try {
+        const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+        const response = await fetch(`${API_BASE_URL}/companies`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (response.ok) {
+          const result = await response.json();
+          setCompaniesList(Array.isArray(result) ? result : (result.data || []));
+        }
+      } catch (err) {
+        console.error("Failed to fetch companies pool:", err);
+      }
+    };
+
     fetchSystemAddressesPool();
     fetchTerritoriesPool();
     fetchSupplierGroupsPool();
     fetchNamingSeriesPool();
     fetchPaymentTermsTemplates();
     fetchCurrenciesPool();
+    fetchCompaniesPool();
     fetchCustomFields();
 
     const handleClickOutside = (e) => {
@@ -544,7 +599,7 @@ export default function SupplierPage() {
 
   const launchDirectPaymentTermsCreationForm = () => {
     saveSupplierFormSessionState();
-    navigate('/payment-terms-templates');
+    navigate('/create-payment-terms-template', { state: { returnTo: location.pathname } });
   };
 
   const launchDirectCurrencyCreationForm = () => {
@@ -631,12 +686,20 @@ export default function SupplierPage() {
 
       if (response.ok) {
         const result = await response.json();
-        
+        const createdSupName = result.supplier_name || result.name || formData.supplier_name || '';
+
+        if (!targetId) {
+          sessionStorage.setItem('itemCreatedSupplier', JSON.stringify(result));
+          if (createdSupName) {
+            sessionStorage.setItem('newlyCreatedSupplier', createdSupName);
+          }
+        }
+
         if (location.state && location.state.returnTo && !targetId) {
           navigate(location.state.returnTo, {
             state: {
               ...location.state,
-              newSupplierValue: result.supplier_name || result.name || formData.supplier_name
+              newSupplierValue: createdSupName
             },
             replace: true
           });
@@ -646,7 +709,6 @@ export default function SupplierPage() {
         const itemReturnUrl = sessionStorage.getItem('itemReturnUrl');
 
         if (itemReturnUrl && !targetId) {
-          sessionStorage.setItem('itemCreatedSupplier', JSON.stringify(result));
           navigate(itemReturnUrl, { replace: true });
         } else {
           if (targetId) {
@@ -752,7 +814,7 @@ export default function SupplierPage() {
       fields = customFields.filter(f => {
         const fSecNorm = String(f.section || '').toLowerCase().replace(/[^a-z0-9]/g, '');
         return fSecNorm === targetNorm || fSecNorm.includes(targetNorm) || targetNorm.includes(fSecNorm) ||
-               isMatchingSection({ key: secKeyOrLabel, label: secKeyOrLabel }, f.section);
+          isMatchingSection({ key: secKeyOrLabel, label: secKeyOrLabel }, f.section);
       });
     }
 
@@ -827,8 +889,8 @@ export default function SupplierPage() {
                 {formData.is_frozen
                   ? 'Frozen'
                   : formData.is_disabled
-                  ? 'Disabled'
-                  : (formData.status || (targetId ? 'Active' : 'Draft'))}
+                    ? 'Disabled'
+                    : (formData.status || (targetId ? 'Active' : 'Draft'))}
               </span>
             </div>
           </div>
@@ -903,132 +965,132 @@ export default function SupplierPage() {
             data-section-label="Identity & Contact"
             data-section-columns="2"
             style={{
-            display: activeTab === 'identity' && (!supplierCustom || !supplierCustom.isSectionHidden('identity')) ? 'block' : 'none',
-            order: supplierCustom && typeof supplierCustom.getSectionOrder === 'function' ? supplierCustom.getSectionOrder('identity', 1) : 1
-          }}
+              display: activeTab === 'identity' && (!supplierCustom || !supplierCustom.isSectionHidden('identity')) ? 'block' : 'none',
+              order: supplierCustom && typeof supplierCustom.getSectionOrder === 'function' ? supplierCustom.getSectionOrder('identity', 1) : 1
+            }}
           >
             <div className="pl-form-container">
               <h3 className="pl-section-title">Primary Corporate Registry Parameters</h3>
               <div className="pl-grid-2">
                 <div id="slot-section-identity" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                  <CustomFormField
-                    fieldname="naming_series"
-                    section="identity"
-                    customization={supplierCustom}
-                    label="Supplier Naming Series"
-                    required={true}
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    {targetId ? (
-                      <input
-                        type="text"
-                        name="naming_series"
-                        value={formData.supplier_code}
-                        readOnly
-                        className="pl-input pl-readonly monospace-font"
-                        title="Automatically generated code"
-                      />
-                    ) : (
-                      <select
-                        name="naming_series"
-                        value={formData.naming_series}
-                        onChange={handleInputChange}
-                        className="pl-select"
-                      >
-                        {namingSeriesOptions.length > 0 ? (
-                          namingSeriesOptions.map(option => (
-                            <option key={option} value={option}>{option}</option>
-                          ))
-                        ) : (
-                          <option value="SUP-.YYYY.-.#####">SUP-.YYYY.-.#####</option>
-                        )}
-                      </select>
-                    )}
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="supplier_name"
-                    section="identity"
-                    customization={supplierCustom}
-                    label="Supplier Name"
-                    required={true}
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
+                <CustomFormField
+                  fieldname="naming_series"
+                  section="identity"
+                  customization={supplierCustom}
+                  label="Supplier Naming Series"
+                  required={true}
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  {targetId ? (
                     <input
                       type="text"
-                      name="supplier_name"
-                      required
-                      value={formData.supplier_name}
-                      onChange={handleInputChange}
-                      className="pl-input"
+                      name="naming_series"
+                      value={formData.supplier_code}
+                      readOnly
+                      className="pl-input pl-readonly monospace-font"
+                      title="Automatically generated code"
                     />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="legal_name"
-                    section="identity"
-                    customization={supplierCustom}
-                    label="Legal Registered Name"
-                    required={true}
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="legal_name"
-                      required
-                      value={formData.legal_name}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="supplier_type"
-                    section="identity"
-                    customization={supplierCustom}
-                    label="Business Profile Type"
-                    required={true}
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
+                  ) : (
                     <select
-                      name="supplier_type"
-                      value={formData.supplier_type}
+                      name="naming_series"
+                      value={formData.naming_series}
                       onChange={handleInputChange}
                       className="pl-select"
                     >
-                      <option value="Company">Company / Enterprise</option>
-                      <option value="Individual">Individual Contractor</option>
+                      {namingSeriesOptions.length > 0 ? (
+                        namingSeriesOptions.map(option => (
+                          <option key={option} value={option}>{option}</option>
+                        ))
+                      ) : (
+                        <option value="SUP-.YYYY.-.#####">SUP-.YYYY.-.#####</option>
+                      )}
                     </select>
-                  </CustomFormField>
+                  )}
+                </CustomFormField>
 
-                  <CustomFormField
-                    fieldname="supplier_group"
-                    section="identity"
-                    customization={supplierCustom}
-                    label="Procurement Core Group"
-                    required={true}
-                    className="pl-field-group pl-search-dropdown-wrapper"
-                    labelClassName="pl-field-label"
+                <CustomFormField
+                  fieldname="supplier_name"
+                  section="identity"
+                  customization={supplierCustom}
+                  label="Supplier Name"
+                  required={true}
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="supplier_name"
+                    required
+                    value={formData.supplier_name}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="legal_name"
+                  section="identity"
+                  customization={supplierCustom}
+                  label="Legal Registered Name"
+                  required={true}
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="legal_name"
+                    required
+                    value={formData.legal_name}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="supplier_type"
+                  section="identity"
+                  customization={supplierCustom}
+                  label="Business Profile Type"
+                  required={true}
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <select
+                    name="supplier_type"
+                    value={formData.supplier_type}
+                    onChange={handleInputChange}
+                    className="pl-select"
                   >
-                    <div ref={supplierGroupDropdownRef} style={{ width: '100%' }}>
-                      <input
-                        type="text"
-                        name="supplier_group"
-                        className="pl-input"
-                        placeholder="Search supplier groups pool..."
-                        value={supplierGroupSearchQuery}
-                        onFocus={() => setShowSupplierGroupDropdown(true)}
-                        onChange={(e) => {
-                          setSupplierGroupSearchQuery(e.target.value);
-                          setShowSupplierGroupDropdown(true);
-                          if (e.target.value === "") setFormData(prev => ({ ...prev, supplier_group: "" }));
-                        }}
-                        required
-                      />
+                    <option value="Company">Company / Enterprise</option>
+                    <option value="Individual">Individual Contractor</option>
+                  </select>
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="supplier_group"
+                  section="identity"
+                  customization={supplierCustom}
+                  label="Procurement Core Group"
+                  required={true}
+                  className="pl-field-group pl-search-dropdown-wrapper"
+                  labelClassName="pl-field-label"
+                >
+                  <div ref={supplierGroupDropdownRef} style={{ width: '100%' }}>
+                    <input
+                      type="text"
+                      name="supplier_group"
+                      className="pl-input"
+                      placeholder="Search supplier groups pool..."
+                      value={supplierGroupSearchQuery}
+                      onFocus={() => setShowSupplierGroupDropdown(true)}
+                      onChange={(e) => {
+                        setSupplierGroupSearchQuery(e.target.value);
+                        setShowSupplierGroupDropdown(true);
+                        if (e.target.value === "") setFormData(prev => ({ ...prev, supplier_group: "" }));
+                      }}
+                      required
+                    />
 
                     {showSupplierGroupDropdown && (
                       <div className="pl-dropdown-floating-box">
@@ -1057,32 +1119,32 @@ export default function SupplierPage() {
                         )}
                       </div>
                     )}
-                    </div>
-                  </CustomFormField>
+                  </div>
+                </CustomFormField>
 
-                  <CustomFormField
-                    fieldname="territory"
-                    section="identity"
-                    customization={supplierCustom}
-                    label="Operating Territory Matrix"
-                    required={true}
-                    className="pl-field-group pl-search-dropdown-wrapper"
-                    labelClassName="pl-field-label"
-                  >
-                    <div ref={territoryDropdownRef} style={{ width: '100%' }}>
-                      <input
-                        type="text"
-                        name="territory"
-                        className="pl-input"
-                        placeholder="Search operating territories pool..."
-                        value={territorySearchQuery}
-                        onFocus={() => setShowTerritoryDropdown(true)}
-                        onChange={(e) => {
-                          setTerritorySearchQuery(e.target.value);
-                          setShowTerritoryDropdown(true);
-                          if (e.target.value === "") setFormData(prev => ({ ...prev, territory_id: "" }));
-                        }}
-                      />
+                <CustomFormField
+                  fieldname="territory"
+                  section="identity"
+                  customization={supplierCustom}
+                  label="Operating Territory Matrix"
+                  required={true}
+                  className="pl-field-group pl-search-dropdown-wrapper"
+                  labelClassName="pl-field-label"
+                >
+                  <div ref={territoryDropdownRef} style={{ width: '100%' }}>
+                    <input
+                      type="text"
+                      name="territory"
+                      className="pl-input"
+                      placeholder="Search operating territories pool..."
+                      value={territorySearchQuery}
+                      onFocus={() => setShowTerritoryDropdown(true)}
+                      onChange={(e) => {
+                        setTerritorySearchQuery(e.target.value);
+                        setShowTerritoryDropdown(true);
+                        if (e.target.value === "") setFormData(prev => ({ ...prev, territory_id: "" }));
+                      }}
+                    />
 
                     {showTerritoryDropdown && (
                       <div className="pl-dropdown-floating-box">
@@ -1111,336 +1173,336 @@ export default function SupplierPage() {
                         )}
                       </div>
                     )}
-                    </div>
-                  </CustomFormField>
+                  </div>
+                </CustomFormField>
 
-                  <CustomFormField
-                    fieldname="supplier_since"
-                    section="identity"
-                    customization={supplierCustom}
-                    label="Supplier Since"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="date"
-                      name="supplier_since"
-                      value={formData.supplier_since}
-                      onChange={handleInputChange}
-                      onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-                  {renderCustomFieldsForSection("Primary Corporate Registry Parameters")}
-                </div>
-              </div>
-
-              <div className="pl-form-container">
-                <h3 className="pl-section-title">{getDoctypeAlias('Stakeholder Communications')} Details</h3>
-                <div className="pl-grid-2">
-                  <CustomFormField
-                    fieldname="primary_contact"
-                    section="identity"
-                    customization={supplierCustom}
-                    label="Primary Contact Person Full Name"
-                    required={true}
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="primary_contact"
-                      required
-                      value={formData.primary_contact}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="designation"
-                    section="identity"
-                    customization={supplierCustom}
-                    label="Agent Job Title / Designation"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="designation"
-                      value={formData.designation}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="mobile_number"
-                    section="identity"
-                    customization={supplierCustom}
-                    label="Mobile Number (E.164 Standard)"
-                    required={true}
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="mobile_number"
-                      required
-                      value={formData.mobile_number}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="alt_number"
-                    section="identity"
-                    customization={supplierCustom}
-                    label="Alternative Desk Phone"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="alt_number"
-                      value={formData.alt_number}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="email"
-                    section="identity"
-                    customization={supplierCustom}
-                    label="Corporate Email Anchor"
-                    required={true}
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="email"
-                      name="email"
-                      required
-                      value={formData.email}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="whatsapp"
-                    section="identity"
-                    customization={supplierCustom}
-                    label="WhatsApp Business String"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="whatsapp"
-                      value={formData.whatsapp}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="website"
-                    section="identity"
-                    customization={supplierCustom}
-                    label="Official Website URL"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="url"
-                      name="website"
-                      value={formData.website}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="pref_communication"
-                    section="identity"
-                    customization={supplierCustom}
-                    label="Preferred Communication Channel"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <select
-                      name="pref_communication"
-                      value={formData.pref_communication}
-                      onChange={handleInputChange}
-                      className="pl-select"
-                    >
-                      <option value="Email">Email</option>
-                      <option value="Mobile">Mobile Line</option>
-                      <option value="WhatsApp">WhatsApp</option>
-                    </select>
-                  </CustomFormField>
-                  {renderCustomFieldsForSection("Stakeholder Communications Details")}
-                </div>
+                <CustomFormField
+                  fieldname="supplier_since"
+                  section="identity"
+                  customization={supplierCustom}
+                  label="Supplier Since"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="date"
+                    name="supplier_since"
+                    value={formData.supplier_since}
+                    onChange={handleInputChange}
+                    onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+                {renderCustomFieldsForSection("Primary Corporate Registry Parameters")}
               </div>
             </div>
 
-          
+            <div className="pl-form-container">
+              <h3 className="pl-section-title">{getDoctypeAlias('Stakeholder Communications')} Details</h3>
+              <div className="pl-grid-2">
+                <CustomFormField
+                  fieldname="primary_contact"
+                  section="identity"
+                  customization={supplierCustom}
+                  label="Primary Contact Person Full Name"
+                  required={true}
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="primary_contact"
+                    required
+                    value={formData.primary_contact}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
 
-{/* TAB 2: FINANCIALS */}
+                <CustomFormField
+                  fieldname="designation"
+                  section="identity"
+                  customization={supplierCustom}
+                  label="Agent Job Title / Designation"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="designation"
+                    value={formData.designation}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="mobile_number"
+                  section="identity"
+                  customization={supplierCustom}
+                  label="Mobile Number (E.164 Standard)"
+                  required={true}
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="mobile_number"
+                    required
+                    value={formData.mobile_number}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="alt_number"
+                  section="identity"
+                  customization={supplierCustom}
+                  label="Alternative Desk Phone"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="alt_number"
+                    value={formData.alt_number}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="email"
+                  section="identity"
+                  customization={supplierCustom}
+                  label="Corporate Email Anchor"
+                  required={true}
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="email"
+                    name="email"
+                    required
+                    value={formData.email}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="whatsapp"
+                  section="identity"
+                  customization={supplierCustom}
+                  label="WhatsApp Business String"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="whatsapp"
+                    value={formData.whatsapp}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="website"
+                  section="identity"
+                  customization={supplierCustom}
+                  label="Official Website URL"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="url"
+                    name="website"
+                    value={formData.website}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="pref_communication"
+                  section="identity"
+                  customization={supplierCustom}
+                  label="Preferred Communication Channel"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <select
+                    name="pref_communication"
+                    value={formData.pref_communication}
+                    onChange={handleInputChange}
+                    className="pl-select"
+                  >
+                    <option value="Email">Email</option>
+                    <option value="Mobile">Mobile Line</option>
+                    <option value="WhatsApp">WhatsApp</option>
+                  </select>
+                </CustomFormField>
+                {renderCustomFieldsForSection("Stakeholder Communications Details")}
+              </div>
+            </div>
+          </div>
+
+
+
+          {/* TAB 2: FINANCIALS */}
           <div
             className="anim-fade-in"
             data-section="financial"
             data-section-label="Tax & Banking"
             data-section-columns="2"
             style={{
-            display: activeTab === 'financial' && (!supplierCustom || !supplierCustom.isSectionHidden('financial')) ? 'block' : 'none',
-            order: supplierCustom && typeof supplierCustom.getSectionOrder === 'function' ? supplierCustom.getSectionOrder('financial', 2) : 2
-          }}
+              display: activeTab === 'financial' && (!supplierCustom || !supplierCustom.isSectionHidden('financial')) ? 'block' : 'none',
+              order: supplierCustom && typeof supplierCustom.getSectionOrder === 'function' ? supplierCustom.getSectionOrder('financial', 2) : 2
+            }}
           >
             <div className="pl-form-container">
               <h3 className="pl-section-title">Tax Categorization &amp; Corporate Identity</h3>
               <div className="pl-grid-2">
                 <div id="slot-section-financial" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                  <CustomFormField
-                    fieldname="trn_vat_number"
-                    section="financial"
-                    customization={supplierCustom}
-                    label="TRN / VAT Identification Number"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="trn_vat_number"
-                      value={formData.trn_vat_number}
-                      onChange={handleInputChange}
-                      className="pl-input monospace-font"
-                    />
-                  </CustomFormField>
+                <CustomFormField
+                  fieldname="trn_vat_number"
+                  section="financial"
+                  customization={supplierCustom}
+                  label="TRN / VAT Identification Number"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="trn_vat_number"
+                    value={formData.trn_vat_number}
+                    onChange={handleInputChange}
+                    className="pl-input monospace-font"
+                  />
+                </CustomFormField>
 
-                  <CustomFormField
-                    fieldname="trade_license_no"
-                    section="financial"
-                    customization={supplierCustom}
-                    label="Trade License ID Code"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="trade_license_no"
-                      value={formData.trade_license_no}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
+                <CustomFormField
+                  fieldname="trade_license_no"
+                  section="financial"
+                  customization={supplierCustom}
+                  label="Trade License ID Code"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="trade_license_no"
+                    value={formData.trade_license_no}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
 
-                  <CustomFormField
-                    fieldname="trade_license_expiry"
-                    section="financial"
-                    customization={supplierCustom}
-                    label="Trade License Expiry Date"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="date"
-                      name="trade_license_expiry"
-                      value={formData.trade_license_expiry}
-                      onChange={handleInputChange}
-                      onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
+                <CustomFormField
+                  fieldname="trade_license_expiry"
+                  section="financial"
+                  customization={supplierCustom}
+                  label="Trade License Expiry Date"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="date"
+                    name="trade_license_expiry"
+                    value={formData.trade_license_expiry}
+                    onChange={handleInputChange}
+                    onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    className="pl-input"
+                  />
+                </CustomFormField>
 
-                  <CustomFormField
-                    fieldname="company_reg_no"
-                    section="financial"
-                    customization={supplierCustom}
-                    label="Company Registration Index Number"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="company_reg_no"
-                      value={formData.company_reg_no}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
+                <CustomFormField
+                  fieldname="company_reg_no"
+                  section="financial"
+                  customization={supplierCustom}
+                  label="Company Registration Index Number"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="company_reg_no"
+                    value={formData.company_reg_no}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
 
-                  <CustomFormField
-                    fieldname="tax_category"
-                    section="financial"
-                    customization={supplierCustom}
-                    label="Tax Category Model"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="tax_category"
-                      value={formData.tax_category}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
+                <CustomFormField
+                  fieldname="tax_category"
+                  section="financial"
+                  customization={supplierCustom}
+                  label="Tax Category Model"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="tax_category"
+                    value={formData.tax_category}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
 
-                  <CustomFormField
-                    fieldname="customs_code"
-                    section="financial"
-                    customization={supplierCustom}
-                    label="Global Customs Handling Code"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="customs_code"
-                      value={formData.customs_code}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-                </div>
+                <CustomFormField
+                  fieldname="customs_code"
+                  section="financial"
+                  customization={supplierCustom}
+                  label="Global Customs Handling Code"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="customs_code"
+                    value={formData.customs_code}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
               </div>
+            </div>
 
-              <div className="pl-form-container">
-                <h3 className="pl-section-title">Financial Ledger &amp; Settlement Account Matrix</h3>
-                <div className="pl-grid-2">
-                  <CustomFormField
-                    fieldname="currency"
-                    section="financial"
-                    customization={supplierCustom}
-                    label="Operating Base Currency"
-                    required={true}
-                    className="pl-field-group pl-search-dropdown-wrapper"
-                    labelClassName="pl-field-label"
-                  >
-                    <div ref={currencyDropdownRef} style={{ width: '100%' }}>
-                      <input
-                        type="text"
-                        name="currency"
-                        className="pl-input"
-                        placeholder="Search currencies pool..."
-                        value={currencySearchQuery}
-                        onFocus={() => setShowCurrencyDropdown(true)}
-                        onChange={(e) => {
-                          setCurrencySearchQuery(e.target.value);
-                          setShowCurrencyDropdown(true);
-                          if (e.target.value === "") setFormData(prev => ({ ...prev, currency: "" }));
-                        }}
-                        required
-                      />
+            <div className="pl-form-container">
+              <h3 className="pl-section-title">Financial Ledger &amp; Settlement Account Matrix</h3>
+              <div className="pl-grid-2">
+                <CustomFormField
+                  fieldname="currency"
+                  section="financial"
+                  customization={supplierCustom}
+                  label="Operating Base Currency"
+                  required={true}
+                  className="pl-field-group pl-search-dropdown-wrapper"
+                  labelClassName="pl-field-label"
+                >
+                  <div ref={currencyDropdownRef} style={{ width: '100%' }}>
+                    <input
+                      type="text"
+                      name="currency"
+                      className="pl-input"
+                      placeholder="Search currencies pool..."
+                      value={currencySearchQuery}
+                      onFocus={() => setShowCurrencyDropdown(true)}
+                      onChange={(e) => {
+                        setCurrencySearchQuery(e.target.value);
+                        setShowCurrencyDropdown(true);
+                        if (e.target.value === "") setFormData(prev => ({ ...prev, currency: "" }));
+                      }}
+                      required
+                    />
 
                     {showCurrencyDropdown && (
                       <div className="pl-dropdown-floating-box">
                         {filteredCurrencyOptions.length > 0 ? (
-                            filteredCurrencyOptions.map(c => (
+                          filteredCurrencyOptions.map(c => (
                             <div
                               key={c.id}
                               className="pl-dropdown-option-row"
@@ -1466,908 +1528,889 @@ export default function SupplierPage() {
                         )}
                       </div>
                     )}
-                    </div>
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="payment_terms"
-                    section="financial"
-                    customization={supplierCustom}
-                    label="Payment Terms Template Mapping"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="payment_terms"
-                      value={formData.payment_terms}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="credit_days"
-                    section="financial"
-                    customization={supplierCustom}
-                    label="Allowed Credit Days Limit"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="number"
-                      name="credit_days"
-                      value={formData.credit_days}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="credit_limit"
-                    section="financial"
-                    customization={supplierCustom}
-                    label="Assigned Credit Value Cap Amount"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="number"
-                      name="credit_limit"
-                      step="0.01"
-                      value={formData.credit_limit}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="default_payable_account"
-                    section="financial"
-                    customization={supplierCustom}
-                    label="System Auto Payable Account Route"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="default_payable_account"
-                      value={formData.default_payable_account}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="tax_template"
-                    section="financial"
-                    customization={supplierCustom}
-                    label="Tax Accounting Template Map"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="tax_template"
-                      value={formData.tax_template}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="status"
-                    section="financial"
-                    customization={supplierCustom}
-                    label="Initial Workflow State"
-                    required={true}
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <select
-                      name="status"
-                      value={formData.status}
-                      onChange={handleInputChange}
-                      className="pl-select"
-                    >
-                      <option value="Draft">Draft</option>
-                      <option value="Pending Verification">Pending Verification</option>
-                      <option value="Pending Approval">Pending Approval</option>
-                      <option value="Active">Active</option>
-                    </select>
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="iban"
-                    section="financial"
-                    customization={supplierCustom}
-                    label="IBAN String"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="iban"
-                      value={formData.iban}
-                      onChange={handleInputChange}
-                      className="pl-input monospace-font"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="swift_code"
-                    section="financial"
-                    customization={supplierCustom}
-                    label="SWIFT / BIC Code Routing"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="swift_code"
-                      value={formData.swift_code}
-                      onChange={handleInputChange}
-                      className="pl-input monospace-font"
-                    />
-                  </CustomFormField>
-                  {renderCustomFieldsForSection("financial")}
-                </div>
+                  </div>
+                </CustomFormField>
 
                 <CustomFormField
-                  fieldname="bank_details"
+                  fieldname="payment_terms"
                   section="financial"
                   customization={supplierCustom}
-                  label="Comprehensive Bank Settlement Account Specifications"
+                  label="Payment Terms Template Mapping"
                   className="pl-field-group"
                   labelClassName="pl-field-label"
-                  style={{ marginTop: '14px' }}
                 >
-                  <textarea
-                    name="bank_details"
-                    value={formData.bank_details}
+                  <input
+                    type="text"
+                    name="payment_terms"
+                    value={formData.payment_terms}
                     onChange={handleInputChange}
-                    rows={2}
-                    className="pl-textarea"
+                    className="pl-input"
                   />
                 </CustomFormField>
+
+                <CustomFormField
+                  fieldname="credit_days"
+                  section="financial"
+                  customization={supplierCustom}
+                  label="Allowed Credit Days Limit"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="number"
+                    name="credit_days"
+                    value={formData.credit_days}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="credit_limit"
+                  section="financial"
+                  customization={supplierCustom}
+                  label="Assigned Credit Value Cap Amount"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="number"
+                    name="credit_limit"
+                    step="0.01"
+                    value={formData.credit_limit}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="default_payable_account"
+                  section="financial"
+                  customization={supplierCustom}
+                  label="System Auto Payable Account Route"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="default_payable_account"
+                    value={formData.default_payable_account}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="tax_template"
+                  section="financial"
+                  customization={supplierCustom}
+                  label="Tax Accounting Template Map"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="tax_template"
+                    value={formData.tax_template}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="status"
+                  section="financial"
+                  customization={supplierCustom}
+                  label="Initial Workflow State"
+                  required={true}
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <select
+                    name="status"
+                    value={formData.status}
+                    onChange={handleInputChange}
+                    className="pl-select"
+                  >
+                    <option value="Draft">Draft</option>
+                    <option value="Pending Verification">Pending Verification</option>
+                    <option value="Pending Approval">Pending Approval</option>
+                    <option value="Active">Active</option>
+                  </select>
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="iban"
+                  section="financial"
+                  customization={supplierCustom}
+                  label="IBAN String"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="iban"
+                    value={formData.iban}
+                    onChange={handleInputChange}
+                    className="pl-input monospace-font"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="swift_code"
+                  section="financial"
+                  customization={supplierCustom}
+                  label="SWIFT / BIC Code Routing"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="swift_code"
+                    value={formData.swift_code}
+                    onChange={handleInputChange}
+                    className="pl-input monospace-font"
+                  />
+                </CustomFormField>
+                {renderCustomFieldsForSection("financial")}
               </div>
+
+              <CustomFormField
+                fieldname="bank_details"
+                section="financial"
+                customization={supplierCustom}
+                label="Comprehensive Bank Settlement Account Specifications"
+                className="pl-field-group"
+                labelClassName="pl-field-label"
+                style={{ marginTop: '14px' }}
+              >
+                <textarea
+                  name="bank_details"
+                  value={formData.bank_details}
+                  onChange={handleInputChange}
+                  rows={2}
+                  className="pl-textarea"
+                />
+              </CustomFormField>
             </div>
+          </div>
 
-          
 
-{/* TAB 3: PROCUREMENT */}
+
+          {/* TAB 3: PROCUREMENT */}
           <div
             className="anim-fade-in"
             data-section="procurement"
             data-section-label="Procurement"
             data-section-columns="2"
             style={{
-            display: activeTab === 'procurement' && (!supplierCustom || !supplierCustom.isSectionHidden('procurement')) ? 'block' : 'none',
-            order: supplierCustom && typeof supplierCustom.getSectionOrder === 'function' ? supplierCustom.getSectionOrder('procurement', 3) : 3
-          }}
+              display: activeTab === 'procurement' && (!supplierCustom || !supplierCustom.isSectionHidden('procurement')) ? 'block' : 'none',
+              order: supplierCustom && typeof supplierCustom.getSectionOrder === 'function' ? supplierCustom.getSectionOrder('procurement', 3) : 3
+            }}
           >
             <div className="pl-form-container">
               <h3 className="pl-section-title">Procurement Routing Rules and Trade Limits</h3>
               <div className="pl-grid-2">
                 <div id="slot-section-procurement" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                  <CustomFormField
-                    fieldname="purchase_category"
-                    section="procurement"
-                    customization={supplierCustom}
-                    label="Material Purchase Category"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="purchase_category"
-                      value={formData.purchase_category}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="lead_time_days"
-                    section="procurement"
-                    customization={supplierCustom}
-                    label="Fulfillment Lead Time (Days)"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="number"
-                      name="lead_time_days"
-                      value={formData.lead_time_days}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="pref_delivery_method"
-                    section="procurement"
-                    customization={supplierCustom}
-                    label="Preferred Logistics Delivery Method"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="pref_delivery_method"
-                      value={formData.pref_delivery_method}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="supplier_rating"
-                    section="procurement"
-                    customization={supplierCustom}
-                    label="Initial Supplier Assessment Rating (0-5)"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="number"
-                      name="supplier_rating"
-                      step="0.01"
-                      value={formData.supplier_rating}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="moq"
-                    section="procurement"
-                    customization={supplierCustom}
-                    label="Minimum Order Quantity Threshold (MOQ)"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="number"
-                      name="moq"
-                      step="0.01"
-                      value={formData.moq}
-                      onChange={handleInputChange}
-                      min={0}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="incoterms"
-                    section="procurement"
-                    customization={supplierCustom}
-                    label="Global Commerce Incoterms Selection"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="incoterms"
-                      value={formData.incoterms}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="assigned_buyer"
-                    section="procurement"
-                    customization={supplierCustom}
-                    label="Assigned Strategic Buyer Email"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="email"
-                      name="assigned_buyer"
-                      value={formData.assigned_buyer}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="is_preferred"
-                    section="procurement"
-                    customization={supplierCustom}
-                    label="Flag as Preferred Anchor Vendor"
-                    showLabel={false}
-                    className="pl-field-group"
-                    style={{ gridColumn: 'span 2', marginTop: '4px' }}
-                  >
-                    <label className="pl-checkbox-label">
-                      <input
-                        type="checkbox"
-                        name="is_preferred"
-                        id="is_preferred"
-                        checked={formData.is_preferred}
-                        onChange={handleInputChange}
-                        className="pl-checkbox"
-                      />
-                      <span>Flag as Preferred Anchor Vendor</span>
-                    </label>
-                  </CustomFormField>
-                </div>
-              </div>
-
-              <div
-                className="pl-form-container"
-                style={{
-                  borderLeft: formData.is_frozen ? '3px solid #ef4444' : '1px solid var(--pl-card-border)'
-                }}
-              >
-                <h3 className="pl-section-title" style={{ color: formData.is_frozen ? '#ef4444' : 'inherit' }}>
-                  Risk Restrictions and Approvals Overrides
-                </h3>
-                <div className="pl-grid-2">
-                  <CustomFormField
-                    fieldname="approved_by"
-                    section="procurement"
-                    customization={supplierCustom}
-                    label="Onboarding Approving Executive"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="text"
-                      name="approved_by"
-                      value={formData.approved_by}
-                      onChange={handleInputChange}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="approval_date"
-                    section="procurement"
-                    customization={supplierCustom}
-                    label="Formal Approval Timestamp Date"
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                  >
-                    <input
-                      type="datetime-local"
-                      name="approval_date"
-                      value={formData.approval_date}
-                      onChange={handleInputChange}
-                      onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
-                      className="pl-input"
-                    />
-                  </CustomFormField>
-
-                  <CustomFormField
-                    fieldname="is_frozen"
-                    section="procurement"
-                    customization={supplierCustom}
-                    label="Enforce Immediate Administrative Suspension"
-                    showLabel={false}
-                    className="pl-field-group"
-                    style={{ gridColumn: 'span 2', marginTop: '4px' }}
-                  >
-                    <label className="pl-checkbox-label">
-                      <input
-                        type="checkbox"
-                        name="is_frozen"
-                        id="is_frozen"
-                        checked={formData.is_frozen}
-                        onChange={handleInputChange}
-                        className="pl-checkbox"
-                      />
-                      <span style={{ color: formData.is_frozen ? '#ef4444' : 'inherit', fontWeight: '600' }}>
-                        Enforce Immediate Administrative Suspension
-                      </span>
-                    </label>
-                  </CustomFormField>
-                  {renderCustomFieldsForSection("procurement")}
-                </div>
-
-                {formData.is_frozen && (
-                  <CustomFormField
-                    fieldname="freeze_reason"
-                    section="procurement"
-                    customization={supplierCustom}
-                    label="Suspension Justification Reason Narrative"
-                    required={true}
-                    className="pl-field-group"
-                    labelClassName="pl-field-label"
-                    style={{ marginTop: '14px' }}
-                  >
-                    <textarea
-                      name="freeze_reason"
-                      value={formData.freeze_reason}
-                      onChange={handleInputChange}
-                      rows={2}
-                      className="pl-textarea"
-                      style={{ borderColor: '#ef4444' }}
-                      required
-                    />
-                  </CustomFormField>
-                )}
-
                 <CustomFormField
-                  fieldname="internal_notes"
+                  fieldname="purchase_category"
                   section="procurement"
                   customization={supplierCustom}
-                  label="Internal Procurement Notes Memo"
+                  label="Material Purchase Category"
                   className="pl-field-group"
                   labelClassName="pl-field-label"
-                  style={{ marginTop: '14px' }}
                 >
-                  <textarea
-                    name="internal_notes"
-                    value={formData.internal_notes}
+                  <input
+                    type="text"
+                    name="purchase_category"
+                    value={formData.purchase_category}
                     onChange={handleInputChange}
-                    rows={2}
-                    className="pl-textarea"
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="lead_time_days"
+                  section="procurement"
+                  customization={supplierCustom}
+                  label="Fulfillment Lead Time (Days)"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="number"
+                    name="lead_time_days"
+                    value={formData.lead_time_days}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="pref_delivery_method"
+                  section="procurement"
+                  customization={supplierCustom}
+                  label="Preferred Logistics Delivery Method"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="pref_delivery_method"
+                    value={formData.pref_delivery_method}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="supplier_rating"
+                  section="procurement"
+                  customization={supplierCustom}
+                  label="Initial Supplier Assessment Rating (0-5)"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="number"
+                    name="supplier_rating"
+                    step="0.01"
+                    value={formData.supplier_rating}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="moq"
+                  section="procurement"
+                  customization={supplierCustom}
+                  label="Minimum Order Quantity Threshold (MOQ)"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="number"
+                    name="moq"
+                    step="0.01"
+                    value={formData.moq}
+                    onChange={handleInputChange}
+                    min={0}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="incoterms"
+                  section="procurement"
+                  customization={supplierCustom}
+                  label="Global Commerce Incoterms Selection"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="incoterms"
+                    value={formData.incoterms}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="assigned_buyer"
+                  section="procurement"
+                  customization={supplierCustom}
+                  label="Assigned Strategic Buyer Email"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="email"
+                    name="assigned_buyer"
+                    value={formData.assigned_buyer}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="is_preferred"
+                  section="procurement"
+                  customization={supplierCustom}
+                  label="Flag as Preferred Anchor Vendor"
+                  showLabel={false}
+                  className="pl-field-group"
+                  style={{ gridColumn: 'span 2', marginTop: '4px' }}
+                >
+                  <ToggleSwitch
+                    name="is_preferred"
+                    id="is_preferred"
+                    checked={formData.is_preferred}
+                    onChange={handleInputChange}
+                    label="Flag as Preferred Anchor Vendor"
                   />
                 </CustomFormField>
               </div>
             </div>
 
-          
+            <div
+              className="pl-form-container"
+              style={{
+                borderLeft: formData.is_frozen ? '3px solid #ef4444' : '1px solid var(--pl-card-border)'
+              }}
+            >
+              <h3 className="pl-section-title" style={{ color: formData.is_frozen ? '#ef4444' : 'inherit' }}>
+                Risk Restrictions and Approvals Overrides
+              </h3>
+              <div className="pl-grid-2">
+                <CustomFormField
+                  fieldname="approved_by"
+                  section="procurement"
+                  customization={supplierCustom}
+                  label="Onboarding Approving Executive"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="text"
+                    name="approved_by"
+                    value={formData.approved_by}
+                    onChange={handleInputChange}
+                    className="pl-input"
+                  />
+                </CustomFormField>
 
-{/* TAB 4: ADDRESSES & COMPLIANCE */}
+                <CustomFormField
+                  fieldname="approval_date"
+                  section="procurement"
+                  customization={supplierCustom}
+                  label="Formal Approval Timestamp Date"
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                >
+                  <input
+                    type="datetime-local"
+                    name="approval_date"
+                    value={formData.approval_date}
+                    onChange={handleInputChange}
+                    onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                    className="pl-input"
+                  />
+                </CustomFormField>
+
+                <CustomFormField
+                  fieldname="is_frozen"
+                  section="procurement"
+                  customization={supplierCustom}
+                  label="Enforce Immediate Administrative Suspension"
+                  showLabel={false}
+                  className="pl-field-group"
+                  style={{ gridColumn: 'span 2', marginTop: '4px' }}
+                >
+                  <ToggleSwitch
+                    name="is_frozen"
+                    id="is_frozen"
+                    checked={formData.is_frozen}
+                    onChange={handleInputChange}
+                    label="Enforce Immediate Administrative Suspension"
+                    labelStyle={{ color: formData.is_frozen ? '#ef4444' : 'inherit', fontWeight: '600' }}
+                  />
+                </CustomFormField>
+                {renderCustomFieldsForSection("procurement")}
+              </div>
+
+              {formData.is_frozen && (
+                <CustomFormField
+                  fieldname="freeze_reason"
+                  section="procurement"
+                  customization={supplierCustom}
+                  label="Suspension Justification Reason Narrative"
+                  required={true}
+                  className="pl-field-group"
+                  labelClassName="pl-field-label"
+                  style={{ marginTop: '14px' }}
+                >
+                  <textarea
+                    name="freeze_reason"
+                    value={formData.freeze_reason}
+                    onChange={handleInputChange}
+                    rows={2}
+                    className="pl-textarea"
+                    style={{ borderColor: '#ef4444' }}
+                    required
+                  />
+                </CustomFormField>
+              )}
+
+              <CustomFormField
+                fieldname="internal_notes"
+                section="procurement"
+                customization={supplierCustom}
+                label="Internal Procurement Notes Memo"
+                className="pl-field-group"
+                labelClassName="pl-field-label"
+                style={{ marginTop: '14px' }}
+              >
+                <textarea
+                  name="internal_notes"
+                  value={formData.internal_notes}
+                  onChange={handleInputChange}
+                  rows={2}
+                  className="pl-textarea"
+                />
+              </CustomFormField>
+            </div>
+          </div>
+
+
+
+          {/* TAB 4: ADDRESSES & COMPLIANCE */}
           <div
             className="anim-fade-in"
             data-section="address_compliance"
             data-section-label="Addresses & Docs"
             data-section-columns="1"
             style={{
-            display: activeTab === 'address_compliance' && (!supplierCustom || !supplierCustom.isSectionHidden('address_compliance')) ? 'block' : 'none',
-            order: supplierCustom && typeof supplierCustom.getSectionOrder === 'function' ? supplierCustom.getSectionOrder('address_compliance', 4) : 4
-          }}
+              display: activeTab === 'address_compliance' && (!supplierCustom || !supplierCustom.isSectionHidden('address_compliance')) ? 'block' : 'none',
+              order: supplierCustom && typeof supplierCustom.getSectionOrder === 'function' ? supplierCustom.getSectionOrder('address_compliance', 4) : 4
+            }}
           >
             <div id="slot-section-address_compliance" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-              <div className="pl-form-container">
-                <h3 className="pl-section-title">Dynamic Mapped Office Locations</h3>
-                <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+            <div className="pl-form-container">
+              <h3 className="pl-section-title">Dynamic Mapped Office Locations</h3>
+              <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+            </div>
+
+            <div className="pl-form-container">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                <h3 className="pl-section-title" style={{ margin: 0 }}>Compliance Credentials &amp; KYC Verification Registry</h3>
+                <button
+                  type="button"
+                  onClick={addDocumentRow}
+                  className="pl-btn-add-line"
+                >
+                  <Plus size={13} /> Add Verification Line
+                </button>
               </div>
 
-              <div className="pl-form-container">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-                  <h3 className="pl-section-title" style={{ margin: 0 }}>Compliance Credentials &amp; KYC Verification Registry</h3>
-                  <button
-                    type="button"
-                    onClick={addDocumentRow}
-                    className="pl-btn-add-line"
-                  >
-                    <Plus size={13} /> Add Verification Line
-                  </button>
+              {documents.length === 0 ? (
+                <div className="pl-empty-grid-notice">
+                  No verification or KYC license file tracks attached.
                 </div>
-
-                {documents.length === 0 ? (
-                  <div className="pl-empty-grid-notice">
-                    No verification or KYC license file tracks attached.
-                  </div>
-                ) : (
-                  <div className="pl-table-wrapper">
-                    <table className="pl-table">
-                      <thead>
-                        <tr>
-                          <th>Compliance Document Type <span className="req">*</span></th>
-                          <th>Identifier Ref Code <span className="req">*</span></th>
-                          <th>Validity Expiry Date</th>
-                          <th>Cloud File Secure URL <span className="req">*</span></th>
-                          <th>Audit Status <span className="req">*</span></th>
-                          <th>Verified Executive</th>
-                          <th>Verification Date</th>
-                          <th style={{ width: '38px', textAlign: 'center' }}>Drop</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {documents.map((doc, idx) => (
-                          <tr key={idx}>
-                            <td>
-                              <select
-                                value={doc.document_type}
-                                onChange={(e) => updateDocumentField(idx, 'document_type', e.target.value)}
-                                className="pl-table-select"
-                              >
-                                <option value="Trade License">Trade License</option>
-                                <option value="VAT Certificate">VAT Certificate</option>
-                                <option value="KYC Passport">KYC Passport</option>
-                                <option value="Customs Clearing Code Document">Customs Document</option>
-                              </select>
-                            </td>
-                            <td>
+              ) : (
+                <div className="pl-table-wrapper">
+                  <table className="pl-table">
+                    <thead>
+                      <tr>
+                        <th>Compliance Document Type <span className="req">*</span></th>
+                        <th>Identifier Ref Code <span className="req">*</span></th>
+                        <th>Validity Expiry Date</th>
+                        <th>Cloud File Secure URL <span className="req">*</span></th>
+                        <th>Audit Status <span className="req">*</span></th>
+                        <th>Verified Executive</th>
+                        <th>Verification Date</th>
+                        <th style={{ width: '38px', textAlign: 'center' }}>Drop</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {documents.map((doc, idx) => (
+                        <tr key={idx}>
+                          <td>
+                            <select
+                              value={doc.document_type}
+                              onChange={(e) => updateDocumentField(idx, 'document_type', e.target.value)}
+                              className="pl-table-select"
+                            >
+                              <option value="Trade License">Trade License</option>
+                              <option value="VAT Certificate">VAT Certificate</option>
+                              <option value="KYC Passport">KYC Passport</option>
+                              <option value="Customs Clearing Code Document">Customs Document</option>
+                            </select>
+                          </td>
+                          <td>
+                            <input
+                              type="text"
+                              required
+                              value={doc.document_number}
+                              onChange={(e) => updateDocumentField(idx, 'document_number', e.target.value)}
+                              className="pl-table-input"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="date"
+                              value={doc.expiry_date}
+                              onChange={(e) => updateDocumentField(idx, 'expiry_date', e.target.value)}
+                              onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                              className="pl-table-input"
+                            />
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                               <input
                                 type="text"
                                 required
-                                value={doc.document_number}
-                                onChange={(e) => updateDocumentField(idx, 'document_number', e.target.value)}
-                                className="pl-table-input"
+                                value={doc.attachment_url}
+                                onChange={(e) => updateDocumentField(idx, 'attachment_url', e.target.value)}
+                                className="pl-table-input monospace-font"
+                                placeholder="URL or Upload..."
+                                style={{ flex: 1 }}
                               />
-                            </td>
-                            <td>
-                              <input
-                                type="date"
-                                value={doc.expiry_date}
-                                onChange={(e) => updateDocumentField(idx, 'expiry_date', e.target.value)}
-                                onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
-                                className="pl-table-input"
-                              />
-                            </td>
-                            <td>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              <label style={{
+                                background: 'var(--pl-btn-secondary-bg)',
+                                border: '1px solid var(--pl-btn-secondary-border)',
+                                padding: '3px 8px',
+                                borderRadius: '5px',
+                                cursor: 'pointer',
+                                fontSize: '11px',
+                                fontWeight: 600,
+                                color: 'var(--pl-btn-secondary-text)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                whiteSpace: 'nowrap'
+                              }}>
+                                Upload
                                 <input
-                                  type="text"
-                                  required
-                                  value={doc.attachment_url}
-                                  onChange={(e) => updateDocumentField(idx, 'attachment_url', e.target.value)}
-                                  className="pl-table-input monospace-font"
-                                  placeholder="URL or Upload..."
-                                  style={{ flex: 1 }}
+                                  type="file"
+                                  style={{ display: 'none' }}
+                                  accept=".pdf,.png,.jpg,.jpeg"
+                                  onChange={(e) => {
+                                    const file = e.target.files[0];
+                                    if (file) {
+                                      updateDocumentField(idx, 'attachment_url', '/uploads/' + file.name);
+                                    }
+                                    e.target.value = '';
+                                  }}
                                 />
-                                <label style={{
-                                  background: 'var(--pl-btn-secondary-bg)',
-                                  border: '1px solid var(--pl-btn-secondary-border)',
-                                  padding: '3px 8px',
-                                  borderRadius: '5px',
-                                  cursor: 'pointer',
-                                  fontSize: '11px',
-                                  fontWeight: 600,
-                                  color: 'var(--pl-btn-secondary-text)',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  whiteSpace: 'nowrap'
-                                }}>
-                                  Upload
-                                  <input
-                                    type="file"
-                                    style={{ display: 'none' }}
-                                    accept=".pdf,.png,.jpg,.jpeg"
-                                    onChange={(e) => {
-                                      const file = e.target.files[0];
-                                      if (file) {
-                                        updateDocumentField(idx, 'attachment_url', '/uploads/' + file.name);
-                                      }
-                                      e.target.value = '';
-                                    }}
-                                  />
-                                </label>
-                              </div>
-                            </td>
-                            <td>
-                              <select
-                                value={doc.verification_status}
-                                onChange={(e) => updateDocumentField(idx, 'verification_status', e.target.value)}
-                                className="pl-table-select"
-                              >
-                                <option value="Pending">Pending</option>
-                                <option value="Verified">Verified</option>
-                                <option value="Rejected">Rejected</option>
-                              </select>
-                            </td>
-                            <td>
-                              <input
-                                type="text"
-                                value={doc.verified_by}
-                                onChange={(e) => updateDocumentField(idx, 'verified_by', e.target.value)}
-                                className="pl-table-input"
-                              />
-                            </td>
-                            <td>
-                              <input
-                                type="datetime-local"
-                                value={doc.verification_date}
-                                onChange={(e) => updateDocumentField(idx, 'verification_date', e.target.value)}
-                                onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
-                                className="pl-table-input"
-                              />
-                            </td>
-                            <td style={{ textAlign: 'center' }}>
-                              <button
-                                type="button"
-                                onClick={() => setDocuments(prev => prev.filter((_, i) => i !== idx))}
-                                className="pl-btn-row-del"
-                                title="Delete row"
-                              >
-                                &times;
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                <div className="pl-grid-2" style={{ marginTop: '14px' }}>
-                  {renderCustomFieldsForSection("address_compliance")}
+                              </label>
+                            </div>
+                          </td>
+                          <td>
+                            <select
+                              value={doc.verification_status}
+                              onChange={(e) => updateDocumentField(idx, 'verification_status', e.target.value)}
+                              className="pl-table-select"
+                            >
+                              <option value="Pending">Pending</option>
+                              <option value="Verified">Verified</option>
+                              <option value="Rejected">Rejected</option>
+                            </select>
+                          </td>
+                          <td>
+                            <input
+                              type="text"
+                              value={doc.verified_by}
+                              onChange={(e) => updateDocumentField(idx, 'verified_by', e.target.value)}
+                              className="pl-table-input"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="datetime-local"
+                              value={doc.verification_date}
+                              onChange={(e) => updateDocumentField(idx, 'verification_date', e.target.value)}
+                              onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                              className="pl-table-input"
+                            />
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <button
+                              type="button"
+                              onClick={() => setDocuments(prev => prev.filter((_, i) => i !== idx))}
+                              className="pl-btn-row-del"
+                              title="Delete row"
+                            >
+                              &times;
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
+              )}
+              <div className="pl-grid-2" style={{ marginTop: '14px' }}>
+                {renderCustomFieldsForSection("address_compliance")}
               </div>
             </div>
+          </div>
 
-          
 
-{/* TAB 5: ACCOUNTING */}
+
+          {/* TAB 5: ACCOUNTING */}
           <div
             className="anim-fade-in"
             data-section="accounting"
             data-section-label="Accounting"
             data-section-columns="2"
             style={{
-            display: activeTab === 'accounting' && (!supplierCustom || !supplierCustom.isSectionHidden('accounting')) ? 'block' : 'none',
-            order: supplierCustom && typeof supplierCustom.getSectionOrder === 'function' ? supplierCustom.getSectionOrder('accounting', 5) : 5
-          }}
+              display: activeTab === 'accounting' && (!supplierCustom || !supplierCustom.isSectionHidden('accounting')) ? 'block' : 'none',
+              order: supplierCustom && typeof supplierCustom.getSectionOrder === 'function' ? supplierCustom.getSectionOrder('accounting', 5) : 5
+            }}
           >
             <div className="pl-form-container">
               <h3 className="pl-section-title">Default Payment Terms Template</h3>
               <div className="pl-grid-2">
                 <div id="slot-section-accounting" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                  <CustomFormField
-                    fieldname="payment_terms_template"
-                    section="accounting"
-                    customization={supplierCustom}
-                    label="Payment Terms Template"
-                    className="pl-field-group pl-search-dropdown-wrapper"
-                    labelClassName="pl-field-label"
-                  >
-                    <div ref={paymentTermsDropdownRef} style={{ width: '100%' }}>
-                      <input
-                        type="text"
-                        name="payment_terms_template"
-                        className="pl-input"
-                        placeholder="Search payment terms templates..."
-                        value={paymentTermsSearchQuery}
-                        onFocus={() => setShowPaymentTermsDropdown(true)}
-                        onChange={(e) => {
-                          setPaymentTermsSearchQuery(e.target.value);
-                          setShowPaymentTermsDropdown(true);
-                          if (e.target.value === "") setFormData(prev => ({ ...prev, payment_terms_template_id: null }));
-                        }}
-                      />
+                <CustomFormField
+                  fieldname="payment_terms_template"
+                  section="accounting"
+                  customization={supplierCustom}
+                  label="Payment Terms Template"
+                  className="pl-field-group pl-search-dropdown-wrapper"
+                  labelClassName="pl-field-label"
+                >
+                  <div ref={paymentTermsDropdownRef} style={{ width: '100%' }}>
+                    <input
+                      type="text"
+                      name="payment_terms_template"
+                      className="pl-input"
+                      placeholder="Search payment terms templates..."
+                      value={paymentTermsSearchQuery}
+                      onFocus={() => setShowPaymentTermsDropdown(true)}
+                      onChange={(e) => {
+                        setPaymentTermsSearchQuery(e.target.value);
+                        setShowPaymentTermsDropdown(true);
+                        if (e.target.value === "") setFormData(prev => ({ ...prev, payment_terms_template_id: null }));
+                      }}
+                    />
 
-                      {showPaymentTermsDropdown && (
-                        <div className="pl-dropdown-floating-box">
-                          {filteredPaymentTermsOptions.length > 0 ? (
-                            filteredPaymentTermsOptions.map(t => (
-                              <div
-                                key={t.id}
-                                className="pl-dropdown-option-row"
-                                onClick={() => {
-                                  setFormData(prev => ({ ...prev, payment_terms_template_id: t.id }));
-                                  setPaymentTermsSearchQuery(t.template_name);
-                                  setShowPaymentTermsDropdown(false);
-                                }}
-                              >
-                                <div className="pl-dropdown-option-title">{t.template_name}</div>
-                              </div>
-                            ))
-                          ) : (
-                            <div className="pl-dropdown-no-records">No matching templates registered.</div>
-                          )}
-
-                          {(!paymentTermsSearchQuery || !Array.isArray(paymentTermsTemplates) || !paymentTermsTemplates.some(t => t.template_name?.toLowerCase() === paymentTermsSearchQuery.toLowerCase())) && (
-                            <div className="pl-dropdown-action-footer" onClick={launchDirectPaymentTermsCreationForm}>
-                              + Create a new Payment Terms Template
+                    {showPaymentTermsDropdown && (
+                      <div className="pl-dropdown-floating-box">
+                        {filteredPaymentTermsOptions.length > 0 ? (
+                          filteredPaymentTermsOptions.map(t => (
+                            <div
+                              key={t.id}
+                              className="pl-dropdown-option-row"
+                              onClick={() => {
+                                setFormData(prev => ({ ...prev, payment_terms_template_id: t.id }));
+                                setPaymentTermsSearchQuery(t.template_name);
+                                setShowPaymentTermsDropdown(false);
+                              }}
+                            >
+                              <div className="pl-dropdown-option-title">{t.template_name}</div>
                             </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </CustomFormField>
-                  {renderCustomFieldsForSection("accounting")}
-                </div>
-              </div>
+                          ))
+                        ) : (
+                          <div className="pl-dropdown-no-records">No matching templates registered.</div>
+                        )}
 
-              <div className="pl-form-container">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                  <h3 className="pl-section-title" style={{ margin: 0 }}>Default Accounts</h3>
-                  <button
-                    type="button"
-                    onClick={() => setAccounts([...accounts, { company: '', default_account: '', advance_account: '' }])}
-                    className="pl-btn-add-line"
-                  >
-                    <Plus size={13} /> Add Row
-                  </button>
-                </div>
-                <p style={{ fontSize: '11.5px', color: 'var(--pl-text-muted)', margin: '0 0 12px 0' }}>
-                  Mention if non-standard payable account
-                </p>
-
-                {accounts.length === 0 ? (
-                  <div className="pl-empty-grid-notice">No default accounts mapped.</div>
-                ) : (
-                  <div className="pl-table-wrapper">
-                    <table className="pl-table">
-                      <thead>
-                        <tr>
-                          <th>Company <span className="req">*</span></th>
-                          <th>Default Account</th>
-                          <th>Advance Account</th>
-                          <th style={{ width: '38px', textAlign: 'center' }}>Drop</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {accounts.map((acc, idx) => (
-                          <tr key={idx}>
-                            <td>
-                              <input
-                                type="text"
-                                required
-                                value={acc.company}
-                                onChange={(e) => {
-                                  const newAccs = [...accounts];
-                                  newAccs[idx].company = e.target.value;
-                                  setAccounts(newAccs);
-                                }}
-                                placeholder="Company Name"
-                                className="pl-table-input"
-                              />
-                            </td>
-                            <td>
-                              <input
-                                type="text"
-                                value={acc.default_account || ''}
-                                onChange={(e) => {
-                                  const newAccs = [...accounts];
-                                  newAccs[idx].default_account = e.target.value;
-                                  setAccounts(newAccs);
-                                }}
-                                placeholder="Default Account"
-                                className="pl-table-input"
-                              />
-                            </td>
-                            <td>
-                              <input
-                                type="text"
-                                value={acc.advance_account || ''}
-                                onChange={(e) => {
-                                  const newAccs = [...accounts];
-                                  newAccs[idx].advance_account = e.target.value;
-                                  setAccounts(newAccs);
-                                }}
-                                placeholder="Advance Account"
-                                className="pl-table-input"
-                              />
-                            </td>
-                            <td style={{ textAlign: 'center' }}>
-                              <button
-                                type="button"
-                                onClick={() => setAccounts(prev => prev.filter((_, i) => i !== idx))}
-                                className="pl-btn-row-del"
-                                title="Delete row"
-                              >
-                                &times;
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        {(!paymentTermsSearchQuery || !Array.isArray(paymentTermsTemplates) || !paymentTermsTemplates.some(t => t.template_name?.toLowerCase() === paymentTermsSearchQuery.toLowerCase())) && (
+                          <div className="pl-dropdown-action-footer" onClick={launchDirectPaymentTermsCreationForm}>
+                            + Create a new Payment Terms Template
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-                )}
+                </CustomFormField>
+                {renderCustomFieldsForSection("accounting")}
               </div>
             </div>
 
-          
+            <div className="pl-form-container">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <h3 className="pl-section-title" style={{ margin: 0 }}>Default Accounts</h3>
+                <button
+                  type="button"
+                  onClick={() => setAccounts([...accounts, { company: '', default_account: '', advance_account: '' }])}
+                  className="pl-btn-add-line"
+                >
+                  <Plus size={13} /> Add Row
+                </button>
+              </div>
+              <p style={{ fontSize: '11.5px', color: 'var(--pl-text-muted)', margin: '0 0 12px 0' }}>
+                Mention if non-standard payable account
+              </p>
 
-{/* TAB 6: SETTINGS */}
+              {accounts.length === 0 ? (
+                <div className="pl-empty-grid-notice">No default accounts mapped.</div>
+              ) : (
+                <div className="pl-table-wrapper" style={{ overflow: 'visible' }}>
+                  <table className="pl-table">
+                    <thead>
+                      <tr>
+                        <th>Company <span className="req">*</span></th>
+                        <th>Default Account</th>
+                        <th>Advance Account</th>
+                        <th style={{ width: '38px', textAlign: 'center' }}>Drop</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {accounts.map((acc, idx) => (
+                        <tr key={idx}>
+                          <td>
+                            <SearchableSelect
+                              className="pl-table-input"
+                              value={acc.company || ''}
+                              onChange={(val) => {
+                                const newAccs = [...accounts];
+                                newAccs[idx] = { ...newAccs[idx], company: val };
+                                setAccounts(newAccs);
+                              }}
+                              options={companiesList.map(c => ({
+                                value: c.company_name || c.name,
+                                label: c.company_name || c.name
+                              }))}
+                              placeholder="Select Company..."
+                              createNewText="+ Create New Company"
+                              onCreateNew={() => {
+                                saveSupplierFormSessionState();
+                                sessionStorage.setItem('newlyCreatedSupplierCompanyRowIndex', String(idx));
+                                navigate('/companies/new', {
+                                  state: { returnUrl: location.pathname + (location.search || '') }
+                                });
+                              }}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="text"
+                              value={acc.default_account || ''}
+                              onChange={(e) => {
+                                const newAccs = [...accounts];
+                                newAccs[idx].default_account = e.target.value;
+                                setAccounts(newAccs);
+                              }}
+                              placeholder="Default Account"
+                              className="pl-table-input"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="text"
+                              value={acc.advance_account || ''}
+                              onChange={(e) => {
+                                const newAccs = [...accounts];
+                                newAccs[idx].advance_account = e.target.value;
+                                setAccounts(newAccs);
+                              }}
+                              placeholder="Advance Account"
+                              className="pl-table-input"
+                            />
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <button
+                              type="button"
+                              onClick={() => setAccounts(prev => prev.filter((_, i) => i !== idx))}
+                              className="pl-btn-row-del"
+                              title="Delete row"
+                            >
+                              &times;
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+
+
+
+          {/* TAB 6: SETTINGS */}
           <div
             className="anim-fade-in"
             data-section="settings"
             data-section-label="Settings"
             data-section-columns="2"
             style={{
-            display: activeTab === 'settings' && (!supplierCustom || !supplierCustom.isSectionHidden('settings')) ? 'block' : 'none',
-            order: supplierCustom && typeof supplierCustom.getSectionOrder === 'function' ? supplierCustom.getSectionOrder('settings', 6) : 6
-          }}
+              display: activeTab === 'settings' && (!supplierCustom || !supplierCustom.isSectionHidden('settings')) ? 'block' : 'none',
+              order: supplierCustom && typeof supplierCustom.getSectionOrder === 'function' ? supplierCustom.getSectionOrder('settings', 6) : 6
+            }}
           >
             <div className="pl-form-container">
               <h3 className="pl-section-title">Operational Settings</h3>
               <div id="slot-section-settings" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                <div className="pl-grid-2" style={{ borderBottom: '1px solid var(--pl-card-border)', paddingBottom: '16px', marginBottom: '16px' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                    <CustomFormField
-                      fieldname="allow_purchase_invoice_without_po"
-                      section="settings"
-                      customization={supplierCustom}
-                      label="Allow Purchase Invoice Without Purchase Order"
-                      showLabel={false}
-                    >
-                      <label className="pl-checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="allow_purchase_invoice_without_po"
-                          checked={formData.allow_purchase_invoice_without_po}
-                          onChange={handleInputChange}
-                          className="pl-checkbox"
-                        />
-                        <span>Allow Purchase Invoice Creation Without Purchase Order</span>
-                      </label>
-                    </CustomFormField>
+              <div className="pl-grid-2" style={{ borderBottom: '1px solid var(--pl-card-border)', paddingBottom: '16px', marginBottom: '16px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <CustomFormField
+                    fieldname="allow_purchase_invoice_without_po"
+                    section="settings"
+                    customization={supplierCustom}
+                    label="Allow Purchase Invoice Without Purchase Order"
+                    showLabel={false}
+                  >
+                    <ToggleSwitch
+                      name="allow_purchase_invoice_without_po"
+                      checked={formData.allow_purchase_invoice_without_po}
+                      onChange={handleInputChange}
+                      label="Allow Purchase Invoice Creation Without Purchase Order"
+                    />
+                  </CustomFormField>
 
-                    <CustomFormField
-                      fieldname="allow_purchase_invoice_without_pr"
-                      section="settings"
-                      customization={supplierCustom}
-                      label="Allow Purchase Invoice Without Purchase Receipt"
-                      showLabel={false}
-                    >
-                      <label className="pl-checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="allow_purchase_invoice_without_pr"
-                          checked={formData.allow_purchase_invoice_without_pr}
-                          onChange={handleInputChange}
-                          className="pl-checkbox"
-                        />
-                        <span>Allow Purchase Invoice Creation Without Purchase Receipt</span>
-                      </label>
-                    </CustomFormField>
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                    <CustomFormField
-                      fieldname="settings_is_frozen"
-                      section="settings"
-                      customization={supplierCustom}
-                      label="Is Frozen"
-                      showLabel={false}
-                    >
-                      <label className="pl-checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="is_frozen"
-                          checked={formData.is_frozen}
-                          onChange={handleInputChange}
-                          className="pl-checkbox"
-                        />
-                        <span>Is Frozen</span>
-                      </label>
-                    </CustomFormField>
-
-                    <CustomFormField
-                      fieldname="is_disabled"
-                      section="settings"
-                      customization={supplierCustom}
-                      label="Disabled"
-                      showLabel={false}
-                    >
-                      <label className="pl-checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="is_disabled"
-                          checked={formData.is_disabled}
-                          onChange={handleInputChange}
-                          className="pl-checkbox"
-                        />
-                        <span>Disabled</span>
-                      </label>
-                    </CustomFormField>
-                    {renderCustomFieldsForSection("settings")}
-                  </div>
+                  <CustomFormField
+                    fieldname="allow_purchase_invoice_without_pr"
+                    section="settings"
+                    customization={supplierCustom}
+                    label="Allow Purchase Invoice Without Purchase Receipt"
+                    showLabel={false}
+                  >
+                    <ToggleSwitch
+                      name="allow_purchase_invoice_without_pr"
+                      checked={formData.allow_purchase_invoice_without_pr}
+                      onChange={handleInputChange}
+                      label="Allow Purchase Invoice Creation Without Purchase Receipt"
+                    />
+                  </CustomFormField>
                 </div>
 
-                <h3 className="pl-section-title" style={{ margin: '0 0 10px 0' }}>Block Supplier</h3>
-                <CustomFormField
-                  fieldname="block_supplier"
-                  section="settings"
-                  customization={supplierCustom}
-                  label="Block Supplier"
-                  showLabel={false}
-                >
-                  <label className="pl-checkbox-label">
-                    <input
-                      type="checkbox"
-                      name="block_supplier"
-                      checked={formData.block_supplier}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <CustomFormField
+                    fieldname="settings_is_frozen"
+                    section="settings"
+                    customization={supplierCustom}
+                    label="Is Frozen"
+                    showLabel={false}
+                  >
+                    <ToggleSwitch
+                      name="is_frozen"
+                      checked={formData.is_frozen}
                       onChange={handleInputChange}
-                      className="pl-checkbox"
+                      label="Is Frozen"
                     />
-                    <span>Block Supplier</span>
-                  </label>
-                </CustomFormField>
-              </div>
-            </div>
+                  </CustomFormField>
 
-          
+                  <CustomFormField
+                    fieldname="is_disabled"
+                    section="settings"
+                    customization={supplierCustom}
+                    label="Disabled"
+                    showLabel={false}
+                  >
+                    <ToggleSwitch
+                      name="is_disabled"
+                      checked={formData.is_disabled}
+                      onChange={handleInputChange}
+                      label="Disabled"
+                    />
+                  </CustomFormField>
+                  {renderCustomFieldsForSection("settings")}
+                </div>
+              </div>
+
+              <h3 className="pl-section-title" style={{ margin: '0 0 10px 0' }}>Block Supplier</h3>
+              <CustomFormField
+                fieldname="block_supplier"
+                section="settings"
+                customization={supplierCustom}
+                label="Block Supplier"
+                showLabel={false}
+              >
+                <ToggleSwitch
+                  name="block_supplier"
+                  checked={formData.block_supplier}
+                  onChange={handleInputChange}
+                  label="Block Supplier"
+                />
+              </CustomFormField>
+            </div>
+          </div>
+
+
 
           {/* DYNAMIC USER-DEFINED CUSTOM SECTIONS */}
           {supplierCustom?.getCustomSections?.()?.map((cSec, idx) => {
